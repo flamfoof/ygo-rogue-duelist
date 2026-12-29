@@ -69,6 +69,17 @@ A frozen player's effects are not all switched off, which makes the swap harder:
 - Each needs an ID, text, a picture and a Lua script. Mod cards do not reach Draft Duels yet, so these belong to the
   mode's own files, and the draft pool must offer them only in this mode.
 
+### Existing online rules to reuse
+
+Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
+
+- Turn clock `TURN_TIME`: 3 minutes. It is a constant, so an adjustable clock needs a new room setting.
+- Reconnecting works today. `DROP_GRACE` makes drops under 20 seconds free, and `DISCONNECT_ALLOWANCE` gives each player 5
+  minutes offline per match. Hosts can already choose 10 or 15 minutes.
+- Turn limits are fixed choices (`TURN_LIMITS`: 20, 30 or 40), so 65 and custom values must be added.
+- The watching player's view is close to today's spectator view, which already hides hands and face-down cards. It needs a
+  choice of seat.
+
 ### Turn counters
 
 Pausing counters looks possible without rewriting cards. This comes from reading scripts, not from running them.

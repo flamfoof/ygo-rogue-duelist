@@ -24,15 +24,16 @@ Three players, real decks, no code needed. The full design is in [draft-onslaugh
 7. Cards that count turns count only while the player who used them is on the board. Use a die or counter on the card.
 8. At 0 LP, or when you cannot draw, you are out and your cards leave every field. Skip your turns and keep the order.
 9. When a player is eliminated, the player facing them draws 1 card.
-10. If two players reach 0 LP at once, both are out and the third wins. If only two were left, it is a draw.
-11. The last player left wins. After turn 45, the player with the most LP wins; on a tie, the next LP change decides it.
+10. If two players reach 0 LP at once, both are out and the third wins. If only two were left, it is a draw for
+    2nd: 2 points each.
+11. The last player left wins. After turn 65, players still in are ranked by LP; on a tie, the next LP change decides it.
 12. Play without relics at first.
 13. Effects such as "skip your next Draw Phase" stay with the player they were used on.
 
 Cards such as Swords of Revealing Light and Gravity Bind do nothing on turns when the player who used them sits out.
 
 **Match:** 1st place scores 3 points, 2nd scores 2 and 3rd scores 1. The first player to 9 points wins, usually after 4
-games. If two tie at the top, the one with more 1st places wins, then the one who finished higher in the last game.
+games. If two tie at the top, both win. Last place picks first between games.
 
 Once the basic rules work, add the two turn-reversing cards. Write them on spare cards; the text is in
 [draft-onslaught.md](draft-onslaught.md#cards-that-reverse-the-turn-order).
@@ -40,7 +41,7 @@ Once the basic rules work, add the two turn-reversing cards. Write them on spare
 For stolen monsters, locked monsters and other rulings, see "Card rulings" in
 [draft-onslaught.md](draft-onslaught.md#card-rulings).
 
-The starting LP, the draw reward and the 45-turn limit are starting values for testing, not final rules.
+The starting LP matches Draft Duels today. The 1-card reward is a starting value for testing, not a final rule.
 
 ## What to look for
 
@@ -54,7 +55,7 @@ The starting LP, the draw reward and the 45-turn limit are starting values for t
 - Is the Spell or the Trap that reverses turns too strong?
 - Is Final Countdown too hard to stop?
 - Do players defend for 2nd place instead of trying to win?
-- How long does a whole match take?
+- How long does a whole match take, and is the 65-turn limit ever reached?
 
 Play a few games with Order 1 too (A v B, B v C, C v A, repeat) and compare.
 

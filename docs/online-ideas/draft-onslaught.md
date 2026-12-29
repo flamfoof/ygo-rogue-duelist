@@ -15,6 +15,7 @@ is allowed. Status labels are explained in [README.md](README.md).
 | Turn table: fixed Order 2, below | Suggested, untested |
 | Nobody can attack on turns 1 and 2 | Suggested, untested |
 | The player sitting out is frozen: no cards, effects or damage in either direction, except locks already placed on a monster | Suggested |
+| Effects aimed at a specific card or player last through every rotation; whole-field and passive effects work only while their user is on the board | Decided |
 | Cards that count turns pause while the player who used them sits out | Decided |
 | "Opponent" on a card means the player currently faced | Suggested |
 | Instant wins (Exodia, Destiny Board) eliminate only the current opponent | Suggested |
@@ -22,7 +23,8 @@ is allowed. Status labels are explained in [README.md](README.md).
 | When a player is eliminated, the player facing them gets a reward. Nobody gets it if a player leaves while sitting out | Decided |
 | The reward is 1 draw | Suggested, untested |
 | Two cards that exist only in this mode reverse the turn order | Decided |
-| A turn limit ends the game; the player with the most LP wins, with sudden death on a tie | Suggested, untested |
+| A turn limit of 65, adjustable, ends the game; players still in are ranked by LP | Decided |
+| Sudden death if LP is tied at the limit | Suggested |
 
 ## Turn order (fixed Order 2)
 
@@ -87,14 +89,14 @@ Order 1 also needs no attacks on turns 1 and 2.
 A match takes 3 to 5 games. If all three players are equally strong, about 82% of matches take 4. Someone who loses every
 game first still scores, but nobody can reach the top without winning at least one game.
 
-Suggested details:
+**Decided** details:
 
-- **Ties.** Two players can reach the same top score of 9 or more in the same game, in about 1 in 8 matches between equal
-  players. The player with more 1st places wins; if that is equal too, the one who finished higher in the last game.
+- **Ties.** If two players share the top score at 9 or more, both win. This happens in about 1 in 8 matches between equal
+  players.
 - **Two players out at once.** Both get 1 point and the survivor gets 3. If only two were left, both get 2.
 - **Turn limit.** Players still in are ranked by LP.
-- **Between games.** Everyone keeps their draft pool and picks new packs, as in Draft Duels today. Last place picks first,
-  then second, then first. The dice are rolled again for the turn order.
+- **Between games.** Everyone keeps their draft pool and picks more. Last place picks first, then second, then first. The
+  dice are rolled again for the turn order.
 
 Points for 2nd place reward surviving, so watch whether players defend for 2nd instead of trying to win.
 
@@ -126,7 +128,7 @@ Each player is on the board for 4 of every 6 turns. If A uses these cards on tur
 |---|---|---|
 | Stolen monsters (Snatch Steal) | Stay with the new controller through every rotation, for as long as the card says | Decided |
 | A stolen monster whose owner is eliminated | Leaves the field | Suggested |
-| Cards that lock another player's monster (Spellbinding Circle, Nightmare Wheel, Shadow Spell) | The lock stays on through every rotation, even while its controller sits out, until the card is negated or removed | Decided |
+| Cards that lock another player's monster or Set cards (Spellbinding Circle, Nightmare Wheel, Xing Zhen Hu) | The lock stays on through every rotation, even while its controller sits out, until the card is negated or removed | Decided |
 | Showing such a lock | The locked monster is marked with the card and the player locking it, since that board may be off screen | Suggested |
 | Removing such a lock | Only on turns when both players are on the board, because a frozen player's cards cannot be touched | Suggested, untested |
 | Repeating damage from such a lock (Nightmare Wheel) | Hits only the locked monster's controller, and only when they are on the board | Suggested |
@@ -170,23 +172,62 @@ Suggested limits:
 
 How players get the cards is open: as rare cards in the draft packs, or one offered to everyone.
 
+## Session rules
+
+| Topic | Rule | Status |
+|---|---|---|
+| Turn limit | 65 turns per game by default, adjustable by the host | Decided |
+| Time per turn | The same clock as Draft Duels today (3 minutes), adjustable by the host | Decided; the 3 minutes are read from the code |
+| Running out of time | Eliminated from the current game, not from the match | Suggested |
+| Reconnecting | Allowed, with the rules Draft Duels already have: drops under 20 seconds are free, then each player has 5 minutes offline in total per match | Suggested |
+| Offline while sitting out | Costs nothing until that player's next turn on the board | Suggested |
+| Offline time used up | That player is eliminated. The other two finish the game, then the match ends on points | Suggested |
+| Draft picks between games | Draft Duels' offer for one more than the number of players: 4 relics and 4 packs | Suggested |
+| Banlist | None at first, like Draft Duels today (three copies per card name). Ban cards only if playtests show a problem | Suggested |
+
+With 65 turns, A and B get 22 turns each and C gets 21. A limit of **66** gives everyone 22 and ends on a finished pair.
+
+If every turn used the full 3 minutes, one game could pass three hours, so a shorter clock is worth testing.
+
+### What the player sitting out sees
+
+**Decided:**
+
+- They watch from the seat of the player who replaced them.
+- They see the board, and only the backs of both hands. Face-down cards stay hidden.
+- They can click cards on the board and in the Graveyards for details, and read the duel log.
+
+| Turns | Fight | Sitting out | Watches from |
+|---|---|---|---|
+| 1-2 | A v B | C | A's seat (nobody was replaced yet; suggested) |
+| 3-4 | C v A | B | C's seat |
+| 5-6 | B v C | A | B's seat |
+| 7-8 | A v B | C | A's seat |
+
+Suggested: a button for everyone to open the public side of the third player's board, since it is off screen.
+
+### Relics
+
+**Decided:** relics follow the same principle as cards.
+
+- **Passive relics** work only while their owner is on the board. "Opponent" means the player they face.
+- **Effects aimed at a specific player or card** stay on that target through every rotation, like Xing Zhen Hu.
+
+Of the 142 Draft relics whose text was available, 22 mention the opponent, and nearly all are passive (Eternal Flame, Hot
+Deck, Territory, Loyalty). Needing a ruling:
+
+| Relic text | Suggested ruling |
+|---|---|
+| Parasite Infestation: shuffles a card into "your opponent's Deck" at the start of the Duel | Both opponents get one |
+| "Once per Duel" (Echo Glass, Boss Monster) | Once per game, not once per opponent |
+
 ## Open questions
 
-Each has a suggested answer to start testing with.
+Each has a suggested answer to start testing with. Suggestions in the tables above also still need confirming.
 
 | Question | Suggested answer |
 |---|---|
 | Does A draw on turn 1? | Yes. The game already lets the first player draw ([technical-notes.md](technical-notes.md)), and A has the weakest start |
 | Is a decked-out player eliminated? | Yes, as at 0 LP |
-| What if two players reach 0 LP at once? | Both are out and the third player wins. If only two were left, the game is a draw |
 | What if LP is tied at the turn limit? | Sudden death: the next LP change decides it |
 | Are relics on? | Off for the first tests, to judge the turn system alone |
-
-Still without an answer:
-
-1. How long is the turn limit? Draft Duels offer 20, 30 or 40 turns for two players. The playtest starts at 45.
-2. What can the player sitting out see? Public cards only, as spectators do today, is the safe choice.
-3. What happens when a player disconnects, and does the time run while they sit out?
-4. How long may a turn take? Two people wait on every slow turn.
-5. How are the draft picks shared between three players, and which cards need banning?
-6. How do relics that mention the opponent work, once relics are on?
