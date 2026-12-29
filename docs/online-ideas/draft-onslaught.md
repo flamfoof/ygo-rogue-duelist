@@ -15,11 +15,12 @@ Three players draft as in Draft Duels, then fight in one shared session. Status 
 | Turn table: fixed Order 2, below | Suggested, untested |
 | Nobody can attack on turns 1 and 2 | Suggested, untested |
 | The player sitting out is frozen: no cards, effects or damage in either direction | Suggested |
+| Cards that count turns pause while the player who used them sits out | Decided |
 | "Opponent" on a card means the player currently faced | Suggested |
 | Instant wins (Exodia, Destiny Board) eliminate only the current opponent | Suggested |
 | An eliminated player's cards leave every field | Suggested |
 | Eliminating a player gives a reward, such as 1 draw or 1000 LP | Suggested, untested |
-| A turn limit ends the game; the player with the most LP wins | Suggested, untested |
+| A turn limit ends the game; the player with the most LP wins, with sudden death on a tie | Suggested, untested |
 
 ## Turn order (fixed Order 2)
 
@@ -44,7 +45,7 @@ Then it repeats from turn 1. The acting order is always A, B, C.
 
 | Player | Turn | Attack | Draw |
 |---|---|---|---|
-| A | 1 | No | Open question, see below |
+| A | 1 | No | Yes (suggested, see open questions) |
 | B | 2 | No | Yes |
 | C | 3 | Yes | Yes |
 
@@ -71,17 +72,57 @@ Order 1 also needs no attacks on turns 1 and 2.
 - **C's start.** C attacks first with a full turn, but is then attacked twice before acting again.
 - **Early elimination.** The first player out has to wait or spectate.
 
+## Card rulings
+
+### Cards that count turns
+
+**Decided:** a card's counter goes up only on turns when the player who used it is on the board. It pauses while that
+player sits out.
+
+Each player is on the board for 4 of every 6 turns. If A uses these cards on turn 1:
+
+| Card | Counts | Result |
+|---|---|---|
+| Swords of Revealing Light | 3 opponent turns | Covers turns 2, 3 and 8, then ends: 3 attacking turns stopped, as in a normal duel |
+| Final Countdown | 20 turns | Finishes on turn 28 instead of 20 and eliminates the player A faces then (C) |
+
+- Either opponent's turn counts, whoever the card was first used against.
+- Destiny Board adds a letter at an opponent's End Phase, so it advances only while its owner is defending.
+- Final Countdown is harder to stop, because each opponent gets about 5 turns to respond instead of 10. Watch this in
+  playtests.
+- The screen should mark a counter as paused while its player sits out.
+- With two players left, nobody sits out and cards count as normal.
+
+### Other rulings
+
+| Situation | Ruling | Status |
+|---|---|---|
+| Stolen monsters (Snatch Steal) | Stay with the new controller, frozen or not. They leave if their owner is eliminated | Suggested |
+| Cards that lock another player's monster (Spellbinding Circle, Nightmare Wheel, Shadow Spell) | The lock lifts while the card's controller sits out and returns with them. If the monster is gone by then, the usual rules for a lost target apply | Suggested, untested |
+| Effects placed on a player ("skip your next Draw Phase": Yata-Garasu, Time Seal) | Follow that player to their next turn, whoever they face | Suggested |
+| "Both players" and "all monsters" | Mean only the two players on the board | Suggested |
+
 ## Open questions
 
-1. Does A draw on turn 1? The design assumed no, but **the game currently lets the first player draw**
-   ([technical-notes.md](technical-notes.md)). Keeping that is simpler and may help A.
-2. What is the elimination reward, and does the winner of an instant win get it too?
-3. How long is the turn limit? Draft Duels offer 20, 30 or 40 turns for two players; three players need more. Who wins
-   if LP is tied?
-4. Is a decked-out player eliminated like one at 0 LP?
-5. What happens if one effect takes two players to 0 LP at once?
-6. How do cards that last across turns count? Swords of Revealing Light, Final Countdown and Destiny Board need rulings.
-7. Snatch Steal and Change of Heart: does a stolen monster stay with its new controller while its owner sits out?
-8. Do relics apply, and how do those that mention the opponent work?
-9. One game, or a match with a new draft pick between games?
-10. What happens when a player disconnects while sitting out?
+Each has a suggested answer to start testing with.
+
+| Question | Suggested answer |
+|---|---|
+| Does A draw on turn 1? | Yes. The game already lets the first player draw ([technical-notes.md](technical-notes.md)), and A has the weakest start |
+| Is a decked-out player eliminated? | Yes, as at 0 LP |
+| What if two players reach 0 LP at once? | Both are out and the third player wins. If only two were left, the game is a draw |
+| What if LP is tied at the turn limit? | Sudden death: the next LP change decides it |
+| Who gets the elimination reward? | The player facing the one who was eliminated, whatever the cause. Nobody, if a player leaves while sitting out |
+| Are relics on? | Off for the first tests, to judge the turn system alone |
+| One game or a match? | One game per draft in the first version |
+
+Still without an answer:
+
+1. How long is the turn limit? Draft Duels offer 20, 30 or 40 turns for two players. The playtest starts at 45.
+2. What can the player sitting out see? Public cards only, as spectators do today, is the safe choice.
+3. What stops two friends from teaming up against the third? They can hold back attacks on each other. This matters most
+   in matches with strangers.
+4. What happens when a player disconnects, and does the time run while they sit out?
+5. How long may a turn take? Two people wait on every slow turn.
+6. How are the draft picks shared between three players, and which cards need banning?
+7. How do relics that mention the opponent work, once relics are on?

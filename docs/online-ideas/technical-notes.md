@@ -54,8 +54,22 @@ The game uses the WebAssembly engine from `ocgcore-wasm` 0.1.2 as published (onl
 - First turn: `engine.js` creates duels in Master Rule 1 or 2 mode. Both include `DUEL_1ST_TURN_DRAW`, so the first
   player draws. The engine blocks attacks only on turn 1; turn 2 needs an added duel rule.
 
+### Turn counters
+
+Pausing counters looks possible without rewriting cards. This comes from reading scripts, not from running them.
+
+- Swords of Revealing Light, Final Countdown and Destiny Board count through End Phase or end-of-turn effects. If a frozen
+  player's effects are truly off, those counters pause by themselves.
+- The engine also has its own expiry timers (`reset_count` in `effect::reset`). They must pause too, or an effect could
+  expire early.
+- 20 cards found in the Draft card list read the overall turn number (`Duel.GetTurnCount()`), for example Vampire Lord
+  and Solomon's Lawbook. All 20 only check whether it is still the same turn, so frozen turns do not affect them. The
+  search covered Project Ignis's official scripts, not this repository's changed scripts, relics or randomized cards.
+
+### First prototype
+
 A useful first prototype swaps one full player state out and back with no visible change to the duel. Test it with equip
-cards, continuous traps, stolen monsters and face-down cards.
+cards, continuous traps, stolen monsters, face-down cards, and a trap that locks a monster on the frozen player's field.
 
 ## Hosting
 
