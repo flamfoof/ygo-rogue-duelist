@@ -154,6 +154,41 @@ Official servers check a build signature that only the developer can create, so 
 
 `npx wrangler dev` runs the rooms Worker locally for testing.
 
+Only the rooms Worker and the website are needed. The replay and statistics Workers are optional.
+
+### Cost
+
+From Cloudflare's pricing pages on 2026-12-29. Real usage has not been measured, but a few friends should stay far below the
+free limits.
+
+| Part | Free plan | Paid plan |
+|---|---|---|
+| Worker requests | 100,000 a day | From $5 a month, with 10 million a month included |
+| Durable Object requests | 100,000 a day | 1 million a month included |
+| Durable Object storage | 5 GB in total | 5 GB included |
+| Website (Cloudflare Pages) | 20,000 files, each up to 25 MiB; the web build has about 4,200 | More files |
+| TURN relay, only for Tag on strict networks | Optional | $0.05 per GB |
+
+- On the free plan, reaching a limit stops online play until 00:00 UTC. It never creates a bill.
+- The paid plan charges for extra use. Keep `DAILY_REQUEST_CAP` and the `METER` binding there.
+
+### Moving players' saves
+
+Each player moves their own save: **Export save** in the official game's Settings, then **Import save backup** in the
+self-hosted version. This has not been tried between two different builds.
+
+| Data | Moves |
+|---|---|
+| Characters, unlocks, achievements and runs | Yes, in the save file |
+| Cloud save codes | No, those backups stay on the official server |
+| Ultimate Collector | No, the official server decides its matches and rankings |
+| Active rooms | No |
+
+- The import is a copy. Progress in one version does not reach the other.
+- The file can contain Ultimate Collector login data, so players should keep it private.
+- A save from a newer official version may not load properly in an older self-hosted one.
+- Do not ask for other players' data from the official server. It is private to them.
+
 ## Keeping up with official updates
 
 The project published 15 releases between 2026-12-11 and 2026-12-28, and the online files change often. To limit merge
