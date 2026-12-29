@@ -126,6 +126,12 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
   must be allowed to move to a new version by restarting the current duel.
 - Seats belong to the device that joined. Giving a seat to a new device needs a new, confirmed step.
 
+### Ban and limit shop
+
+- The server holds every player's Deck and already checks Decks against the limit of three copies, so it can choose the
+  offers and enforce the lists.
+- The lists belong to the room, so they are saved with the session.
+
 ### Turn counters
 
 Pausing counters looks possible without rewriting cards. This comes from reading scripts, not from running them.

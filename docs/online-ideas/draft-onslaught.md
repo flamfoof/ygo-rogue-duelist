@@ -19,6 +19,7 @@ is allowed. Status labels are explained in [README.md](README.md).
 | Cards that count turns pause while the player who used them sits out | Decided |
 | "Opponent" on a card means the player currently faced | Suggested |
 | Instant wins (Exodia, Final Countdown, Destiny Board) win the whole game at once, against everyone | Decided |
+| Last Turn counts as an instant win too | Suggested |
 | An eliminated player's cards leave every field | Suggested |
 | When a player is eliminated, the player facing them gets a reward. Nobody gets it if a player leaves while sitting out | Decided |
 | The reward is 1 draw | Suggested, untested |
@@ -83,8 +84,14 @@ turns, and A was attacked on turns 2 and 5 before acting again on turn 6.
 
 ## Weak points to watch
 
-- **Burst damage (Pairs).** The second attack in a row may finish a weakened player too easily. Possible fix: that player draws 1
-  card when a second opponent attacks them back to back.
+- **Attacked twice in a row (Pairs).** After your turn, both opponents can attack before you act again. For example, A acts on
+  turn 7, B attacks A on turn 8, C attacks A on turn 9, and A acts again on turn 10. A has one turn of setup against two
+  players' attacks. It happens equally to everyone, and every other round has no attacks at all. **Decided:** keep it for the
+  playtests, then discuss it. Possible fix: draw 1 card when the second attack starts.
+- **Locks in Circle.** You never meet the player who attacks you on your own turn, so their lock can only be removed during
+  their turn. **Decided:** this stays. A turn reversal swaps the directions and gives the locked player their chance.
+- **Yata-Garasu in Circle.** It can take nearly every draw from the same player for a whole game. **Decided:** it stays. The
+  dice change the seats each game, and players have to find an answer to it.
 - **The third player profits.** After A spends cards to eliminate B, C faces a weakened A. The elimination reward is meant
   to offset this.
 - **Stalling.** Defending while the others fight is strong, so the turn limit matters.
@@ -112,7 +119,7 @@ game first still scores, but nobody can reach the top without winning at least o
 - **Instant wins.** The winner gets 3. Both other players tie for 3rd and get 1 each, even if one was already out.
 - **Turn limit.** Players still in are ranked by LP.
 - **Between games.** Everyone keeps their draft pool and picks more. Last place picks first, then second, then first. The
-  dice are rolled again for the turn order.
+  dice are rolled again for the turn order. Suggested: players tied for a place roll for who picks first.
 
 ### Playing on
 
@@ -177,7 +184,7 @@ Add every changed card to this table, so the game and the notes stay in step.
 | Cards that lock another player's monster or Set cards (Spellbinding Circle, Nightmare Wheel, Xing Zhen Hu) | The lock stays on through every rotation, even while its controller sits out, until the card is negated or removed | Decided |
 | The player who placed a lock is eliminated | The lock ends at once | Decided |
 | Showing such a lock | The locked monster is marked with the card and the player locking it, since that board may be off screen | Suggested |
-| Removing such a lock | Only on turns when both players are on the board, because a frozen player's cards cannot be touched | Suggested, untested |
+| Removing such a lock | Only on turns when both players are on the board, because a frozen player's cards cannot be touched | Decided |
 | Repeating damage from such a lock (Nightmare Wheel) | Hits only the locked monster's controller, and only when they are on the board | Suggested |
 | Cards that affect a whole field (Swords of Revealing Light, Gravity Bind) | Work only while the player who used them is on the board, against whoever they face. They do nothing between the other two | Decided |
 | Effects placed on a player ("skip your next Draw Phase": Yata-Garasu, Time Seal) | Follow that player to their next turn, whoever they face. They never pass to someone else | Decided |
@@ -238,9 +245,12 @@ How players get the cards is open: as rare cards in the draft packs, or one offe
 | Between games | A room setting: **Draft picks** (default) or **Shop** | Decided |
 | Draft picks | 5 relics and 5 packs are offered, as in 2v2 Draft today; each player takes one of each | Decided |
 | Shop | Players spend coins on cards, packs and relics, as in Tag Duels. See [Shop setting](#shop-setting) | Decided; details suggested |
-| Banlist | None at first, like Draft Duels today (three copies per card name). Ban cards only if playtests show a problem | Decided |
+| Banlist | None at first, like Draft Duels today (three copies per card name). In the shop setting, players can [pay to ban and limit cards](#ban-and-limit-shop) | Decided |
 
 Custom limits work best as multiples of 6, so everyone gets the same number of turns and the last pair finishes.
+
+The first Deck of a session can have as few as 20 cards, which runs out around turn 46. Later Decks need at least 30, then
+40, so only the first game can end that way before the turn limit.
 
 If every turn used the full 3 minutes, one game could pass three hours. That is accepted, since the mode is for friends.
 
@@ -410,6 +420,45 @@ The slow-duel penalty has to go. At 66 turns it would take 874 coins, more than 
 - Losing on purpose is not worth it: 3rd place gets 60 more coins but 2 fewer points.
 - If everyone reaches 40 in every game, pay less per milestone so that actions still make a difference.
 - Offer only relics from the Draft pool. Relics about coins and shops can come later.
+
+## Ban and limit shop
+
+**Decided:** in the shop setting, a separate menu lets players pay coins to ban or limit cards.
+
+- The ban list offers up to 3 cards from the other players' Decks, never cards that are only in your own. Rerolling the
+  offer costs coins.
+- The limit list works the same way and is cheaper. It limits a card to 2 copies or 1 copy.
+- Bans and limits start with the next game and stay for all later games.
+- In later shops, players can remove cards from either list.
+
+Everything below is **suggested and untested**.
+
+| Action | Coins |
+|---|---|
+| Ban a card | 120 |
+| Limit a card to 1 copy | 80 |
+| Limit a card to 2 copies | 50 |
+| Reroll one offer | 10, then 20, then 40 |
+| Remove a card from a list | The same as it cost to put it there |
+
+A player earns about 160-260 coins a game and a relic often costs about 100, so a ban costs roughly a relic.
+
+- **One ban and one limit** per player in each shop. Otherwise two players could take apart a third player's Deck at once.
+- **Bans apply to everyone,** including the player who paid.
+- **At least one game.** A card cannot be removed from a list in the first shop after it was added, so lists do not flip
+  back and forth.
+- **The owner gets 30 coins** when a card in their Deck is banned. The card stays in their collection and works again if the
+  ban is removed.
+- **Do not show whose card it is.** The offer reveals cards from opponents' Decks. That is useful scouting, and paid rerolls
+  buy more of it.
+- **The limit list only offers cards that a limit would change,** meaning a Deck holds 2 or more copies. Drafted Decks have
+  many single copies, so this list will often be short.
+- **Order:** everyone shops, then all bans and limits are shown together, then everyone can edit their Deck, then the next
+  game starts. The Deck step is needed because a ban can push a Deck below its minimum size.
+- **Playing on** after a match keeps both lists.
+
+Watch for bans on one Exodia piece or Final Countdown. One ban ends the whole plan, which may be good counterplay or may
+make those Decks pointless.
 
 ## Open questions
 

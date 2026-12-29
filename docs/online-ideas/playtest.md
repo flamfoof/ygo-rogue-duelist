@@ -30,7 +30,7 @@ Three players, real decks, no code needed. The full design is in [draft-onslaugh
 12. Exodia, Final Countdown and Destiny Board win the whole game at once. Both other players tie for 3rd.
     Final Countdown needs 30 turns, counted only while its user is on the board. It needs 20 if only two
     players are left when it is used.
-13. Play without relics at first.
+13. Play without relics at first, and leave the relics out of the picks between games.
 14. Effects such as "skip your next Draw Phase" stay with the player they were used on.
 
 Cards such as Swords of Revealing Light and Gravity Bind do nothing on turns when the player who used them sits out.
@@ -38,7 +38,8 @@ Cards such as Swords of Revealing Light and Gravity Bind do nothing on turns whe
 **Match:** 1st place scores 3 points, 2nd scores 2 and 3rd scores 1. The first player to 9 points wins, usually after 4
 games. Everyone tied at the top wins. To play on, reset the points to 0 and keep all cards and relics.
 
-Between games, offer 5 relics and 5 packs. Everyone takes one of each, and last place picks first.
+Between games, offer 5 packs. Everyone takes one, and last place picks first. Once you test with relics, offer 5 relics
+too.
 
 Test with draft picks and without cursed relics first. The [cursed relics
 setting](draft-onslaught.md#cursed-relics-setting) can come later. The shop setting is in [draft-onslaught.md](draft-onslaught.md#shop-setting).
@@ -54,7 +55,7 @@ The starting LP matches Draft Duels today. The 1-card reward is a starting value
 ## What to look for
 
 - Does one seat win much more than the others?
-- How often is someone eliminated by the second attack in a row?
+- In Pairs, how often is someone eliminated by the second attack in a row? Was it unfair, or could they have prepared?
 - Does the player who makes the first elimination usually lose next?
 - Does stalling win?
 - How long does the first eliminated player wait?
