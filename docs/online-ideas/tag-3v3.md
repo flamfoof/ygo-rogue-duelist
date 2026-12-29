@@ -1,0 +1,96 @@
+# Tag Duels for three players
+
+Three players fight three AI duelists as a team, as a new room size. Two-player Tag stays as it is. Nothing here has been
+built or tested; status labels are explained in [README.md](README.md).
+
+## Turn order
+
+**Decided:** the teams alternate and rotate through their duelists: player 1, AI, player 2, AI, player 3, AI, then player 1
+again. Each player acts once every 6 turns, compared with every 4 turns in two-player Tag.
+
+## Rules
+
+| Rule | Two players today | Three players | Status |
+|---|---|---|---|
+| Team LP, on both sides | 8000; your team has 4000 from Challenge Level 4 | 12000; your team has 6000 from Level 4 | 12000 decided, 6000 suggested |
+| Hands and Decks | Each duelist has their own | The same | Suggested |
+| Field and Graveyard | Shared by the team | The same | Suggested |
+| Opponents | One per player | The same; each player gets rewards from their own opponent | Suggested |
+| Boss curses | The curses of both bosses together | Three bosses, but no more curses than two-player Tag | Suggested |
+| Relics | Shared by the team | The same, so a run starts with three | Suggested |
+| Trading cards | Yes | **No trading** | Decided |
+| Slow-duel coin penalty | Starts after turn 10 | Starts after turn 15 | Suggested |
+| Victory coin bonus | 25% | 50% | Suggested |
+| Packs in each shop | 5 | 7 | Suggested |
+| Final Countdown | 20 turns | 30 turns, in red with a tooltip | Suggested |
+| Final duel | 1v1 between the partners | One game of [Draft Onslaught](draft-onslaught.md) with the run's decks | Suggested |
+
+## Shop
+
+**Decided:** every selected item shows clearly who selected it, with an outline in that player's color and their player
+number.
+
+Suggested look:
+
+| Player | Outline | Badge |
+|---|---|---|
+| Player 1 | Blue `#4da3ff` | P1 |
+| Player 2 | Orange `#ffb02e` | P2 |
+| Player 3 | Pink `#ff6fcf` | P3 |
+
+- The badge sits in a corner of the item, so the choice never depends on color alone. Your own reads "P2 · You".
+- Hovering over the item, or tapping it on a phone, shows the player's name.
+- The total is split by player in the same colors, for example: P1 45, P2 30, P3 0, together 75 of 120 coins.
+- The same colors mark each player in the opponent choice, the duel and the chat.
+- One item can still be selected by only one player, as today.
+
+**Why it is unclear today:** your own selection uses the accent color of the current Duel Look, and a teammate's uses
+`#7fe0f0`. In the default Look both are light blue (`#bcdff6`), and in Kaiba Hologram and Pixel Art they are closer still.
+Player colors should therefore stay the same in every Look, for your own selections too.
+
+Two-player Tag would benefit from the same change. It is small, needs no server or engine work, and could be offered to the
+developer on its own.
+
+Agreeing on purchases (suggested):
+
+- The team shares one wallet.
+- When 2 of the 3 players press Buy, the items those two selected are bought. The third player's selection stays.
+- Rerolling needs 2 of 3. Moving on to the next duel needs everyone.
+
+## Disconnects
+
+**Decided:** the CPU can take over for a player who drops out.
+
+Suggested:
+
+- The duel pauses first. After 5 minutes, the other two can vote to let the CPU play.
+- Between duels, the CPU keeps that player's Deck as it is and buys nothing.
+- The player takes their seat back at the start of their next turn after reconnecting.
+
+## What has to change
+
+- `android/web/src/engine/tag-duel.js` requires exactly two decks per team.
+- `game/run/tag_campaign.py` requires exactly two players, and uses "the other player" throughout for the shop, bosses,
+  rewards and saves. Leaving out trading removes one of those parts.
+- `android/web/src/multiplayer/tag-peer.js` links two players directly. Three players need all traffic to go through the
+  server.
+- `multiplayer/cloudflare/registry.mjs` and `TagHub` in `hub.mjs` hold two seats.
+- The host's device runs the campaign and the AI, so a host who drops out needs a separate solution.
+- Shop outlines: `.shop-product.chosen` and `.shop-product.teammate-pick` in `android/web/styles/mobile/`, and the item tiles
+  in `tag-ui.js`.
+
+The duel engine's code accepts more than two duelists per side and rotates through them, but this has not been run in the
+game.
+
+## Build order
+
+1. One 3v3 duel with chosen decks, without a run. Check that it is fun and that the AI copes.
+2. The three-player shop and rewards.
+3. A full run with bosses and saves.
+4. The Draft Onslaught final duel, once that mode exists.
+
+## Open questions
+
+1. What happens when the host drops out?
+2. Do three shared relics make early duels too easy?
+3. Do five shared monster zones feel too tight for three players?

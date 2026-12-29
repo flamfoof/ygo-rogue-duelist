@@ -11,7 +11,8 @@ the game. Games score 3, 2 and 1 points by finishing order, and the first player
 
 - [draft-onslaught.md](draft-onslaught.md): rules, the reasons behind them, weak points and open questions.
 - [playtest.md](playtest.md): one-page rules and a results log for testing by hand with real decks.
-- [other-modes.md](other-modes.md): rotating 1v1v1 Draft matches and 3 players vs 3 AI in Tag Duels.
+- [tag-3v3.md](tag-3v3.md): Tag Duels for three players against three AI duelists.
+- [other-modes.md](other-modes.md): rotating 1v1v1 Draft matches, and the effort of each mode compared.
 - [technical-notes.md](technical-notes.md): what the code allows, files involved, hosting and merging updates.
 - [discord-pitch.md](discord-pitch.md): short messages for asking the game's developer.
 

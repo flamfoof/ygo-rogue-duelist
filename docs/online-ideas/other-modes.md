@@ -1,6 +1,6 @@
 # Other three-player modes
 
-Two related ideas, both separate from [Draft Onslaught](draft-onslaught.md). Neither has been built or tested.
+Ideas separate from [Draft Onslaught](draft-onslaught.md). None of them has been built or tested.
 
 ## Rotating 1v1v1 Draft
 
@@ -22,17 +22,7 @@ playing. How drawn duels count is still open.
 
 ## 3 players vs 3 AI in Tag Duels
 
-Turns alternate between the teams and rotate through each team's duelists. As in Tag Duels today, each duelist has their
-own hand, Deck and Extra Deck, while the team shares LP, field and Graveyard.
-
-- The engine's code accepts more than two duelists per side and rotates through them. This has not been run in the game.
-- The client requires exactly two decks per team, and the Tag campaign requires exactly two players. The shop, trades,
-  rewards, bosses and final duel all assume one partner.
-- Tag networking links exactly two players. Three would need all traffic to go through the server.
-- AI decks, coins and rewards would need new balancing.
-
-Build a single 3v3 duel first, and a full three-player Tag run only if that works well. The run's final duel could reuse
-one of the 1v1v1 formats.
+This now has its own page: [tag-3v3.md](tag-3v3.md).
 
 ## Effort compared
 
