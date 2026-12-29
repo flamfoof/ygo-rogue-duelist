@@ -91,7 +91,8 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
 - Suggested: each device runs its own shop and reports purchases to the server, which keeps coins, cards and relics. A
   modified client could cheat, which is acceptable between friends but not in public rooms.
 - `duel_rewards.score` pays only the winner of a duel and includes the slow-duel penalty (`pace_penalty`), so this mode
-  needs its own coin rule.
+  needs its own coin rule. The milestones are in `RULES`, and `VICTORY_ONLY` lists those that need a win. Events must be
+  recorded for each of the three players, not only for one side of the duel.
 
 ### Turn counters
 

@@ -18,8 +18,7 @@ is allowed. Status labels are explained in [README.md](README.md).
 | Effects aimed at a specific card or player last through every rotation; whole-field and passive effects work only while their user is on the board | Decided |
 | Cards that count turns pause while the player who used them sits out | Decided |
 | "Opponent" on a card means the player currently faced | Suggested |
-| Exodia wins the whole game at once, against everyone | Decided |
-| Slower alternate wins (Final Countdown, Destiny Board) eliminate only the current opponent | Suggested |
+| Instant wins (Exodia, Final Countdown, Destiny Board) win the whole game at once, against everyone | Decided |
 | An eliminated player's cards leave every field | Suggested |
 | When a player is eliminated, the player facing them gets a reward. Nobody gets it if a player leaves while sitting out | Decided |
 | The reward is 1 draw | Suggested, untested |
@@ -92,10 +91,10 @@ game first still scores, but nobody can reach the top without winning at least o
 
 **Decided** details:
 
-- **Ties.** If two players share the top score at 9 or more, both win. This happens in about 1 in 8 matches between equal
-  players.
+- **Ties.** Everyone who shares the top score at 9 or more wins. This happens in about 1 in 8 matches between equal
+  players. After an instant win, even a three-way tie is possible, such as 9-9-9.
 - **Two players out at once.** Both get 1 point and the survivor gets 3. If only two were left, both get 2.
-- **Exodia.** The winner gets 3. The others are out at the same moment, so each gets 1, or 2 if someone was out before.
+- **Instant wins.** The winner gets 3. Both other players tie for 3rd and get 1 each, even if one was already out.
 - **Turn limit.** Players still in are ranked by LP.
 - **Between games.** Everyone keeps their draft pool and picks more. Last place picks first, then second, then first. The
   dice are rolled again for the turn order.
@@ -114,13 +113,13 @@ Each player is on the board for 4 of every 6 turns. If A uses these cards on tur
 | Card | Counts | Result |
 |---|---|---|
 | Swords of Revealing Light | 3 opponent turns | Covers turns 2, 3 and 8, then ends: 3 attacking turns stopped, as in a normal duel |
-| Final Countdown | 20 turns | Finishes on turn 28 instead of 20 and eliminates the player A faces then (C) |
+| Final Countdown | 20 turns | Finishes on turn 28 instead of 20 and wins the whole game |
 
 - Either opponent's turn counts, whoever the card was first used against.
 - Whole-field effects stop together with their counters. Players only have to track the two boards they can see.
 - Destiny Board adds a letter at an opponent's End Phase, so it advances only while its owner is defending.
-- Final Countdown is harder to stop, because each opponent gets about 5 turns to respond instead of 10. Watch this in
-  playtests.
+- **Final Countdown may be too strong.** It beats both opponents at once, and each gets only about 5 turns to respond
+  instead of 10. If it wins too often, limit it to one copy or ban it.
 - The screen should mark a counter as paused while its player sits out.
 - With two players left, nobody sits out and cards count as normal.
 
@@ -228,7 +227,7 @@ Deck, Territory, Loyalty).
 ## Shop setting
 
 **Decided:** the host can replace the draft picks between games with a shop and coins like those in Tag Duels. Draft picks
-stay the default. Everything below is **suggested and untested**.
+stay the default. Everything below is **suggested and untested** unless marked as decided.
 
 ### What changes from Tag Duels
 
@@ -237,7 +236,8 @@ stay the default. Everything below is **suggested and untested**.
 | Coins | One team wallet | One wallet per player; unspent coins carry over |
 | Stock | One shared shop | Each player has their own shop, visible only to them |
 | Buying and rerolling | Both partners must agree | Each player decides alone |
-| Who earns coins | The winning team | Everyone, after every game |
+| Who earns coins | The winning team | Everyone, after every game. 2nd and 3rd place earn more than 1st (decided) |
+| Coins for actions | Yes, for the winning team | Yes, for every player (decided) |
 | Slow-duel penalty | Starts after turn 10 | Off |
 
 Everyone shops at the same time, with a 3-minute limit. The first shop opens after game 1. Prices stay as they are: single
@@ -249,15 +249,19 @@ The slow-duel penalty has to go. At 66 turns it would take 874 coins, more than 
 
 | Source | Coins |
 |---|---|
-| 1st place | 170 |
+| 1st place | 160 |
 | 2nd place | 190 |
-| 3rd place | 210 |
-| Eliminating a player | 20 |
+| 3rd place, or tied for 3rd | 220 |
+| Actions: summons, attacks, Spells, Traps and so on | Up to 40 |
 
 - This is close to what draft picks give: one relic (often about 100 coins) and three boosters (up to 35 each).
-- Last place earns slightly more, because the winner already gets the most points. The gap is small, so losing on purpose
-  is not worth it.
-- Leave out the coin rewards for summons, attacks and other feats at first. A 66-turn game would pay them far too often.
+- Actions use Tag's milestones, such as 2 coins for the first summon and 4 more at three summons. Each milestone pays once
+  per game. Leave out the ones that need a win.
+- The limit of 40 matters. All of Tag's milestones together pay hundreds of coins, and long games would reach most of
+  them. The limit also means 3rd place always earns more than 1st: at least 220 against at most 200.
+- Eliminating a player gives no coins, because it already gives a card and a better place.
+- Losing on purpose is not worth it: 3rd place gets 60 more coins but 2 fewer points.
+- If everyone reaches 40 in every game, pay less per milestone so that actions still make a difference.
 - Offer only relics from the Draft pool. Relics about coins and shops can come later.
 
 ## Open questions
