@@ -4,7 +4,8 @@ Design notes for new three-player online modes. **Nothing here has been built or
 reading the source at version 0.2.71 (commit `b430bf5`, 2026-12-29); check them against the current code.
 
 The main proposal is **Draft Onslaught**: three players share one duel session, each with their own LP. Every turn is a
-normal 1v1 between two of them while the third is frozen. A player who runs out of LP is out, and the last one left wins.
+normal 1v1 between two of them while the third is frozen. A player who runs out of LP is out, and the last one left wins
+the game. Games score 3, 2 and 1 points by finishing order, and the first player to 9 points wins the match.
 
 ## Files
 
@@ -27,6 +28,7 @@ normal 1v1 between two of them while the third is frozen. A player who runs out 
 - None of these modes can be made as a mod. The server fixes the room size, and the mod API has no online functions.
 - The official servers refuse modified builds. The modes need either the developer's approval or a self-hosted version.
 - Rotating 1v1v1 Draft is the smallest change. Draft Onslaught also needs a modified duel engine.
+- Draft Onslaught adds two cards of its own, a Spell and a Trap that reverse the turn order.
 
 ## Next steps
 

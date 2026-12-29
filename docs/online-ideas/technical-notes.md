@@ -54,6 +54,21 @@ The game uses the WebAssembly engine from `ocgcore-wasm` 0.1.2 as published (onl
 - First turn: `engine.js` creates duels in Master Rule 1 or 2 mode. Both include `DUEL_1ST_TURN_DRAW`, so the first
   player draws. The engine blocks attacks only on turn 1; turn 2 needs an added duel rule.
 
+### Effects that outlast the swap
+
+A frozen player's effects are not all switched off, which makes the swap harder:
+
+- Whole-field effects (Swords of Revealing Light, Gravity Bind) do switch off with their player, which is the simple case.
+- Locks on another player's monster stay on. Cards such as Nightmare Wheel apply the lock from their own place on the
+  field, so the engine needs an exception that keeps a frozen card's lock on its target.
+- Effects placed on a player, such as a skipped Draw Phase, belong to that player and must move in and out with them.
+
+### Cards that reverse the turn order
+
+- The mode's own turn-order code decides who acts next, so the cards only need to tell it to reverse at the end of the turn.
+- Each needs an ID, text, a picture and a Lua script. Mod cards do not reach Draft Duels yet, so these belong to the
+  mode's own files, and the draft pool must offer them only in this mode.
+
 ### Turn counters
 
 Pausing counters looks possible without rewriting cards. This comes from reading scripts, not from running them.
