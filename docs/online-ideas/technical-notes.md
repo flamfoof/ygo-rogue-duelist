@@ -81,6 +81,18 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
 - The watching player's view is close to today's spectator view, which already hides hands and face-down cards. It needs a
   choice of seat.
 
+### The shop setting
+
+- Shop, price and coin rules are Python and run on a player's device: `game/run/campaign_expansion.py`,
+  `shop_rewards.py`, `pack_prices.py` and `duel_rewards.py`. Draft pools and picks are decided by the server, in
+  JavaScript (`collector.mjs`).
+- Start from the solo shop, not Tag's. `tag_campaign.py` adds a shared wallet and makes both partners confirm each purchase,
+  which this mode does not need.
+- Suggested: each device runs its own shop and reports purchases to the server, which keeps coins, cards and relics. A
+  modified client could cheat, which is acceptable between friends but not in public rooms.
+- `duel_rewards.score` pays only the winner of a duel and includes the slow-duel penalty (`pace_penalty`), so this mode
+  needs its own coin rule.
+
 ### Turn counters
 
 Pausing counters looks possible without rewriting cards. This comes from reading scripts, not from running them.

@@ -19,7 +19,7 @@ Three players, real decks, no code needed. The full design is in [draft-onslaugh
 
 4. Nobody attacks on turns 1 and 2. A draws on turn 1. If A wins too often, try games where A does not.
 5. The player sitting out is frozen: they cannot act, and nothing affects their cards or LP. Locks already on a
-   monster stay on.
+   monster stay on until the player who placed them is eliminated.
 6. "Opponent" means the player you are facing now.
 7. Cards that count turns count only while the player who used them is on the board. Use a die or counter on the card.
 8. At 0 LP, or when you cannot draw, you are out and your cards leave every field. Skip your turns and keep the order.
@@ -27,14 +27,17 @@ Three players, real decks, no code needed. The full design is in [draft-onslaugh
 10. If two players reach 0 LP at once, both are out and the third wins. If only two were left, it is a draw for
     2nd: 2 points each.
 11. The last player left wins. After turn 66, players still in are ranked by LP; on a tie, the next LP change decides it.
-12. Play without relics at first.
-13. Effects such as "skip your next Draw Phase" stay with the player they were used on.
+12. Exodia wins the whole game at once. Final Countdown and Destiny Board eliminate only the player being faced.
+13. Play without relics at first.
+14. Effects such as "skip your next Draw Phase" stay with the player they were used on.
 
 Cards such as Swords of Revealing Light and Gravity Bind do nothing on turns when the player who used them sits out.
 
 **Match:** 1st place scores 3 points, 2nd scores 2 and 3rd scores 1. The first player to 9 points wins, usually after 4
 games. If two tie at the top, both win. Between games, offer 5 relics and 5 packs; everyone takes
 one of each, and last place picks first.
+
+Test with draft picks first. The shop setting is in [draft-onslaught.md](draft-onslaught.md#shop-setting).
 
 Once the basic rules work, add the two turn-reversing cards. Write them on spare cards; the text is in
 [draft-onslaught.md](draft-onslaught.md#cards-that-reverse-the-turn-order).

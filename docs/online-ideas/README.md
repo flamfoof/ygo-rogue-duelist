@@ -29,6 +29,7 @@ the game. Games score 3, 2 and 1 points by finishing order, and the first player
 - The official servers refuse modified builds. The modes need either the developer's approval or a self-hosted version.
 - Rotating 1v1v1 Draft is the smallest change. Draft Onslaught also needs a modified duel engine.
 - Draft Onslaught adds two cards of its own, a Spell and a Trap that reverse the turn order.
+- A shop with coins can replace the draft picks between games as a room setting. Build the default draft picks first.
 
 ## Next steps
 
