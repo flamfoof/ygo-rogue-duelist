@@ -10,6 +10,7 @@ the game. Games score 3, 2 and 1 points by finishing order, and the first player
 ## Files
 
 - [draft-onslaught.md](draft-onslaught.md): rules, the reasons behind them, weak points and open questions.
+- [card-ideas.md](card-ideas.md): ideas for monsters, Spells, Traps and relics made for Draft Onslaught.
 - [playtest.md](playtest.md): one-page rules and a results log for testing by hand with real decks.
 - [tag-3v3.md](tag-3v3.md): Tag Duels for three players against three AI duelists.
 - [other-modes.md](other-modes.md): rotating 1v1v1 Draft matches, and the effort of each mode compared.

@@ -232,6 +232,8 @@ Suggested limits:
 
 How players get the cards is open: as rare cards in the draft packs, or one offered to everyone.
 
+More cards and relics of this kind, including monsters, are in [card-ideas.md](card-ideas.md).
+
 ## Session rules
 
 | Topic | Rule | Status |
@@ -429,9 +431,10 @@ The slow-duel penalty has to go. At 66 turns it would take 874 coins, more than 
   offer costs coins.
 - The limit list works the same way and is cheaper. It limits a card to 2 copies or 1 copy.
 - Bans and limits start with the next game and stay for all later games.
-- In later shops, players can remove cards from either list.
+- In later shops, a card already on a list can appear as one of the 3 offers. Paying for it removes it from the list.
+  Players cannot remove a card directly.
 
-Everything below is **suggested and untested**.
+**Decided** prices, still untested:
 
 | Action | Coins |
 |---|---|
@@ -443,7 +446,13 @@ Everything below is **suggested and untested**.
 
 A player earns about 160-260 coins a game and a relic often costs about 100, so a ban costs roughly a relic.
 
-- **One ban and one limit** per player in each shop. Otherwise two players could take apart a third player's Deck at once.
+- **One ban and one limit** per player in each shop (decided). Otherwise two players could take apart a third player's Deck
+  at once.
+
+Suggested:
+
+- **Removals:** at most 1 of the 3 offers is a card already on the list, and only about half of the time. Removing a card
+  uses up that player's one ban or limit for the shop.
 - **Bans apply to everyone,** including the player who paid.
 - **At least one game.** A card cannot be removed from a list in the first shop after it was added, so lists do not flip
   back and forth.
@@ -469,4 +478,4 @@ Each has a suggested answer to start testing with. Suggestions in the tables abo
 | Does A draw on turn 1? | Yes. The game already lets the first player draw ([technical-notes.md](technical-notes.md)), and A has the weakest start |
 | Is a decked-out player eliminated? | Yes, as at 0 LP |
 | What if LP is tied at the turn limit? | Sudden death: the next LP change decides it |
-| Are relics on? | Off for the first tests, to judge the turn system alone |
+| Are relics on? | Yes, as in Draft Duels today. The first game has none, because picks start after it |
