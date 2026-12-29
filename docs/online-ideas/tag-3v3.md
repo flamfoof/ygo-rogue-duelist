@@ -38,7 +38,7 @@ Each boss brings 1 curse at the first boss duel, 2 at the second and 3 at the th
 From Challenge Level 6, each boss brings 1 curse and they last for the rest of the run, which gives the same totals. Each
 Endless loop adds 3 curses per boss. Repeats of curses that do not stack count once, so the real number can be lower.
 
-Nine curses at once may be too much. Check the third boss first when testing.
+**Decided:** test the third boss first. If nine curses make it unwinnable, limit the total to 6.
 
 ## Shop
 
@@ -112,6 +112,5 @@ game.
 
 ## Open questions
 
-1. Are nine curses at the third boss too many?
-2. Do three shared relics make early duels too easy?
-3. Do five shared monster zones feel too tight for three players?
+1. Do three shared relics make early duels too easy?
+2. Do five shared monster zones feel too tight for three players?

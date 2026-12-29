@@ -1,23 +1,44 @@
 # Messages for the developer
 
-Drafts only; not sent. Send the first one, and the second if they are interested.
+Drafts only; not sent. Send them in order, and wait for an answer before the next one. Each fits in one Discord message.
 
-## Opening question
+## 1. Clearer shop picks in Tag Duels
 
-> Hi! Would you be open to a three-player online Draft mode? I have two ideas:
+A small change that helps the game as it is now.
+
+> Hi! My friends and I play a lot of Tag Duels, and we keep mixing up who picked what in the shop. In the default Look, my
+> picks and my teammate's are both outlined in light blue.
 >
-> 1. **Rotating Draft:** three players take turns in normal 1v1 duels (A v B, B v C, A v C) while the third spectates.
->    Winning both your duels in a cycle wins the match.
-> 2. **Draft Onslaught:** all three share one session with their own LP. Each turn is a 1v1 and the third player is
->    frozen. The last one standing wins.
+> Would you be open to giving each player a fixed color and number? For example, a blue outline with "P1" and an orange one
+> with "P2", in every Duel Look. The total could be split the same way: "P1 45 + P2 30 = 75 / 120 coins".
 >
-> The first looks like it could reuse your Draft rooms, 2v2 seats and spectating. The second would also need engine
-> changes. I have design notes, and I can help with the code if you'd consider either one.
+> As far as I can tell it only touches the shop tiles and their styles, not the server. I'm happy to help with it if you'd
+> take it.
 
-## Draft Onslaught details
+## 2. A three-player mode
 
-> Turn order, with the turn player first: A v B, B v A, C v A, A v C, B v C, C v B, then repeat. Everyone acts every third
-> turn and fights both opponents in both directions. Nobody attacks on turns 1 and 2.
+> We're usually three people, so we've been designing a three-player mode called **Draft Onslaught**. Would you ever consider
+> something like it?
 >
-> The hard part is the engine. `tag_swap` changes only hand, Deck and Extra Deck, and this mode would also need to swap
-> LP, field, Graveyard, banished cards and active effects. Does that sound realistic to you, or is it a dealbreaker?
+> - Everyone drafts as in Draft Duels, then all three share one game, each with their own LP and field.
+> - Every turn is a normal 1v1. The third player is frozen until they're back on the board.
+> - Last one standing wins. Places score 3, 2 and 1 points, and the first to 9 wins the match.
+>
+> It's only a design so far, nothing is built. The rules are here:
+> https://github.com/flamfoof/ygo-rogue-duelist/tree/online-ideas/docs/online-ideas
+
+## 3. The technical question
+
+Only if they are interested.
+
+> The part I'm least sure about is the engine. `tag_swap` changes only the hand, Deck and Extra Deck. This mode would also need
+> to swap LP, field, Graveyard, banished cards and active effects, so it probably needs a custom build of ocgcore.
+>
+> Does that sound realistic to you, or is it a dealbreaker? If it is, a simpler version could rotate normal 1v1 Draft duels
+> between three players while the third spectates. That one shouldn't need any engine changes.
+
+## If they ask for more
+
+- **Three-player Tag Duels** against three AI: [tag-3v3.md](tag-3v3.md). Mention it later, because it is the largest change.
+- **If they decline:** ask whether they mind a self-hosted version for friends. The code's CC0 license allows it, but asking
+  is polite.

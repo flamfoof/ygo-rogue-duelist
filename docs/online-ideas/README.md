@@ -38,6 +38,6 @@ the game. Games score 3, 2 and 1 points by finishing order, and the first player
 
 1. Playtest Draft Onslaught by hand ([playtest.md](playtest.md)).
 2. Settle the open questions in [draft-onslaught.md](draft-onslaught.md).
-3. Ask the developer whether they would accept a three-player mode ([discord-pitch.md](discord-pitch.md)).
+3. Offer the developer the clearer Tag shop first, then ask about a three-player mode ([discord-pitch.md](discord-pitch.md)).
 4. Prototype the engine's full player swap on a local machine before any lobby or screen work. It is the largest risk.
 5. Build three-player Draft rooms, then the mode's screens.
