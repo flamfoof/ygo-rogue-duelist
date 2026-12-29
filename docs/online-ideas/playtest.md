@@ -26,14 +26,15 @@ Three players, real decks, no code needed. The full design is in [draft-onslaugh
 9. When a player is eliminated, the player facing them draws 1 card.
 10. If two players reach 0 LP at once, both are out and the third wins. If only two were left, it is a draw for
     2nd: 2 points each.
-11. The last player left wins. After turn 65, players still in are ranked by LP; on a tie, the next LP change decides it.
+11. The last player left wins. After turn 66, players still in are ranked by LP; on a tie, the next LP change decides it.
 12. Play without relics at first.
 13. Effects such as "skip your next Draw Phase" stay with the player they were used on.
 
 Cards such as Swords of Revealing Light and Gravity Bind do nothing on turns when the player who used them sits out.
 
 **Match:** 1st place scores 3 points, 2nd scores 2 and 3rd scores 1. The first player to 9 points wins, usually after 4
-games. If two tie at the top, both win. Last place picks first between games.
+games. If two tie at the top, both win. Between games, offer 5 relics and 5 packs; everyone takes
+one of each, and last place picks first.
 
 Once the basic rules work, add the two turn-reversing cards. Write them on spare cards; the text is in
 [draft-onslaught.md](draft-onslaught.md#cards-that-reverse-the-turn-order).
@@ -55,7 +56,7 @@ The starting LP matches Draft Duels today. The 1-card reward is a starting value
 - Is the Spell or the Trap that reverses turns too strong?
 - Is Final Countdown too hard to stop?
 - Do players defend for 2nd place instead of trying to win?
-- How long does a whole match take, and is the 65-turn limit ever reached?
+- How long does a whole match take, and is the 66-turn limit ever reached?
 
 Play a few games with Order 1 too (A v B, B v C, C v A, repeat) and compare.
 

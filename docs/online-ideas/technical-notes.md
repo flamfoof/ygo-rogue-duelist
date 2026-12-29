@@ -76,7 +76,8 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
 - Turn clock `TURN_TIME`: 3 minutes. It is a constant, so an adjustable clock needs a new room setting.
 - Reconnecting works today. `DROP_GRACE` makes drops under 20 seconds free, and `DISCONNECT_ALLOWANCE` gives each player 5
   minutes offline per match. Hosts can already choose 10 or 15 minutes.
-- Turn limits are fixed choices (`TURN_LIMITS`: 20, 30 or 40), so 65 and custom values must be added.
+- Turn limits are fixed choices (`TURN_LIMITS`: 20, 30 or 40), so 66 and custom values must be added.
+- 2v2 Draft already offers 5 relics and 5 packs per Draft Screen (`relicOffer`, `packOffer`).
 - The watching player's view is close to today's spectator view, which already hides hands and face-down cards. It needs a
   choice of seat.
 

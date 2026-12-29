@@ -23,7 +23,7 @@ is allowed. Status labels are explained in [README.md](README.md).
 | When a player is eliminated, the player facing them gets a reward. Nobody gets it if a player leaves while sitting out | Decided |
 | The reward is 1 draw | Suggested, untested |
 | Two cards that exist only in this mode reverse the turn order | Decided |
-| A turn limit of 65, adjustable, ends the game; players still in are ranked by LP | Decided |
+| A turn limit of 66, adjustable, ends the game; players still in are ranked by LP | Decided |
 | Sudden death if LP is tied at the limit | Suggested |
 
 ## Turn order (fixed Order 2)
@@ -176,16 +176,16 @@ How players get the cards is open: as rare cards in the draft packs, or one offe
 
 | Topic | Rule | Status |
 |---|---|---|
-| Turn limit | 65 turns per game by default, adjustable by the host | Decided |
+| Turn limit | 66 turns per game by default, adjustable by the host. Everyone gets 22 turns | Decided |
 | Time per turn | The same clock as Draft Duels today (3 minutes), adjustable by the host | Decided; the 3 minutes are read from the code |
 | Running out of time | Eliminated from the current game, not from the match | Suggested |
-| Reconnecting | Allowed, with the rules Draft Duels already have: drops under 20 seconds are free, then each player has 5 minutes offline in total per match | Suggested |
-| Offline while sitting out | Costs nothing until that player's next turn on the board | Suggested |
-| Offline time used up | That player is eliminated. The other two finish the game, then the match ends on points | Suggested |
-| Draft picks between games | Draft Duels' offer for one more than the number of players: 4 relics and 4 packs | Suggested |
-| Banlist | None at first, like Draft Duels today (three copies per card name). Ban cards only if playtests show a problem | Suggested |
+| Reconnecting | Allowed, with the rules Draft Duels already have: drops under 20 seconds are free, then each player has 5 minutes offline in total per match | Decided |
+| Offline while sitting out | Costs nothing until that player's next turn on the board | Decided |
+| Offline time used up | That player is eliminated. The other two finish the game, then the match ends on points | Decided |
+| Draft picks between games | 5 relics and 5 packs are offered, as in 2v2 Draft today; each player takes one of each | Decided |
+| Banlist | None at first, like Draft Duels today (three copies per card name). Ban cards only if playtests show a problem | Decided |
 
-With 65 turns, A and B get 22 turns each and C gets 21. A limit of **66** gives everyone 22 and ends on a finished pair.
+Custom limits work best as multiples of 6, so everyone gets the same number of turns and the last pair finishes.
 
 If every turn used the full 3 minutes, one game could pass three hours, so a shorter clock is worth testing.
 
@@ -212,14 +212,13 @@ Suggested: a button for everyone to open the public side of the third player's b
 
 - **Passive relics** work only while their owner is on the board. "Opponent" means the player they face.
 - **Effects aimed at a specific player or card** stay on that target through every rotation, like Xing Zhen Hu.
+- **Effects that reach the opponent outside a fight**, such as at the start of the Duel, apply to every opposing player.
+  Parasite Infestation shuffles one card into both opponents' Decks.
 
 Of the 142 Draft relics whose text was available, 22 mention the opponent, and nearly all are passive (Eternal Flame, Hot
-Deck, Territory, Loyalty). Needing a ruling:
+Deck, Territory, Loyalty).
 
-| Relic text | Suggested ruling |
-|---|---|
-| Parasite Infestation: shuffles a card into "your opponent's Deck" at the start of the Duel | Both opponents get one |
-| "Once per Duel" (Echo Glass, Boss Monster) | Once per game, not once per opponent |
+**Suggested:** "Once per Duel" (Echo Glass, Boss Monster) means once per game, not once per opponent.
 
 ## Open questions
 
