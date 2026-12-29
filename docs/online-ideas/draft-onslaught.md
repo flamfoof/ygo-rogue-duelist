@@ -234,7 +234,7 @@ How players get the cards is open: as rare cards in the draft packs, or one offe
 | Running out of time | Eliminated from the current game, not from the match | Suggested |
 | Reconnecting | Allowed, with the rules Draft Duels already have: drops under 20 seconds are free, then each player has 5 minutes offline in total per match | Decided |
 | Offline while sitting out | Costs nothing until that player's next turn on the board | Decided |
-| Offline time used up | That player is eliminated. The other two finish the game, then the match ends on points | Decided |
+| Offline time used up | The session is paused and can be saved. See [Pausing and saving](#pausing-and-saving) | Decided |
 | Between games | A room setting: **Draft picks** (default) or **Shop** | Decided |
 | Draft picks | 5 relics and 5 packs are offered, as in 2v2 Draft today; each player takes one of each | Decided |
 | Shop | Players spend coins on cards, packs and relics, as in Tag Duels. See [Shop setting](#shop-setting) | Decided; details suggested |
@@ -243,6 +243,24 @@ How players get the cards is open: as rare cards in the draft packs, or one offe
 Custom limits work best as multiples of 6, so everyone gets the same number of turns and the last pair finishes.
 
 If every turn used the full 3 minutes, one game could pass three hours. That is accepted, since the mode is for friends.
+
+### Pausing and saving
+
+**Decided:** a session can be paused and saved, then continued later. This replaces eliminating a player who stays offline.
+
+Suggested:
+
+- **After a drop,** the game waits once that player is needed on the board. When their 5 minutes are used up, the other two
+  choose together: keep waiting, save and close, or continue without them. Continuing eliminates the missing player from
+  that game only.
+- **Saving on purpose** works at any time, if everyone connected agrees.
+- **A save holds everything:** the current game, points, cards, relics, coins, curses and room settings.
+- **Continuing:** all three find the session in a list of saved sessions and open the same room again. It starts once
+  everyone is back.
+- **Lost or new device:** the other two can give the empty seat to a player who joins again with the room code.
+- **Saves are kept for 30 days** after the last activity.
+- **After a game update,** a duel saved halfway starts again from its first turn with the same Decks. Points, cards and
+  relics are kept.
 
 ### What the player sitting out sees
 

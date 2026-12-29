@@ -116,6 +116,16 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
 - Keep changed cards in one list (card, original value, new value, tooltip). The red text and tooltips can then be built
   from it in every language, instead of editing each card text by hand.
 
+### Saving a session
+
+- The server already keeps what a save needs: `DraftRegistry` stores players, cards, relics and points, and `MatchHub` stores
+  every choice of the current duel. A client that reconnects replays them to reach the same position.
+- `prune` in `collector.mjs` deletes unfinished Draft rooms after 48 hours without activity. Saved sessions need a longer
+  limit and a mark that protects them.
+- A duel can only be replayed on the game version it was played on, and rooms already refuse other versions. A saved session
+  must be allowed to move to a new version by restarting the current duel.
+- Seats belong to the device that joined. Giving a seat to a new device needs a new, confirmed step.
+
 ### Turn counters
 
 Pausing counters looks possible without rewriting cards. This comes from reading scripts, not from running them.

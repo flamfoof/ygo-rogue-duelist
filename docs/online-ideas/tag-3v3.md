@@ -16,7 +16,7 @@ again. Each player acts once every 6 turns, compared with every 4 turns in two-p
 | Hands and Decks | Each duelist has their own | The same | Suggested |
 | Field and Graveyard | Shared by the team | The same | Suggested |
 | Opponents | One per player | The same; each player gets rewards from their own opponent | Suggested |
-| Boss curses | The curses of both bosses together | Three bosses, but no more curses than two-player Tag | Suggested |
+| Boss curses | The curses of both bosses together | Three bosses, each with its full set of curses, all active together | Decided |
 | Relics | Shared by the team | The same, so a run starts with three | Suggested |
 | Trading cards | Yes | **No trading** | Decided |
 | Slow-duel coin penalty | Starts after turn 10 | Starts after turn 15 | Suggested |
@@ -24,6 +24,21 @@ again. Each player acts once every 6 turns, compared with every 4 turns in two-p
 | Packs in each shop | 5 | 7 | Suggested |
 | Final Countdown | 20 turns | 30 turns, in red with a tooltip | Suggested |
 | Final duel | 1v1 between the partners | One game of [Draft Onslaught](draft-onslaught.md) with the run's decks | Suggested |
+
+### Boss curses
+
+Each boss brings 1 curse at the first boss duel, 2 at the second and 3 at the third. With one set per player:
+
+| Boss duel | Solo | Two players | Three players |
+|---|---|---|---|
+| First | 1 | 2 | 3 |
+| Second | 2 | 4 | 6 |
+| Third | 3 | 6 | **9** |
+
+From Challenge Level 6, each boss brings 1 curse and they last for the rest of the run, which gives the same totals. Each
+Endless loop adds 3 curses per boss. Repeats of curses that do not stack count once, so the real number can be lower.
+
+Nine curses at once may be too much. Check the third boss first when testing.
 
 ## Shop
 
@@ -57,17 +72,20 @@ developer on its own.
 Agreeing on purchases (suggested):
 
 - The team shares one wallet.
-- When 2 of the 3 players press Buy, the items those two selected are bought. The third player's selection stays.
-- Rerolling needs 2 of 3. Moving on to the next duel needs everyone.
+- **Decided:** all three players must press Buy. Then everyone's selected items are bought together.
+- Rerolling and moving on to the next duel also need all three, as both partners must agree today.
+- Show who has pressed the button with the same P1, P2 and P3 colors, so it is clear who the team is waiting for.
 
-## Disconnects
+## Disconnects and saving
 
-**Decided:** the CPU can take over for a player who drops out.
+**Decided:** the CPU can take over for a player who drops out. If the host drops out, the run is paused and saved.
 
 Suggested:
 
 - The duel pauses first. After 5 minutes, the other two can vote to let the CPU play.
 - Between duels, the CPU keeps that player's Deck as it is and buys nothing.
+- The host continues the saved run later with the same players. Tag already has three save slots on the host's device, so
+  this mostly exists; the slots must learn about a third player.
 - The player takes their seat back at the start of their next turn after reconnecting.
 
 ## What has to change
@@ -78,7 +96,7 @@ Suggested:
 - `android/web/src/multiplayer/tag-peer.js` links two players directly. Three players need all traffic to go through the
   server.
 - `multiplayer/cloudflare/registry.mjs` and `TagHub` in `hub.mjs` hold two seats.
-- The host's device runs the campaign and the AI, so a host who drops out needs a separate solution.
+- `tag_slots` in `game/core/storage.py` shows only saves with exactly two players.
 - Shop outlines: `.shop-product.chosen` and `.shop-product.teammate-pick` in `android/web/styles/mobile/`, and the item tiles
   in `tag-ui.js`.
 
@@ -94,6 +112,6 @@ game.
 
 ## Open questions
 
-1. What happens when the host drops out?
+1. Are nine curses at the third boss too many?
 2. Do three shared relics make early duels too easy?
 3. Do five shared monster zones feel too tight for three players?
