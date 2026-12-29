@@ -28,7 +28,8 @@ Three players, real decks, no code needed. The full design is in [draft-onslaugh
     2nd: 2 points each.
 11. The last player left wins. After turn 66, players still in are ranked by LP; on a tie, the next LP change decides it.
 12. Exodia, Final Countdown and Destiny Board win the whole game at once. Both other players tie for 3rd.
-    Final Countdown needs 30 turns, counted only while its user is on the board.
+    Final Countdown needs 30 turns, counted only while its user is on the board. It needs 20 if only two
+    players are left when it is used.
 13. Play without relics at first.
 14. Effects such as "skip your next Draw Phase" stay with the player they were used on.
 

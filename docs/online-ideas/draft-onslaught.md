@@ -28,8 +28,8 @@ is allowed. Status labels are explained in [README.md](README.md).
 
 ## Turn order
 
-**Decided:** the turn order is a room setting, so both systems can be tested. **Suggested:** call them Pairs and Circle,
-with Pairs as the default. A, B and C are the players in dice order, and the turn player is named first.
+**Decided:** the turn order is a room setting, so both systems can be tested. They are called Pairs (the default) and
+Circle. A, B and C are the players in dice order, and the turn player is named first.
 
 | Turn | Pairs | Sitting out | Circle | Sitting out |
 |---|---|---|---|---|
@@ -104,11 +104,10 @@ game first still scores, but nobody can reach the top without winning at least o
 **Decided:** after a match is won, the players can continue. Everyone's points go back to 0, and they keep their relics and
 cards.
 
-Suggested:
-
 - Everyone must agree to continue, as in Draft Duels today. Otherwise the session ends.
-- Coins are kept too in the shop setting, and the usual draft picks or shop come before the next game.
-- The lobby shows how many matches each player has won.
+- Coins are kept too in the shop setting.
+- Suggested: the usual draft picks or shop come before the next game, and the lobby shows how many matches each player has
+  won.
 
 Points for 2nd place reward surviving, so watch whether players defend for 2nd instead of trying to win.
 
@@ -132,7 +131,8 @@ Each player is on the board for 4 of every 6 turns. If A uses these cards on tur
 - **Final Countdown scales with the number of players**, because it beats both opponents at once. The opponents get 15
   turns between them to respond. In Circle it finishes on turn 45. Used after turn 22 or so, it cannot finish before the
   66-turn limit unless someone is eliminated.
-- Suggested: it needs only 20 turns if just two players are left when it is used.
+- **Decided:** the 30 turns count only while its user is on the board. It needs only 20 turns if just two players are left
+  when it is used.
 - The screen should mark a counter as paused while its player sits out.
 - With two players left, nobody sits out and cards count as normal.
 
@@ -145,12 +145,13 @@ opens a tooltip.
 |---|---|---|---|
 | Final Countdown | 20 turns | 30 turns | "Changed for 3 players. Normally 20 turns." |
 
-Suggested:
+Also decided:
 
 - On phones, tapping the red text opens the tooltip, since there is no hover.
 - Underline the red text too, so it does not rely on color alone.
 - Show it wherever the card text can be read: duel, deck editor, draft picks and shop.
-- Add every changed card to this table, so the game and the notes stay in step.
+
+Add every changed card to this table, so the game and the notes stay in step.
 
 ### Other rulings
 
