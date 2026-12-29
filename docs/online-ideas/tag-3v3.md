@@ -48,6 +48,9 @@ Suggested look:
 `#7fe0f0`. In the default Look both are light blue (`#bcdff6`), and in Kaiba Hologram and Pixel Art they are closer still.
 Player colors should therefore stay the same in every Look, for your own selections too.
 
+A teammate's selection already has a small portrait badge with their name (`tag-cart-badge` in `tag-ui.js`). The player
+number can be added to it, and your own selections need one too.
+
 Two-player Tag would benefit from the same change. It is small, needs no server or engine work, and could be offered to the
 developer on its own.
 
