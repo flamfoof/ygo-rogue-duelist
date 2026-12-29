@@ -34,7 +34,8 @@ Next:    AI 2 vs Player 1
 
 Suggested:
 
-- Show duelist names, with the players in their P1, P2 and P3 colors and the AI in one neutral color.
+- Show character names (decided), with the players in their P1, P2 and P3 colors and the AI in one neutral color. Add the
+  player number if two players chose the same character.
 - Mark your own name with "You", so everyone sees how soon they play.
 - Read it from the duel itself instead of a fixed table. The client already tracks each team's active duelist
   (`activeSeats` in `tag-duel.js`).
@@ -89,7 +90,7 @@ Suggested look:
 | Player 3 | Pink `#ff6fcf` | P3 |
 
 - The badge sits in a corner of the item, so the choice never depends on color alone. Your own reads "P2 · You".
-- Hovering over the item, or tapping it on a phone, shows the player's name.
+- Hovering over the item, or tapping it on a phone, shows the player's character name.
 - The total is split by player in the same colors, for example: P1 45, P2 30, P3 0, together 75 of 120 coins.
 - The same colors mark each player in the opponent choice, the duel and the chat.
 - One item can still be selected by only one player, as today.

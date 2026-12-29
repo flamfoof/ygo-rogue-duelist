@@ -78,9 +78,13 @@ Current: A vs B
 Next:    B vs A
 ```
 
+**Decided:** players are shown by their character's name, for example "Yami Yugi vs Seto Kaiba". The game has no player names
+today, and this needs no new setting.
+
 Suggested:
 
-- Use the players' names, each in their own color, with the attacker first. Mark your own name with "You".
+- Show each name in that player's color, with the attacker first. Mark your own with "You".
+- If two players chose the same character, add their player number: "Yami Yugi (P1) vs Yami Yugi (P3)".
 - Under it, show who is sitting out.
 - When a card changes the turn order, the "Next" line changes at once with a short animation.
 - Tapping the display shows the next six turns.
