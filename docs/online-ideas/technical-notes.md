@@ -94,6 +94,15 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
   needs its own coin rule. The milestones are in `RULES`, and `VICTORY_ONLY` lists those that need a win. Events must be
   recorded for each of the three players, not only for one side of the duel.
 
+### Playing on and changed cards
+
+- Draft rooms already have a vote to play on after a match (`continueVotes` in `collector.mjs`). It raises the target from
+  3 to 6 to 9 wins; this mode resets the points instead.
+- Final Countdown needs its own script and card text in this mode. The official script stops at 20 and expires after 21
+  turns, so both numbers must change.
+- Keep changed cards in one list (card, original value, new value, tooltip). The red text and tooltips can then be built
+  from it in every language, instead of editing each card text by hand.
+
 ### Turn counters
 
 Pausing counters looks possible without rewriting cards. This comes from reading scripts, not from running them.

@@ -12,7 +12,7 @@ is allowed. Status labels are explained in [README.md](README.md).
 | At 0 LP a player is out; the other two continue as a 1v1 until one is left | Decided |
 | Turn order comes from a dice roll, highest first | Decided |
 | Only tied players roll again; the server rolls | Suggested |
-| Turn table: fixed Order 2, below | Suggested, untested |
+| The turn order is a room setting with two choices, below | Decided |
 | Nobody can attack on turns 1 and 2 | Suggested, untested |
 | The player sitting out is frozen: no cards, effects or damage in either direction, except locks already placed on a monster | Suggested |
 | Effects aimed at a specific card or player last through every rotation; whole-field and passive effects work only while their user is on the board | Decided |
@@ -26,24 +26,29 @@ is allowed. Status labels are explained in [README.md](README.md).
 | A turn limit of 66, adjustable, ends the game; players still in are ranked by LP | Decided |
 | Sudden death if LP is tied at the limit | Suggested |
 
-## Turn order (fixed Order 2)
+## Turn order
 
-A, B and C are the players in dice order. The turn player is named first.
+**Decided:** the turn order is a room setting, so both systems can be tested. **Suggested:** call them Pairs and Circle,
+with Pairs as the default. A, B and C are the players in dice order, and the turn player is named first.
 
-| Turn | Fight | Sitting out |
-|---|---|---|
-| 1 | A v B | C |
-| 2 | B v A | C |
-| 3 | C v A | B |
-| 4 | A v C | B |
-| 5 | B v C | A |
-| 6 | C v B | A |
+| Turn | Pairs | Sitting out | Circle | Sitting out |
+|---|---|---|---|---|
+| 1 | A v B | C | A v B | C |
+| 2 | B v A | C | B v C | A |
+| 3 | C v A | B | C v A | B |
+| 4 | A v C | B | A v B | C |
+| 5 | B v C | A | B v C | A |
+| 6 | C v B | A | C v A | B |
 
-Then it repeats from turn 1. The acting order is always A, B, C.
+Both repeat from turn 1. In both, the acting order is always A, B, C.
 
 - Everyone waits exactly two turns between their own turns.
 - In every six turns, each player acts twice, defends twice and sits out twice.
 - When a player is eliminated, skip them and keep the order. Nobody gets two turns in a row.
+- **Pairs:** you fight both opponents in both directions, but attacks come in bursts: twice in a row, then not at all
+  before your following turn.
+- **Circle:** you are attacked exactly once between your turns, but always attack one player and are always attacked by the
+  other.
 
 ### First turns
 
@@ -53,27 +58,22 @@ Then it repeats from turn 1. The acting order is always A, B, C.
 | B | 2 | No | Yes |
 | C | 3 | Yes | Yes |
 
-Turn 2 needs the no-attack rule too. Without it, A is attacked on turns 2 and 3 before ever attacking. With it, attacks
-made and taken are equal through turn 6: A 1, B 1, C 2.
+The same rules work for both orders. In Pairs, without the rule on turn 2, A is attacked on turns 2 and 3 before ever
+attacking. In Circle, B would attack C before C's first turn.
 
-## Orders considered
+### Rejected order
 
-| Order | Good | Bad |
-|---|---|---|
-| **Fixed Order 2** (above) | Even waits; both opponents fought in both directions; opponents change every two turns | Attacks come in bursts: attacked twice in a row, then not at all before the following turn |
-| **Order 1**, the backup: A v B, B v C, C v A | Steady pressure: attacked exactly once between own turns | You never attack the player who attacks you; opponents change every turn |
-| **Original Order 2**: A v B, B v A, C v B, B v C, C v A, A v C, B v A, A v B, ... | One no-attack turn is enough to stop attacks on a player with no setup | Waits of 1 to 4 turns; A is attacked on turns 2 and 5 before acting again on turn 6 |
-
-Order 1 also needs no attacks on turns 1 and 2.
+The first version of Pairs ran A v B, B v A, C v B, B v C, C v A, A v C, B v A, A v B and so on. Waits varied from 1 to 4
+turns, and A was attacked on turns 2 and 5 before acting again on turn 6.
 
 ## Weak points to watch
 
-- **Burst damage.** The second attack in a row may finish a weakened player too easily. Possible fix: that player draws 1
+- **Burst damage (Pairs).** The second attack in a row may finish a weakened player too easily. Possible fix: that player draws 1
   card when a second opponent attacks them back to back.
 - **The third player profits.** After A spends cards to eliminate B, C faces a weakened A. The elimination reward is meant
   to offset this.
 - **Stalling.** Defending while the others fight is strong, so the turn limit matters.
-- **C's start.** C attacks first with a full turn, but is then attacked twice before acting again.
+- **C's start.** C attacks first with a full turn. In Pairs, C is then attacked twice before acting again.
 - **Early elimination.** The first player out has to wait or spectate.
 
 ## Match scoring
@@ -99,6 +99,17 @@ game first still scores, but nobody can reach the top without winning at least o
 - **Between games.** Everyone keeps their draft pool and picks more. Last place picks first, then second, then first. The
   dice are rolled again for the turn order.
 
+### Playing on
+
+**Decided:** after a match is won, the players can continue. Everyone's points go back to 0, and they keep their relics and
+cards.
+
+Suggested:
+
+- Everyone must agree to continue, as in Draft Duels today. Otherwise the session ends.
+- Coins are kept too in the shop setting, and the usual draft picks or shop come before the next game.
+- The lobby shows how many matches each player has won.
+
 Points for 2nd place reward surviving, so watch whether players defend for 2nd instead of trying to win.
 
 ## Card rulings
@@ -108,20 +119,38 @@ Points for 2nd place reward surviving, so watch whether players defend for 2nd i
 **Decided:** a card's counter goes up only on turns when the player who used it is on the board. It pauses while that
 player sits out.
 
-Each player is on the board for 4 of every 6 turns. If A uses these cards on turn 1:
+Each player is on the board for 4 of every 6 turns. If A uses these cards on turn 1 in Pairs:
 
 | Card | Counts | Result |
 |---|---|---|
 | Swords of Revealing Light | 3 opponent turns | Covers turns 2, 3 and 8, then ends: 3 attacking turns stopped, as in a normal duel |
-| Final Countdown | 20 turns | Finishes on turn 28 instead of 20 and wins the whole game |
+| Final Countdown | 30 turns in this mode, instead of 20 (decided) | Finishes on turn 44 and wins the whole game |
 
 - Either opponent's turn counts, whoever the card was first used against.
 - Whole-field effects stop together with their counters. Players only have to track the two boards they can see.
 - Destiny Board adds a letter at an opponent's End Phase, so it advances only while its owner is defending.
-- **Final Countdown may be too strong.** It beats both opponents at once, and each gets only about 5 turns to respond
-  instead of 10. If it wins too often, limit it to one copy or ban it.
+- **Final Countdown scales with the number of players**, because it beats both opponents at once. The opponents get 15
+  turns between them to respond. In Circle it finishes on turn 45. Used after turn 22 or so, it cannot finish before the
+  66-turn limit unless someone is eliminated.
+- Suggested: it needs only 20 turns if just two players are left when it is used.
 - The screen should mark a counter as paused while its player sits out.
 - With two players left, nobody sits out and cards count as normal.
+
+### Cards changed for three players
+
+**Decided:** when a card's numbers are changed for this mode, the changed part of its text is shown in red. Hovering over it
+opens a tooltip.
+
+| Card | Normal | Draft Onslaught | Tooltip (suggested) |
+|---|---|---|---|
+| Final Countdown | 20 turns | 30 turns | "Changed for 3 players. Normally 20 turns." |
+
+Suggested:
+
+- On phones, tapping the red text opens the tooltip, since there is no hover.
+- Underline the red text too, so it does not rely on color alone.
+- Show it wherever the card text can be read: duel, deck editor, draft picks and shop.
+- Add every changed card to this table, so the game and the notes stay in step.
 
 ### Other rulings
 
@@ -150,7 +179,7 @@ details below are suggestions.
 | Effect | At the end of this turn, reverse the turn order | The same |
 | With two players left | Draw 1 card instead | The same |
 
-**How a reversal works.** The acting order A, B, C becomes C, B, A from the next turn. The two players who were not the turn
+**How a reversal works in Pairs.** The acting order A, B, C becomes C, B, A from the next turn. The two players who were not the turn
 player fight each other next, so the turn player sits out for two turns.
 
 Example: a card is used on turn 4 (A v C).
@@ -160,9 +189,15 @@ Example: a card is used on turn 4 (A v C).
 | Normal | A v C | B v C | C v B | A v B | B v A | C v A | A v C |
 | Reversed | A v C | C v B | B v C | A v C | C v A | B v A | A v B |
 
+**In Circle,** the acting order also becomes C, B, A, and everyone attacks their other neighbor. Used on turn 4 (A v B), the
+next turns are C v B, B v A and A v C. The turn player sits out for one turn, and the player just attacked is attacked
+again.
+
+In both orders:
+
 - Nobody ever acts twice in a row. One player's wait drops to 1 turn and another's rises to 3, once.
-- **The Spell** gives its user a break while the other two fight, and delays whoever was due to act next.
-- **The Trap** depends on timing. On the second turn of a pair (such as turn 4), its user acts next. On the first turn of a
+- **The Spell** gives its user a break while the other two fight (two turns in Pairs, one in Circle), and delays whoever was due to act next.
+- **The Trap** depends on timing in Pairs. On the second turn of a pair (such as turn 4), its user acts next. On the first turn of a
   pair (such as turn 5), its user is attacked again by the third player before acting.
 
 Suggested limits:
@@ -191,7 +226,7 @@ How players get the cards is open: as rare cards in the draft packs, or one offe
 
 Custom limits work best as multiples of 6, so everyone gets the same number of turns and the last pair finishes.
 
-If every turn used the full 3 minutes, one game could pass three hours, so a shorter clock is worth testing.
+If every turn used the full 3 minutes, one game could pass three hours. That is accepted, since the mode is for friends.
 
 ### What the player sitting out sees
 
@@ -200,6 +235,8 @@ If every turn used the full 3 minutes, one game could pass three hours, so a sho
 - They watch from the seat of the player who replaced them.
 - They see the board, and only the backs of both hands. Face-down cards stay hidden.
 - They can click cards on the board and in the Graveyards for details, and read the duel log.
+
+In Pairs:
 
 | Turns | Fight | Sitting out | Watches from |
 |---|---|---|---|

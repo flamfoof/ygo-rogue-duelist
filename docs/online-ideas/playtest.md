@@ -6,16 +6,16 @@ Three players, real decks, no code needed. The full design is in [draft-onslaugh
 
 1. Everyone starts with 8000 LP and 5 cards.
 2. Each player rolls a die. Highest is A, then B, then C. Only tied players roll again.
-3. Play turns in this order, then repeat. The first name is the turn player.
+3. Choose Pairs or Circle. Play turns in this order, then repeat. The first name is the turn player.
 
-   | Turn | Fight | Sitting out |
-   |---|---|---|
-   | 1 | A v B | C |
-   | 2 | B v A | C |
-   | 3 | C v A | B |
-   | 4 | A v C | B |
-   | 5 | B v C | A |
-   | 6 | C v B | A |
+   | Turn | Pairs | Sitting out | Circle | Sitting out |
+   |---|---|---|---|---|
+   | 1 | A v B | C | A v B | C |
+   | 2 | B v A | C | B v C | A |
+   | 3 | C v A | B | C v A | B |
+   | 4 | A v C | B | A v B | C |
+   | 5 | B v C | A | B v C | A |
+   | 6 | C v B | A | C v A | B |
 
 4. Nobody attacks on turns 1 and 2. A draws on turn 1. If A wins too often, try games where A does not.
 5. The player sitting out is frozen: they cannot act, and nothing affects their cards or LP. Locks already on a
@@ -28,14 +28,16 @@ Three players, real decks, no code needed. The full design is in [draft-onslaugh
     2nd: 2 points each.
 11. The last player left wins. After turn 66, players still in are ranked by LP; on a tie, the next LP change decides it.
 12. Exodia, Final Countdown and Destiny Board win the whole game at once. Both other players tie for 3rd.
+    Final Countdown needs 30 turns, counted only while its user is on the board.
 13. Play without relics at first.
 14. Effects such as "skip your next Draw Phase" stay with the player they were used on.
 
 Cards such as Swords of Revealing Light and Gravity Bind do nothing on turns when the player who used them sits out.
 
 **Match:** 1st place scores 3 points, 2nd scores 2 and 3rd scores 1. The first player to 9 points wins, usually after 4
-games. Everyone tied at the top wins. Between games, offer 5 relics and 5 packs; everyone takes
-one of each, and last place picks first.
+games. Everyone tied at the top wins. To play on, reset the points to 0 and keep all cards and relics.
+
+Between games, offer 5 relics and 5 packs. Everyone takes one of each, and last place picks first.
 
 Test with draft picks first. The shop setting is in [draft-onslaught.md](draft-onslaught.md#shop-setting).
 
@@ -57,11 +59,11 @@ The starting LP matches Draft Duels today. The 1-card reward is a starting value
 - Which cards needed a ruling?
 - Is it too frustrating to have a monster locked by a player who is sitting out?
 - Is the Spell or the Trap that reverses turns too strong?
-- Is Final Countdown too hard to stop, now that it beats both opponents?
+- Is Final Countdown fair at 30 turns?
 - Do players defend for 2nd place instead of trying to win?
-- How long does a whole match take, and is the 66-turn limit ever reached?
+- Is the 66-turn limit ever reached?
 
-Play a few games with Order 1 too (A v B, B v C, C v A, repeat) and compare.
+Play several games with each turn order and compare. Note the order in the results.
 
 ## Results
 
