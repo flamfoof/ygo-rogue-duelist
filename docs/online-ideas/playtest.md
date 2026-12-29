@@ -40,7 +40,8 @@ games. Everyone tied at the top wins. To play on, reset the points to 0 and keep
 
 Between games, offer 5 relics and 5 packs. Everyone takes one of each, and last place picks first.
 
-Test with draft picks first. The shop setting is in [draft-onslaught.md](draft-onslaught.md#shop-setting).
+Test with draft picks and without cursed relics first. The [cursed relics
+setting](draft-onslaught.md#cursed-relics-setting) can come later. The shop setting is in [draft-onslaught.md](draft-onslaught.md#shop-setting).
 
 Once the basic rules work, add the two turn-reversing cards. Write them on spare cards; the text is in
 [draft-onslaught.md](draft-onslaught.md#cards-that-reverse-the-turn-order).

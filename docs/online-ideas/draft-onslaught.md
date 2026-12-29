@@ -26,6 +26,20 @@ is allowed. Status labels are explained in [README.md](README.md).
 | A turn limit of 66, adjustable, ends the game; players still in are ranked by LP | Decided |
 | Sudden death if LP is tied at the limit | Suggested |
 
+## Room settings
+
+The host chooses these when making the room. All of them are decided.
+
+| Setting | Choices | Default |
+|---|---|---|
+| Turn order | Pairs or Circle | Pairs |
+| Between games | Draft picks or Shop | Draft picks |
+| Cursed relics | Off or On | Off (suggested) |
+| Turn limit | Any number, best as a multiple of 6 | 66 |
+| Time per turn | Adjustable | 3 minutes |
+
+Draft Duels' own options, such as playing without relics or starting LP, can stay available.
+
 ## Turn order
 
 **Decided:** the turn order is a room setting, so both systems can be tested. They are called Pairs (the default) and
@@ -261,6 +275,32 @@ Of the 142 Draft relics whose text was available, 22 mention the opponent, and n
 Deck, Territory, Loyalty).
 
 **Suggested:** "Once per Duel" (Echo Glass, Boss Monster) means once per game, not once per opponent.
+
+## Cursed relics setting
+
+**Decided:** the host can include cursed relics when making the room. The game now shows them to players as *shadow relics*:
+a strong bonus with a drawback.
+
+Everything below is **suggested and untested**.
+
+- **How players get them.** With the setting on, 1 of the 5 relics offered between games is a cursed relic. Taking it is
+  always optional, because the other four are normal relics. In the shop setting, one relic slot sells a cursed relic.
+- **How they work.** They follow the relic rules above: passive effects work only while their owner is on the board.
+- **With relics off,** this setting does nothing.
+
+The texts of 55 cursed relics were read (from version 0.2.66). Most work as written. These need a rule:
+
+| Relic | Problem | Suggestion |
+|---|---|---|
+| Zombie's Bargain | Already banned from online play, because matches against it were unwinnable | Keep it banned |
+| Premature Triumph | "You always go first" clashes with the dice | Its owner takes the first seat. If two players have it, they roll |
+| Hollow Chalice | 600 LP at each of its owner's turns can reach 13,200 LP in a 66-turn game | 300 LP in this mode, shown in red |
+| Defense Proficiency | Halving all damage rewards hiding for 2nd place | Keep it, and watch it in playtests |
+| Sands of Time | Both players send cards from their Decks to the Graveyard, and an empty Deck eliminates | Keep it as written |
+| Relics about coins, shops or rewards after a victory (about 12, such as Black Market Seal and Loaded Purse) | They need the shop, and most assume a single winner | Leave them out at first |
+
+Later additions to consider: a cursed relic for everyone when playing on after a match, or letting last place put a one-game
+curse on a rival.
 
 ## Shop setting
 

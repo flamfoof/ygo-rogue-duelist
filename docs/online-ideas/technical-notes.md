@@ -94,6 +94,15 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
   needs its own coin rule. The milestones are in `RULES`, and `VICTORY_ONLY` lists those that need a win. Events must be
   recorded for each of the three players, not only for one side of the duel.
 
+### Cursed relics
+
+- Their keys start with `cursed_`. Draft rooms offered them from 2026-11-13 until 2026-12-23, so their duel effects have
+  already worked online between two players.
+- Two filters now remove them: `shadow` in `game/relics/draft_relics.py`, and `isShadowRelic` in
+  `multiplayer/cloudflare/draft-pool.mjs`. This mode needs a separate list instead of lifting the filters, so normal Draft
+  rooms stay unchanged.
+- `PVP_BANNED` in `draft_relics.py` holds Zombie's Bargain.
+
 ### Playing on and changed cards
 
 - Draft rooms already have a vote to play on after a match (`continueVotes` in `collector.mjs`). It raises the target from
