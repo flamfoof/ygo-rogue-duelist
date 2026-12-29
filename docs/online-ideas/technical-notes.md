@@ -102,6 +102,10 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
   `multiplayer/cloudflare/draft-pool.mjs`. This mode needs a separate list instead of lifting the filters, so normal Draft
   rooms stay unchanged.
 - `PVP_BANNED` in `draft_relics.py` holds Zombie's Bargain.
+- The midpoint reward needs a version of each relic without its drawback. The bonus and drawback are not known to be
+  separate in the code, so check each relic before promising it. This is the largest part of the setting.
+- Curses exist only in runs against the CPU; Draft Duels have none. Hexes therefore need curse effects that work on a human
+  player in an online room.
 
 ### Playing on and changed cards
 

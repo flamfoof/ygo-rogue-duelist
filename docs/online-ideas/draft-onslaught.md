@@ -35,6 +35,7 @@ The host chooses these when making the room. All of them are decided.
 | Turn order | Pairs or Circle | Pairs |
 | Between games | Draft picks or Shop | Draft picks |
 | Cursed relics | Off or On | Off (suggested) |
+| Hex a rival | Off or On (a separate setting is suggested) | Off (suggested) |
 | Turn limit | Any number, best as a multiple of 6 | 66 |
 | Time per turn | Adjustable | 3 minutes |
 
@@ -279,28 +280,78 @@ Deck, Territory, Loyalty).
 ## Cursed relics setting
 
 **Decided:** the host can include cursed relics when making the room. The game now shows them to players as *shadow relics*:
-a strong bonus with a drawback.
+a strong bonus with a drawback. They follow the relic rules above: passive effects work only while their owner is on the
+board.
 
-Everything below is **suggested and untested**.
+### Midpoint reward
 
-- **How players get them.** With the setting on, 1 of the 5 relics offered between games is a cursed relic. Taking it is
-  always optional, because the other four are normal relics. In the shop setting, one relic slot sells a cursed relic.
-- **How they work.** They follow the relic rules above: passive effects work only while their owner is on the board.
-- **With relics off,** this setting does nothing.
+**Decided:** cursed relics are offered once per match, after game 2, on top of the usual draft picks or shop.
 
-The texts of 55 cursed relics were read (from version 0.2.66). Most work as written. These need a rule:
+| Player | Choice |
+|---|---|
+| Last place | Takes a relic **without its drawback**, or skips |
+| The other two | Must take a relic **with its drawback**; they cannot skip |
+
+Suggested:
+
+- Everyone gets their own 3 relics to choose from, as after a boss in solo runs.
+- Last place is the player with the fewest points. Ties are common after two games (about 1 in 3 matches between equal
+  players), so the one who finished lower in game 2 counts as last. If that is tied too, both get the last-place deal.
+- A relic taken without its drawback stays that way for the whole session.
+- Last place is only offered relics whose drawback can be separated. Leave out those that are random or affect both
+  players, such as Jester's Coin, Duelist's Wager, Reversed Remedy and Narrow Gate.
+
+Watch whether players lose game 2 on purpose to get the better deal.
+
+### Changed and banned relics
+
+**Decided:** relics can be rebalanced or banned for this mode. A relic that only works in a certain combination gets a more
+balanced version, or a simpler bonus such as ATK/DEF. Changed text is red with a tooltip, as for cards.
+
+The texts of 55 cursed relics were read (from version 0.2.66). Every value below is **suggested and untested**.
 
 | Relic | Problem | Suggestion |
 |---|---|---|
-| Zombie's Bargain | Already banned from online play, because matches against it were unwinnable | Keep it banned |
+| Zombie's Bargain | Banned from online play today, because matches against it were unwinnable | Banned |
+| About 12 relics for coins, shops or victory rewards, such as Black Market Seal and Loaded Purse | They need the shop, and most assume a single winner | Left out at first |
 | Premature Triumph | "You always go first" clashes with the dice | Its owner takes the first seat. If two players have it, they roll |
-| Hollow Chalice | 600 LP at each of its owner's turns can reach 13,200 LP in a 66-turn game | 300 LP in this mode, shown in red |
-| Defense Proficiency | Halving all damage rewards hiding for 2nd place | Keep it, and watch it in playtests |
-| Sands of Time | Both players send cards from their Decks to the Graveyard, and an empty Deck eliminates | Keep it as written |
-| Relics about coins, shops or rewards after a victory (about 12, such as Black Market Seal and Loaded Purse) | They need the shop, and most assume a single winner | Leave them out at first |
+| Hollow Chalice | 600 LP on each of its owner's turns can reach 13,200 LP in a 66-turn game | 300 LP |
+| Fusion Fever | Needs Fusion Monsters | Your monsters gain 300 ATK. You cannot Tribute Summon or Tribute Set |
+| Ritual Scar | Needs Ritual Summons | Your monsters gain 300 ATK and lose 300 DEF |
+| Trapbound Idol | Needs Trap Monsters | Your monsters gain 300 DEF. You pay 300 LP to activate each Spell |
+| Set It Up | Needs one chosen card, and starts with 3 fewer cards | Your monsters gain 200 ATK/DEF. You start with 1 fewer card |
+| Defense Proficiency | Halving all damage rewards hiding for 2nd place | Unchanged; watch it in playtests |
 
-Later additions to consider: a cursed relic for everyone when playing on after a match, or letting last place put a one-game
-curse on a rival.
+Normal relics that need a certain card family can be changed the same way. Relic sets that fuse keep the option Draft Duels
+already has to turn fusing off.
+
+## Hex a rival
+
+**Decided:** the last-place player can put a curse on a rival for one game.
+
+Everything below is **suggested and untested**.
+
+- It is its own room setting, so it can be tested apart from cursed relics.
+- A player may hex after a game they finished last in, once per match. After an instant win, both losers may.
+- They choose the rival and one of 3 random curses. Everyone sees who was cursed and with what.
+- No hexes after game 2, because last place already gets the midpoint reward then.
+- The curse lasts for the next game only.
+
+Curses to start with, taken from the game's boss curses:
+
+| Curse | Effect on the cursed player |
+|---|---|
+| Cracked Blade | Monsters lose 200 ATK |
+| Open Wound | Takes 50% more battle damage |
+| Shadow Toll | Takes 100 damage at the end of each of their turns (normally 200, which could reach 4,400 in 22 turns) |
+| Thin Ranks | Starts with 1 fewer card (normally 2) |
+| Hand Limiter | Hand size limit is 2 lower |
+| Spell Jammer or Trap Jammer | Pays 300 LP to activate each Spell, or each Trap |
+| Junk | 5 weak cards are shuffled into their Deck for that game |
+| Relic Seal | Half of their relics do nothing |
+
+Leave out curses that affect every player (No Specials Allowed, Reversed Might, Effect Reverser) and Time Limit, which gives
+the opponent a Final Countdown.
 
 ## Shop setting
 
