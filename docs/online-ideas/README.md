@@ -1,0 +1,37 @@
+# Online mode ideas: handoff
+
+Design notes for new three-player online modes. **Nothing here has been built or playtested.** The code notes come from
+reading the source at version 0.2.71 (commit `b430bf5`, 2026-12-29); check them against the current code.
+
+The main proposal is **Draft Onslaught**: three players share one duel session, each with their own LP. Every turn is a
+normal 1v1 between two of them while the third is frozen. A player who runs out of LP is out, and the last one left wins.
+
+## Files
+
+- [draft-onslaught.md](draft-onslaught.md): rules, the reasons behind them, weak points and open questions.
+- [playtest.md](playtest.md): one-page rules and a results log for testing by hand with real decks.
+- [other-modes.md](other-modes.md): rotating 1v1v1 Draft matches and 3 players vs 3 AI in Tag Duels.
+- [technical-notes.md](technical-notes.md): what the code allows, files involved, hosting and merging updates.
+- [discord-pitch.md](discord-pitch.md): short messages for asking the game's developer.
+
+## How certain each part is
+
+| Label | Meaning |
+|---|---|
+| Decided | Chosen by the person who proposed the mode |
+| Suggested | Recommended during design, not confirmed yet |
+| Untested | Reasoned on paper only; a playtest or prototype may change it |
+
+## Summary of findings
+
+- None of these modes can be made as a mod. The server fixes the room size, and the mod API has no online functions.
+- The official servers refuse modified builds. The modes need either the developer's approval or a self-hosted version.
+- Rotating 1v1v1 Draft is the smallest change. Draft Onslaught also needs a modified duel engine.
+
+## Next steps
+
+1. Playtest Draft Onslaught by hand ([playtest.md](playtest.md)).
+2. Settle the open questions in [draft-onslaught.md](draft-onslaught.md).
+3. Ask the developer whether they would accept a three-player mode ([discord-pitch.md](discord-pitch.md)).
+4. Prototype the engine's full player swap on a local machine before any lobby or screen work. It is the largest risk.
+5. Build three-player Draft rooms, then the mode's screens.

@@ -1,0 +1,79 @@
+# Technical notes
+
+Read from the source at version 0.2.71 (commit `b430bf5`, 2026-12-29). Nothing was built or run. The project changes
+quickly, so search for the function names rather than relying on positions.
+
+## Why a mod cannot do it
+
+- The server fixes the number of players. `roomSize` in `android/web/src/collector/collector-rules.js` returns 4 for 2v2
+  rooms and 2 for every other room, and the rooms Worker uses it.
+- The documented mod API has no online functions. `api.duel()` plays a local Free Duel only
+  ([MODDING.md](../modding/MODDING.md)).
+- Mod packs, cards, duelists and modes do not reach Draft Duels yet.
+
+A mod could still show whose turn it is and keep score for rooms made by hand.
+
+## How online play works
+
+- Rooms run on Cloudflare Workers with Durable Objects (`multiplayer/cloudflare/`).
+- Each client runs the full duel engine. Players exchange only their choices, and every client replays them from the same
+  decks and seed.
+- Draft and Ultimate Collector traffic always goes through the server's `MatchHub`, which orders choices and runs the
+  turn clock.
+- Tag starts through the server and moves to a direct WebRTC connection between its two players when possible.
+
+## Files a three-player Draft mode touches
+
+| File | What assumes two sides |
+|---|---|
+| `multiplayer/cloudflare/collector.mjs` | Seats, `score: [0, 0]`, `finishDuel`, `startPicking`, winner as `1 - loser` |
+| `multiplayer/cloudflare/hub.mjs` | `MatchHub` seats, turn clock, result votes, disconnects |
+| `android/web/src/collector/collector-rules.js` | `roomSize`, `teamOf`, `duelOrder`, `turnLimitWinner` |
+| `android/web/src/draft/draft-ui.js` | Lobby, standings, Draft Screen, duel setup |
+| `android/web/src/multiplayer/spectate-ui.js` | A seated player who is sitting out needs a spectator's view |
+| `android/web/src/engine/tag-duel.js` | `flipPerspective`, per-seat views, one or two decks per team |
+
+For 3v3 Tag, also `game/run/tag_campaign.py` and `tag-session.js`, `tag-peer.js` and `tag-ui.js` in
+`android/web/src/multiplayer/`.
+
+Existing 2v2 Draft rooms are the best example to follow. They already have four seats, a protocol version check and tests
+(`multiplayer/cloudflare/draft-2v2.test.mjs`).
+
+## The duel engine and Draft Onslaught
+
+The game uses the WebAssembly engine from `ocgcore-wasm` 0.1.2 as published (only its JavaScript wrapper is patched), built from `edo9300/ygopro-core` at commit `8e5f4e4`
+(`tools/ocgcore_package.py`).
+
+- The engine has exactly two sides. Draft Onslaught fits because each turn has only two players.
+- `field::tag_swap` changes a side's Deck, hand and Extra Deck. It does **not** change LP, field, Graveyard or banished
+  cards.
+- Draft Onslaught needs a full swap: all of the above plus continuous effects, counters, equips, once-per-turn limits and
+  relic scripts. The frozen player's effects must stop and later resume correctly. **This is the main risk.**
+- This means building a custom WebAssembly engine. The engine is under the AGPL, unlike the game's own CC0 code, so check
+  its terms before publishing a modified version.
+- First turn: `engine.js` creates duels in Master Rule 1 or 2 mode. Both include `DUEL_1ST_TURN_DRAW`, so the first
+  player draws. The engine blocks attacks only on turn 1; turn 2 needs an added duel rule.
+
+A useful first prototype swaps one full player state out and back with no visible change to the duel. Test it with equip
+cards, continuous traps, stolen monsters and face-down cards.
+
+## Hosting
+
+Official servers check a build signature that only the developer can create, so there are two routes:
+
+1. **The developer accepts the mode.** No hosting needed.
+2. **Self-host.** Follow [SELF-HOSTING.md](../../SELF-HOSTING.md): deploy the Workers without `BUILD_PUBLIC_KEY`, set the
+   addresses in `multiplayer-config.json`, rebuild, and put the web build on any static host. Everyone must play from
+   that build.
+
+`npx wrangler dev` runs the rooms Worker locally for testing.
+
+## Keeping up with official updates
+
+The project published 15 releases between 2026-12-11 and 2026-12-28, and the online files change often. To limit merge
+conflicts:
+
+- Put new modes in their own files, with small hooks in the existing ones.
+- Merge every few weeks instead of after every release.
+- Add automated three-player tests. New upstream code may merge cleanly and still assume two players.
+- After each merge, run the tests, rebuild, redeploy changed Workers and republish the game.

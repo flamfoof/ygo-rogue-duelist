@@ -14,6 +14,7 @@ Current notes on features and how things work:
 - [SOUNDTRACK.md](SOUNDTRACK.md): soundtrack sources and loudness normalization.
 - [CHARACTER-CARDS-PRE2006.md](CHARACTER-CARDS-PRE2006.md): the pre-2006 cards associated with each playable character.
 - [CONTENT-EXPANSION-2005.md](CONTENT-EXPANSION-2005.md): the May 2005 card and pack expansion.
+- [online-ideas/README.md](online-ideas/README.md): proposed three-player online modes (not built).
 
 History. These folders record past decisions; check the current code before relying on them:
 
