@@ -8,6 +8,39 @@ built or tested; status labels are explained in [README.md](README.md).
 **Decided:** the teams alternate and rotate through their duelists: player 1, AI, player 2, AI, player 3, AI, then player 1
 again. Each player acts once every 6 turns, compared with every 4 turns in two-player Tag.
 
+In Tag, a team changes its duelist at the start of its own turn. The defender is whoever acted last for the other team:
+
+| Turn | Fight |
+|---|---|
+| 1 | Player 1 v AI 1 |
+| 2 | AI 2 v Player 1 |
+| 3 | Player 2 v AI 2 |
+| 4 | AI 3 v Player 2 |
+| 5 | Player 3 v AI 3 |
+| 6 | AI 1 v Player 3 |
+
+This comes from the engine's code (`tag_swap`): nobody changes on turn 1, so the second AI acts on turn 2. If the AI goes
+first, the two sides trade places in the table.
+
+### Turn display
+
+**Decided:** the top of the screen always shows the current fight and the next one, as in
+[Draft Onslaught](draft-onslaught.md#turn-display):
+
+```
+Current: Player 1 vs AI 1
+Next:    AI 2 vs Player 1
+```
+
+Suggested:
+
+- Show duelist names, with the players in their P1, P2 and P3 colors and the AI in one neutral color.
+- Mark your own name with "You", so everyone sees how soon they play.
+- Read it from the duel itself instead of a fixed table. The client already tracks each team's active duelist
+  (`activeSeats` in `tag-duel.js`).
+- Two-player Tag can use the same display, with four turns before it repeats. Like the shop colors, this is a small change
+  that could be offered to the developer on its own.
+
 ## Rules
 
 | Rule | Two players today | Three players | Status |

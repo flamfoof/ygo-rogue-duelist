@@ -51,20 +51,41 @@ Circle. A, B and C are the players in dice order, and the turn player is named f
 |---|---|---|---|---|
 | 1 | A v B | C | A v B | C |
 | 2 | B v A | C | B v C | A |
-| 3 | C v A | B | C v A | B |
+| 3 | C v B | A | C v A | B |
 | 4 | A v C | B | A v B | C |
-| 5 | B v C | A | B v C | A |
-| 6 | C v B | A | C v A | B |
+| 5 | C v A | B | B v C | A |
+| 6 | B v C | A | C v A | B |
 
-Both repeat from turn 1. In both, the acting order is always A, B, C.
+Both repeat from turn 1. In both:
 
-- Everyone waits exactly two turns between their own turns.
-- In every six turns, each player acts twice, defends twice and sits out twice.
-- When a player is eliminated, skip them and keep the order. Nobody gets two turns in a row.
-- **Pairs:** you fight both opponents in both directions, but attacks come in bursts: twice in a row, then not at all
-  before your following turn.
-- **Circle:** you are attacked exactly once between your turns, but always attack one player and are always attacked by the
-  other.
+- **Everyone is attacked exactly once between their own turns.**
+- In every six turns, each player acts twice, defends twice and sits out twice. Nobody acts twice in a row.
+
+**Pairs** has a simple rule: the next player always attacks the player who just played. Everyone fights both opponents in both
+directions. Waits are uneven: A always waits 2 turns, while B and C wait 1 or 3.
+
+**Circle** always has a wait of 2 turns, but you always attack one player and are always attacked by the other.
+
+**When a player is eliminated,** the survivor who did not just play goes next, and the two take turns from there. Only skipping
+the eliminated player would sometimes give someone two turns in a row.
+
+### Turn display
+
+**Decided:** the top of the screen always shows the current fight and the next one:
+
+```
+Current: A vs B
+Next:    B vs A
+```
+
+Suggested:
+
+- Use the players' names, each in their own color, with the attacker first. Mark your own name with "You".
+- Under it, show who is sitting out.
+- When a card changes the turn order, the "Next" line changes at once with a short animation.
+- Tapping the display shows the next six turns.
+- Every other mode uses the same display: [three-player Tag](tag-3v3.md#turn-display) and
+  [rotating Draft](other-modes.md#rotating-1v1v1-draft).
 
 ### First turns
 
@@ -74,28 +95,32 @@ Both repeat from turn 1. In both, the acting order is always A, B, C.
 | B | 2 | No | Yes |
 | C | 3 | Yes | Yes |
 
-The same rules work for both orders. In Pairs, without the rule on turn 2, A is attacked on turns 2 and 3 before ever
-attacking. In Circle, B would attack C before C's first turn.
+Circle needs the rule on both turns, because B would attack C before C's first turn. Pairs only needs it on turn 1, since
+nobody is attacked before their first turn. Two turns are slightly more even: through turn 6, everyone makes as many
+attacks as they take. Test Pairs both ways.
 
-### Rejected order
+### Rejected orders
 
-The first version of Pairs ran A v B, B v A, C v B, B v C, C v A, A v C, B v A, A v B and so on. Waits varied from 1 to 4
-turns, and A was attacked on turns 2 and 5 before acting again on turn 6.
+- A v B, B v A, C v B, B v C, C v A, A v C, B v A, A v B and so on: waits varied from 1 to 4 turns, and A was attacked on turns
+  2 and 5 before acting again on turn 6.
+- A v B, B v A, C v A, A v C, B v C, C v B: players were attacked twice in a row in one round and not at all in the next.
+
+A computer search of every 6-turn order found the current Pairs order among the few in which everyone is attacked exactly
+once between turns and meets both opponents in both directions. None of them has equal waits as well.
 
 ## Weak points to watch
 
-- **Attacked twice in a row (Pairs).** After your turn, both opponents can attack before you act again. For example, A acts on
-  turn 7, B attacks A on turn 8, C attacks A on turn 9, and A acts again on turn 10. A has one turn of setup against two
-  players' attacks. It happens equally to everyone, and every other round has no attacks at all. **Decided:** keep it for the
-  playtests, then discuss it. Possible fix: draw 1 card when the second attack starts.
+- **Uneven waits (Pairs).** B and C sometimes act again after 1 turn and sometimes after 3. Watch whether this feels unfair or
+  hard to follow, even with the turn display.
 - **Locks in Circle.** You never meet the player who attacks you on your own turn, so their lock can only be removed during
   their turn. **Decided:** this stays. A turn reversal swaps the directions and gives the locked player their chance.
-- **Yata-Garasu in Circle.** It can take nearly every draw from the same player for a whole game. **Decided:** it stays. The
+- **Yata-Garasu in Circle.** It can take nearly every draw from the same player for a whole game. In Pairs it
+  can take about half. **Decided:** it stays. The
   dice change the seats each game, and players have to find an answer to it.
 - **The third player profits.** After A spends cards to eliminate B, C faces a weakened A. The elimination reward is meant
   to offset this.
 - **Stalling.** Defending while the others fight is strong, so the turn limit matters.
-- **C's start.** C attacks first with a full turn. In Pairs, C is then attacked twice before acting again.
+- **C's start.** C attacks first with a full turn. In both orders, C is attacked once before acting again.
 - **Early elimination.** The first player out has to wait or spectate.
 
 ## Match scoring
@@ -144,7 +169,7 @@ Each player is on the board for 4 of every 6 turns. If A uses these cards on tur
 
 | Card | Counts | Result |
 |---|---|---|
-| Swords of Revealing Light | 3 opponent turns | Covers turns 2, 3 and 8, then ends: 3 attacking turns stopped, as in a normal duel |
+| Swords of Revealing Light | 3 opponent turns | Covers turns 2, 5 and 8, then ends: 3 attacking turns stopped, as in a normal duel |
 | Final Countdown | 30 turns in this mode, instead of 20 (decided) | Finishes on turn 44 and wins the whole game |
 
 - Either opponent's turn counts, whoever the card was first used against.
@@ -202,31 +227,27 @@ details below are suggestions.
 | Effect | At the end of this turn, reverse the turn order | The same |
 | With two players left | Draw 1 card instead | The same |
 
-**How a reversal works in Pairs.** The acting order A, B, C becomes C, B, A from the next turn. The two players who were not the turn
-player fight each other next, so the turn player sits out for two turns.
+**How a reversal works.** The two players who are not taking the current turn trade places in the turn order for the rest of
+the game. The one who was due next now goes later, and the other one goes next. This works the same way in Pairs and Circle.
 
-Example: a card is used on turn 4 (A v C).
+Example in Pairs: a card is used on turn 4 (A v C).
 
 | Turn | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|
-| Normal | A v C | B v C | C v B | A v B | B v A | C v A | A v C |
-| Reversed | A v C | C v B | B v C | A v C | C v A | B v A | A v B |
+| Normal | A v C | C v A | B v C | A v B | B v A | C v B | A v C |
+| Reversed | A v C | B v A | C v B | A v C | C v A | B v C | A v B |
 
-**In Circle,** the acting order also becomes C, B, A, and everyone attacks their other neighbor. Used on turn 4 (A v B), the
-next turns are C v B, B v A and A v C. The turn player sits out for one turn, and the player just attacked is attacked
-again.
-
-In both orders:
-
-- Nobody ever acts twice in a row. One player's wait drops to 1 turn and another's rises to 3, once.
-- **The Spell** gives its user a break while the other two fight (two turns in Pairs, one in Circle), and delays whoever was due to act next.
-- **The Trap** depends on timing in Pairs. On the second turn of a pair (such as turn 4), its user acts next. On the first turn of a
-  pair (such as turn 5), its user is attacked again by the third player before acting.
+- Nobody ever acts twice in a row, and in Pairs a reversal never causes two attacks between turns. The longest wait is 4
+  turns.
+- **The Spell** delays the player who was about to act next. Use it when that player is the bigger threat.
+- **The Trap** makes its user act next, if they were not next already. If they were, it delays them instead, so timing matters.
+  The turn display shows who is next.
+- **In Circle,** a reversal also swaps who attacks whom.
 
 Suggested limits:
 
 - Usable from turn 3, once everyone has had a turn. Otherwise a player could be attacked before their first turn.
-- One copy of each per deck. A checked worst case of two reversals close together makes someone wait 4 turns.
+- One copy of each per deck.
 - Two reversals in the same turn cancel out.
 - They can be negated like any other card.
 
@@ -286,10 +307,11 @@ In Pairs:
 
 | Turns | Fight | Sitting out | Watches from |
 |---|---|---|---|
-| 1-2 | A v B | C | A's seat (nobody was replaced yet; suggested) |
-| 3-4 | C v A | B | C's seat |
-| 5-6 | B v C | A | B's seat |
-| 7-8 | A v B | C | A's seat |
+| 1-2 | A v B, B v A | C | A's seat (nobody was replaced yet; suggested) |
+| 3 | C v B | A | C's seat |
+| 4-5 | A v C, C v A | B | A's seat |
+| 6 | B v C | A | B's seat |
+| 7-8 | A v B, B v A | C | A's seat |
 
 Suggested: a button for everyone to open the public side of the third player's board, since it is off screen.
 

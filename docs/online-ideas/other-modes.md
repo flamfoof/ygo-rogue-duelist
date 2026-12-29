@@ -12,6 +12,14 @@ Three players share a Draft room and play normal 1v1 duels in turn while the thi
 | 2 | B v C | A |
 | 3 | A v C | B |
 
+**Decided:** the top of the screen shows the current duel and the next one, as in
+[Draft Onslaught](draft-onslaught.md#turn-display). Here each line is a whole duel, not a turn:
+
+```
+Current: A vs B
+Next:    B vs C
+```
+
 **Suggested win rule:** winning both of your duels in a cycle wins the match. At one win each, play another full cycle.
 
 "First to 2 wins" is unfair here. At 1-1-1, the next duel is A v B, so one of them wins the match and C is out without

@@ -7,19 +7,17 @@ decided.
 ## Turn-order effects
 
 Each card uses one of these effects. Examples use Pairs, with the change made on turn 8 (B v A). Without it, turns 9 to 12
-are C v A, A v C, B v C, C v B.
+are C v B, A v C, C v A, B v C.
 
 | Effect | What it does | Turns 9 to 12 |
 |---|---|---|
-| Reverse | The acting order flips from the next turn | A v C, C v A, B v A, A v B |
-| Redirect | The next player must attack this turn's player instead | **C v B**, A v C, B v C, C v B |
-| Encore | The same two players fight one more pair of turns, and the third waits | A v B, B v A, C v A, A v C |
+| Reverse | The two players not taking this turn trade places in the turn order | A v B, C v A, A v C, B v A |
+| Redirect | The next player attacks their other opponent instead of the one they were due to attack | **C v A**, A v C, C v A, B v C |
+| Encore | After two turns between the same players, they fight one more pair of turns, and the third waits | A v B, B v A, C v B, A v C |
 | Challenge | You choose which opponent you face on your next turn | The order stays; only your target changes |
 
-In simulations of Reverse, Redirect and Encore, nobody acts twice in a row or loses a turn. The longest wait is 3 turns after
-one Reverse and 4 after one Encore.
-
-**Redirect answers the double attack in Pairs:** A is attacked on turn 8 and sends C's attack on turn 9 back to B.
+In simulations of Reverse, Redirect and Encore, nobody acts twice in a row. Redirect can make one player take two attacks between
+their turns, which is its purpose.
 
 ### Shared rules
 
@@ -44,9 +42,9 @@ one Reverse and 4 after one Encore.
 |---|---|---|
 | Turnabout Decree | Normal Spell | Reverse |
 | Turnabout Snare | Normal Trap | Reverse |
-| Changing of the Guard | Normal Trap | During an opponent's turn: Redirect |
+| Changing of the Guard | Quick-Play Spell | During your own turn: Redirect. In Pairs, the next attack hits the third player instead of you |
 | Public Challenge | Quick-Play Spell | Challenge, and both players draw 1 card when that turn starts |
-| Duelist's Encore | Normal Spell | On the second turn of a pair: Encore. Once per game for each player. Pairs only |
+| Duelist's Encore | Normal Spell | During the second turn in a row between the same two players: Encore. Once per game for each player. Pairs only |
 
 ## Relics
 
@@ -66,14 +64,14 @@ For the turn order:
 |---|---|
 | Pocket Metronome | Once per game, at your End Phase: you can Reverse |
 | Heavy Anchor | The turn order cannot be changed during turns when you are on the board |
-| Bracing Stance | When a second opponent attacks you back to back, your monsters gain 500 DEF for that turn |
+| Patient Duelist | When you have waited 3 turns or more since your last turn, draw 1 extra card |
 
 ## Suggested first set
 
 Start small and add more once these are fun:
 
 1. **Turnabout Decree** and **Turnabout Snare**, already planned.
-2. **Changing of the Guard**, because it gives players an answer to the double attack.
+2. **Changing of the Guard**, because dodging the next attack is easy to understand and changes a lot.
 3. **Clockwork Turncoat**, the simplest monster.
 4. **Censor's Stamp**, once the ban and limit shop exists.
 
