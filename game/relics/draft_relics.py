@@ -5,11 +5,13 @@ tools/generate_collector_catalog.py). Both clients build the duel's relic script
 room data, so their engines stay identical. The rules follow the Tag final duel (tag_campaign.prepare_finale). sandbox.py (Free Duels) reuses eligible(), _base() and
 duel_setup()."""
 
+import json
 import random
 
 import approved_relics as ar
 import campaign as g
 import content
+import game_path
 import passives
 import relic_fusions
 
@@ -184,6 +186,27 @@ def offers():
     return [{"key": key, "weight": weight(key)} for key in eligible()]
 
 
+SHADOW_DATA = game_path.ROOT / "assets/data/onslaught-shadow-relics.json"
+
+
+def _onslaught_lua(artifacts, clean):
+    """Script lines for the relics a three-player duel changes: {key: lua}. `clean` lists those held without their
+    drawback."""
+    changes = json.loads(SHADOW_DATA.read_text(encoding="utf-8"))
+    scripts = {}
+    for key in artifacts:
+        entry = changes.get(key, {})
+        lua = entry.get("lua")
+        if key in clean:
+            lines = lua or passives.expanded_effect(
+                content.ART_INFO[key]["effect"], 0, ""
+            ).split("\n")
+            lua = [line for i, line in enumerate(lines) if i not in entry["drop"]]
+        if lua:
+            scripts[key] = "\n".join(lua)
+    return scripts
+
+
 def onslaught_setup(value):
     """value: relics, characters and decks per seat of a three-player duel (in its dice order), and the duel seed.
     Returns each seat's script for the side it loads on: seats 0 and 1 on their own side, seat 2 on side 1.
@@ -207,6 +230,7 @@ def onslaught_setup(value):
             mirror_copy=mirror,
             pool=cards,
             selected=list(range(len(cards))),
+            relic_lua=_onslaught_lua(artifacts, (value.get("clean") or [[]] * 3)[seat]),
         )
         side = min(seat, 1)
         scripts.append(passives.seat_script(run, side) if artifacts else "")

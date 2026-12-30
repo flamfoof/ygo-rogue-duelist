@@ -342,6 +342,8 @@ Duel.RegisterEffect(e,0) end""")
         expanded = expanded_effect(
             kind, amount, filter
         )  # None when the kind is one of the plain ones handled below
+        # A relic changed for this duel (draft_relics.onslaught_setup).
+        expanded = run.get("relic_lua", {}).get(key, expanded)
         # The core uses the last hand limit registered, so both relics write the combined limit.
         if kind in ("approved_ritual_scar", "fused_grand_ritual_altar"):
             expanded = expanded.replace(

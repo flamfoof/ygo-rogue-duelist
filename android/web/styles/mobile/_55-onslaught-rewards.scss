@@ -625,3 +625,8 @@ $seat-colors: (
     }
   }
 }
+
+// Midpoint reward: a changed relic text is red.
+.onslaught-midpoint .onslaught-changed {
+  color: #ff7a7a;
+}

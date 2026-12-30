@@ -16,6 +16,7 @@ export const ONSLAUGHT_HOST_SETTINGS = Object.freeze({
   onslaughtTime: DEFAULT_TURN_TIME,
   onslaughtPickTime: DEFAULT_PICK_TIME,
   onslaughtBetween: "picks",
+  onslaughtShadow: false,
   onslaughtHex: false,
 });
 
@@ -45,6 +46,14 @@ export const ONSLAUGHT_HOST_ROWS = [
     [
       ["picks", "Draft picks"],
       ["shop", "Shop"],
+    ],
+  ],
+  [
+    "onslaughtShadow",
+    "Shadow relics",
+    [
+      [false, "Off"],
+      [true, "After game 2"],
     ],
   ],
   [
@@ -90,6 +99,7 @@ export const onslaughtHostBody = (settings) => ({
   turnTime: settings.onslaughtTime,
   pickTime: settings.onslaughtPickTime,
   between: settings.onslaughtBetween,
+  shadow: settings.onslaughtShadow,
   hex: settings.onslaughtHex,
 });
 
@@ -97,10 +107,10 @@ const ORDER_NAMES = { pairs: "Pairs", circle: "Circle" };
 
 // The room's rules in one line.
 export function onslaughtRulesLine(
-  { turnOrder, turnLimit, turnTime, between, hex },
+  { turnOrder, turnLimit, turnTime, between, shadow, hex },
   noRelics,
 ) {
-  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${hex ? "Hex a rival · " : ""}${noRelics ? "No relics" : "Relics"}`;
+  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${hex ? "Hex a rival · " : ""}${noRelics ? "No relics" : shadow ? "Relics and shadow relics" : "Relics"}`;
 }
 
 // " (P2)" when another player has the same character (and so, by default, the same name), otherwise nothing.
