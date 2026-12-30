@@ -14,3 +14,12 @@ export const duelOptionsMarkup = (sound, buttons) =>
 // explain: what surrendering ends; back: the data-do of "Keep dueling" (it differs, since a solo duel also wakes the CPU).
 export const surrenderMarkup = (explain, back) =>
   `<p>${explain}</p><div class="surrender-actions"><button data-do="${back}">Keep dueling</button>${holdButton("Hold to surrender", "confirm-surrender", SURRENDER_HOLD_MS)}</div>`;
+
+// What surrendering ends in an online duel room, by the room's mode.
+export const collectorSurrenderText = (room) => {
+  if (room?.onslaught)
+    return "This takes you out of the current duel. The other two play on.";
+  if (room?.rotating)
+    return "This concedes the current duel. Your opponent wins it.";
+  return "This concedes the current duel. Your opponent gains one win in the best-of-three match.";
+};

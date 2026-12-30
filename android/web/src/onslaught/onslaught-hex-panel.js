@@ -1,6 +1,7 @@
 // "Hex a rival" on screen: the window in which last place picks a rival and a curse, the line that tells everyone who
 // was cursed, and the marks in the duel. The rewards screen, the shop and the lobby put hexMarkup(ui) in their page;
 // DraftUI passes its "hex-" actions to hexAction.
+import { t } from "../core/i18n.js";
 import { esc } from "../survey/survey-common.js";
 import { curseById } from "./onslaught-hex.js";
 import { seatName } from "./onslaught-lobby.js";
@@ -26,13 +27,14 @@ export const activeCurses = (room, seat) =>
     .filter(({ target }) => target === seat)
     .map(({ curse }) => curseById(curse).name);
 
+// The sentence is translated as a whole, so other languages can order its words their way.
+const newsLine = (room, { by, target, curse }) => {
+  const { name, text } = curseById(curse);
+  return `<p class="hex-news" role="status">${seatBadge(by)} ${seatBadge(target)} ${esc(t(`${seatName(room, by)} hexed ${seatName(room, target)} with ${name}: ${text}`))}</p>`;
+};
+
 const newsMarkup = (room) =>
-  room.onslaught.hex.chosen
-    .map(
-      ({ by, target, curse }) =>
-        `<p class="hex-news" role="status">${seatBadge(by)} ${esc(seatName(room, by))} hexed ${seatBadge(target)} ${esc(seatName(room, target))} with <b>${esc(curseById(curse).name)}</b>: ${esc(curseById(curse).text)}</p>`,
-    )
-    .join("");
+  room.onslaught.hex.chosen.map((hex) => newsLine(room, hex)).join("");
 
 function windowMarkup(ui, offered) {
   const { room, seat: me } = ui;

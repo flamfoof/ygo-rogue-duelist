@@ -563,7 +563,11 @@ import { disposedCardsNotice } from "./src/rewards/disposed-cards.js";
 import { wakeActGlowBlink } from "./src/duel/act-glow-blink.js";
 
 import { duelLogMarkup } from "./src/duel/duel-log-ui.js";
-import { duelOptionsMarkup, surrenderMarkup } from "./src/duel/duel-options.js";
+import {
+  collectorSurrenderText,
+  duelOptionsMarkup,
+  surrenderMarkup,
+} from "./src/duel/duel-options.js";
 import { lowerHandCard, raiseHandCard } from "./src/duel/hand-raise.js";
 import { placeReactionControls } from "./src/duel/reaction-controls.js";
 import { pickHeadingMarkup, pickTitle } from "./src/duel/pick-heading.js";
@@ -17471,12 +17475,7 @@ async function action(a, el = { dataset: {} }, silent = false) {
           ? "Surrender this duel?"
           : "Surrender the team’s run?",
         tagUI.isCollector
-          ? surrenderMarkup(
-              tagUI.room?.onslaught
-                ? "This takes you out of the current duel. The other two play on."
-                : "This concedes the current duel. Your opponent gains one win in the best-of-three match.",
-              "close",
-            )
+          ? surrenderMarkup(collectorSurrenderText(tagUI.room), "close")
           : surrenderMarkup("This ends the current run.", "close"),
       );
       return;
