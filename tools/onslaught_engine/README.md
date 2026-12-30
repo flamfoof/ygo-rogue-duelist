@@ -61,5 +61,6 @@ The debug build is larger and needs its own JavaScript: to use it, copy `ENGINE_
 - A repeating effect of a benched card, such as Nightmare Wheel's damage, does not run; only its lock stays.
 - While its owner sits out, an Equip Card's calculated ATK/DEF change pauses; fixed amounts stay.
 - A destroyed monster's effect granted by another card, rather than printed on it, does not wait; it is lost.
+- Ekibyo Drakmord counts its monster's turns only while the player who equipped it is on the board.
 - With Gradius' Option, a Union monster equipped and Gradius destroyed, the engine loops until it runs out of memory.
   The unpatched engine does the same.

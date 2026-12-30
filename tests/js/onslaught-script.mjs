@@ -36,6 +36,10 @@ export const CARDS = {
   lifeAbsorbing: 14318794,
   kunai: 37390589,
   confiscation: 17375316,
+  archfiendSoldier: 49881766,
+  blastSphere: 26302522,
+  fallingDown: 32919136,
+  kiseitai: 4266839,
   brainJacker: 40267580,
   axeOfDespair: 40619825,
   finalCountdown: 95308449,
@@ -134,6 +138,18 @@ export function summon(duel, prompt, code, target) {
   const index = prompt.summons.findIndex((card) => card.code === code);
   if (index < 0) throw new Error(`Card ${code} cannot be summoned`);
   duel.respond({ type: R.SELECT_IDLECMD, action: I.SELECT_SUMMON, index });
+  return finishAction(duel, target);
+}
+
+// Flip Summons `code` from the current Main Phase, aiming its effect at the first `target` offered.
+export function flipSummon(duel, prompt, code, target) {
+  const index = prompt.pos_changes.findIndex((card) => card.code === code);
+  if (index < 0) throw new Error(`Card ${code} cannot be flipped`);
+  duel.respond({
+    type: R.SELECT_IDLECMD,
+    action: I.SELECT_POS_CHANGE,
+    index,
+  });
   return finishAction(duel, target);
 }
 
