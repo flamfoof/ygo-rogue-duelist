@@ -47102,3 +47102,133 @@ img.card-loading {
   transform: translateX(-130%) skewX(-20deg);
   pointer-events: none;
 }
+
+/* The "In Effect" list (duel/effect-list.js): the open chain at the left edge of the field, newest first. Only the card
+   names take taps, so the list never blocks the board behind it. */
+.effect-list {
+  --effect-side: #7fd8ff;
+  position: absolute;
+  z-index: 40;
+  top: 2px;
+  left: 2px;
+  width: clamp(104px, 17%, 220px);
+  max-height: 46%;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  list-style: none;
+  text-align: start;
+  font-size: clamp(10px, 1.3vw, 14px);
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.effect-list li {
+  --effect-side: #7fd8ff;
+  display: grid;
+  padding: 3px 6px;
+  border-inline-start: 3px solid var(--effect-side);
+  border-radius: 6px;
+  background: rgba(6, 20, 32, 0.8784313725);
+  color: #eaf6ff;
+}
+
+.effect-list li.enemy {
+  --effect-side: #ff9d8a;
+}
+
+.effect-list button {
+  all: unset;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.effect-list button:focus-visible {
+  outline: 2px solid var(--effect-side);
+}
+
+.effect-list em {
+  font-style: normal;
+  color: #ffdc75;
+}
+
+.effect-list em:empty {
+  display: none;
+}
+
+.effect-list small {
+  font-size: 0.85em;
+  color: var(--effect-side);
+}
+
+.effect-list .effect-targets {
+  color: #cfe3f1;
+}
+
+.effect-list .effect-resolved {
+  opacity: 0.6;
+}
+
+.effect-list .effect-resolving {
+  outline: 2px solid #ffdc75;
+  outline-offset: -2px;
+}
+
+/* The chain panel already shows a single card; the list waits until the panel has gone. */
+.field-wrap:has(.chain-cue) > .effect-list[data-count="1"] {
+  visibility: hidden;
+}
+
+/* Phones have no free side column, so entries are compact, lie in one row and the player's colour alone says who
+   activated. Short screens use the strip beside the opponent's hand, narrow tall ones the strip under their own hand. */
+@media (max-height: 500px), (max-width: 600px) {
+  .effect-list {
+    width: auto;
+    max-width: 40%;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, max-content);
+    font-size: 10px;
+    line-height: 12px;
+  }
+  .effect-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    column-gap: 4px;
+    min-width: 0;
+    max-height: 40px;
+    overflow: hidden;
+    padding: 2px 5px;
+  }
+  .effect-list .effect-owner {
+    display: none;
+  }
+}
+@media (max-width: 600px) and (min-height: 501px) {
+  .effect-list {
+    position: fixed;
+    top: auto;
+    bottom: max(4px, env(safe-area-inset-bottom));
+    max-width: calc(100% - 100px);
+  }
+}
+/* Duel Looks: white paper with ink, and square corners for pixel art. The other looks keep the dark panel. */
+:root[data-duel-theme=paper] .effect-list li {
+  border: 2px solid var(--ink);
+  border-inline-start: 5px solid var(--effect-side);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:root[data-duel-theme=paper] .effect-list :is(em, small) {
+  color: var(--ink);
+}
+
+:root[data-duel-theme=pixel-art] .effect-list li {
+  border-radius: 0;
+}

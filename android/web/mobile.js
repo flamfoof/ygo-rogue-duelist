@@ -429,6 +429,7 @@ import {
   polishShop,
   duelFinish,
 } from "./src/duel/presentation-polish.js";
+import { cueRows, effectRows, showEffectList } from "./src/duel/effect-list.js";
 import { coinLabel } from "./src/shop/coin-label.js";
 import * as juice from "./src/duel/juice.js";
 import { installRerollTapLock } from "./src/shop/reroll-tap-lock.js";
@@ -12421,6 +12422,7 @@ function renderDuel() {
     if (duel.dataset.fieldArt) delete duel.dataset.fieldArt;
   }
 
+  drawEffectList();
   lesson?.coach.sync();
   drawPendingAttack();
   setLiveRitualSummons(engine?.tagFacade ? 0 : engine?.ritualScarSummons);
@@ -13029,6 +13031,8 @@ async function playDuelCues(playerAction = false, answered = false) {
     clearChainLinks(document);
     juice.clearChain();
   }
+  // Everything has been shown: the list now says what the engine says, while a player chooses.
+  setEffectList(currentEffectRows());
   // The chain panel bridges the brief automatic hand-off between chain steps. A closed
   // chain, or a decision for the player, puts it away so it never covers a prompt.
   if (chainPanel) {
@@ -13429,6 +13433,27 @@ async function playDuelCue(
   });
 }
 
+// The "In Effect" list (duel/effect-list.js): the rows the player has seen so far in this duel.
+let effectList = { owner: null, rows: [] };
+// A remote view is sent its rows; a duel run on this device reads them from its own engine.
+function currentEffectRows() {
+  return engine.effectRows ?? effectRows(engine);
+}
+function setEffectList(rows) {
+  effectList = { owner: engine, rows };
+  drawEffectList();
+}
+function drawEffectList() {
+  if (effectList.owner !== engine) return;
+  showEffectList(document.querySelector(".field-wrap"), effectList.rows, {
+    cardName: (code) => card(code)?.name || engine.name(code),
+    escape: esc,
+    players: [
+      ...document.querySelectorAll(".lpbar .life > span:not([class])"),
+    ].map((label) => label.textContent),
+  });
+}
+
 // One chain panel stays up while chain cues follow one another, so an activation and its
 // resolution read as one steady banner that updates in place instead of blinking twice.
 let chainPanel = null;
@@ -13464,6 +13489,13 @@ async function playChainCue(cue, { field, owner, motion }) {
     asCard = showsAsCard(type) && !reduced && !motion.lite,
     anchor = cueAnchor(cue.card, { hand: false });
   duelSfx.cue(cue);
+  setEffectList(
+    cueRows(
+      effectList.owner === engine ? effectList.rows : [],
+      cue,
+      currentEffectRows(),
+    ),
+  );
   // Link numbers only matter once something chains: link 1 stays unnumbered until link 2.
   if (cue.stage === "activate") {
     if (anchor)

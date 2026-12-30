@@ -7,6 +7,7 @@
 //
 // The engine itself is never put into PvP mode: its CPU logic reads that flag, and a CPU duel or replay must play out
 // exactly as it did. With Reveal off, side 1's hand and face-down cards stay hidden, as in a solo duel; Reveal shows them.
+import { effectRows } from "../duel/effect-list.js";
 import { L } from "../engine/duel.js";
 
 // tag: a watched Tag tournament duel's {names: [[a, a's partner], [b, b's partner]], activeSeats} (cpu-viewer.js).
@@ -119,6 +120,7 @@ export function watchSnapshot(
       logCodes: engine.logCodes,
       effect: engine.effect?.code ? { code: engine.effect.code } : null,
       resolvingChain: engine.resolvingChain || 0,
+      effectRows: effectRows(engine),
       forcedSource: engine.forcedSource || 0,
       revealedHands: [reveals, {}],
       aiModifiers: null,

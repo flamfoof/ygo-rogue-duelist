@@ -1,5 +1,6 @@
 // MobileDuel: one duel as the screens see it. It extends DuelEngine (engine.js) with the board memory the CPU uses
 // (summoned monsters, targets, revealed hands, turn counters) and chooseDecision, the CPU's answer to each prompt.
+import { publicCardCode } from "../duel/effect-list.js";
 import { rankedDecision } from "../ai/cpu-ranking.js";
 import { tributeSelection } from "../ai/cpu-card-plans.js";
 import { trackEffectTargets } from "../duel/selection-feedback.js";
@@ -1855,7 +1856,12 @@ export class MobileDuel extends DuelEngine {
       });
     }
     if (m.type === M.BECOME_TARGET && this.activeChain?.length)
-      this.activeChain[this.activeChain.length - 1].targets.push(...m.cards);
+      this.activeChain[this.activeChain.length - 1].targets.push(
+        ...m.cards.map((card) => ({
+          ...card,
+          publicCode: publicCardCode(this, card),
+        })),
+      );
     // Chain badge cue for the screen.
     if ([M.CHAIN_SOLVING, M.CHAIN_NEGATED, M.CHAIN_DISABLED].includes(m.type)) {
       const link = this.activeChain?.find((c) => c.link === m.chain_size);

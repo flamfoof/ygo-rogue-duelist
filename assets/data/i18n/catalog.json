@@ -46408,5 +46408,17 @@
   "en": "RUSH Duel template by 9558able",
   "kind": "exact",
   "ctx": "Cosmetics, Card Style, 2026-12-29"
+ },
+ {
+  "group": "ui",
+  "en": "In Effect",
+  "kind": "exact",
+  "ctx": "duel effect list"
+ },
+ {
+  "group": "ui",
+  "en": "Targets",
+  "kind": "exact",
+  "ctx": "duel effect list"
  }
 ]

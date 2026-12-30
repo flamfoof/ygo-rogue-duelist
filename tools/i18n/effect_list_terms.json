@@ -1,0 +1,52 @@
+{
+ "added": {
+  "de": {
+   "In Effect": "Wirkt gerade",
+   "Targets": "Ziele:"
+  },
+  "es": {
+   "In Effect": "En efecto",
+   "Targets": "Objetivos:"
+  },
+  "fr": {
+   "In Effect": "En cours",
+   "Targets": "Cibles :"
+  },
+  "id": {
+   "In Effect": "Sedang berlaku",
+   "Targets": "Target:"
+  },
+  "it": {
+   "In Effect": "In corso",
+   "Targets": "Bersagli:"
+  },
+  "ja": {
+   "In Effect": "効果処理中",
+   "Targets": "対象："
+  },
+  "ko": {
+   "In Effect": "효과 처리 중",
+   "Targets": "대상:"
+  },
+  "pt": {
+   "In Effect": "Em efeito",
+   "Targets": "Alvos:"
+  },
+  "tr": {
+   "In Effect": "Etkide",
+   "Targets": "Hedefler:"
+  },
+  "zh": {
+   "In Effect": "效果处理中",
+   "Targets": "对象："
+  },
+  "zh-tw": {
+   "In Effect": "效果處理中",
+   "Targets": "對象："
+  },
+  "ar": {
+   "In Effect": "قيد التأثير",
+   "Targets": "الأهداف:"
+  }
+ }
+}
