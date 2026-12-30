@@ -21,6 +21,12 @@ import {
   onslaughtScript,
   seatRules,
 } from "./onslaught-scripts.js";
+import {
+  reversalRequest,
+  reversalRules,
+  reversalState,
+  reversalWatchers,
+} from "./onslaught-reversal.js";
 import { parseWinSource, winSourceRules } from "../engine/win-source.js";
 import { battleLockRules } from "../engine/prompt-sources.js";
 import { statCapRules } from "../engine/stat-cap.js";
@@ -82,6 +88,8 @@ export class OnslaughtDuel {
     this.bench = 2;
     this.lifePoints = [startingLP, startingLP, startingLP];
     this.errors = [];
+    // What card scripts asked the driver for since the last look (onslaught-reversal.js).
+    this.requests = [];
     this.messages = [];
     this.turnOver = false;
     this.planned = null;
@@ -116,7 +124,9 @@ export class OnslaughtDuel {
       // win-source.js reports the winning cards through this channel; those lines are not errors.
       errorHandler: (type, text) => {
         const won = parseWinSource(text);
+        const request = reversalRequest(text);
         if (won) options.onWinSource?.(won);
+        else if (request) this.requests.push(request);
         else this.errors.push(String(text));
       },
     });
@@ -130,7 +140,8 @@ export class OnslaughtDuel {
     this.lua("Debug.EnableRotation()");
     this.lua(GLOBAL_WATCHERS);
     this.lua(seatRules);
-    this.seatTurn(1, this.sides);
+    this.lua(reversalRules);
+    this.seatTurn(1, this.sides, this.sides[0]);
     decks.forEach(({ main, extra = [] }, seat) => {
       const side = seat === this.bench ? BENCH : seat;
       for (const code of main) this.addCard(side, code, OcgLocation.DECK);
@@ -145,15 +156,16 @@ export class OnslaughtDuel {
       winSourceRules,
       battleLockRules,
       statCapRules,
+      reversalWatchers,
     ])
       this.lua(script);
     if (attackBanTurns > 0) this.lua(attackBan(attackBanTurns));
     this.lua("Debug.SetGlobalScope(false)");
   }
 
-  // Records for the scripts which seat is on each side in turn `turn`.
-  seatTurn(turn, sides) {
-    this.lua(`${SEATS_GLOBAL}[${turn}]={${sides.join(",")}}`);
+  // Records for the scripts which seat is on each side in turn `turn`, and which one takes it.
+  seatTurn(turn, sides, actor) {
+    this.lua(`${SEATS_GLOBAL}[${turn}]={${sides.join(",")},actor=${actor}}`);
   }
 
   lua(script) {
@@ -200,10 +212,19 @@ export class OnslaughtDuel {
     return canReverse(this.game);
   }
 
+  // Does what card scripts asked for while the engine ran.
+  applyRequests() {
+    for (const { kind, value } of this.requests.splice(0)) {
+      if (kind === "sitter-lp") this.changeLifePoints(BENCH, value);
+      else if (this.canReverse()) this.reverse();
+    }
+  }
+
   // Tells the engine what to do when the next turn starts: who goes to the bench, who takes the turn.
   plan() {
     if (this.game.result) return;
     this.lua(`${COUNTDOWN_GLOBAL}=${countdownTarget(this.game)}`);
+    this.lua(reversalState(this.game));
     const next = nextFight(this.game);
     const leaving = this.sides.find((seat) => !next.includes(seat));
     const sides = this.sides.map((seat) =>
@@ -215,7 +236,7 @@ export class OnslaughtDuel {
     const rewardSide =
       this.pendingReward === null ? NO_SIDE : sides.indexOf(this.pendingReward);
     this.planned = { sides, bench: leaving ?? this.bench };
-    this.seatTurn(this.game.turn + 1, sides);
+    this.seatTurn(this.game.turn + 1, sides, next[0]);
     this.lua(
       `Debug.Rotate(${leavingSide},${sides.indexOf(next[0])},${rewardSide},${eliminated})`,
     );
@@ -331,6 +352,7 @@ export class OnslaughtDuel {
       else this.read(message);
       if (this.game.result) break;
     }
+    this.applyRequests();
     if (status === OcgProcessResult.WAITING && !retry)
       this.prompt = messages.findLast((message) => message.player < 2);
     return { status, messages, retry };

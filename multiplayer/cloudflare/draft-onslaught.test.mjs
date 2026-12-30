@@ -6,13 +6,14 @@ import assert from "node:assert/strict";
 import { FakeContext } from "../../android/net_test_harness.mjs";
 import { DraftRegistry } from "./collector.mjs";
 import { MatchHub, TURN_TIME, DROP_GRACE, HANDOFF_GRACE } from "./hub.mjs";
-import { rollOrder } from "./onslaught-room.mjs";
+import { addHourfae, rollOrder } from "./onslaught-room.mjs";
 import {
   createGame,
   eliminate,
   endTurn,
 } from "../../android/web/src/onslaught/onslaught-turns.js";
 import cards from "./collector-cards.json" with { type: "json" };
+import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 
 const byId = new Map(cards.map((card) => [card.id, card]));
 const LP = [8000, 8000, 8000];
@@ -22,7 +23,8 @@ function deckOf(pool, size) {
     main = [];
   for (const id of pool) {
     const card = byId.get(id);
-    if (card.data.type & 64) continue;
+    // Hourfae cards have rules of their own, tested below.
+    if (!card || card.data.type & 64) continue;
     const copies = counts.get(card.name) || 0;
     if (copies < 3 && main.length < size) {
       counts.set(card.name, copies + 1);
@@ -294,6 +296,45 @@ test("a three-seat room seats three, needs protocol 10, and refuses relics with 
   assert.equal(room.phase, "drafting");
   assert.deepEqual(room.relics, [[], [], []]);
   assert.deepEqual(room.onslaught.match.points, [0, 0, 0]);
+});
+
+test("Hourfae cards come in three-seat boosters only, 1 copy of each and 3 that reverse per Deck", async () => {
+  const ids = hourfae.cards.map((card) => card.id);
+  const [reverser, ...others] = hourfae.cards
+    .filter((card) => card.reverses)
+    .map((card) => card.id);
+  const owned = (pool) => pool.filter((id) => ids.includes(id));
+  // Every booster takes one the player lacks; an empty Random Pack stays empty.
+  assert.deepEqual(
+    addHourfae([[1, 2], [], [3, 4]], ids.slice(2), () => 0),
+    [[1, ids[0]], [], [3, ids[1]]],
+  );
+
+  const w = await world();
+  const room = await lobby(w);
+  const player = w.registry.data.players.p0;
+  assert.deepEqual(
+    player.pool.slice(-player.packs.flat().length),
+    player.packs.flat(),
+  );
+  const { main } = deckOf(player.pool, room.minDeck);
+  player.pool = [...player.pool, reverser, reverser, ...others];
+  const errors = (extra, where = room) =>
+    w.registry.deckErrors(
+      { main: [...main, ...extra], side: [], extra: [] },
+      player,
+      where,
+    );
+  assert.deepEqual(errors([reverser, ...others.slice(0, 2)]), []);
+  assert.equal(errors([reverser, reverser]).length, 1);
+  assert.equal(errors([reverser, ...others.slice(0, 3)]).length, 1);
+  assert.ok(errors([reverser], { ...room, onslaught: null }).length > 0);
+
+  // A player who enters another room leaves them behind.
+  await w.call(0, "leave");
+  await w.call(0, "host", {});
+  assert.deepEqual(owned(player.pool), []);
+  assert.deepEqual(owned(player.packs.flat()), []);
 });
 
 test("the registry takes no result or choice for a three-seat duel outside its hub", async () => {

@@ -59,7 +59,13 @@ export function openPacks({
   }
   let cardsById = cardIndexes.get(content.cards);
   if (!cardsById) {
-    cardsById = new Map(content.cards.map((card) => [card.id, card]));
+    // Draft Onslaught's own cards come only in a three-player room's boosters.
+    cardsById = new Map(
+      [...content.cards, ...(content.onslaughtCards || [])].map((card) => [
+        card.id,
+        card,
+      ]),
+    );
     cardIndexes.set(content.cards, cardsById);
   }
   packs = packs.map((pack) => {
