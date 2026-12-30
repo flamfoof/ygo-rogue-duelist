@@ -772,7 +772,9 @@ class TagCampaign:
             shared["routes"] += run["routes"]
             shared["route_curses"].update(
                 {
-                    str(i): list((run.get("route_curses") or {}).get(str(i), []))
+                    str(i): tag_team.boss_curses(
+                        run, (run.get("route_curses") or {}).get(str(i), [])
+                    )
                     for i in run["routes"]
                 }
             )
@@ -922,8 +924,8 @@ class TagCampaign:
             run["routes"] = [new if i == old else i for i in run["routes"]]
 
             run.setdefault("route_curses", {}).pop(str(old), None)
-            run["route_curses"][str(new)] = list(
-                (candidate.get("route_curses") or {}).get(str(new), [])
+            run["route_curses"][str(new)] = tag_team.boss_curses(
+                run, (candidate.get("route_curses") or {}).get(str(new), [])
             )
 
             run["route_rewards"].pop(str(old), None)
@@ -2224,7 +2226,9 @@ class TagCampaign:
             for c in (Counter(self.players[seat]["curses"]) - base).elements()
         ]
         combined = deepcopy(self.players[0])
-        combined["curses"] = dedupe_curses(merged, level)
+        combined["curses"] = tag_team.active_curses(
+            combined, dedupe_curses(merged, level)
+        )
 
         self.shared["curses"] = combined["curses"]
 

@@ -76,8 +76,9 @@ def test_a_run_of_nine_duels_with_three_bosses_each_time():
         assert tag.phase == "draft"
     assert tag.phase == "complete"
     assert len(tag.beaten()) == 27
-    # Up to 1, 2 and 3 curses from each of the three bosses; repeats of a curse that does not stack count once.
-    assert 1 < curses[0] <= 3 and 3 < curses[1] <= 6 and 5 < curses[2] <= 9
+    # Up to 1 and 2 curses from each of the three bosses, never more than 6 together; repeats of a curse that does not
+    # stack count once.
+    assert 1 < curses[0] <= 3 and 3 < curses[1] <= 6 and 3 < curses[2] <= 6
 
     for seat in tag.seats:
         send(tag, seat, "loop-vote", True)
@@ -136,3 +137,23 @@ def test_a_trio_run_stays_in_its_slot_and_a_duo_still_ends_with_its_final_duel()
     duo = dict(tag.checkpoint(), players=tag.players[:2])
     assert storage.tag_run_over(duo)
     assert storage.tag_run_over(dict(tag.checkpoint(), phase="gameover"))
+
+
+@pytest.mark.parametrize("level", [0, 6])
+def test_three_bosses_show_and_apply_at_most_six_curses(level):
+    tag = new_team(level=level)
+    for duel in range(1, 10):
+        for curses in (tag.players[0].get("route_curses") or {}).values():
+            assert len(curses) <= tag_team.TRIO_BOSS_CURSES
+        lock_in(tag, tag.seats)
+        assert len(tag.shared["curses"]) <= tag_team.TRIO_CURSE_LIMIT, duel
+        win(tag)
+        if duel < 9:
+            for seat in tag.seats:
+                send(tag, seat, "shop-lock", dict(intent="next"))
+
+
+def test_two_players_keep_every_curse():
+    duo = dict(tag_players=None)
+    assert tag_team.active_curses(duo, list("123456789")) == list("123456789")
+    assert tag_team.boss_curses(duo, list("123")) == list("123")
