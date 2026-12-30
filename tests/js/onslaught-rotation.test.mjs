@@ -11,6 +11,7 @@ import {
 import {
   CARDS,
   activate,
+  attackOffering,
   attacks,
   count,
   duelWith,
@@ -129,6 +130,24 @@ describeEngine("rotating three players", () => {
     finish(duel);
   });
 
+  it("cannot revive a monster from a Graveyard that is sitting out", () => {
+    const duel = duelWith(
+      board(
+        spell(B_SEAT, CARDS.snatchSteal),
+        spell(B_SEAT, CARDS.timeMachine, 1),
+        monster(A),
+        [C, CARDS.summonedSkull, L.MZONE, 0, P.FACEUP_ATTACK],
+      ),
+    );
+    activate(duel, passUntil(duel, 2), CARDS.snatchSteal, CARDS.geminiElf);
+    const third = passUntil(duel, 3);
+    expectTurn(duel, 3, C, B_SEAT, A);
+    // C destroys the Elf B took from A: it goes to A's Graveyard, out of Time Machine's reach.
+    expect(attackOffering(duel, third, CARDS.timeMachine, 4)).toBe(false);
+    expect(find(duel, A, L.GRAVE, CARDS.geminiElf)).toBeDefined();
+    finish(duel);
+  });
+
   it("brings face-down cards back as they were", () => {
     const duel = duelWith(
       board(spell(A, CARDS.gravityBind, 2), monster(A, 3, P.FACEDOWN_DEFENSE)),
@@ -160,15 +179,49 @@ describeEngine("rotating three players", () => {
     finish(duel);
   });
 
-  it("cannot destroy a card that is sitting out", () => {
-    const duel = duelWith(
-      board([A, CARDS.viserDes, L.HAND, 0, P.FACEDOWN], monster(B_SEAT)),
+  // Viser Des destroys its target in its controller's third Standby Phase after the Summon: turn 10, when B sits out.
+  const viserDes = (target) =>
+    board(
+      [A, CARDS.viserDes, L.HAND, 0, P.FACEDOWN],
+      [B_SEAT, target, L.MZONE, 0, P.FACEUP_ATTACK],
     );
+
+  it("destroys the card an earlier effect targeted, although it sits out", () => {
+    const duel = duelWith(viserDes(CARDS.geminiElf));
     summon(duel, passUntil(duel, 1), CARDS.viserDes, CARDS.geminiElf);
-    // Viser Des destroys its target in its controller's third Standby Phase after this: turn 10, when B sits out.
     passUntil(duel, 10);
     expect(duel.bench).toBe(B_SEAT);
-    expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf)).toBeDefined();
+    expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf)).toBeUndefined();
+    expect(find(duel, B_SEAT, L.GRAVE, CARDS.geminiElf)).toBeDefined();
+    finish(duel);
+  });
+
+  it("holds a destroyed monster's own effect until its owner's next turn", () => {
+    const duel = duelWith(viserDes(CARDS.sangan));
+    summon(duel, passUntil(duel, 1), CARDS.viserDes, CARDS.sangan);
+    passUntil(duel, 10);
+    expect(find(duel, B_SEAT, L.GRAVE, CARDS.sangan)).toBeDefined();
+    let turn = 10;
+    let before;
+    do {
+      before = count(duel, B_SEAT, L.DECK);
+      passUntil(duel, ++turn);
+      // Nothing searches before B takes a turn.
+      if (duel.game.fight[0] !== B_SEAT)
+        expect(count(duel, B_SEAT, L.DECK)).toBe(before);
+    } while (duel.game.fight[0] !== B_SEAT);
+    // The turn's draw and Sangan's search.
+    expect(count(duel, B_SEAT, L.DECK)).toBe(before - 2);
+    finish(duel);
+  });
+
+  it("leaves a sitting-out player's monsters alone when all are destroyed", () => {
+    const duel = duelWith(
+      board(spell(C, CARDS.darkHole), monster(A), monster(B_SEAT)),
+    );
+    activate(duel, passUntil(duel, 3), CARDS.darkHole);
+    expect(find(duel, A, L.MZONE, CARDS.geminiElf)).toBeDefined();
+    expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf)).toBeUndefined();
     finish(duel);
   });
 

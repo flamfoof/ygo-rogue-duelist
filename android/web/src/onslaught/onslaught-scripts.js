@@ -14,7 +14,23 @@ function Auxiliary.OnslaughtSeat(p) return ${SEATS_GLOBAL}[Duel.GetTurnCount()][
 const LAST_TURN_PAID = "s[Auxiliary.OnslaughtSeat(tp)+2]";
 
 // Final Countdown keeps the number it was activated with in its effect's label, which the official script leaves at 0.
+// Steel Scorpion, Zone Eater and Swordsman from a Distant Land count End Phases for a monster they battled, in an
+// effect the official script files under side 0. It counts while the card's own user is on the board.
+const BATTLE_COUNTDOWN = [
+  [
+    "Duel.RegisterEffect(e3,0)",
+    "Debug.SetGlobalScope(true)\n\tDuel.RegisterEffect(e3,0)\n\tDebug.SetGlobalScope(false)",
+  ],
+  [
+    "function s.endop(e,tp,eg,ep,ev,re,r,rp)",
+    "function s.endop(e,tp,eg,ep,ev,re,r,rp)\n\tif e:GetOwner():GetControler()>1 then return end",
+  ],
+];
+
 const CARD_CHANGES = {
+  "c13599884.lua": BATTLE_COUNTDOWN,
+  "c85255550.lua": BATTLE_COUNTDOWN,
+  "c86100785.lua": BATTLE_COUNTDOWN,
   "c14318794.lua": [
     ["s[3]={}", "s[3]={}\n\t\ts[4]={}"],
     [

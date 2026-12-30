@@ -8,6 +8,7 @@ import {
 } from "../../android/web/vendor/package/dist/index.js";
 import {
   loadEngine,
+  maybeReverse,
   randomAnswer,
   randomGame,
 } from "../../tests/js/onslaught-engine.mjs";
@@ -31,7 +32,8 @@ const BENCH = 4;
 const engine = await loadEngine();
 
 // What a message did to the sitting-out player that rotating should not allow. A face-up card in their Spell & Trap
-// Zone may leave it: that is an Equip Card or lock whose monster left the field.
+// Zone may leave it: that is an Equip Card or lock whose monster left the field. A monster an earlier effect targeted
+// (Viser Des, Call of the Haunted) may also be destroyed; those show up in the list and are expected.
 function touched(message) {
   if (message.type === M.MOVE && message.from.controller === BENCH) {
     const attachment =
@@ -80,6 +82,7 @@ function play(order, seed, report) {
       if (duel.game.turn === turn && benched !== lifePoints)
         report.benchTouched.push({ seed, turn, what: "Life Points changed" });
       [turn, lifePoints] = [duel.game.turn, benched];
+      maybeReverse(duel, random);
       duel.respond(randomAnswer(step.prompt, random, engine.cardData));
     }
   } catch (error) {

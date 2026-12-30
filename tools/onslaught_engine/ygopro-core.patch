@@ -1,9 +1,9 @@
 diff --git a/bench.cpp b/bench.cpp
 new file mode 100644
-index 0000000..2ee9d85
+index 0000000..1e1939f
 --- /dev/null
 +++ b/bench.cpp
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,230 @@
 +/*
 + * SPDX-License-Identifier: AGPL-3.0-or-later
 + *
@@ -195,6 +195,35 @@ index 0000000..2ee9d85
 +		draw(nullptr, REASON_RULE, PLAYER_NONE, rotation.draw_side, 1);
 +}
 +
++// A destroyed monster's own effect cannot activate while its owner sits out, so it waits. Returns whether it does.
++bool field::delay_trigger(effect* peffect, const tevent& e) {
++	card* phandler = peffect->get_handler();
++	// Only effects printed on the card: granted ones can be gone by the time their owner returns.
++	if(!phandler || peffect->owner != phandler || !peffect->is_benched() || !(phandler->current.reason & REASON_DESTROY) || !(phandler->data.type & TYPE_MONSTER))
++		return false;
++	tevent later = e;
++	// The destroying effect may be deleted in the meantime.
++	later.reason_effect = nullptr;
++	rotation.waiting.emplace_back(peffect, later);
++	return true;
++}
++
++// Queues the waiting effects of the player whose turn is starting. A knocked out player's never leave the list.
++void field::release_triggers(uint8_t turn_player) {
++	std::vector<std::pair<effect*, tevent>> waiting;
++	waiting.swap(rotation.waiting);
++	chain_list continuous_tp, continuous_ntp;
++	for(auto& [peffect, e] : waiting) {
++		if(peffect->get_handler()->current.controler != turn_player) {
++			rotation.waiting.emplace_back(peffect, e);
++			continue;
++		}
++		// Triggering now, so that an optional effect has not missed its timing.
++		e.global_id = infos.event_id;
++		process_single_event(peffect, e, continuous_tp, continuous_ntp);
++	}
++}
++
 +// A player at 0 LP or out of cards does not end a three-player duel: say so once and end the turn.
 +bool field::should_report_win(uint32_t winner) {
 +	if(!rotation.enabled)
@@ -206,15 +235,27 @@ index 0000000..2ee9d85
 +	return true;
 +}
 diff --git a/card.cpp b/card.cpp
-index f5362e1..7e147f4 100644
+index f5362e1..6ee7ca4 100644
 --- a/card.cpp
 +++ b/card.cpp
-@@ -3432,6 +3432,9 @@ int32_t card::is_setable_szone(uint8_t playerid, uint8_t ignore_fd) {
+@@ -3310,6 +3310,9 @@ int32_t card::is_special_summonable(uint8_t playerid, uint32_t summon_type) {
+ int32_t card::is_can_be_special_summoned(effect* reason_effect, uint32_t sumtype, uint8_t sumpos, uint8_t sumplayer, uint8_t toplayer, uint8_t nocheck, uint8_t nolimit, uint32_t zone) {
+ 	if(reason_effect->get_handler() == this)
+ 		reason_effect->status |= EFFECT_STATUS_SUMMON_SELF;
++	// Nor can a card still in play bring back a card from a sitting-out player's Graveyard, hand or Deck.
++	if(current.controler == PLAYER_BENCH && !reason_effect->is_global && !reason_effect->is_benched())
++		return FALSE;
+ 	if(current.location == LOCATION_MZONE)
+ 		return FALSE;
+ 	if(current.location == LOCATION_REMOVED && (current.position & POS_FACEDOWN))
+@@ -3432,6 +3435,11 @@ int32_t card::is_setable_szone(uint8_t playerid, uint8_t ignore_fd) {
  int32_t card::is_affect_by_effect(effect* peffect) {
  	if(is_status(STATUS_SUMMONING) && (peffect && peffect->code != EFFECT_CANNOT_DISABLE_SUMMON && peffect->code != EFFECT_CANNOT_DISABLE_SPSUMMON))
  		return FALSE;
 +	// A sitting-out card cannot be touched: nothing that resolves from a card still in play reaches it.
-+	if(peffect && current.controler == PLAYER_BENCH && (peffect->type & EFFECT_TYPE_ACTIONS) && !peffect->is_global && !peffect->is_benched())
++	// The exception is a delayed effect finishing on a card it targeted before that card's controller left the fight.
++	if(peffect && current.controler == PLAYER_BENCH && (peffect->type & EFFECT_TYPE_ACTIONS) && !peffect->is_global && !peffect->is_benched()
++		&& !((peffect->type & EFFECT_TYPE_CONTINUOUS) && peffect->get_handler() && peffect->get_handler()->effect_target_cards.count(this)))
 +		return FALSE;
  	if(!peffect || peffect->is_flag(EFFECT_FLAG_IGNORE_IMMUNE))
  		return TRUE;
@@ -406,7 +447,7 @@ index fdef22a..eb8f1fe 100644
  		if((ucard != pcard) && (ucard != icard) && ucard->is_position(POS_FACEUP) && ucard->get_status(STATUS_EFFECT_ENABLED)
  			&& !ucard->get_status(STATUS_DISABLED | STATUS_FORBIDDEN)
 diff --git a/field.h b/field.h
-index cd2493f..6bec938 100644
+index cd2493f..bff333e 100644
 --- a/field.h
 +++ b/field.h
 @@ -164,11 +164,12 @@ struct field_info {
@@ -524,7 +565,7 @@ index cd2493f..6bec938 100644
  	uint8_t current_player;
  	uint8_t conti_player{ PLAYER_NONE };
  	bool force_turn_end;
-@@ -394,10 +395,36 @@ struct processor {
+@@ -394,10 +395,40 @@ struct processor {
  	}
  };
  
@@ -547,6 +588,8 @@ index cd2493f..6bec938 100644
 +	bool eliminate{ false };
 +	// The last lost-by-LP-or-deck result sent, so it is sent once.
 +	uint8_t reported_winner{ 5 };
++	// Effects of destroyed monsters that wait for their owner's own turn, with the event that triggered them.
++	std::vector<std::pair<effect*, tevent>> waiting;
 +};
 +
  class field {
@@ -557,6 +600,8 @@ index cd2493f..6bec938 100644
 +	rotation_info rotation;
 +	void apply_rotation();
 +	void swap_bench(uint8_t side);
++	bool delay_trigger(effect* peffect, const tevent& e);
++	void release_triggers(uint8_t turn_player);
 +	void clear_eliminated();
 +	bool should_report_win(uint32_t winner);
  	card* temp_card;
@@ -625,10 +670,19 @@ index 26dc09c..2181fb0 100644
  			insert_value<int16_t>(buffer, 0);
  		} else {
 diff --git a/processor.cpp b/processor.cpp
-index d2c6c09..f279cd8 100644
+index d2c6c09..e398f49 100644
 --- a/processor.cpp
 +++ b/processor.cpp
-@@ -3259,6 +3259,10 @@ bool field::process(Processors::Turn& arg) {
+@@ -1398,6 +1398,8 @@ int32_t field::process_single_event(effect* peffect, const tevent& e, chain_list
+ 			newchain.flag = 0;
+ 		}
+ 	} else {
++		if(delay_trigger(peffect, e))
++			return FALSE;
+ 		card* phandler = peffect->get_handler();
+ 		if(!peffect->is_condition_check(phandler->current.controler, e))
+ 			return FALSE;
+@@ -3259,6 +3261,10 @@ bool field::process(Processors::Turn& arg) {
  	switch(arg.step) {
  	case 0: {
  		//Pre Draw
@@ -639,7 +693,18 @@ index d2c6c09..f279cd8 100644
  		core.used_event.clear();
  		for(auto& peffect : core.reseted_effects) {
  			pduel->delete_effect(peffect);
-@@ -4416,7 +4420,7 @@ int32_t field::break_effect(bool clear_sent) {
+@@ -3356,7 +3362,10 @@ bool field::process(Processors::Turn& arg) {
+ 		core.new_ochain.clear();
+ 		core.quick_f_chain.clear();
+ 		core.delayed_quick_tmp.clear();
++		release_triggers(infos.turn_player);
+ 		if(is_player_affected_by_effect(infos.turn_player, EFFECT_SKIP_DP) || core.force_turn_end) {
++			if(core.new_fchain.size() || core.new_ochain.size())
++				emplace_process<Processors::PointEvent>(false, true, false);
+ 			arg.step = 3;
+ 			reset_phase(PHASE_DRAW);
+ 			adjust_all();
+@@ -4416,7 +4425,7 @@ int32_t field::break_effect(bool clear_sent) {
  				winp = PLAYER_NONE;
  			rea = 2;
  		}
@@ -648,7 +713,7 @@ index d2c6c09..f279cd8 100644
  			auto message = pduel->new_message(MSG_WIN);
  			message->write<uint8_t>(winp);
  			message->write<uint8_t>(rea);
-@@ -4708,7 +4712,7 @@ bool field::process(Processors::Adjust& arg) {
+@@ -4708,7 +4717,7 @@ bool field::process(Processors::Adjust& arg) {
  						core.overdraw[0] = core.overdraw[1] = false;
  					}
  			}
@@ -657,7 +722,7 @@ index d2c6c09..f279cd8 100644
  				auto message = pduel->new_message(MSG_WIN);
  				message->write<uint8_t>(winp);
  				message->write<uint8_t>(rea);
-@@ -5039,6 +5043,15 @@ bool field::process(Processors::Startup& arg) {
+@@ -5039,6 +5048,15 @@ bool field::process(Processors::Startup& arg) {
  
  			}
  		}

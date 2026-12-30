@@ -11,6 +11,7 @@ import {
 import {
   CARDS,
   activate,
+  attackOffering,
   duelWith,
   engine,
   find,
@@ -19,6 +20,8 @@ import {
 } from "./onslaught-script.mjs";
 
 const [A, B_SEAT] = [0, 1];
+// C starts on the bench.
+const BENCH = 4;
 const START_LP = 8000;
 
 const describeEngine = engine ? describe : describe.skip;
@@ -59,6 +62,20 @@ describeEngine("remembering a player across rotations", () => {
     passUntil(duel, 4);
     expect(find(duel, A, L.MZONE, CARDS.geminiElf)).toBeDefined();
     expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf)).toBeUndefined();
+    finish(duel);
+  });
+
+  it("counts Swordsman from a Distant Land's turns while its user is in the fight", () => {
+    const duel = duelWith((d) => {
+      d.addCard(BENCH, CARDS.swordsman, L.MZONE, 0, P.FACEUP_ATTACK);
+      d.addCard(1, CARDS.mysticalElf, L.MZONE, 0, P.FACEUP_DEFENSE);
+    });
+    attackOffering(duel, passUntil(duel, 3), 0, 4);
+    // C is in the fights of turns 3, 4, 5, 6 and 9: the monster it attacked is destroyed as turn 9 ends.
+    passUntil(duel, 9);
+    expect(find(duel, B_SEAT, L.MZONE, CARDS.mysticalElf)).toBeDefined();
+    passUntil(duel, 10);
+    expect(find(duel, B_SEAT, L.MZONE, CARDS.mysticalElf)).toBeUndefined();
     finish(duel);
   });
 

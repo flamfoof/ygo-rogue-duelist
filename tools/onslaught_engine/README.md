@@ -46,10 +46,20 @@ The debug build is larger and needs its own JavaScript: to use it, copy `ENGINE_
 - The client drives it through `android/web/src/onslaught/onslaught-duel.js`, which plans each change from the turn
   rules and passes it to the engine with `Debug.Rotate`.
 
+## What reaches a player who is sitting out
+
+- Nothing new: not mass destruction, not a fresh target, and their cards cannot be revived.
+- A card an earlier effect targeted can still be destroyed by it (Viser Des reaching its count, Call of the Haunted
+  leaving the field).
+- Their destroyed monster's own effect (Sangan) waits and activates on their next own turn. It is lost if they are
+  knocked out first.
+
 ## Known limits
 
 - A card script that remembers a player _number_ (`e:SetLabel(tp)`, `s[tp]`) is not relabelled when that player moves.
+  The ones in the Draft pool are rewritten in `onslaught-scripts.js`; new cards need the same check.
 - A repeating effect of a benched card, such as Nightmare Wheel's damage, does not run; only its lock stays.
 - While its owner sits out, an Equip Card's calculated ATK/DEF change pauses; fixed amounts stay.
-- A scheduled effect that comes due on a benched card (Viser Des) is lost, not postponed.
-- A stolen monster that dies lands in its sitting-out owner's Graveyard, and Time Machine can still bring it back.
+- A destroyed monster's effect granted by another card, rather than printed on it, does not wait; it is lost.
+- With Gradius' Option, a Union monster equipped and Gradius destroyed, the engine loops until it runs out of memory.
+  The unpatched engine does the same.

@@ -257,6 +257,13 @@ export function randomAnswer(prompt, random, cardData) {
   }
 }
 
+// How often an answer is preceded by a turn order reversal, as if a reversal card had resolved.
+const REVERSAL_CHANCE = 0.03;
+
+export function maybeReverse(duel, random) {
+  if (duel.canReverse() && random() < REVERSAL_CHANCE) duel.reverse();
+}
+
 // A duel between three of the game's Decks, chosen and shuffled from `seed`, and the random source that plays it.
 export function randomGame(engine, seed, order) {
   const random = randomSource(seed * 7919);

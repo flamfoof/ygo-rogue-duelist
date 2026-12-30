@@ -11,6 +11,11 @@ import { OnslaughtDuel } from "../../android/web/src/onslaught/onslaught-duel.js
 import { engineBuilt, loadEngine, randomAnswer } from "./onslaught-engine.mjs";
 
 export const CARDS = {
+  darkHole: 53129443,
+  sangan: 26202165,
+  swordsman: 85255550,
+  summonedSkull: 70781052,
+  timeMachine: 80987696,
   lifeAbsorbing: 14318794,
   kunai: 37390589,
   confiscation: 17375316,
@@ -125,6 +130,24 @@ export function attacks(duel, prompt) {
     duel.respond(passAnswer(next));
   }
   throw new Error("The Battle Phase did not start");
+}
+
+// Attacks with the first monster that can, then passes until turn `turn`, activating `code` whenever it is offered.
+// Returns whether it was.
+export function attackOffering(duel, prompt, code, turn) {
+  if (!attacks(duel, prompt).length) throw new Error("Nothing can attack");
+  duel.respond({ type: R.SELECT_BATTLECMD, action: B.SELECT_BATTLE, index: 0 });
+  let offered = false;
+  for (let answers = 0; answers < MAX_ANSWERS; answers++) {
+    const next = duel.run().prompt;
+    if (duel.game.turn >= turn) return offered;
+    const index = next.selects?.findIndex((card) => card.code === code);
+    if (next.type === M.SELECT_CHAIN && index >= 0) {
+      offered = true;
+      duel.respond({ type: R.SELECT_CHAIN, index });
+    } else duel.respond(passAnswer(next));
+  }
+  throw new Error(`Turn ${turn} did not start`);
 }
 
 // The card `code` of `seat` in one location, or undefined.
