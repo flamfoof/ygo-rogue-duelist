@@ -46,12 +46,6 @@ their turns, which is its purpose.
 | Public Challenge | Quick-Play Spell | Challenge, and both players draw 1 card when that turn starts |
 | Duelist's Encore | Normal Spell | During the second turn in a row between the same two players: Encore. Once per game for each player. Pairs only |
 
-## Cards about rivals
-
-| Name | Type | Effect |
-|---|---|---|
-| Marked Prey | Continuous Spell | When activated, choose 1 opponent. Your monsters gain 300 ATK while you face them. Destroy this card when that player is eliminated |
-
 ## Relics
 
 For the [ban and limit shop](draft-onslaught.md#ban-and-limit-shop), only when the shop setting is on:
