@@ -225,6 +225,30 @@ describeEngine("rotating three players", () => {
     finish(duel);
   });
 
+  it.each([
+    ["Nightmare Wheel", CARDS.nightmareWheel, CARDS.geminiElf],
+    ["Mask of the Accursed", CARDS.maskOfTheAccursed, CARDS.geminiElf],
+    ["Mask of Dispel", CARDS.maskOfDispel, CARDS.swords],
+  ])("%s hurts only the locked card's controller", (_, lock, target) => {
+    const duel = duelWith(
+      board(spell(A, lock), monster(B_SEAT), [
+        B_SEAT,
+        CARDS.swords,
+        L.SZONE,
+        1,
+        P.FACEUP,
+      ]),
+    );
+    activate(duel, passUntil(duel, 1), lock, target);
+    // A faces C on turn 4: nobody is hurt.
+    passUntil(duel, 5);
+    expect(duel.lifePoints).toEqual([8000, 8000, 8000]);
+    // A takes turn 7 against B.
+    passUntil(duel, 8);
+    expect(duel.lifePoints).toEqual([8000, 7500, 8000]);
+    finish(duel);
+  });
+
   it("removes a knocked out player and gives their opponent a card", () => {
     const duel = duelWith((d) => {
       // A has stolen nothing yet, B will take A's Elf, then attack A directly.

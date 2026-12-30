@@ -11,6 +11,9 @@ import { OnslaughtDuel } from "../../android/web/src/onslaught/onslaught-duel.js
 import { engineBuilt, loadEngine, randomAnswer } from "./onslaught-engine.mjs";
 
 export const CARDS = {
+  maskOfDispel: 20765952,
+  maskOfTheAccursed: 56948373,
+  nightmareWheel: 54704216,
   darkHole: 53129443,
   sangan: 26202165,
   swordsman: 85255550,

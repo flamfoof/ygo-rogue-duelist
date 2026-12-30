@@ -30,6 +30,13 @@ const BATTLE_COUNTDOWN = [
 const CARD_CHANGES = {
   "c13599884.lua": BATTLE_COUNTDOWN,
   "c85255550.lua": BATTLE_COUNTDOWN,
+  // Nightmare Wheel hurts only the locked monster's controller, so not while they sit out or another player is faced.
+  "c54704216.lua": [
+    [
+      "tp==Duel.GetTurnPlayer() and e:GetHandler():GetFirstCardTarget()~=nil",
+      "tp==Duel.GetTurnPlayer() and e:GetHandler():GetFirstCardTarget()~=nil\n\t\tand e:GetHandler():GetFirstCardTarget():IsControler(1-tp)",
+    ],
+  ],
   "c86100785.lua": BATTLE_COUNTDOWN,
   "c14318794.lua": [
     ["s[3]={}", "s[3]={}\n\t\ts[4]={}"],
