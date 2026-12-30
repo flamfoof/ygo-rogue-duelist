@@ -103,26 +103,15 @@ test("dice: the higher roll goes first and only tied players roll again", () => 
   ]);
 });
 
-test("a three-seat room seats three, needs protocol 10, and refuses relics with a message", async () => {
+test("a three-seat room seats three, needs protocol 10, and refuses starter relics", async () => {
   const w = await world();
   for (let i = 0; i < 4; i++)
     await w.call(i, "register", {
       duelist: { id: "p" + i, name: "Player " + i, character: i },
     });
   assert.match(
-    (await w.call(0, "host", { size: 3 }, 400)).error,
-    /without relics/i,
-  );
-  assert.match(
-    (
-      await w.call(
-        0,
-        "host",
-        { ...HOST, starterRelics: true, noRelics: false },
-        400,
-      )
-    ).error,
-    /without relics/i,
+    (await w.call(0, "host", { size: 3, starterRelics: true }, 400)).error,
+    /without starter relics/i,
   );
   assert.match(
     (await w.call(0, "host", { ...HOST, draft: 9 }, 400)).error,

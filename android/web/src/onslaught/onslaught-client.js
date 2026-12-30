@@ -69,6 +69,7 @@ async function relicScripts(ui, room) {
     relics: order.map((seat) => room.relics[seat] || []),
     characters: order.map((seat) => room.players[seat].character),
     decks: order.map((seat) => room.decks[seat]),
+    clean: order.map((seat) => room.onslaught.clean?.[seat] || []),
     seed: room.seed,
   });
   return setup.scripts;

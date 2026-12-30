@@ -84,6 +84,7 @@ export function onslaughtHost(v, protocol, loop) {
     packOffer: PACK_OFFER,
     score: createMatch().points,
     onslaught: {
+      shadow: v.shadow === true && v.noRelics !== true,
       turnOrder: TURN_ORDERS.includes(v.turnOrder) ? v.turnOrder : "pairs",
       turnLimit:
         Number.isInteger(v.turnLimit) &&
@@ -117,7 +118,8 @@ export function seatDuel(room) {
 
 // A started match with no duel running: the next one waits for offline players and goes on without missing ones.
 export const betweenDuels = (room) =>
-  room.game > 0 && ["picking", "shopping", "drafting"].includes(room.phase);
+  room.game > 0 &&
+  ["picking", "shopping", "midpoint", "drafting"].includes(room.phase);
 
 // room.offline: seats the hub lost; room.missing: those whose offline time is used up. Only a request the hub's report
 // predates proves a player is away.
@@ -191,6 +193,7 @@ export function nextPickOrder(state) {
 // Everyone agreed to play on: the points start again.
 export function restartMatch(room) {
   room.onslaught.match = playOn(room.onslaught.match);
+  room.onslaught.matchStart = room.games.length;
   room.score = [...room.onslaught.match.points];
 }
 

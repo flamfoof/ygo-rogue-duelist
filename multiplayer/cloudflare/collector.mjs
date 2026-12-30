@@ -107,6 +107,12 @@ import {
   readyToDuel,
 } from "./onslaught-room.mjs";
 import {
+  midpointDue,
+  openMidpoint,
+  pickForMissing,
+  pickMidpoint,
+} from "./onslaught-midpoint.mjs";
+import {
   MATCH_TARGET,
   cleanResult,
   withForfeit,
@@ -2315,6 +2321,10 @@ export class DraftRegistry extends CollectorRegistry {
   }
   // The draft picks or the shop before the next three-player game.
   openBetweenGames(room) {
+    if (midpointDue(room)) openMidpoint(room);
+    else this.openRewards(room);
+  }
+  openRewards(room) {
     const round = (room.round || 0) + 1;
     if (room.onslaught.between === "shop") this.openOnslaughtShop(room, round);
     else this.openDraftScreen(room, round, nextPickOrder(room.onslaught));
@@ -2398,6 +2408,8 @@ export class DraftRegistry extends CollectorRegistry {
   // Moves a Draft Onslaught room on past missing players: skips their picks and shopping, then starts the duel if
   // nothing is left to wait for.
   advanceOnslaught(room) {
+    if (room.phase === "midpoint" && pickForMissing(room))
+      this.openRewards(room);
     if (room.phase === "picking") {
       skipMissingPicks(room);
       if (room.picks.every(Boolean)) this.openBoosters(room);
@@ -2437,6 +2449,11 @@ export class DraftRegistry extends CollectorRegistry {
     }
     if (SHOP_OPS.includes(op)) {
       this.shopOp(op, body, room, seat, player);
+      return;
+    }
+    if (op === "midpoint") {
+      if (pickMidpoint(room, seat, body.index)) this.openRewards(room);
+      this.advanceOnslaught(room);
       return;
     }
     if (op === "pick") {

@@ -33,6 +33,7 @@ import {
   seatMark,
   onslaughtAwayMarkup,
 } from "../onslaught/onslaught-lobby.js";
+import { midpointMarkup } from "../onslaught/onslaught-midpoint.js";
 import {
   keepFreeChoices,
   rewardsMarkup,
@@ -1083,7 +1084,7 @@ export class DraftUI extends CollectorUI {
       this.render();
       return;
     }
-    if (["picking", "shopping", "decided"].includes(phase)) {
+    if (["picking", "shopping", "midpoint", "decided"].includes(phase)) {
       await this.sync(result);
       const round = result.room.round;
       this.room = result.room;
@@ -1708,6 +1709,10 @@ export class DraftUI extends CollectorUI {
       keepScroll(this.root, () => this.page(this.pickingMarkup()));
       if (this.room.onslaught) wireRewards(this);
       this.drawDeckClock();
+      return;
+    }
+    if (this.mode === "midpoint") {
+      keepScroll(this.root, () => this.page(midpointMarkup(this)));
       return;
     }
     if (this.mode === "shopping") {
@@ -2472,6 +2477,12 @@ export class DraftUI extends CollectorUI {
       this.render();
       return;
     }
+    if (action === "midpoint") {
+      await this.accept(
+        await this.api("midpoint", { index: Number(target.dataset.index) }),
+      );
+      return;
+    }
     if (action === "shop-buy") {
       await this.accept(await this.api("shop-buy", purchase(this)));
       if (this.duelist.packs.length) this.openBoughtPacks();
@@ -2620,7 +2631,9 @@ export class DraftUI extends CollectorUI {
     }
     if (action === "home" || action === "roster") {
       if (this.room) {
-        this.mode = ["picking", "shopping", "decided"].includes(this.room.phase)
+        this.mode = ["picking", "shopping", "midpoint", "decided"].includes(
+          this.room.phase,
+        )
           ? this.room.phase
           : "waiting";
         this.render();
