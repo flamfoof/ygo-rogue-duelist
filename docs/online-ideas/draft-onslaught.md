@@ -444,6 +444,32 @@ Curses to start with, taken from the game's boss curses:
 Leave out curses that affect every player (No Specials Allowed, Reversed Might, Effect Reverser) and Time Limit, which gives
 the opponent a Final Countdown.
 
+## Later ideas
+
+Saved for after the basic mode works. The ideas are wanted; every detail is **suggested and untested**.
+
+### Bounty on the points leader
+
+- Whoever eliminates the player with the most match points draws 1 extra card, on top of the normal elimination reward.
+- There is no bounty in the first game of a match, or while two or more players share the lead.
+- A small mark next to the leader's name shows the bounty.
+
+### Arena rules
+
+One random rule applies for a whole game. It is shown before the game starts, so everyone can change their Deck first. It is a
+room setting, off by default. As with other field-wide effects, it affects the two players on the board.
+
+| Arena rule | Effect |
+|---|---|
+| Training Ground | All monsters gain 200 ATK |
+| Stone Walls | All monsters gain 400 DEF |
+| Open Library | Each player draws 2 cards in their Draw Phase, with a hand limit of 5 |
+| Fragile Magic | Activating a Spell costs 200 LP |
+| Healing Springs | Each player gains 200 LP at the start of their turn |
+| Shifting Sands | The turn order reverses after every 12th turn |
+
+Healing Springs makes games longer, and Open Library empties small Decks faster. Test those two first.
+
 ## Shop setting
 
 **Decided:** the host can replace the draft picks between games with a shop and coins like those in Tag Duels. Draft picks

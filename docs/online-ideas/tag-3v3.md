@@ -113,6 +113,18 @@ Agreeing on purchases (suggested):
 - Rerolling and moving on to the next duel also need all three, as both partners must agree today.
 - Show who has pressed the button with the same P1, P2 and P3 colors, so it is clear who the team is waiting for.
 
+## Assist
+
+A later idea to make the long wait more active. It is wanted; the details are **suggested and untested**.
+
+- Once per duel, each player can give 1 card from their hand to the teammate whose turn it is.
+- It can be used only during your own team's turn, in a Main Phase, while you are the one waiting.
+- The card goes to the teammate's hand and counts as theirs for the rest of the duel.
+- A button next to your hand shows whether your Assist is still available.
+
+In the engine, the hands of waiting teammates are stored apart from the active one, and cards normally never move between them.
+Build this only after the basic 3v3 duel works.
+
 ## Disconnects and saving
 
 **Decided:** the CPU can take over for a player who drops out. If the host drops out, the run is paused and saved.
