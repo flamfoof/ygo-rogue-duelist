@@ -585,10 +585,11 @@ export class MatchHub extends Hub {
   turnTime() {
     return this.meta?.onslaught?.turnTime ?? TURN_TIME;
   }
-  // Whether the duel waits for this seat. In a three-seat duel the player sitting out is not waited for: being away
-  // costs them nothing and stops no clock until the board has them again.
+  // Whether the duel waits for this seat. In a three-seat duel neither a player who is out of it nor the one sitting
+  // out is waited for: being away costs them nothing and stops no clock until the board has them again.
   needed(seat) {
     const meta = this.meta;
+    if (meta.phase === "duel" && meta.out?.includes(seat)) return false;
     return (
       !meta.onslaught ||
       meta.phase !== "duel" ||
@@ -677,6 +678,7 @@ export class MatchHub extends Hub {
         meta.offlineAt[seat] !== null || meta.chargedAt[seat] !== null;
       meta.offlineAt[seat] = null;
       meta.chargedAt[seat] = null;
+      if (meta.dropVotes) delete meta.dropVotes[seat];
       if (back) await this.save();
       await this.arm();
       this.presence();
@@ -789,6 +791,7 @@ export class MatchHub extends Hub {
       if (meta.onslaught) {
         meta.board = summary.board;
         meta.out = [];
+        meta.dropVotes = {};
       }
       meta.clockAt = now + HANDOFF_GRACE;
       meta.votes = {};
@@ -896,6 +899,8 @@ export class MatchHub extends Hub {
       grace: DROP_GRACE,
       ...this.clock(),
       ...(meta.kind === "collector" ? { pause: this.pauseView() } : {}),
+      // Who has chosen to continue without which absent player (three-seat duels).
+      ...(meta.onslaught ? { dropVotes: meta.dropVotes } : {}),
     };
   }
   // The Collector pause record in meta, made on first use: the running pause (until, by, from), a pending ask, and per
@@ -1265,6 +1270,7 @@ export class MatchHub extends Hub {
     if (frame.t === "pause") return this.pauseMessage(seat, frame);
     if (frame.t === "surrender" && meta.onslaught)
       return this.eliminate(seat, "surrender");
+    if (frame.t === "absent" && meta.onslaught) return this.absent(seat, frame);
     // Both seats (all online seats in 2v2) must report the same {number, turn, actor}; only then does the hub move its turn clock, so one client cannot move it.
     if (frame.t === "clock") {
       if (
@@ -1367,6 +1373,32 @@ export class MatchHub extends Hub {
       ...event,
       ...this.clock(),
     });
+  }
+  // Three-seat duels: once a player's offline time is used up, the two others choose together to keep waiting or to
+  // continue without them: {t:'absent', seat, drop}. Continuing takes the absent player out of this duel only.
+  async absent(voter, { seat, drop }) {
+    const meta = this.meta;
+    this.settle();
+    if (
+      voter === seat ||
+      !this.validActor(seat) ||
+      meta.offlineAt[seat] === null ||
+      meta.disconnectLeft[seat] > 0 ||
+      meta.out.includes(seat)
+    )
+      return;
+    const chosen = (meta.dropVotes[seat] || []).filter(
+      (other) => other !== voter,
+    );
+    if (drop === true) chosen.push(voter);
+    meta.dropVotes[seat] = chosen;
+    const together = seatList(this.size()).every(
+      (other) =>
+        other === seat || (this.online(other) && chosen.includes(other)),
+    );
+    if (together) return this.eliminate(seat, "left");
+    await this.save();
+    this.presence();
   }
   // Adds an event to the open chunk (closing a full one into `chunks`) and answers its number.
   append(event, chunks) {

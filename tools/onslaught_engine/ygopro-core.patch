@@ -1,6 +1,6 @@
 diff --git a/bench.cpp b/bench.cpp
 new file mode 100644
-index 0000000..1e1939f
+index 0000000..27bb2cf
 --- /dev/null
 +++ b/bench.cpp
 @@ -0,0 +1,230 @@
@@ -186,9 +186,9 @@ index 0000000..1e1939f
 +void field::apply_rotation() {
 +	rotation.pending = false;
 +	rotation.reported_winner = 5;
-+	if(rotation.bench_side == PLAYER_NONE)
-+		return;
-+	swap_bench(rotation.bench_side);
++	if(rotation.bench_side != PLAYER_NONE)
++		swap_bench(rotation.bench_side);
++	// With nobody changing places this clears a player who left while already sitting out.
 +	if(rotation.eliminate)
 +		clear_eliminated();
 +	if(rotation.draw_side != PLAYER_NONE)

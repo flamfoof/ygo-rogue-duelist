@@ -46,6 +46,14 @@ The debug build is larger and needs its own JavaScript: to use it, copy `ENGINE_
 - The client drives it through `android/web/src/onslaught/onslaught-duel.js`, which plans each change from the turn
   rules and passes it to the engine with `Debug.Rotate`.
 
+## Leaving midway
+
+Out of turn time, surrendering or being left behind takes a player out in the middle of a duel
+(`OnslaughtDuel.leave`). Nothing is undone inside the engine. The player is out of the turn rules at once; if they
+were on the board, their remaining prompts are answered for them (`onslaught-leaver.js`), the turn ends at its next
+open moment and the player facing them draws. As after a knockout, their cards stay behind on the bench from the next
+turn start, and cards that had crossed sides are banished or returned.
+
 ## What reaches a player who is sitting out
 
 - Nothing new: not mass destruction, not a fresh target, and their cards cannot be revived.

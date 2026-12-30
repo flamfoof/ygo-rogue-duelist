@@ -1,12 +1,16 @@
 // Shared by the lockstep tests: online play relays only the choices, so every client's engine must reach the same duel
 // from the same seed and answers, whatever its memory held before.
-import { OcgMessageType as M } from "../../android/web/vendor/package/dist/index.js";
+import {
+  OcgMessageType as M,
+  OcgPhase,
+} from "../../android/web/vendor/package/dist/index.js";
 import {
   engineBuilt,
   loadEngine,
   maybeReverse,
   randomAnswer,
   randomGame,
+  randomSource,
 } from "./onslaught-engine.mjs";
 
 // Duels whose two copies drifted apart after a knockout, among their neighbours.
@@ -87,4 +91,81 @@ export function knockoutDifferences(seeds) {
       }
   kept.forEach((duel) => duel.destroy());
   return differences;
+}
+
+// Chance, at each prompt, that a player is taken out, and the answers after which a duel counts as stuck.
+const LEAVE_CHANCE = 0.006;
+const STUCK_AFTER = 4000;
+// The first and last step of the Battle Phase, as the engine numbers phases.
+const BATTLE_PHASES = [OcgPhase.BATTLE_START, OcgPhase.BATTLE];
+
+// Whether the duel is in the middle of a chain or in the Battle Phase, from its latest messages.
+function busy(messages) {
+  const latest = (...types) =>
+    messages.findLast((message) => types.includes(message.type))?.type;
+  const phase = messages.findLast((message) => message.type === M.NEW_PHASE);
+  const kinds = [];
+  if (latest(M.CHAINING, M.CHAIN_END) === M.CHAINING) kinds.push("in a chain");
+  if (
+    phase &&
+    phase.phase >= BATTLE_PHASES[0] &&
+    phase.phase <= BATTLE_PHASES[1]
+  )
+    kinds.push("in battle");
+  return kinds;
+}
+
+// The kinds of moment a removal can land on, from the leaver's point of view.
+function moment(duel, prompt, seat) {
+  if (!duel.game.fight.includes(seat)) return "sitting out";
+  const asked = duel.seatOn(prompt.player) === seat ? "asked" : "not asked";
+  const turn = duel.game.fight[0] === seat ? "own turn" : "other turn";
+  return `${asked}, ${turn}`;
+}
+
+// A random duel in which players are taken out at random prompts, on both engines. Half the time the answer the
+// asked player had already sent is dropped, as the hub refuses one that arrives after the removal. `moments` counts
+// where the removals landed. Returns what went wrong, or null.
+export function removalDifference(seed, order, moments) {
+  const games = engines.map((engine) => randomGame(engine, seed, order));
+  const duels = games.map(({ duel }) => duel);
+  const luck = randomSource(seed * 31 + 7);
+  const read = [0, 0];
+  let problem = null;
+  for (let answers = 0; !problem; answers++) {
+    const steps = duels.map((duel) => duel.run());
+    const [a, b] = duels.map((duel, copy) => {
+      const news = newsSince(duel, read[copy]);
+      read[copy] = duel.messages.length;
+      return news;
+    });
+    if (text([a, duels[0].game]) !== text([b, duels[1].game]))
+      problem = "drifted apart";
+    else if (duels[0].errors.length) problem = duels[0].errors[0];
+    if (problem || steps[0].result) break;
+    if (answers > STUCK_AFTER) problem = "stuck";
+    const replies = steps.map((step, copy) =>
+      randomAnswer(step.prompt, games[copy].random, engines[copy].cardData),
+    );
+    if (luck() < LEAVE_CHANCE) {
+      const alive = [0, 1, 2].filter((seat) => duels[0].game.alive[seat]);
+      const seat = alive[Math.floor(luck() * alive.length)];
+      const where = moment(duels[0], steps[0].prompt, seat);
+      for (const kind of [where, ...busy(duels[0].messages)])
+        moments[kind] = (moments[kind] || 0) + 1;
+      duels.forEach((duel) => duel.leave(seat));
+      if (luck() < 0.5) continue;
+      // The answer still counts if its sender stayed and is still being asked.
+      const next = duels.map((duel) => duel.run());
+      if (next.some((step, copy) => step.prompt !== steps[copy].prompt))
+        continue;
+    }
+    duels.forEach((duel, copy) => duel.respond(replies[copy]));
+  }
+  if (!problem && duels[0].game.result) {
+    const out = duels[0].game.result.places.flat().sort();
+    if (String(out) !== "0,1,2") problem = `places ${out}`;
+  }
+  duels.forEach((duel) => duel.destroy());
+  return problem && `${order} ${seed}: ${problem}, turn ${duels[0].game.turn}`;
 }

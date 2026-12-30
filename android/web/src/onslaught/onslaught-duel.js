@@ -31,11 +31,13 @@ import {
   eliminate,
   eliminationReward,
   endTurn,
+  isOnBoard,
   nextFight,
   reverseOrder,
   settleLifePoints,
   winByCard,
 } from "./onslaught-turns.js";
+import { leaverAnswer } from "./onslaught-leaver.js";
 
 // The engine's player value for the bench, and for "no player" (and a drawn duel).
 export const BENCH = 4;
@@ -72,6 +74,7 @@ export class OnslaughtDuel {
   constructor({ core, cardData, scripts, decks, seed, setup, ...options }) {
     this.core = core;
     this.scripts = scripts;
+    this.cardData = cardData;
     this.game = createGame(options);
     const startingLP = options.startingLP ?? DEFAULT_LP;
     // The seat on each engine side, and the seat on the bench.
@@ -83,6 +86,10 @@ export class OnslaughtDuel {
     this.turnOver = false;
     this.planned = null;
     this.pendingReward = null;
+    // A player left while sitting out: their cards go when the next turn starts.
+    this.benchLeft = false;
+    // Refusals of the answer being made up for a player who left.
+    this.refusals = 0;
     this.started = false;
     this.waiting = null;
     const player = {
@@ -201,7 +208,8 @@ export class OnslaughtDuel {
       seat === leaving ? this.bench : seat,
     );
     const leavingSide = leaving === undefined ? NO_SIDE : this.sideOf(leaving);
-    const eliminated = leaving !== undefined && !this.game.alive[leaving];
+    const eliminated =
+      this.benchLeft || (leaving !== undefined && !this.game.alive[leaving]);
     const rewardSide =
       this.pendingReward === null ? NO_SIDE : sides.indexOf(this.pendingReward);
     this.planned = { sides, bench: leaving ?? this.bench };
@@ -217,6 +225,7 @@ export class OnslaughtDuel {
       this.sides = this.planned.sides;
       this.bench = this.planned.bench;
       this.game = endTurn(this.game, this.lifePoints);
+      this.benchLeft = false;
     }
     this.started = true;
     this.turnOver = false;
@@ -226,16 +235,47 @@ export class OnslaughtDuel {
 
   lose(winningSide, reason) {
     const losingSides = winningSide === NO_SIDE ? [0, 1] : [1 - winningSide];
-    const out = losingSides.map((side) => this.sides[side]);
+    // A player who already left can no longer win or lose.
+    const out = losingSides
+      .map((side) => this.sides[side])
+      .filter((seat) => this.game.alive[seat]);
     if (!LOSS_REASONS.includes(reason) && winningSide !== NO_SIDE) {
-      this.game = winByCard(this.game, this.sides[winningSide]);
+      const winner = this.sides[winningSide];
+      if (this.game.alive[winner]) this.game = winByCard(this.game, winner);
       return;
     }
+    if (!out.length) return;
     const rewards = out.map((seat) => eliminationReward(this.game, seat, out));
     this.pendingReward = rewards.find((seat) => seat !== null) ?? null;
     this.game = eliminate(this.game, out);
     this.turnOver = true;
     this.plan();
+  }
+
+  // Takes `seat` out in the middle of the duel (out of turn time, surrender, or gone). Call it at the same step on
+  // every client, while the engine waits for an answer. A player on the board ends the turn; their remaining prompts
+  // are answered for them, and their cards leave when the next turn starts.
+  leave(seat) {
+    if (this.game.result || !this.game.alive[seat]) return;
+    const onBoard = isOnBoard(this.game, seat);
+    const reward = eliminationReward(this.game, seat);
+    this.game = eliminate(this.game, [seat]);
+    if (this.game.result) return;
+    if (onBoard) {
+      this.pendingReward = reward;
+      this.turnOver = true;
+    } else this.benchLeft = true;
+    this.plan();
+  }
+
+  // The answer the duel gives by itself to the question it waits on, or null to ask its player.
+  ownAnswer() {
+    const { prompt, retry } = this.waiting;
+    if (!retry) this.refusals = 0;
+    const ending = this.turnOver && !retry && endTurnAnswer(prompt);
+    if (ending) return ending;
+    if (this.game.alive[this.seatOn(prompt.player)]) return null;
+    return leaverAnswer(prompt, this.refusals++, this.cardData);
   }
 
   changeLifePoints(side, lifePoints) {
@@ -261,8 +301,13 @@ export class OnslaughtDuel {
   // Until respond() is called the same answer comes back: the engine must not run on without one, or it reads the
   // previous response again.
   run() {
-    if (this.waiting) return this.waiting;
     for (;;) {
+      if (this.game.result) return { result: this.game.result };
+      if (this.waiting) {
+        const answer = this.ownAnswer();
+        if (!answer) return this.waiting;
+        this.respond(answer);
+      }
       const status = this.core.duelProcess(this.handle);
       const messages = this.core.duelGetMessage(this.handle);
       let retry = false;
@@ -276,12 +321,7 @@ export class OnslaughtDuel {
       if (status !== OcgProcessResult.WAITING) continue;
       if (!retry)
         this.prompt = messages.findLast((message) => message.player < 2);
-      const ending = this.turnOver && endTurnAnswer(this.prompt);
-      if (ending) this.respond(ending);
-      else {
-        this.waiting = { prompt: this.prompt, retry };
-        return this.waiting;
-      }
+      this.waiting = { prompt: this.prompt, retry };
     }
   }
 

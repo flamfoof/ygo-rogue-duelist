@@ -419,9 +419,21 @@ test("running out of time or surrendering takes a player out of the duel, not th
   assert.equal(hub.meta.actor, duel.actor());
 
   const quitter = duel.actor();
+  const sent = duel.n;
   await clients[quitter].say(duel.frame({ t: "surrender" }));
   assert.equal(clients[0].last("ev").eliminate, quitter);
   assert.equal(clients[0].last("ev").reason, "surrender");
+  // An answer already on its way when the removal was logged is refused, so no client ever applies it.
+  await clients[quitter].say(
+    duel.frame({
+      t: "r",
+      n: sent,
+      response: { type: 1 },
+      nextActor: quitter,
+      turn: duel.game.turn,
+    }),
+  );
+  assert.equal(hub.meta.count, sent + 1);
   await clients[quitter].say(duel.frame({ t: "surrender" }));
   duel.n++;
   assert.equal(hub.meta.count, duel.n, "a player goes out once");
@@ -498,4 +510,59 @@ test("a player leaving the lobby frees the seat; leaving a started match closes 
   await w.call(2, "leave");
   assert.equal(next.phase, "complete");
   assert.equal(next.winner, null);
+});
+
+test("the two others can continue without a player whose offline time is used up", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const w = await world(),
+    room = await lobby(w);
+  await buildDecks(w, room);
+  const clients = await clientsOf(w),
+    hub = clients[0].hub,
+    duel = duelOf(room, clients),
+    gone = duel.actor(),
+    others = [0, 1, 2].filter((seat) => seat !== gone);
+  const choose = (seat, drop) =>
+    clients[seat].say(duel.frame({ t: "absent", seat: gone, drop }));
+  await clients[gone].leave();
+  duel.seatsOnline = others;
+  // Not before their time is used up.
+  for (const seat of others) await choose(seat, true);
+  assert.equal(hub.meta.count, 0);
+  t.mock.timers.tick(DROP_GRACE + 400000);
+  // Both have to choose it, and either may still take it back.
+  await choose(others[0], true);
+  await choose(others[0], false);
+  await choose(others[1], true);
+  assert.equal(hub.meta.count, 0);
+  assert.deepEqual(clients[others[0]].last("presence").dropVotes, {
+    [gone]: [others[1]],
+  });
+  await choose(others[0], true);
+  const event = clients[others[0]].last("ev");
+  assert.deepEqual(
+    { seat: event.seat, eliminate: event.eliminate, reason: event.reason },
+    { seat: -1, eliminate: gone, reason: "left" },
+  );
+  duel.n++;
+  duel.knockOut(gone);
+  duel.game = endTurn(duel.game, LP);
+  await duel.clock();
+  // The others' clock runs again.
+  assert.equal(hub.meta.actor, duel.actor());
+  t.mock.timers.tick(HANDOFF_GRACE + 10000);
+  hub.settle();
+  assert.ok(hub.meta.turnLeft[duel.actor()] < TURN_TIME);
+  // Back again, they catch up from the log and play from the next duel.
+  clients[gone] = await w.connect(gone);
+  await clients[gone].say(duel.frame({ t: "hello", after: 0 }));
+  assert.equal(clients[gone].last("sync").events[0].eliminate, gone);
+  duel.seatsOnline = [0, 1, 2];
+  duel.knockOut(others[0]);
+  await duel.finish(places(others[1], others[0], gone));
+  assert.equal(room.phase, "picking");
+  await pickAll(w, room);
+  await buildDecks(w, room);
+  assert.equal(room.phase, "duel");
+  assert.deepEqual(hub.meta.out, []);
 });

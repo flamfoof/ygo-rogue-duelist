@@ -51,7 +51,7 @@ What differs on the match hub:
 - A `clock` vote also names `board`, the two seats in the current fight. A player sitting out is not waited for: being away costs no disconnect time and stops no clock until the board has them again.
 - A `result` vote is `{places, reason, n}`: groups of seats from first to last.
 - Running out of turn time, or `{t:'surrender'}`, adds `{seat: -1, eliminate, reason}` to the answer log. Each client applies it to its duel and the next clock vote says who acts.
-- Once the first duel has started nobody is forfeited for being away: the others wait, or leave, which closes the match with no winner.
+- Once the first duel has started nobody is forfeited for being away. When a player's offline time is used up, the two others may each send `{t:'absent', seat, drop}`; once both chose to drop, that player is out of the current duel only (`presence.dropVotes` shows who has chosen). Between duels the match waits for them.
 
 Test: `draft-onslaught.test.mjs`.
 
