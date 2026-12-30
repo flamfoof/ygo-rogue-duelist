@@ -109,7 +109,7 @@ function box(ui, id) {
 }
 
 // Replaces a box's content only when it changes, so a button is not swapped under a finger.
-function fill(element, html) {
+export function fill(element, html) {
   if (element.shownMarkup === html) return false;
   element.innerHTML = html;
   element.shownMarkup = html;
@@ -117,7 +117,7 @@ function fill(element, html) {
 }
 
 // Fits the two boxes to the top and foot of the card text column and tells the column how much it gives up.
-function place(turns, players) {
+export function place(turns, players) {
   const column = document.querySelector(".duel .inspection");
   if (!column) return;
   const { left, width, top } = column.getBoundingClientRect();

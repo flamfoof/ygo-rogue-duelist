@@ -18,7 +18,8 @@ import {
   uploadBehaviour,
   sendUnsentFlags,
 } from "../replays/replays.js";
-import { TagPeer } from "./tag-peer.js";
+import { TagCrew } from "./tag-crew.js";
+import { TeamPeer } from "./tag-team-peer.js";
 import { TagDuel } from "../engine/tag-duel.js";
 import { M } from "../engine/duel.js";
 import { replayVersion } from "../generated/replay-version.js";
@@ -229,14 +230,18 @@ export class TagSession {
     // Chat frames (online-chat.js) leave here, before the game queue and decode(), so they can never act as game or
     // campaign messages.
     this.onChat = receiveChatFrame;
-    this.peer = new TagPeer(endpoint, {
-      onState: (state, detail) => this.status(state, detail),
-      onMessage: (frame) => {
+    // `from` = the guest's seat, given only to the host of a three-player room.
+    this.peer = new TeamPeer(endpoint, {
+      onState: (state, detail, from) =>
+        from === undefined
+          ? this.status(state, detail)
+          : this.crew.link(state, from),
+      onMessage: (frame, from) => {
         if (isChatKind(frame)) {
-          this.chat(frame);
+          this.chat(frame, from);
           return;
         }
-        this.enqueue(() => this.receive(decode(frame)));
+        this.enqueue(() => this.receive(decode(frame), from));
       },
     });
     this.peer.onAdmin = (action) => this.enqueue(() => this.admin(action));
@@ -263,6 +268,14 @@ export class TagSession {
     this.queue = next.catch((error) => this.onStatus("error", error.message));
     return next;
   }
+  // The other players of a three-player room (tag-crew.js); null with two players.
+  get crew() {
+    return this.peer.trio ? (this.ownCrew ??= new TagCrew(this)) : null;
+  }
+  // The card sleeve of a teammate, or null for the normal back.
+  sleeveOf(seat) {
+    return this.crew ? this.crew.sleeveOf(seat) : this.partnerSleeve;
+  }
   // localStorage key of the guest's unanswered requests for this room (kept across reloads).
   get outboxKey() {
     return this.peer.endpoint + ":tag-outbox:" + this.code;
@@ -284,7 +297,7 @@ export class TagSession {
   }
   // Guest only: stores the requests the host has not answered yet, so a reload resends them.
   saveOutbox() {
-    if (this.seat !== 1 || !this.code) return;
+    if (!(this.seat > 0) || !this.code) return;
     const packets = [...this.pending.values()].map((waiting) => waiting.packet);
     if (packets.length)
       localStorage.setItem(this.outboxKey, JSON.stringify(encode(packets)));
@@ -294,7 +307,7 @@ export class TagSession {
   open(room) {
     this.seat = room.seat;
     this.code = room.code;
-    if (this.seat === 1) {
+    if (this.seat > 0) {
       const packets = decode(
         JSON.parse(localStorage.getItem(this.outboxKey) || "[]"),
       );
@@ -314,13 +327,14 @@ export class TagSession {
   async join(code) {
     return this.open(await this.peer.join(code));
   }
-  send(payload) {
-    this.peer.send(encode(payload));
+  // seat: one guest of a three-player room; everyone linked without it.
+  send(payload, seat) {
+    this.peer.send(encode(payload), seat);
   }
   // Partner traffic waits in the link while they are away; before a first link there is nobody to tell.
-  tell(payload) {
+  tell(payload, seat) {
     try {
-      this.send(payload);
+      this.send(payload, seat);
     } catch {}
   }
   // Link state changes. Connected: say hello. A drop: the host pauses the saved run only after PAUSE_AFTER ms, so short
@@ -379,9 +393,14 @@ export class TagSession {
   }
   // Online chat from the partner (user, 2026-11-30). The sender is always the partner's seat; a frame's own fields never
   // name a sender. Oversized frames and lists are dropped; online-chat.js checks every field again.
-  chat(message) {
-    const seat = 1 - (this.seat ?? this.peer.seat ?? 0),
+  // With three players the host passes a guest's line on and names its seat (`by`).
+  chat(message, from) {
+    const seat = this.crew
+        ? (from ?? (message.by === 1 || message.by === 2 ? message.by : 0))
+        : 1 - (this.seat ?? this.peer.seat ?? 0),
       room = this.code;
+    if (this.crew && message.kind === "chat" && !frameTooLarge(message))
+      this.crew.relay({ ...message, by: from }, from);
     try {
       if (message.kind === "chat") {
         const frame = frameTooLarge(message) ? null : readChatFrame(message);
@@ -465,9 +484,9 @@ export class TagSession {
     if (this.seat === 0 && this.watchers)
       this.peer.watchSend({ kind: "step", i, entry, key: this.duelKey });
   }
-  sendChatHistory() {
+  sendChatHistory(seat) {
     const items = chatHistoryFrames("tag", this.code);
-    if (items.length) this.tell({ kind: "chat-history", items });
+    if (items.length) this.tell({ kind: "chat-history", items }, seat);
   }
   // Spectator chat (user, 2026-12-08). Spectators' lines come from the room hub, which names the spectator; a player
   // takes only spectator lines from the hub (the partner's come over the partner link). Own lines go to the hub too.
@@ -495,16 +514,68 @@ export class TagSession {
   chatToSpectators(frame) {
     return this.peer?.chatSend?.(frame);
   }
+  // Refuses a hello from a game this one cannot play with: other mods, another version or other card data.
+  async checkHello(message) {
+    if (
+      message.version === PROTOCOL &&
+      String(message.modHash || "") !== modsInfo().hash
+    )
+      throw Error(
+        modMismatchMessage(
+          Array.isArray(message.mods)
+            ? message.mods.map(String).slice(0, MAX_PARTNER_MODS)
+            : [],
+        ),
+      );
+    if (
+      message.version !== PROTOCOL ||
+      message.contentHash !== (await this.contentHash)
+    )
+      throw Error(mismatchMessage(message.build));
+  }
+  // Host: makes the room's run in its lobby. `players` holds characters, variants and profiles by seat.
+  createRun(players) {
+    return this.backend("tag-create", {
+      code: this.code,
+      ...players,
+      level: this.level,
+      easy: !!this.easy,
+      ...(this.mode ? { mode: this.mode } : {}),
+      lobby: true,
+      ...(this.slot ? { slot: this.slot } : {}),
+    });
+  }
+  // Host: goes on with the duel once a guest is back. After a host reload the journal can be behind the guest's copy of
+  // the log (`duel` in their hello). The longer log wins.
+  catchUp(duel, from) {
+    if (
+      this.engine &&
+      duel?.key === this.duelKey &&
+      duel.applied > this.log.length
+    )
+      this.tell(
+        { kind: "duel-need", key: this.duelKey, from: this.log.length },
+        from,
+      );
+    else {
+      this.greeted = true;
+      this.schedule();
+    }
+  }
   // Handles one message from the partner by kind: partner-left, hello (version and mod checks), view, request, step,
-  // emote and the rest.
-  async receive(message) {
+  // emote and the rest. `from`: see the constructor.
+  async receive(message, from) {
     if (isChatKind(message)) return;
     if (message.kind === "partner-left-ack") {
       if (message.id === this.exitNotice?.id) this.exitNotice.resolve();
       return;
     }
     if (message.kind === "partner-left") {
-      this.tell({ kind: "partner-left-ack", id: message.id });
+      this.tell({ kind: "partner-left-ack", id: message.id }, from);
+      if (from !== undefined) {
+        this.crew.gone(from, { absent: 0, vote: 0 });
+        return;
+      }
       this.partnerLeft = true;
       clearTimeout(this.aiTimer);
       this.connected = false;
@@ -512,6 +583,16 @@ export class TagSession {
       this.onAbandoned();
       return;
     }
+    if (message.kind === "crew") {
+      this.crew?.receive(message);
+      return;
+    }
+    if (message.kind === "cpu-vote") {
+      if (from !== undefined) this.crew.vote(message.seat, from);
+      return;
+    }
+    if (message.kind === "hello" && from !== undefined)
+      return this.crew.hello(message, from);
     if (message.kind === "hello") {
       this.partnerFinaleDecks = message.finaleDecks === true;
       // The partner's card sleeve (sleeves.js), checked against the profile they sent; a cosmetic, never stored.
@@ -520,22 +601,7 @@ export class TagSession {
       this.partnerShiny = Array.isArray(message?.profile?.shiny_cards)
         ? message.profile.shiny_cards
         : null;
-      if (
-        message.version === PROTOCOL &&
-        String(message.modHash || "") !== modsInfo().hash
-      )
-        throw Error(
-          modMismatchMessage(
-            Array.isArray(message.mods)
-              ? message.mods.map(String).slice(0, MAX_PARTNER_MODS)
-              : [],
-          ),
-        );
-      if (
-        message.version !== PROTOCOL ||
-        message.contentHash !== (await this.contentHash)
-      )
-        throw Error(mismatchMessage(message.build));
+      await this.checkHello(message);
       // A socket can die without the hub or the partner noticing, so only the returning side says hello. The answer goes
       // first: this client's view must not overtake the handshake it is waiting for.
       if (message.answer && this.connected) return;
@@ -556,16 +622,10 @@ export class TagSession {
         if (this.seat === 0) {
           // Lobby seats are replaceable. Never reuse the departed guest's loadout.
           const create = () =>
-            this.backend("tag-create", {
-              code: this.code,
+            this.createRun({
               characters: [this.character, message.character],
               variants: [this.variant, message.variant || 0],
               profiles: [this.profile, message.profile],
-              level: this.level,
-              easy: !!this.easy,
-              ...(this.mode ? { mode: this.mode } : {}),
-              lobby: true,
-              ...(this.slot ? { slot: this.slot } : {}),
             });
           if (this.active && this.view?.phase === "lobby" && !this.resumeSlot)
             await create();
@@ -591,21 +651,7 @@ export class TagSession {
           }
           await this.backend("tag-pause", false);
           await this.broadcast();
-          // After a host reload the journal can be behind the guest's copy of the log. The longer log wins.
-          if (
-            this.engine &&
-            message.duel?.key === this.duelKey &&
-            message.duel.applied > this.log.length
-          )
-            this.tell({
-              kind: "duel-need",
-              key: this.duelKey,
-              from: this.log.length,
-            });
-          else {
-            this.greeted = true;
-            this.schedule();
-          }
+          this.catchUp(message.duel);
         }
         this.onStatus("connected", this.code);
         for (const waiting of this.pending.values()) this.send(waiting.packet);
@@ -617,7 +663,7 @@ export class TagSession {
       }
     }
     if (message.kind === "step") {
-      await this.remoteStep(message);
+      await this.remoteStep(message, from);
       return;
     }
     if (message.kind === "duel-need") {
@@ -633,18 +679,19 @@ export class TagSession {
     if (message.kind === "duel-log") {
       if (message.key === this.duelKey)
         for (const [offset, entry] of message.entries.entries())
-          await this.remoteStep({ i: message.from + offset, entry });
+          await this.remoteStep({ i: message.from + offset, entry }, from);
       this.greeted = true;
       this.schedule();
       return;
     }
     if (message.kind === "duel-resync") {
       if (this.seat === 0 && this.view?.phase === "duel")
-        await this.broadcast(true);
+        await this.broadcast(true, from);
       return;
     }
     if (!this.connected) throw Error("Waiting for the reconnection handshake.");
     if (message.kind === "emote") {
+      this.crew?.relay(message, from);
       if (
         this.view?.phase === "duel" &&
         validEmote(message.emoji) &&
@@ -657,36 +704,35 @@ export class TagSession {
       }
       return;
     }
-    if (message.kind === "shop-packs" && this.seat === 1) {
+    if (message.kind === "shop-packs" && this.seat > 0) {
       this.showPackEvent(message);
       return;
     }
-    if (message.kind === "replay" && this.seat === 1) {
+    if (message.kind === "replay" && this.seat > 0) {
       if (message.record?.format === "ygo-replay" && message.record.ended)
         await storeReplay(message.record);
       return;
     }
-    if (message.kind === "view" && this.seat === 1) {
+    if (message.kind === "view" && this.seat > 0) {
       await this.guestView(message);
       return;
     }
     if (message.kind === "request" && this.seat === 0) {
       try {
-        const result = await this.perform(1, message.request);
-        this.tell({ kind: "receipt", id: message.request.id, result });
+        const result = await this.perform(from ?? 1, message.request);
+        this.tell({ kind: "receipt", id: message.request.id, result }, from);
       } catch (error) {
         if (this.connected) {
-          this.tell({
-            kind: "receipt",
-            id: message.request.id,
-            error: error.message,
-          });
+          this.tell(
+            { kind: "receipt", id: message.request.id, error: error.message },
+            from,
+          );
           await this.broadcast();
         }
       }
       return;
     }
-    if (message.kind === "receipt" && this.seat === 1) {
+    if (message.kind === "receipt" && this.seat > 0) {
       const waiting = this.pending.get(message.id);
       if (waiting) {
         this.pending.delete(message.id);
@@ -762,9 +808,11 @@ export class TagSession {
         this.tell({ kind: "step", i, entry: this.log[i] });
     }
   }
-  // Host: reads the views from Python, shows its own, and sends the guest and spectators theirs.
-  async broadcast(rebuild = false) {
+  // Host: reads the views from Python, shows its own, and sends the guest and spectators theirs. `rebuild` makes the
+  // guest (only `rebuildSeat`, when given) replay the duel from the start.
+  async broadcast(rebuild = false, rebuildSeat) {
     this.view = await this.backend("tag-view", 0);
+    await this.crew?.markStarted();
     await this.ensureRandom(this.view.randomBoosters);
     if (this.view.phase !== "duel") clearDuelEmotes();
     this.peer.setPhase(this.view.phase);
@@ -776,13 +824,21 @@ export class TagSession {
       (await this.startEngine(this.view.duel))
     )
       this.view = await this.backend("tag-view", 0);
-    if (this.connected) {
-      const packet = { kind: "view", view: await this.backend("tag-view", 1) };
+    const guests = this.crew
+      ? [...this.crew.online]
+      : this.connected
+        ? [1]
+        : [];
+    for (const guest of guests) {
+      const packet = {
+        kind: "view",
+        view: await this.backend("tag-view", guest),
+      };
       if (this.view.phase === "duel") {
         packet.duel = this.view.duel;
-        if (rebuild) packet.rebuild = true;
+        if (rebuild && (rebuildSeat ?? guest) === guest) packet.rebuild = true;
       }
-      this.tell(packet);
+      this.tell(packet, guest);
     }
     if (this.watchers) await this.watchFull();
   }
@@ -849,6 +905,7 @@ export class TagSession {
       return { ok: true, stale: true };
     if (number !== engine.responseNumber || engine.respondingSeat !== this.seat)
       return { ok: true, stale: true };
+    if (this.crew?.playsForCpu(this.seat)) return { ok: true, stale: true };
     const entry = { seat: this.seat, number, response: encode(response) },
       before = { turn: engine.turn, phase: engine.phase };
     engine.respondFor(
@@ -861,7 +918,7 @@ export class TagSession {
   }
   // Applies a partner's step in order. A step from the future, one the engine refuses, or a different checksum (h)
   // rebuilds the duel from the host's log.
-  async remoteStep({ i, entry, h }) {
+  async remoteStep({ i, entry, h }, from) {
     const engine = this.engine;
     if (!engine || i < this.log.length) return;
     if (i > this.log.length) {
@@ -879,7 +936,7 @@ export class TagSession {
       await this.requestRebuild();
       return;
     }
-    await this.commit(entry, before, true);
+    await this.commit(entry, before, { remote: true, from });
     if (h !== undefined && h !== engine.checksum() && !engine.finished) {
       console.warn("Duel state split at step", i);
       await this.requestRebuild();
@@ -889,12 +946,13 @@ export class TagSession {
   async requestRebuild() {
     if (this.resyncs >= MAX_RESYNCS) return;
     this.resyncs++;
-    if (this.seat === 1) this.tell({ kind: "duel-resync" });
+    if (this.seat > 0) this.tell({ kind: "duel-resync" });
     else await this.broadcast(true);
   }
   // The engine has already moved, so nothing here may stop the duel. Decoded messages hold BigInts, which only the
   // engine accepts: the log and the JSON journal keep the encoded form.
-  async commit(step, before, remote = false) {
+  // remote: the step came from another player, `from` in a three-player room, whose host passes it on.
+  async commit(step, before, { remote = false, from } = {}) {
     const engine = this.engine,
       entry = encode(step);
     this.log.push(entry);
@@ -909,13 +967,17 @@ export class TagSession {
         console.warn("Duel journal:", error.message);
         this.onStatus("error", error.message);
       }
-    if (!remote)
-      this.tell({
+    if (!remote || this.crew) {
+      const message = {
         kind: "step",
         i: this.log.length - 1,
         entry,
         h: engine.checksum(),
-      });
+      };
+      if (remote) this.crew.relay(message, from);
+      else this.tell(message);
+    }
+    if (before.turn !== engine.turn) this.crew?.turnStarted(engine);
     this.present();
     if (this.seat === 0) {
       if (engine.finished) this.finishWhenShown();
@@ -925,10 +987,11 @@ export class TagSession {
   // Hands the engine's view and animation cues to the screen; this.presented resolves once they are shown.
   present() {
     const engine = this.engine,
-      cues = engine.visuals.splice(0);
+      cues = engine.visuals.splice(0),
+      snapshot = engine.snapshotFor(this.seat);
     this.presented = Promise.resolve(
       this.onDuel(
-        engine.snapshotFor(this.seat),
+        this.crew?.watching(snapshot) ?? snapshot,
         engine.cuesFor?.(this.seat, cues) ?? cues,
       ),
     ).catch((error) => this.onStatus("error", error.message));
@@ -1046,8 +1109,8 @@ export class TagSession {
     // A shared purchase runs when the second player presses Buy, so it opens both players' packs.
     const event = result.result;
     if (event?.kind === "buy")
-      for (const buyer of [0, 1]) {
-        const packs = (event.results?.[buyer] || []).filter(
+      for (const buyer of (event.results || []).keys()) {
+        const packs = (event.results[buyer] || []).filter(
           (item) => item.kind === "pack",
         );
         if (packs.length) {
@@ -1171,6 +1234,14 @@ export class TagSession {
     }
     return trimmed;
   }
+  // True when the open prompt is the CPU's: an opponent's, or a missing teammate's (tag-crew.js).
+  cpuActs(engine) {
+    const player = engine.pending?.player;
+    return (
+      player === 1 ||
+      (player === 0 && !!this.crew?.playsForCpu(engine.respondingSeat))
+    );
+  }
   // The CPU keeps pace with the host's animations, but never waits long on them: an open card or a hidden page on
   // one device must not freeze the other player.
   schedule() {
@@ -1180,7 +1251,8 @@ export class TagSession {
       !this.greeted ||
       !this.engine ||
       this.engine.pvp ||
-      this.engine.pending?.player !== 1
+      this.engine.finished ||
+      !this.cpuActs(this.engine)
     )
       return;
     const owner = this.engine,
@@ -1197,14 +1269,22 @@ export class TagSession {
               if (
                 ticket !== this.aiTicket ||
                 this.engine !== owner ||
-                owner.pending?.player !== 1
+                !this.cpuActs(owner)
               )
                 return;
               const before = { turn: owner.turn, phase: owner.phase },
+                seat = owner.respondingSeat,
+                number = owner.responseNumber,
                 response = owner.auto();
-              owner.respond(response);
+              // A missing teammate's answer is logged like their own, so the other games replay it as usual.
+              if (seat === null) owner.respond(response);
+              else owner.respondFor(seat, number, response);
               await this.commit(
-                { seat: null, response: encode(response) },
+                {
+                  seat,
+                  ...(seat === null ? {} : { number }),
+                  response: encode(response),
+                },
                 before,
               );
               // The host's CPU Action Delay setting (mobile.js) slows the CPU's actions, not its chain-window passes.
@@ -1302,7 +1382,7 @@ export class TagSession {
   // Tells the partner we are leaving (waits at most EXIT_WAIT_MS for the answer), pauses the run, and releases the room only
   // before a campaign has started.
   async exit() {
-    if (this.connected && !this.partnerLeft) {
+    if ((this.connected || this.crew?.online.size) && !this.partnerLeft) {
       const id = crypto.randomUUID();
       let timer;
       try {
@@ -1338,6 +1418,7 @@ export class TagSession {
     this.pauseTimer = null;
     this.connected = false;
     clearTimeout(this.aiTimer);
+    this.crew?.stop();
     this.peer.suspend();
     if (this.seat === 0 && this.active)
       await this.enqueue(() => this.backend("tag-pause", true));

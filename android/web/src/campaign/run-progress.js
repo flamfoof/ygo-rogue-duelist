@@ -125,13 +125,13 @@ export function nextBoss(run) {
     : null;
 }
 // Tag (Teq, Discord 2026-11-29: the preview showed only 1 boss instead of both): each seat's run plans its own boss, and
-// tag_campaign.view adds the teammate's plan as run.partner_next_boss, so the preview lists both bosses of the stretch.
+// tag_campaign.view adds the teammate's plan as run.partner_next_boss (a list with two teammates), so the preview lists
+// every boss of the stretch.
 export function nextBosses(run) {
-  const own = nextBoss(run),
-    partner = run?.partner_next_boss
-      ? nextBoss({ ...run, next_boss: run.partner_next_boss })
-      : null;
-  return [own, partner].filter(
+  const partners = [run?.partner_next_boss ?? []]
+    .flat()
+    .map((plan) => nextBoss({ ...run, next_boss: plan }));
+  return [nextBoss(run), ...partners].filter(
     (boss, i, list) =>
       boss &&
       list.findIndex((other) => other?.opponent === boss.opponent) === i,
