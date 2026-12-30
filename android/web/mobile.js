@@ -17152,7 +17152,10 @@ async function action(a, el = { dataset: {} }, silent = false) {
   if (a === "duel-emotes") {
     if (screen !== "duel") return;
     if (tagUI) {
-      if (tagUI.session?.connected && !tagUI.spectating)
+      if (
+        tagUI.session?.connected &&
+        (!tagUI.spectating || tagUI.watcherEmotes)
+      )
         openEmotePicker(
           (emoji) =>
             tagUI?.session

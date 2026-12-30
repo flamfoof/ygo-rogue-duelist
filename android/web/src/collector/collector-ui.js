@@ -671,7 +671,7 @@ export class CollectorUI {
     }
     if (message.t === "emote") {
       if (this.room?.phase === "duel")
-        showDuelEmote(message.emoji, this.onNearSide(message.seat));
+        this.showEmote(message.seat, message.emoji);
       return;
     }
     // Room tool text and emotes (room-admin.js); duel changes arrive as hub events below. `side` is a room seat.
@@ -848,6 +848,10 @@ export class CollectorUI {
     } finally {
       coin.remove();
     }
+  }
+  // Another player's (or your own) emote beside their side of the field.
+  showEmote(seat, emoji) {
+    showDuelEmote(emoji, this.onNearSide(seat));
   }
   // Whether a player's side of the duel is drawn nearest to this player.
   onNearSide(seat) {

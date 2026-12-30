@@ -239,7 +239,7 @@ function unlockEmoteSound() {
   emoteAudio.unlock();
 }
 // Plays an emote's sound, stopping the previous one; the heart plays at 1.5x speed (higher pitch).
-function playEmoteSound(emoji) {
+export function playEmoteSound(emoji) {
   if (!soundVolume() || document.hidden) return;
   unlockEmoteSound();
   emoteAudio.stopAll();

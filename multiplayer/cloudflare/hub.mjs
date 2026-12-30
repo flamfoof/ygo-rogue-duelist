@@ -1404,8 +1404,8 @@ export class MatchHub extends Hub {
       return;
     }
     if (frame.t === "save") return saveVote(this, seat, frame);
-    // The third player of a rotating duel only watches.
-    if (duelistsOf(meta) && !this.needed(seat)) return;
+    // The third player of a rotating duel only watches, and may send emotes.
+    if (frame.t !== "emote" && duelistsOf(meta) && !this.needed(seat)) return;
     // Emotes: only during a duel, only these three, at most one per EMOTE_EVERY per seat.
     if (frame.t === "emote") {
       if (

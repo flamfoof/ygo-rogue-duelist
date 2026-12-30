@@ -50,6 +50,11 @@
     color: #ffd76a;
     font-weight: 700;
   }
+  // Rotating 1v1v1: the line about a change of pairs (draft/rotating-hud.js).
+  .rotating-notice {
+    flex-basis: 100%;
+    color: #ffd76a;
+  }
   &.reordered .next {
     animation: onslaught-reorder 0.9s ease-out;
   }
