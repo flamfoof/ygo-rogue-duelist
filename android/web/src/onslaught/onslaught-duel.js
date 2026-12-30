@@ -1,0 +1,293 @@
+// Draft Onslaught on the duel engine (prototype): one duel for three players. The engine needs the three-player patch
+// (tools/onslaught_engine). Its two sides are the current fight and the third player waits on its bench; this module
+// keeps the turn rules (onslaught-turns.js) and the engine in step. It only reads messages and passes answers on: the
+// caller decides every choice.
+import {
+  OcgDuelMode,
+  OcgLocation,
+  OcgMessageType as M,
+  OcgPosition,
+  OcgProcessResult,
+  OcgResponseType as R,
+  SelectBattleCMDAction,
+  SelectIdleCMDAction,
+} from "../../vendor/package/dist/index.js";
+import { trapReturnCompatibility } from "../engine/trap-return-compat.js";
+import { lpCapRules } from "../engine/lp-cap.js";
+import { COUNTDOWN_GLOBAL, onslaughtScript } from "./onslaught-scripts.js";
+import { parseWinSource, winSourceRules } from "../engine/win-source.js";
+import { battleLockRules } from "../engine/prompt-sources.js";
+import { statCapRules } from "../engine/stat-cap.js";
+import {
+  canReverse,
+  countdownTarget,
+  createGame,
+  eliminate,
+  eliminationReward,
+  endTurn,
+  nextFight,
+  reverseOrder,
+  settleLifePoints,
+  winByCard,
+} from "./onslaught-turns.js";
+
+// The engine's player value for the bench, and for "no player" (and a drawn duel).
+export const BENCH = 4;
+const NO_SIDE = 2;
+const OPENING_HAND = 5;
+const DEFAULT_LP = 8000;
+// The core's MSG_WIN reasons for losing by LP and by drawing from an empty Deck; card wins use others.
+const LOSS_REASONS = [1, 2];
+
+// aux.GlobalCheck registers a card's game-wide watchers: those belong to the duel, not to whoever sits on side 0.
+const GLOBAL_WATCHERS = `
+local check=Auxiliary.GlobalCheck
+function Auxiliary.GlobalCheck(s,func)
+  return check(s,function(...)
+    Debug.SetGlobalScope(true)
+    func(...)
+    Debug.SetGlobalScope(false)
+  end)
+end`;
+
+// The engine itself only bars attacks on turn 1.
+const attackBan = (turns) => `
+local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+e:SetCode(EFFECT_CANNOT_BP)
+e:SetTargetRange(1,1)
+e:SetReset(RESET_PHASE+PHASE_END,${turns})
+Duel.RegisterEffect(e,0)`;
+
+export class OnslaughtDuel {
+  // `decks` = [{ main, extra }] for seats 0, 1 and 2, already shuffled; `scripts` and `cardData` as engine.js has
+  // them; `setup(duel)` runs before the duel starts, to place cards.
+  constructor({ core, cardData, scripts, decks, seed, setup, ...options }) {
+    this.core = core;
+    this.scripts = scripts;
+    this.game = createGame(options);
+    const startingLP = options.startingLP ?? DEFAULT_LP;
+    // The seat on each engine side, and the seat on the bench.
+    this.sides = [0, 1];
+    this.bench = 2;
+    this.lifePoints = [startingLP, startingLP, startingLP];
+    this.errors = [];
+    this.messages = [];
+    this.turnOver = false;
+    this.planned = null;
+    this.pendingReward = null;
+    this.started = false;
+    this.waiting = null;
+    const player = {
+      startingLP,
+      startingDrawCount: OPENING_HAND,
+      drawCountPerTurn: 1,
+    };
+    this.handle = core.createDuel({
+      flags: OcgDuelMode.MODE_MR1 ?? OcgDuelMode.MODE_GOAT,
+      seed: [BigInt(seed), 17n, 71n, 31n],
+      team1: player,
+      team2: player,
+      cardReader: (code) => cardData[code] || null,
+      scriptReader: (path) => {
+        const name = path.split("/").pop();
+        return scripts[name] ? onslaughtScript(name, scripts[name]) : null;
+      },
+      // win-source.js reports the winning cards through this channel; those lines are not errors.
+      errorHandler: (type, text) => {
+        if (!parseWinSource(text)) this.errors.push(String(text));
+      },
+    });
+    if (!this.handle) throw new Error("The engine could not create the duel");
+    this.load(decks, setup, options);
+  }
+
+  load(decks, setup, { attackBanTurns = this.game.attackBanTurns }) {
+    for (const name of ["constant.lua", "utility.lua"])
+      this.core.loadScript(this.handle, name, this.scripts[name]);
+    this.lua("Debug.EnableRotation()");
+    this.lua(GLOBAL_WATCHERS);
+    decks.forEach(({ main, extra = [] }, seat) => {
+      const side = seat === this.bench ? BENCH : seat;
+      for (const code of main) this.addCard(side, code, OcgLocation.DECK);
+      for (const code of extra) this.addCard(side, code, OcgLocation.EXTRA);
+    });
+    setup?.(this);
+    this.core.startDuel(this.handle);
+    this.lua("Debug.SetGlobalScope(true)");
+    for (const script of [
+      trapReturnCompatibility,
+      lpCapRules,
+      winSourceRules,
+      battleLockRules,
+      statCapRules,
+    ])
+      this.lua(script);
+    if (attackBanTurns > 0) this.lua(attackBan(attackBanTurns));
+    this.lua("Debug.SetGlobalScope(false)");
+  }
+
+  lua(script) {
+    this.core.loadScript(this.handle, "onslaught.lua", script);
+  }
+
+  addCard(side, code, location, sequence = 0, position) {
+    this.core.duelNewCard(this.handle, {
+      code,
+      team: side,
+      duelist: 0,
+      controller: side,
+      location,
+      sequence,
+      position: position ?? OcgPosition.FACEDOWN_DEFENSE,
+    });
+  }
+
+  // The engine side `seat` is on, BENCH while sitting out.
+  sideOf(seat) {
+    const side = this.sides.indexOf(seat);
+    return side < 0 ? BENCH : side;
+  }
+
+  seatOn(side) {
+    return side === BENCH ? this.bench : this.sides[side];
+  }
+
+  // The cards of `seat` in one location, as the engine reports them.
+  cards(seat, location, flags) {
+    return this.core.duelQueryLocation(this.handle, {
+      controller: this.sideOf(seat),
+      location,
+      flags,
+    });
+  }
+
+  reverse() {
+    this.game = reverseOrder(this.game);
+    this.plan();
+  }
+
+  canReverse() {
+    return canReverse(this.game);
+  }
+
+  // Tells the engine what to do when the next turn starts: who goes to the bench, who takes the turn.
+  plan() {
+    if (this.game.result) return;
+    this.lua(`${COUNTDOWN_GLOBAL}=${countdownTarget(this.game)}`);
+    const next = nextFight(this.game);
+    const leaving = this.sides.find((seat) => !next.includes(seat));
+    const sides = this.sides.map((seat) =>
+      seat === leaving ? this.bench : seat,
+    );
+    const leavingSide = leaving === undefined ? NO_SIDE : this.sideOf(leaving);
+    const eliminated = leaving !== undefined && !this.game.alive[leaving];
+    const rewardSide =
+      this.pendingReward === null ? NO_SIDE : sides.indexOf(this.pendingReward);
+    this.planned = { sides, bench: leaving ?? this.bench };
+    this.lua(
+      `Debug.Rotate(${leavingSide},${sides.indexOf(next[0])},${rewardSide},${eliminated})`,
+    );
+  }
+
+  // A turn started: the engine has made the planned change.
+  startTurn() {
+    if (this.started) {
+      this.sides = this.planned.sides;
+      this.bench = this.planned.bench;
+      this.game = endTurn(this.game, this.lifePoints);
+    }
+    this.started = true;
+    this.turnOver = false;
+    this.pendingReward = null;
+    this.plan();
+  }
+
+  lose(winningSide, reason) {
+    const losingSides = winningSide === NO_SIDE ? [0, 1] : [1 - winningSide];
+    const out = losingSides.map((side) => this.sides[side]);
+    if (!LOSS_REASONS.includes(reason) && winningSide !== NO_SIDE) {
+      this.game = winByCard(this.game, this.sides[winningSide]);
+      return;
+    }
+    const rewards = out.map((seat) => eliminationReward(this.game, seat, out));
+    this.pendingReward = rewards.find((seat) => seat !== null) ?? null;
+    this.game = eliminate(this.game, out);
+    this.turnOver = true;
+    this.plan();
+  }
+
+  changeLifePoints(side, lifePoints) {
+    const seat = this.seatOn(side);
+    this.lifePoints[seat] = Math.max(0, lifePoints);
+    this.game = settleLifePoints(this.game, this.lifePoints);
+  }
+
+  read(message) {
+    if (message.type === M.NEW_TURN) return this.startTurn();
+    if (message.type === M.WIN)
+      return this.lose(message.player, Number(message.reason));
+    const before = () => this.lifePoints[this.seatOn(message.player)];
+    if (message.type === M.DAMAGE || message.type === M.PAY_LPCOST)
+      this.changeLifePoints(message.player, before() - message.amount);
+    if (message.type === M.RECOVER)
+      this.changeLifePoints(message.player, before() + message.amount);
+    if (message.type === M.LPUPDATE)
+      this.changeLifePoints(message.player, message.lp);
+  }
+
+  // Runs the engine until it needs an answer or the game is over. Returns { prompt, retry } or { result }.
+  // Until respond() is called the same answer comes back: the engine must not run on without one, or it reads the
+  // previous response again.
+  run() {
+    if (this.waiting) return this.waiting;
+    for (;;) {
+      const status = this.core.duelProcess(this.handle);
+      const messages = this.core.duelGetMessage(this.handle);
+      let retry = false;
+      for (const message of messages) {
+        this.messages.push(message);
+        if (message.type === M.RETRY) retry = true;
+        else this.read(message);
+        if (this.game.result) return { result: this.game.result };
+      }
+      if (status === OcgProcessResult.END) throw new Error("The duel ended");
+      if (status !== OcgProcessResult.WAITING) continue;
+      if (!retry)
+        this.prompt = messages.findLast((message) => message.player < 2);
+      const ending = this.turnOver && endTurnAnswer(this.prompt);
+      if (ending) this.respond(ending);
+      else {
+        this.waiting = { prompt: this.prompt, retry };
+        return this.waiting;
+      }
+    }
+  }
+
+  respond(response) {
+    this.waiting = null;
+    this.core.duelSetResponse(this.handle, response);
+  }
+
+  destroy() {
+    this.core.destroyDuel(this.handle);
+  }
+}
+
+// After an elimination the turn is over: leave the Main or Battle Phase as soon as the engine asks what to do.
+function endTurnAnswer(prompt) {
+  if (prompt.type === M.SELECT_IDLECMD && prompt.to_ep)
+    return {
+      type: R.SELECT_IDLECMD,
+      action: SelectIdleCMDAction.TO_EP,
+      index: null,
+    };
+  if (prompt.type === M.SELECT_BATTLECMD && prompt.to_ep)
+    return {
+      type: R.SELECT_BATTLECMD,
+      action: SelectBattleCMDAction.TO_EP,
+      index: null,
+    };
+  return null;
+}

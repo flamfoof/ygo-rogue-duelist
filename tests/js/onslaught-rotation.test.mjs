@@ -1,0 +1,223 @@
+// What happens to each kind of card as the three players rotate. In the Pairs order the turns go: 1 A v B, 2 B v A,
+// 3 C v B, 4 A v C, 5 C v A, 6 B v C, 7 A v B (the player named first takes the turn).
+// Skipped when the engine has not been built (tools/onslaught_engine/README.md).
+import { describe, expect, it } from "vitest";
+import {
+  OcgLocation as L,
+  OcgPosition as P,
+  OcgResponseType as R,
+  SelectBattleCMDAction as B,
+} from "../../android/web/vendor/package/dist/index.js";
+import {
+  CARDS,
+  activate,
+  attacks,
+  count,
+  duelWith,
+  engine,
+  find,
+  handSize,
+  passAnswer,
+  passToResult,
+  passUntil,
+  summon,
+} from "./onslaught-script.mjs";
+
+const [A, B_SEAT, C] = [0, 1, 2];
+const BENCH = 4;
+// The engine side of each seat before the first turn; C starts on the bench.
+const SIDE = [0, 1, BENCH];
+
+// `cards` = [seat, code, location, sequence, position] placed before the duel starts.
+const board =
+  (...cards) =>
+  (duel) => {
+    for (const [seat, code, location, sequence, position] of cards)
+      duel.addCard(SIDE[seat], code, location, sequence, position);
+  };
+const spell = (seat, code, sequence = 0) => [
+  seat,
+  code,
+  L.SZONE,
+  sequence,
+  P.FACEDOWN,
+];
+const monster = (seat, sequence = 0, position = P.FACEUP_ATTACK) => [
+  seat,
+  CARDS.geminiElf,
+  L.MZONE,
+  sequence,
+  position,
+];
+const allElves = [monster(A), monster(B_SEAT), monster(C)];
+
+// Who takes turn `turn`, who they face and who sits out.
+function expectTurn(duel, turn, actor, facing, bench) {
+  expect([duel.game.turn, ...duel.game.fight, duel.bench]).toEqual([
+    turn,
+    actor,
+    facing,
+    bench,
+  ]);
+}
+
+function finish(duel) {
+  expect(duel.errors).toEqual([]);
+  duel.destroy();
+}
+
+const describeEngine = engine ? describe : describe.skip;
+
+describeEngine("rotating three players", () => {
+  it("switches a whole-field trap off while its owner sits out", () => {
+    const duel = duelWith(board(spell(A, CARDS.gravityBind), ...allElves));
+    activate(duel, passUntil(duel, 1), CARDS.gravityBind);
+    expect(attacks(duel, passUntil(duel, 2))).toHaveLength(0);
+    const third = passUntil(duel, 3);
+    expectTurn(duel, 3, C, B_SEAT, A);
+    expect(attacks(duel, third)).toHaveLength(1);
+    expect(attacks(duel, passUntil(duel, 4))).toHaveLength(0);
+    expect(find(duel, A, L.SZONE, CARDS.gravityBind)).toBeDefined();
+    finish(duel);
+  });
+
+  it("keeps a lock from a frozen player's card on its target", () => {
+    const duel = duelWith(
+      board(
+        spell(A, CARDS.spellbindingCircle),
+        monster(B_SEAT, 0),
+        monster(B_SEAT, 1),
+      ),
+    );
+    activate(
+      duel,
+      passUntil(duel, 1),
+      CARDS.spellbindingCircle,
+      CARDS.geminiElf,
+    );
+    expect(attacks(duel, passUntil(duel, 2))).toHaveLength(1);
+    const sixth = passUntil(duel, 6);
+    expectTurn(duel, 6, B_SEAT, C, A);
+    expect(attacks(duel, sixth)).toHaveLength(1);
+    finish(duel);
+  });
+
+  it("counts Swords of Revealing Light only while its owner is in the fight", () => {
+    const duel = duelWith(board(spell(A, CARDS.swords), ...allElves));
+    activate(duel, passUntil(duel, 1), CARDS.swords);
+    expect(attacks(duel, passUntil(duel, 2))).toHaveLength(0);
+    expect(attacks(duel, passUntil(duel, 3))).toHaveLength(1);
+    // A's opponents' turns are 2, 5 and 8: the third one removes the card.
+    passUntil(duel, 7);
+    expect(find(duel, A, L.SZONE, CARDS.swords)).toBeDefined();
+    passUntil(duel, 9);
+    expect(find(duel, A, L.SZONE, CARDS.swords)).toBeUndefined();
+    expect(find(duel, A, L.GRAVE, CARDS.swords)).toBeDefined();
+    finish(duel);
+  });
+
+  it("takes a stolen monster to the bench with the player who stole it", () => {
+    const duel = duelWith(board(spell(A, CARDS.snatchSteal), monster(B_SEAT)));
+    activate(duel, passUntil(duel, 1), CARDS.snatchSteal, CARDS.geminiElf);
+    expect(find(duel, A, L.MZONE, CARDS.geminiElf)).toBeDefined();
+    passUntil(duel, 3);
+    expect(duel.bench).toBe(A);
+    expect(find(duel, A, L.MZONE, CARDS.geminiElf)).toBeDefined();
+    expect(count(duel, B_SEAT, L.MZONE)).toBe(0);
+    passUntil(duel, 4);
+    expect(find(duel, A, L.MZONE, CARDS.geminiElf)).toBeDefined();
+    finish(duel);
+  });
+
+  it("brings face-down cards back as they were", () => {
+    const duel = duelWith(
+      board(spell(A, CARDS.gravityBind, 2), monster(A, 3, P.FACEDOWN_DEFENSE)),
+    );
+    passUntil(duel, 3);
+    expect(duel.bench).toBe(A);
+    passUntil(duel, 4);
+    const [set] = duel
+      .cards(A, L.MZONE, 3)
+      .flatMap((card, sequence) => (card?.code ? [[card, sequence]] : []));
+    expect(set[0]).toMatchObject({ position: P.FACEDOWN_DEFENSE });
+    expect(set[1]).toBe(3);
+    expect(find(duel, A, L.SZONE, CARDS.gravityBind).position).toBe(P.FACEDOWN);
+    finish(duel);
+  });
+
+  it("makes a skipped Draw Phase wait for its player to return", () => {
+    const duel = duelWith(board(spell(B_SEAT, CARDS.timeSeal)));
+    activate(duel, passUntil(duel, 2), CARDS.timeSeal);
+    const before = [A, B_SEAT, C].map((seat) => handSize(duel, seat));
+    passUntil(duel, 3);
+    // C draws as usual, five cards and then one.
+    expect(handSize(duel, C)).toBe(before[C] + 1);
+    passUntil(duel, 4);
+    expectTurn(duel, 4, A, C, B_SEAT);
+    expect(handSize(duel, A)).toBe(before[A]);
+    passUntil(duel, 7);
+    expect(handSize(duel, A)).toBe(before[A] + 1);
+    finish(duel);
+  });
+
+  it("cannot destroy a card that is sitting out", () => {
+    const duel = duelWith(
+      board([A, CARDS.viserDes, L.HAND, 0, P.FACEDOWN], monster(B_SEAT)),
+    );
+    summon(duel, passUntil(duel, 1), CARDS.viserDes, CARDS.geminiElf);
+    // Viser Des destroys its target in its controller's third Standby Phase after this: turn 10, when B sits out.
+    passUntil(duel, 10);
+    expect(duel.bench).toBe(B_SEAT);
+    expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf)).toBeDefined();
+    finish(duel);
+  });
+
+  it("removes a knocked out player and gives their opponent a card", () => {
+    const duel = duelWith((d) => {
+      // A has stolen nothing yet, B will take A's Elf, then attack A directly.
+      board(
+        spell(B_SEAT, CARDS.snatchSteal),
+        monster(A, 0),
+        monster(B_SEAT, 1),
+        monster(C, 0),
+      )(d);
+      d.lua("Debug.SetPlayerInfo(0,1000,5,1)");
+      d.lifePoints[A] = 1000;
+    });
+    const second = passUntil(duel, 2);
+    const stolen = activate(duel, second, CARDS.snatchSteal, CARDS.geminiElf);
+    expect(count(duel, B_SEAT, L.MZONE)).toBe(2);
+    expect(attacks(duel, stolen).length).toBeGreaterThan(0);
+    duel.respond({
+      type: R.SELECT_BATTLECMD,
+      action: B.SELECT_BATTLE,
+      index: 0,
+    });
+    for (let step = duel.run(); duel.game.turn === 2; step = duel.run())
+      duel.respond(passAnswer(step.prompt));
+    expect(duel.game.alive).toEqual([false, true, true]);
+    // The stolen Elf belonged to the player who is out, so it leaves with them, and Snatch Steal is discarded.
+    expect(count(duel, B_SEAT, L.MZONE)).toBe(1);
+    expect(find(duel, B_SEAT, L.GRAVE, CARDS.snatchSteal)).toBeDefined();
+    expectTurn(duel, 3, C, B_SEAT, A);
+    // Five opening cards, the turn's draw on turn 2 and the reward.
+    expect(handSize(duel, B_SEAT)).toBe(7);
+    passUntil(duel, 6);
+    expect(duel.game.fight).not.toContain(A);
+    finish(duel);
+  });
+
+  it.each([
+    ["pairs", 44],
+    ["circle", 45],
+  ])("finishes Final Countdown in the %s order on turn %i", (order, turn) => {
+    const duel = duelWith(board(spell(A, CARDS.finalCountdown)), { order });
+    activate(duel, passUntil(duel, 1), CARDS.finalCountdown);
+    expect(passToResult(duel)).toEqual({
+      reason: "instant-win",
+      places: [[A], [B_SEAT, C]],
+    });
+    expect(duel.game.turn).toBe(turn);
+    finish(duel);
+  });
+});
