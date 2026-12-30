@@ -47314,8 +47314,8 @@ body.onslaught-duel .duel .inspection {
   margin-bottom: var(--onslaught-foot, 0);
 }
 
-body.onslaught-watching .chain-control {
-  visibility: hidden;
+body.onslaught-watching .floating-chain-control {
+  visibility: hidden !important;
 }
 
 body[data-onslaught-near="1"] .duel .lpbar .life:not(.enemy),
@@ -47354,6 +47354,11 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
     transform: scale(1.06);
   }
 }
+.onslaught-away {
+  text-align: center;
+  color: #ffb454;
+}
+
 .onslaught-standing {
   display: flex;
   flex-wrap: wrap;

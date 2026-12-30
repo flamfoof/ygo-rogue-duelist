@@ -87,8 +87,9 @@ body.onslaught-duel .duel .inspection {
   margin-bottom: var(--onslaught-foot, 0);
 }
 
-body.onslaught-watching .chain-control {
-  visibility: hidden;
+// The chain button on screen is a floating copy with an inline visibility (mobile.js syncModalChain).
+body.onslaught-watching .floating-chain-control {
+  visibility: hidden !important;
 }
 
 // The life bars in the colors of the players on them, in place of the near and far blue and red.
@@ -126,6 +127,11 @@ $seat-bars: (
     background: rgb(255 210 80 / 70%);
     transform: scale(1.06);
   }
+}
+
+.onslaught-away {
+  text-align: center;
+  color: #ffb454;
 }
 
 .onslaught-standing {

@@ -11,6 +11,7 @@ import {
   createMatch,
   playOn,
   recordGame,
+  withForfeit,
 } from "../../android/web/src/onslaught/onslaught-scoring.js";
 import {
   onslaughtDeckErrors,
@@ -95,13 +96,62 @@ export function dropUnusedSettings(room) {
   for (const setting of UNUSED_SETTINGS) delete room[setting];
 }
 
-// Rolls the dice for a new duel.
+// Rolls the dice for a new duel. A missing player forfeits it: they take the last seat, which sits out the first
+// turns, so turn 1 is between the two present players.
 export function seatDuel(room) {
-  const dice = [];
-  Object.assign(room.onslaught, {
-    order: rollOrder(seats(), die, dice),
-    dice,
-  });
+  const dice = [],
+    forfeit = room.missing?.length === 1 ? room.missing[0] : null,
+    present = seats().filter((seat) => seat !== forfeit),
+    order = rollOrder(present, die, dice);
+  if (forfeit !== null) order.push(forfeit);
+  Object.assign(room.onslaught, { order, dice, forfeit });
+}
+
+// A started match with no duel running: the next one waits for offline players and goes on without missing ones.
+export const betweenDuels = (room) =>
+  room.game > 0 && (room.phase === "picking" || room.phase === "drafting");
+
+// room.offline: seats the hub lost; room.missing: those whose offline time is used up. Only a request the hub's report
+// predates proves a player is away.
+export function markAway(room, { offline, gone, at }) {
+  const away = (seat) => !(room.seen[seat] > at);
+  room.offline = offline.filter(away);
+  room.missing = gone.filter(away);
+}
+
+// The player is back. True if they were marked away.
+export function markBack(room, seat) {
+  const marked = !!(
+    room.offline?.includes(seat) || room.missing?.includes(seat)
+  );
+  if (marked) {
+    room.offline = room.offline.filter((other) => other !== seat);
+    room.missing = room.missing.filter((other) => other !== seat);
+  }
+  return marked;
+}
+
+// Draft picks nobody is there to take are skipped, not made. With two players missing nothing is skipped: no duel can
+// start, so the picks wait with it.
+export function skipMissingPicks(room) {
+  if (room.missing?.length !== 1) return;
+  for (;;) {
+    const seat = room.pickOrder.find((other) => !room.picks[other]);
+    if (seat === undefined || seat !== room.missing[0]) return;
+    room.picks[seat] = { skipped: true };
+  }
+}
+
+// Whether the next duel can start: every player is ready or missing, nobody is offline with time left, and at least two
+// are there to play it.
+export function readyToDuel(room) {
+  const missing = room.missing ?? [];
+  return (
+    room.players.length === PLAYERS &&
+    missing.length < 2 &&
+    seats().every((seat) => room.ready?.[seat] || missing.includes(seat)) &&
+    (room.offline ?? []).every((seat) => missing.includes(seat))
+  );
 }
 
 // The room seats of the duel's first turn: [turn player, opponent].
@@ -112,8 +162,10 @@ export function firstFight({ order, turnOrder }) {
 // Adds a finished duel to the room's match. True when the match is decided.
 export function scoreDuel(room, result) {
   const state = room.onslaught;
-  state.match = recordGame(state.match, result);
-  state.places = result.places;
+  const scored =
+    state.forfeit == null ? result : withForfeit(result, state.forfeit);
+  state.match = recordGame(state.match, scored);
+  state.places = scored.places;
   room.score = [...state.match.points];
   return state.match.winners.length > 0;
 }

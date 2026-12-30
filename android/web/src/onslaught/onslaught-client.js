@@ -17,6 +17,7 @@ const OUT_REASONS = {
   time: "ran out of turn time and is out of this game.",
   surrender: "surrendered this game.",
   left: "is away. The game continues without them.",
+  missing: "was not there when the duel started and forfeits it.",
 };
 
 const gameSeat = (room, roomSeat) => room.onslaught.order.indexOf(roomSeat);
@@ -44,9 +45,16 @@ export async function rollForSeats(ui, room) {
         .join(" · ");
       await new Promise((resolve) => setTimeout(resolve, DICE_RESULT_MS));
     }
+    const { order, forfeit } = room.onslaught;
     overlay.textContent =
       "Turn order: " +
-      room.onslaught.order.map((s) => playerName(ui, room, s)).join(", ");
+      order
+        .filter((s) => s !== forfeit)
+        .map((s) => playerName(ui, room, s))
+        .join(", ") +
+      (forfeit == null
+        ? ""
+        : `. ${playerName(ui, room, forfeit)}: missing, forfeits this duel.`);
     await new Promise((resolve) => setTimeout(resolve, DICE_RESULT_MS));
   } finally {
     overlay.remove();

@@ -95,7 +95,44 @@ function checkViews(view) {
   }
 }
 
+// The seat sitting out on turn 1: where a player who is missing when the duel starts is put (onslaught-room.mjs).
+const FORFEIT_SEAT = 2;
+const FORFEIT_DUELS = 4;
+
 describe.skipIf(!content)("the three-player duel view", () => {
+  it("keeps two clients together when a duel starts with a seat forfeited", async () => {
+    let turns = 0;
+    for (let seed = 1; seed <= FORFEIT_DUELS; seed++) {
+      const clients = await clientsFor(seed, seed % 2 ? "pairs" : "circle");
+      const [view, other] = clients;
+      clients.forEach((client) => client.leave(FORFEIT_SEAT));
+      const random = randomSource(seed * 103);
+      for (let step = 0; step < MAX_STEPS && !view.finished; step++) {
+        expect(view.checksum()).toBe(other.checksum());
+        checkViews(view);
+        expect(view.duel.game.fight).not.toContain(FORFEIT_SEAT);
+        const seat = view.actorSeat;
+        expect(seat).not.toBeNull();
+        expect(seat).not.toBe(FORFEIT_SEAT);
+        const answer = randomAnswer(
+          view.snapshotFor(seat).pending,
+          random,
+          view.data,
+        );
+        const before = view.responseNumber;
+        for (const client of clients)
+          try {
+            client.respondFor(seat, before, answer);
+          } catch {}
+      }
+      turns += view.duel.game.turn;
+      expect(view.duel.errors.filter((e) => !e.includes("c50122883"))).toEqual(
+        [],
+      );
+    }
+    expect(turns).toBeGreaterThan(FORFEIT_DUELS * 5);
+  }, 600000);
+
   it("shows each seat its own side and two clients the same duel", async () => {
     let turns = 0;
     let left = 0;
