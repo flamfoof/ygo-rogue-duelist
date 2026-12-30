@@ -44,6 +44,7 @@ const KURIBOH = id("Kuriboh");
 const BEWD = id("Blue-Eyes White Dragon");
 const CALL = id("Call of the Haunted");
 const SKULL_SERVANT = id("Skull Servant");
+const SKULL_SERVANT_ATK = 300;
 const STRAIGHT_WIN = 0x71;
 const SACRIFICE_WIN = 0x72;
 const LEVELS = [1, 2, 3, 4, 5].map(normalOfLevel);
@@ -56,6 +57,7 @@ const RUNS = {
   straight: { artifacts: ["cursed_straight_field"] },
   sacrifices: { artifacts: [SACRIFICE_RELIC] },
   bonz: { artifacts: ["cursed_bonz_voyage"] },
+  bonzTwice: { artifacts: ["cursed_bonz_voyage", "cursed_bonz_voyage"] },
   reversed: { artifacts: ["cursed_reversed_duel"] },
   naughty: { artifacts: ["cursed_naughty_or_nice"], started_at: "test" },
 };
@@ -327,10 +329,35 @@ describe("Dec 26 wish shadow relics in the core", () => {
     expect(keepSacrifice({ ...stub, aiModifiers: {} }, idle, end)).toBe(end);
   });
 
-  it('Bonz Voyage: each Standby Phase places "Call of the Haunted", then "Skull Servant"', () => {
+  // The two are tied like a monster "Call of the Haunted" Summoned itself, and a "Call of the Haunted" that leaves costs
+  // its monster's original ATK (user, 2026-12-29).
+  const destroyOn = (turn, code) =>
+    `local d=Effect.GlobalEffect() d:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) d:SetCode(EVENT_PHASE_START|PHASE_MAIN1) d:SetCondition(function() return Duel.GetTurnCount()==${turn} end) d:SetOperation(function() local g=Duel.GetMatchingGroup(function(c) return c:IsCode(${code}) end,0,LOCATION_ONFIELD,0,nil) Duel.Destroy(g:GetFirst(),REASON_EFFECT) end) Duel.RegisterEffect(d,0)`;
+  it('Bonz Voyage: each Standby Phase brings "Call of the Haunted" and its "Skull Servant"', () => {
     play("bonz", { turns: 3 });
     expect(count(CALL, 0, L.SZONE)).toBe(2);
     expect(count(SKULL_SERVANT, 0)).toBe(2);
+    expect(duel.lp[0]).toBe(START_LP);
+  });
+  it.each([
+    ["Skull Servant", SKULL_SERVANT],
+    ["Call of the Haunted", CALL],
+  ])("Bonz Voyage: destroying %s takes the other along", (_, code) => {
+    play("bonz", { setup: destroyOn(1, code) });
+    expect(count(CALL, 0, L.SZONE)).toBe(0);
+    expect(count(SKULL_SERVANT, 0)).toBe(0);
+    expect(count(CALL, 0, L.REMOVED)).toBe(1);
+    expect(duel.lp[0]).toBe(START_LP - SKULL_SERVANT_ATK);
+  });
+  it("Bonz Voyage: a second copy does not double the damage", () => {
+    play("bonzTwice", { setup: destroyOn(1, SKULL_SERVANT) });
+    expect(count(SKULL_SERVANT, 0)).toBe(1);
+    expect(duel.lp[0]).toBe(START_LP - SKULL_SERVANT_ATK);
+  });
+  it("Bonz Voyage: the player's own \"Call of the Haunted\" costs its monster's ATK too", () => {
+    const own = `local call=Duel.CreateToken(0,${CALL}) Duel.MoveToField(call,0,0,LOCATION_SZONE,POS_FACEUP,true) local m=Duel.CreateToken(0,${BEWD}) Duel.MoveToField(m,0,0,LOCATION_MZONE,POS_FACEUP_ATTACK,true) call:SetCardTarget(m)`;
+    play("bonz", { setup: `${own} ${destroyOn(1, BEWD)}` });
+    expect(duel.lp[0]).toBe(START_LP - 3000);
   });
 
   it("Reversed Duel: battle damage from a monster goes to the other player, direct damage does not", () => {

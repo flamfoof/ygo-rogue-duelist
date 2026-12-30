@@ -1,0 +1,237 @@
+/* Effects of the visual upgrades (user, 2026-12-29): Summon cut-in, Ritual Summon, card falls, chain card, attack cuts,
+   turn band, draw, screen wipe, route tiles, deck flights, press light and card loading frame. Everything here is moved by
+   script with transform and opacity only; the modules are named beside each block. */
+
+/* Summon cut-in with an official cut-out (legendary-summon.js). */
+.legendary-summon.cut-in {
+  background: #0208128c;
+}
+.legendary-summon-band {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  top: 28%;
+  height: 44%;
+  background: linear-gradient(
+    var(--summon-color),
+    #0b1322 14% 86%,
+    var(--summon-color)
+  );
+  border-block: 3px solid #fff;
+  opacity: 0.92;
+}
+.legendary-summon-cutout {
+  position: relative;
+  height: 88%;
+  width: 82%;
+  object-fit: contain;
+}
+.legendary-summon.cut-in strong {
+  position: absolute;
+  inset: auto 15% 8%;
+  font-size: clamp(18px, 3.4vw, 44px);
+  font-style: italic;
+}
+
+/* Ritual Summon (ritual-summon.js). */
+.ritual-circle {
+  color: #bcdff6;
+}
+.ritual-circle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ritual-pillar {
+  background: linear-gradient(90deg, transparent, #dff1ffd0 50%, transparent);
+  border-radius: 50% / 12%;
+}
+
+/* A falling card's shadow (duel-motion.js dropCard). */
+.drop-shadow {
+  background: radial-gradient(ellipse at center, #000c, transparent 70%);
+}
+
+/* A Spell or Trap in the chain: the card alone (chain-card.js). Its text stays for screen readers. */
+.chain-cue.card-only {
+  inset: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.chain-cue.card-only img {
+  height: min(62%, 46dvh);
+  max-height: none;
+  border-radius: 6px;
+  box-shadow: 0 12px 30px #000b;
+}
+.chain-cue.card-only div {
+  position: absolute;
+  inset: auto 0 6%;
+  justify-items: center;
+  color: #fff;
+}
+.chain-cue.card-only:not(.captioned) div,
+.chain-cue.card-only strong {
+  opacity: 0;
+}
+.chain-cue.card-only strong {
+  position: absolute;
+}
+
+/* Attack cuts (battle-slash.js). */
+.attack-slash {
+  background: linear-gradient(
+    transparent,
+    var(--fx-color) 30%,
+    #fff 50%,
+    var(--fx-color) 70%,
+    transparent
+  );
+  clip-path: polygon(0 50%, 45% 0, 100% 50%, 45% 100%);
+}
+
+/* Turn band (turn-band.js). The banner clips it to the field; the strip crosses the whole field and leaves it. */
+.duel-cue.turn-band {
+  inset: 30% 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: 0;
+  animation: none;
+}
+.turn-band-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--band-color) 14% 86%,
+    transparent
+  );
+}
+.turn-band-strip img {
+  height: 100%;
+  width: 34%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.turn-band-strip strong {
+  color: #fff;
+  font-style: italic;
+}
+.turn-band.enemy .turn-band-strip {
+  flex-direction: row-reverse;
+}
+
+/* A drawn card with its two faces (draw-flip.js). */
+.draw-flip {
+  transform-style: preserve-3d;
+}
+.draw-flip i {
+  position: absolute;
+  inset: 0;
+  background: center / 100% 100% no-repeat;
+  backface-visibility: hidden;
+}
+.draw-flip i + i {
+  transform: rotateY(180deg);
+}
+
+/* Hexagon wipe between screens (screen-wipe.js): one strip at half size, scaled up. */
+.screen-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  overflow: hidden;
+}
+.screen-wipe.leaving {
+  pointer-events: none;
+}
+.screen-wipe > div {
+  display: flex;
+  width: max-content;
+  height: 50%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.screen-wipe i,
+.screen-wipe b {
+  height: 100%;
+  background: url("assets/effects/hex-fill.webp") 0 0 / 70px 121px;
+}
+.screen-wipe b {
+  width: var(--solid);
+}
+.screen-wipe i {
+  width: 210px;
+  background: url("assets/effects/hex-edge.webp") 0 0 / 210px 121px;
+}
+.screen-wipe b + i {
+  transform: scaleX(-1);
+}
+
+/* Route screen: a revealed opponent's burst (encounter-reveal.js) and the start button's swords. */
+.reveal-burst {
+  z-index: 1001;
+  background: radial-gradient(circle, #fff, #bcdff699 35%, transparent 70%);
+}
+.start-swords {
+  transition: scale 0.15s;
+}
+.opponent > .primary:hover .start-swords {
+  scale: 1.12;
+}
+
+/* Cards flying into the deck (card-flight.js). */
+.deck-flight {
+  background: center / contain no-repeat;
+}
+.deck-snap {
+  border: 2px solid #bcdff6;
+  border-radius: 6px;
+}
+
+/* Light from the pressed point of a button (press-light.js). */
+.press-light {
+  position: fixed;
+  z-index: 1100;
+  overflow: hidden;
+  pointer-events: none;
+}
+.press-light i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #ffffff8c,
+    #bcdff64d 45%,
+    transparent 70%
+  );
+}
+
+/* A card picture that is still loading (card-loading.js); a list shows many, so nothing here moves. */
+img.card-loading {
+  color: transparent;
+  background: linear-gradient(160deg, #2a3a52, #16202f 60%, #223047);
+  border-radius: 4px;
+}
+
+/* The shop's Next Duel button: a brighter blue, and the glint next-duel-shine.js sends across it (parked outside the
+   button's own clipping otherwise). */
+.shop-next {
+  background: linear-gradient(120deg, #377bac, #4db5f7 55%, #377bac);
+}
+.shop-next::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, #c4ecff, transparent);
+  transform: translateX(-130%) skewX(-20deg);
+  pointer-events: none;
+}

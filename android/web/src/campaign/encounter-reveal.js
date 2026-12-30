@@ -6,6 +6,7 @@ import { rewardIcon } from "../rewards/reward-icons.js";
 import { coinLabel } from "../shop/coin-label.js";
 import { isFavouritePack } from "../packs/pack-favourites.js";
 import { pageRect } from "../ui/ui-zoom.js";
+import { motionPreferences, overlay, transient } from "../duel/duel-motion.js";
 import { relicImage } from "../cosmetics/ui-art.js";
 import {
   modBossIntro,
@@ -360,8 +361,43 @@ export async function playEncounterReveal({
   }
 }
 
-// Flashes over the hidden portrait (before), runs update() (the reveal and redraw), then fades the flash out over the
-// new portrait that after() returns. Without `before`, only update() runs.
+// Half a turn of the opponent's tile, and the light that opens behind its new face.
+const TURN_MS = 170;
+const BURST_MS = 460;
+const tileTurn = (degrees) => `perspective(900px) rotateY(${degrees}deg)`;
+// Turns the tile to its edge, runs update() (the reveal and redraw), then turns the new one in with a burst of light
+// (user, 2026-12-29).
+async function turnPortrait({ before, update, after, active }) {
+  await before
+    .animate([{ transform: "none" }, { transform: tileTurn(90) }], {
+      duration: TURN_MS,
+      easing: "ease-in",
+      fill: "forwards",
+    })
+    .finished.catch(() => {});
+  if (!active()) return;
+  await update();
+  const target = after();
+  if (!target || !active()) return;
+  transient(
+    overlay(pageRect(target), "reveal-burst"),
+    [
+      { opacity: 0.95, transform: "scale(.5)" },
+      { opacity: 0, transform: "scale(1.5)" },
+    ],
+    { duration: BURST_MS, easing: "ease-out" },
+  );
+  await target
+    .animate([{ transform: tileTurn(-90) }, { transform: "none" }], {
+      duration: TURN_MS,
+      easing: "ease-out",
+    })
+    .finished.catch(() => {});
+}
+
+// Shows a paid reveal: the tile turns over (turnPortrait). In Performance or Compatibility mode and with reduced motion a
+// flash covers the hidden portrait (before), update() runs, and the flash fades out over the new portrait that after()
+// returns. Without `before`, only update() runs.
 export async function playPortraitReveal({
   before,
   update,
@@ -370,6 +406,11 @@ export async function playPortraitReveal({
 }) {
   if (!before) {
     await update();
+    return;
+  }
+  const { reduced, lite } = motionPreferences();
+  if (!reduced && !lite) {
+    await turnPortrait({ before, update, after, active });
     return;
   }
   const flash = document.createElement("div");

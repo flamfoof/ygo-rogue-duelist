@@ -20,24 +20,30 @@ def cost(run: Run, coins):
     return coins * LP_PER_COIN if in_lp(run) else coins
 
 
-def can_pay(run: Run, coins):
-    """Whether the run can afford `coins`; with LP payment at least 1 LP must be left (a purchase never kills)."""
+def can_pay(run: Run, coins, with_lp: bool | None = None):
+    """Whether the run can afford `coins`; with LP payment at least 1 LP must be left (a purchase never kills).
+    with_lp: the currency settled before the purchase began (buying Blood Toll changes it); None asks the run.
+    """
+    if with_lp is None:
+        with_lp = in_lp(run)
     return coins <= 0 or (
-        run["lp"] - coins * LP_PER_COIN >= 1 if in_lp(run) else run["gold"] >= coins
+        run["lp"] - coins * LP_PER_COIN >= 1 if with_lp else run["gold"] >= coins
     )
 
 
-def pay(run: Run, coins, what="that"):
-    """Charge a purchase; raises ValueError with the shortfall in the right currency."""
+def pay(run: Run, coins, what="that", with_lp: bool | None = None):
+    """Charge a purchase; raises ValueError with the shortfall in the right currency. with_lp: see can_pay."""
+    if with_lp is None:
+        with_lp = in_lp(run)
     if coins <= 0:
         return
-    if not can_pay(run, coins):
+    if not can_pay(run, coins, with_lp):
         raise ValueError(
             f"Not enough LP for {what}: it costs {coins*LP_PER_COIN} LP and you must keep 1."
-            if in_lp(run)
+            if with_lp
             else f"Not enough coins for {what}."
         )
-    if in_lp(run):
+    if with_lp:
         run["lp"] -= coins * LP_PER_COIN
         stats = run.setdefault("stats", {})
         stats["lp_spent"] = stats.get("lp_spent", 0) + coins * LP_PER_COIN

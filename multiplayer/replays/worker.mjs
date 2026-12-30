@@ -6,7 +6,9 @@
 //   POST /v1/replays                     one gzip replay as the raw body (under 100 kB, else 413); answer {ok, id, duplicate?}; 400 with a short reason when invalid.
 //   POST /v1/replays/batch               {replays:[base64 gzip, ...]} 1-10 per bundle, bundle up to 280 kB; answer {results:[{status, ok, id}|{ok:false, error}]}.
 //   GET  /v1/replays[?bucket=xx&cursor=]   listing, GET /v1/replays/<id> one replay, GET /v1/replays/export?after=<ms> every replay received after that time as
-//                                        frames (see exportReplays). All GETs need "Authorization: Bearer <REPLAY_ADMIN_TOKEN>" (401 otherwise).
+//                                        frames (see exportReplays); with &bucket=xx[&cursor=] one page of that bucket.
+//   POST /v1/replays/delete?bucket=xx    {ids:[...]} up to 1,000: deletes those the archive tool has copied (tools/replay_archive.mjs), never a
+//                                        flagged replay or one younger than KEEP_DAYS; answer {deleted, kept}. Admin only. All GETs need "Authorization: Bearer <REPLAY_ADMIN_TOKEN>" (401 otherwise).
 // Uploads need an official signed build, 60 requests per address per minute (429) and the daily ceiling (503); the admin token skips those checks.
 // Storage (live data, names must stay): bucket key = the 64-hex replay id, value {meta:{build, steps, ended}, received (ms), bytes | object (R2 key), size}.
 const cors = {
@@ -66,6 +68,17 @@ const MAX_BATCH_REPLAYS = 10;
 const BATCH_WORKERS = 2;
 // Rows per storage page in a bucket's listing and export.
 const BUCKET_PAGE = 100;
+// One page of a bucket's export ends after this many bytes or rows (a bucket is larger than an object's memory).
+const EXPORT_PAGE_BYTES = 8000000;
+const EXPORT_PAGE_ROWS = 1000;
+// Replays younger than this are never deleted (user, 2026-12-29: older ones go once they are copied to the maintainer's PC).
+export const KEEP_DAYS = 30;
+const DAY_MS = 86400000;
+// Most ids and bytes of one delete request, and how many keys Durable Object storage takes in one call.
+export const MAX_DELETE_IDS = 1000;
+const MAX_DELETE_BYTES = 100000;
+const STORAGE_KEYS_PER_CALL = 128;
+const REPLAY_ID = /^[a-f0-9]{64}$/;
 // Bytes of an export frame's big-endian header length.
 const FRAME_LENGTH_BYTES = 4;
 export async function validate(bytes) {
@@ -335,6 +348,30 @@ export function exportReplays(env, after, ctx) {
     },
   });
 }
+// Passes the ids of replays the maintainer has copied to their bucket, which deletes the old ones (ReplayBucket.remove).
+async function deleteCopied(request, bucket, env) {
+  let ids;
+  try {
+    const raw = await readLimited(request, MAX_DELETE_BYTES);
+    ids = JSON.parse(new TextDecoder().decode(raw)).ids;
+  } catch {
+    return reply({ error: "Invalid delete request." }, 400);
+  }
+  if (
+    !/^[a-f0-9]{2}$/.test(bucket || "") ||
+    !Array.isArray(ids) ||
+    ids.length > MAX_DELETE_IDS ||
+    ids.some((id) => !REPLAY_ID.test(id) || !id.startsWith(bucket))
+  )
+    return reply({ error: "Invalid identifier" }, 400);
+  return storageRequest(
+    env.REPLAYS.get(env.REPLAYS.idFromName(bucket)),
+    new Request("https://bucket/delete", {
+      method: "POST",
+      body: JSON.stringify(ids),
+    }),
+  );
+}
 // Official builds only, a per-address limit and a daily ceiling (user, 2026-11-24: no stranger may run up the bill).
 // The maintainer's export proves itself with REPLAY_ADMIN_TOKEN. See ../shared/official-build.mjs and ../cloudflare/meter.mjs.
 import {
@@ -374,6 +411,10 @@ export default {
     }
     if (request.method === "POST" && url.pathname === "/v1/replays/batch")
       return uploadBatch(request, env);
+    if (request.method === "POST" && url.pathname === "/v1/replays/delete")
+      return admin
+        ? deleteCopied(request, url.searchParams.get("bucket"), env)
+        : reply({ error: "Unauthorized" }, 401);
     if (request.method === "POST" && url.pathname === "/v1/replays") {
       if (Number(request.headers.get("content-length")) >= MAX_REPLAY_BYTES)
         return reply({ error: "Replay too large" }, 413);
@@ -433,7 +474,20 @@ export default {
         const after = Number(url.searchParams.get("after") || 0);
         if (!Number.isSafeInteger(after) || after < 0)
           return reply({ error: "Invalid after" }, 400);
-        return exportReplays(env, after, ctx);
+        const bucket = url.searchParams.get("bucket");
+        if (bucket === null) return exportReplays(env, after, ctx);
+        const cursor = url.searchParams.get("cursor") || "";
+        if (
+          !/^[a-f0-9]{2}$/.test(bucket) ||
+          (cursor && !REPLAY_ID.test(cursor))
+        )
+          return reply({ error: "Invalid identifier" }, 400);
+        return storageRequest(
+          env.REPLAYS.get(env.REPLAYS.idFromName(bucket)),
+          new Request(
+            `https://bucket/?export=page&after=${after}&cursor=${cursor}`,
+          ),
+        );
       }
       const id = url.pathname.split("/")[3],
         bucket = id?.slice(0, 2) || url.searchParams.get("bucket");
@@ -455,61 +509,115 @@ export default {
     return reply({ error: "Not found" }, 404);
   },
 };
-// One of 256 Durable Objects. Requests: POST /<id> with header X-Replay-Meta (store), GET /<id> (download), GET / (list, 100 per page, cursor), GET /?export=1&after= (frames).
+// Export frames joined into one answer; X-Replay-Count says how many of them are replays.
+function framesResponse(parts, count) {
+  const out = new Uint8Array(
+    parts.reduce((sum, framed) => sum + framed.length, 0),
+  );
+  let at = 0;
+  for (const framed of parts) {
+    out.set(framed, at);
+    at += framed.length;
+  }
+  return new Response(out, {
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-Replay-Count": String(count),
+    },
+  });
+}
+// One of 256 Durable Objects. Requests: POST /<id> with header X-Replay-Meta (store), GET /<id> (download), GET / (list, 100 per page, cursor), GET /?export=1&after= (frames),
+// GET /?export=page&after=&cursor= (one page of them), POST /delete (remove).
 export class ReplayBucket {
   constructor(ctx, env = {}) {
     this.ctx = ctx;
     this.objects = env.REPLAY_FILES;
     this.tail = Promise.resolve();
   }
-  // No time index on purpose: an index would add a storage write to every upload (the tighter daily allowance).
-  // A bucket holds a few hundred replays, so scanning it costs only rows read, the cheapest allowance.
-  async exportSince(after) {
-    const storage = this.ctx.storage,
-      parts = [];
-    let size = 0,
-      cursor = null;
-    for (;;) {
-      const rows = await storage.list({
+  // One stored replay as an export frame.
+  async exportFrame(id, row) {
+    let bytes = row.bytes;
+    if (!bytes && row.object) {
+      const object = await this.objects?.get(row.object);
+      bytes = object ? await new Response(object.body).arrayBuffer() : null;
+    }
+    if (!bytes) throw Error("Replay file temporarily unavailable");
+    return frame(
+      {
+        id,
+        received: row.received,
+        build: row.meta?.build,
+        steps: row.meta?.steps,
+        ended: row.meta?.ended,
+        flagged: row.meta?.flagged,
+      },
+      bytes,
+    );
+  }
+  // One page of stored rows after `cursor`, as frames of the replays received after `after`; next is null on the last page.
+  async exportRows(after, cursor) {
+    const rows = await this.ctx.storage.list({
         limit: BUCKET_PAGE,
         ...(cursor ? { startAfter: cursor } : {}),
-      });
-      for (const [id, row] of rows) {
-        if (!((Number(row?.received) || 0) > after)) continue;
-        let bytes = row.bytes;
-        if (!bytes && row.object) {
-          const object = await this.objects?.get(row.object);
-          bytes = object ? await new Response(object.body).arrayBuffer() : null;
-        }
-        if (!bytes) throw Error("Replay file temporarily unavailable");
-        const framed = frame(
-          {
-            id,
-            received: row.received,
-            build: row.meta?.build,
-            steps: row.meta?.steps,
-            ended: row.meta?.ended,
-          },
-          bytes,
+      }),
+      frames = [];
+    for (const [id, row] of rows)
+      if ((Number(row?.received) || 0) > after)
+        frames.push(await this.exportFrame(id, row));
+    return {
+      frames,
+      next: rows.size < BUCKET_PAGE ? null : [...rows.keys()].at(-1),
+    };
+  }
+  // No time index on purpose: an index would add a storage write to every upload (the tighter daily allowance).
+  // Scanning a bucket costs only rows read, the cheapest allowance.
+  async exportSince(after) {
+    const parts = [];
+    let cursor = null;
+    do {
+      const { frames, next } = await this.exportRows(after, cursor);
+      parts.push(...frames);
+      cursor = next;
+    } while (cursor);
+    return framesResponse(parts, parts.length);
+  }
+  // Part of a bucket's export, for the archive tool: ends with {end:true, count, cursor}, where cursor (null when the
+  // bucket is done) asks for the next page.
+  async exportPage(after, start) {
+    const parts = [];
+    let cursor = start,
+      size = 0,
+      scanned = 0;
+    do {
+      const { frames, next } = await this.exportRows(after, cursor);
+      parts.push(...frames);
+      size += frames.reduce((sum, framed) => sum + framed.length, 0);
+      scanned += BUCKET_PAGE;
+      cursor = next;
+    } while (cursor && size < EXPORT_PAGE_BYTES && scanned < EXPORT_PAGE_ROWS);
+    const count = parts.length;
+    parts.push(frame({ end: true, count, cursor }));
+    return framesResponse(parts, count);
+  }
+  // Deletes copied replays, except flagged ones and those younger than KEEP_DAYS. An id already gone counts as neither.
+  async remove(ids) {
+    const oldest = Date.now() - KEEP_DAYS * DAY_MS;
+    let deleted = 0,
+      kept = 0;
+    for (let at = 0; at < ids.length; at += STORAGE_KEYS_PER_CALL) {
+      const rows = await this.ctx.storage.get(
+          ids.slice(at, at + STORAGE_KEYS_PER_CALL),
+        ),
+        old = [...rows].filter(
+          ([, row]) => row.received < oldest && !row.meta?.flagged,
         );
-        parts.push(framed);
-        size += framed.length;
-      }
-      if (rows.size < BUCKET_PAGE) break;
-      cursor = [...rows.keys()].at(-1);
+      for (const [, row] of old)
+        if (row.object) await this.objects?.delete(row.object);
+      if (old.length) await this.ctx.storage.delete(old.map(([id]) => id));
+      deleted += old.length;
+      kept += rows.size - old.length;
     }
-    const out = new Uint8Array(size);
-    let at = 0;
-    for (const framed of parts) {
-      out.set(framed, at);
-      at += framed.length;
-    }
-    return new Response(out, {
-      headers: {
-        "Content-Type": "application/octet-stream",
-        "X-Replay-Count": String(parts.length),
-      },
-    });
+    return { deleted, kept };
   }
   // Requests to one bucket run one at a time behind this.tail.
   fetch(request) {
@@ -571,13 +679,16 @@ export class ReplayBucket {
     }
     if (request.method === "GET" && !id && url.searchParams.get("export")) {
       try {
-        return await this.exportSince(
-          Number(url.searchParams.get("after")) || 0,
-        );
+        const after = Number(url.searchParams.get("after")) || 0;
+        return url.searchParams.get("export") === "page"
+          ? await this.exportPage(after, url.searchParams.get("cursor") || null)
+          : await this.exportSince(after);
       } catch (error) {
         return reply({ error: String(error?.message || error) }, 503);
       }
     }
+    if (request.method === "POST" && id === "delete")
+      return reply(await this.remove(await request.json()));
     if (request.method === "POST") {
       const existing = await storage.get(id);
       if (existing) return reply({ ok: true, id, duplicate: true });

@@ -255,7 +255,7 @@ def fill_picks(run: Run):
         return []
     chosen = set(run["selected"])
     counts = Counter(limit_identity(run["pool"][i]) for i in chosen)
-    need = minimum(run) - sum(not is_extra(run["pool"][i]) for i in chosen)
+    need = minimum(run) - main_deck_count(run, [run["pool"][i] for i in chosen])
     picks = []
     options = [i for i in range(len(run["pool"])) if i not in chosen]
     for i in auto_order(run, chosen, options):
@@ -263,7 +263,11 @@ def fill_picks(run: Run):
             break
         cid = run["pool"][i]
         limit = card_limit(run, cid)
-        if is_extra(cid) or limit is not None and counts[limit_identity(cid)] >= limit:
+        if (
+            main_deck_count(run, [cid]) == 0
+            or limit is not None
+            and counts[limit_identity(cid)] >= limit
+        ):
             continue
         picks.append(i)
         counts[limit_identity(cid)] += 1

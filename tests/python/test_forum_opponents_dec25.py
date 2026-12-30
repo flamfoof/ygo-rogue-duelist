@@ -50,7 +50,7 @@ NEW = {
     353: ("Meadow Mage", "UberTrainer3000", [2]),
     354: ("Mountain Mage", "UberTrainer3000", [3]),
     355: ("Mucus Yolk", "Xaddgx", [1]),
-    356: ("Neku", "UberTrainer3000", [1]),
+    356: ("Neku", "UberTrainer3000", [2]),
     357: ("Nightmare Horse", "Xaddgx", [1]),
     358: ("Nitemare", "UberTrainer3000", [2]),
     359: ("Ocean Mage", "UberTrainer3000", [2]),

@@ -1,11 +1,13 @@
-// CPU rules learned from the last 10,000 and 100,000 player replays (Dec 25, human-rules.js): each kept rule with a control case.
+// CPU rules learned from player replays (10,000 and 100,000 on Dec 25, 10,000 on Dec 29; human-rules.js): each kept rule with a control case.
 //   runtime/ai/node.exe node_modules/vitest/vitest.mjs run tests/js/human_rules.test.mjs
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { MobileDuel, M, L } from "../../android/web/src/engine/duel.js";
 import { smartContext } from "../../android/web/src/ai/smart_policy.js";
+import { board, idle } from "./cpu-board.mjs";
 import {
   HUMAN_RULES,
+  bluffSetIndex,
   drawbackLast,
   heartHold,
   humanRule,
@@ -270,6 +272,76 @@ for (const seat of [0, 1]) {
       const value = (...rest) => handValue(seat, { hand: ["Reload", ...rest] });
       expect(value("Raigeki", "Dark Hole", "Blue-Eyes White Dragon")).toBe(70);
       expect(value("Raigeki", "Dark Hole", "Gemini Elf")).toBeLessThan(0);
+    });
+
+    it("Quick-Play Spells in the hand wait for our Main Phase 1", () => {
+      const holdsInHand = (name, more) =>
+        humanTimingHold(duel(more), seat, { location: L.HAND }, name, false, L);
+      expect(holdsInHand("Poison of the Old Man")).toBe(true);
+      expect(holdsInHand("Magical Dimension")).toBe(true);
+      // Controls: Main Phase 1, their turn, an answer to a chain link, a sim that switches the rule off.
+      expect(holdsInHand("Magical Dimension", { phase: MAIN1 })).toBe(false);
+      expect(holdsInHand("Magical Dimension", { player: 1 - seat })).toBe(
+        false,
+      );
+      expect(
+        holdsInHand("Magical Dimension", { activeChain: [{ code: 1 }] }),
+      ).toBe(false);
+      expect(
+        holdsInHand("Magical Dimension", {
+          cpuReviewRules: { handDrawHold: false },
+        }),
+      ).toBe(false);
+    });
+
+    it("Raigeki is held against monsters our attacker beats anyway", () => {
+      const value = (more) =>
+        handValue(seat, {
+          hand: ["Raigeki", "Dark Hole"],
+          own: ["Blue-Eyes White Dragon"],
+          enemy: ["Summoned Skull", "Gemini Elf"],
+          ...more,
+        });
+      expect(value()).toBeLessThan(0);
+      expect(value({ rules: { raigekiHold: false } })).toBeGreaterThan(0);
+      // Controls: three monsters, or an attacker they beat.
+      expect(
+        value({ enemy: ["Summoned Skull", "Gemini Elf", "Dark Blade"] }),
+      ).toBeGreaterThan(0);
+      expect(value({ own: ["Kuriboh"] })).toBeGreaterThan(0);
+    });
+
+    it("Harpie's Feather Duster takes a single Set card ahead of a strong attack", () => {
+      const value = ({ rules, attacker = "Blue-Eyes White Dragon" } = {}) => {
+        const { e, put, me, foe, ctx } = board(seat);
+        e.cpuReviewRules = rules;
+        const duster = put("Harpie's Feather Duster", me, L.HAND);
+        put(attacker, me, L.MZONE, { sequence: 0 });
+        put("Waboku", foe, L.SZONE, { sequence: 0, position: SET });
+        return ctx(idle(me, { activates: [duster] })).activation(duster);
+      };
+      expect(value()).toBeGreaterThan(0);
+      expect(value({ rules: { dusterOne: false } })).toBeLessThan(0);
+      expect(value({ attacker: "Kuriboh" })).toBeLessThan(0);
+    });
+
+    it("a Spell without a use is Set as a bluff on an empty back row", () => {
+      const POLY = { code: "Polymerization" };
+      const sets = [{ code: "Raigeki" }, { code: "De-Spell" }];
+      const index = (back, cardsToSet = sets) =>
+        bluffSetIndex(
+          { name: (code) => code, query: () => back },
+          seat,
+          cardsToSet,
+          L,
+        );
+      expect(index([])).toBe(1);
+      expect(index([{ position: FACE_UP }])).toBe(1);
+      expect(index([{ position: SET }])).toBe(-1);
+      expect(index([], [{ code: "Raigeki" }])).toBe(-1);
+      // The only Polymerization stays in hand for the Fusion Summon.
+      expect(index([], [POLY])).toBe(-1);
+      expect(index([], [POLY, POLY])).toBe(0);
     });
 
     it("a sim can switch a rule per seat; otherwise the default applies", () => {

@@ -68,6 +68,16 @@
    "card": null
   },
   {
+   "id": "lumens-call",
+   "art": "Lumen's Call",
+   "text": "Unlocked from the start.",
+   "rule": {
+    "kind": "default"
+   },
+   "prebuilt": true,
+   "card": null
+  },
+  {
    "id": "blue-eyes-ultimate-dragon",
    "art": "Blue-Eyes Ultimate Dragon",
    "text": "Win a duel while you control Blue-Eyes Ultimate Dragon.",
@@ -172,6 +182,17 @@
    "card": 50725996
   },
   {
+   "id": "breaker-the-magical-warrior",
+   "art": "Breaker the Magical Warrior",
+   "text": "Win a duel without destroying any of your opponent's Spell or Trap Cards.",
+   "rule": {
+    "kind": "win",
+    "key": "oppBackrowDestroyed",
+    "equals": 0
+   },
+   "card": 71413901
+  },
+  {
    "id": "horus-the-black-flame-dragon-lv8",
    "art": "Horus the Black Flame Dragon LV8",
    "text": "Win a duel while you control Horus the Black Flame Dragon LV8.",
@@ -182,6 +203,16 @@
     ]
    },
    "card": 48229808
+  },
+  {
+   "id": "sacred-phoenix-of-nephthys",
+   "art": "Sacred Phoenix of Nephthys",
+   "text": "Own the fused relic Sacred Phoenix.",
+   "rule": {
+    "kind": "run",
+    "key": "sacred_phoenix"
+   },
+   "card": 61441708
   },
   {
    "id": "ultimate-insect-lv7",

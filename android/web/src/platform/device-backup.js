@@ -11,10 +11,12 @@ import {
 } from "../core/quota-pause.js";
 // The Worker refuses a second save of one code within 20 seconds, so 21 s is the shortest gap used after an upload.
 const SERVER_GAP = 21000;
-// Longest a changed save waits for its upload when no checkpoint comes first (user, 2026-12-25: cut the Cloudflare bill;
-// was one upload a minute, which was most of the rooms Worker's requests and rows written). Checkpoints (a duel ends or
-// starts, a run starts, the page is hidden or closed) upload at once with saveNow or pageHidden.
+// Shortest time between two uploads while the game is open (user, 2026-12-29: cut the Cloudflare bill; an upload at
+// every duel's start and end was most of the rooms Worker's requests and rows written). Hiding or closing the page
+// (pageHidden) and "Back up now" (uploadNow) do not wait for it. The Worker can change it: a save's answer may carry
+// saveEveryMs, kept until the game restarts and never over MAX_SAVE_GAP.
 export const BACKSTOP_GAP = 600000;
+const MAX_SAVE_GAP = 3600000;
 // localStorage key; 'true' once the player has turned cloud saves on.
 const OPT_IN = "ygo-cloud-saves-enabled";
 // True when the profile holds progress a player would miss (an unlocked id other than 0 and 1, a completed challenge
@@ -495,7 +497,7 @@ const recoveryOf = (backup) => ({
   ...(backup?.modded ? { keepExtras: true } : {}),
 });
 // Builds the cloud save client; everything it touches (storage, network, clock, timers) can be replaced for tests.
-// `enabled` is false on localhost. Methods: queue(text) (a save is waiting), uploadNow, saveNow, pageHidden, status,
+// `enabled` is false on localhost. Methods: queue(text) (a save is waiting), uploadNow, checkpoint, pageHidden, status,
 // fetchSave, adopt, setSyncHandler, replaced/openReplaced (the kept copy of a replaced save), deleteCloud, destroy.
 export function createBackupClient({
   storage = localStorage,
@@ -535,6 +537,7 @@ export function createBackupClient({
     closed = false,
     last = 0,
     failures = 0,
+    saveGap = BACKSTOP_GAP,
     base,
     lastError = "",
     rateLimited = false,
@@ -646,7 +649,7 @@ export function createBackupClient({
     if (response.ok || response.status === 404) storage.removeItem(LEGACY);
   }
   // Queues the next upload in `delay` ms, unless one is queued, cloud save is off or a sync choice is still open.
-  function schedule(delay = BACKSTOP_GAP) {
+  function schedule(delay = saveGap) {
     if (
       !enabled ||
       !optedIn() ||
@@ -883,15 +886,15 @@ export function createBackupClient({
       return;
     }
     const elapsed = now() - last;
-    if (last && elapsed < BACKSTOP_GAP) {
-      schedule(BACKSTOP_GAP - elapsed);
+    if (last && elapsed < saveGap) {
+      schedule(saveGap - elapsed);
       return;
     }
     busy = true;
     return (uploading = upload());
   }
   // One upload: waits for the session's sync check, skips a save the cloud already has, encrypts and sends it, then
-  // schedules the next try (back-off after failures, SERVER_GAP after a rate limit, otherwise BACKSTOP_GAP).
+  // schedules the next try (back-off after failures, SERVER_GAP after a rate limit, otherwise saveGap).
   async function upload() {
     const queued = latest;
     try {
@@ -952,6 +955,11 @@ export function createBackupClient({
       }
       const result = await response.json();
       clearQuotaPause("backup", { storage });
+      if (result.saveEveryMs > 0)
+        saveGap = Math.min(
+          MAX_SAVE_GAP,
+          Math.max(SERVER_GAP, result.saveEveryMs),
+        );
       storage.setItem(
         own(SENT),
         JSON.stringify({ code: current, hash, progress: progressOf(backup) }),
@@ -976,7 +984,7 @@ export function createBackupClient({
             ? SERVER_GAP
             : failures
               ? Math.min(300000, 30000 * 2 ** Math.min(failures, 4))
-              : BACKSTOP_GAP,
+              : saveGap,
         );
       rateLimited = false;
     }
@@ -1073,14 +1081,14 @@ export function createBackupClient({
       slotInfo = typeof fn === "function" ? fn : () => null;
     },
     // Every local save queues an upload since Discord 2026-12-08 (Stylish Alastor; before, only finished duels did): a
-    // change goes up 2 seconds after the session's first upload chance, then at the next checkpoint (saveNow, pageHidden)
-    // or after BACKSTOP_GAP at the latest, and only when the save's content differs from the last upload. While an upload
-    // is already waiting, the save is not parsed again.
+    // change goes up 2 seconds after the session's first upload chance, then saveGap after the last upload or when the page
+    // is hidden, and only when the save's content differs from the last upload. While an upload is already waiting, the
+    // save is not parsed again.
     queue(text) {
       if (!optedIn()) return;
       if (latest === null && !worthSaving(JSON.parse(text))) return;
       latest = text;
-      schedule(last ? BACKSTOP_GAP : 2000);
+      schedule(last ? saveGap : 2000);
     },
     wake() {
       clearTimer(timer);
@@ -1088,25 +1096,12 @@ export function createBackupClient({
       schedule(1000);
     },
     flush,
-    // A finished duel uploads at once (user, 2026-11-11 for won runs; every duel since 2026-11-29): no waiting for the
-    // timer or the gap between uploads, so the result is in the cloud even if the player goes straight on or closes the
-    // game. A failed try keeps the usual retries.
-    // The server refuses a second save of one code within 20 seconds, so a duel that ends sooner after the last upload
-    // waits out that gap instead (Discord 2026-11-30).
-    saveNow() {
+    // A checkpoint (a duel or run starts or ends): uploads now if saveGap has passed since the last upload, otherwise when
+    // it has (flush). The timer alone would not do: it waits while a duel is on (setUploadGuard), and the next duel could
+    // start before its next try.
+    checkpoint() {
       clearTimer(timer);
       timer = null;
-      const gap = last ? SERVER_GAP - (now() - last) : 0;
-      if (gap > 0) {
-        if (enabled && !closed)
-          timer = setTimer(() => {
-            timer = null;
-            last = 0;
-            void flush();
-          }, gap);
-        return Promise.resolve();
-      }
-      last = 0;
       return flush();
     },
     // "Your progress is saved. Close this tab" (Discord 2026-12-08, Stylish Alastor on iOS Safari, where the browser later

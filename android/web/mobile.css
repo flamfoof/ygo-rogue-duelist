@@ -1895,8 +1895,10 @@ dialog .actions > button + button,
 .chain-control {
   align-self: center;
   justify-self: center;
-  width: clamp(46px, 6vw, 76px);
-  height: clamp(46px, 6vw, 76px);
+  /* At least 46 px on the screen at every UI Scale, so it does not cover the piles beside it. */
+  --chain-min: calc(46px / var(--ui-scale, 1));
+  width: clamp(var(--chain-min), 6vw, 76px);
+  height: clamp(var(--chain-min), 6vw, 76px);
   border-radius: 50%;
   border: 2px solid transparent;
   background: rgba(16, 44, 66, 0.8666666667);
@@ -1904,6 +1906,12 @@ dialog .actions > button + button,
   touch-action: none;
   z-index: 14;
   padding: 5px;
+}
+
+/* On the board it takes no height of its own: it pushed its row open and squeezed the others (UI Scale over 100% in
+   landscape). */
+.mat > .chain-control {
+  margin-block: -38px;
 }
 
 .chain-control img {
@@ -14337,12 +14345,6 @@ button:is(.duel-confirm, .duel-cancel) {
   box-shadow: 0 0 35px var(--summon-color), 0 0 80px rgba(0, 0, 0, 0.6666666667);
 }
 
-/* Anime style cards (anime-cards.js) have their art in a larger window at the top: the same part of it shows. */
-.legendary-summon-art.anime-picture {
-  background-size: 104.8% 196.6%;
-  background-position: center 12.4%;
-}
-
 .relic-ask {
   position: absolute;
   inset: 0;
@@ -20224,6 +20226,12 @@ button.navigation-icon-button > .navigation-icon {
   transition: scale 160ms ease-out;
 }
 
+/* WebKitGTK drops a hovered card for a frame while it makes a layer for it, so each card keeps one (jmiecz, GitHub PR 16).
+   Linux app only (mouse-details.js): a layer per card costs too much memory on cheap Android phones. */
+.linux-app .draft-scroll .cardbtn {
+  will-change: scale;
+}
+
 .mouse-card-hover {
   scale: 1.045;
   position: relative;
@@ -25054,6 +25062,16 @@ body.reward-tally-open .page.shop > * {
   color: #ffffff;
 }
 
+/* Hover or tap the name for how it was earned (route-relic-hover.js). */
+.row.secret-feat[data-secret-feat] {
+  cursor: help;
+}
+
+.row.secret-feat u {
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+}
+
 .sc-feat.secret em {
   color: #ffffff;
 }
@@ -26872,6 +26890,13 @@ textarea,
   font-style: italic;
   font-display: swap;
 }
+/* ATK/DEF of the RUSH Duel cards (Cosmetics › Card Style): 9558able's "Yugioh Rush Duel Numbers", from their template. */
+@font-face {
+  font-family: "YGO Rush Numbers";
+  src: url(assets/fonts/YGO-Rush-Numbers.ttf) format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
 @font-face {
   font-family: "YGO JA Name";
   src: url(assets/fonts/YGO-DFLeisho-Name.woff2) format("woff2");
@@ -27437,6 +27462,16 @@ body.reward-text-stage-on .floating-chain-control {
   color: #cfe0e6;
 }
 
+.duel-look.paused {
+  cursor: default;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.duel-look.paused small {
+  display: block;
+}
+
 .duel-look:has(input:checked) {
   border-color: var(--ui-accent);
 }
@@ -27661,9 +27696,9 @@ body.reward-text-stage-on .floating-chain-control {
   overflow: visible;
 }
 
-/* Card Style (2026-12-25, anime-cards.js): Standard and Anime as two upright cards, the preview card in each style. */
+/* Card Style (2026-12-25, card-styles.js): one upright card per style, the preview card in each. */
 .cosmetics .card-styles {
-  grid-template-columns: repeat(2, minmax(0, 130px));
+  grid-template-columns: repeat(3, minmax(0, 130px));
 }
 
 .set-card-style .card-style-credit {
@@ -32766,10 +32801,14 @@ textarea) {
     filter: none;
     padding: calc(var(--th) * 0.0274) calc(var(--th) * 0.0274) calc(var(--th) * 0.3031);
   }
-  /* Anime style cards (anime-cards.js) put the art in a nearly square window at the top: x 2.3-97.7%, y 1.5-67.3%,
+  /* Anime style cards (card-styles.js) put the art in a nearly square window at the top: x 2.3-97.7%, y 1.5-67.3%,
     trimmed at the sides to the same .94 aspect. */
   :root.anime-cards[data-duel-theme=pixel-art] .duel :is(.zone, .hand > button)[data-frame] > img {
     object-view-box: inset(1.5% 4.9% 32.7% 4.9%);
+  }
+  /* RUSH Duel cards: the art without the bar and Level badge, x 7.5-92.5%, y 9.7-71%. */
+  :root.rush-cards[data-duel-theme=pixel-art] .duel :is(.zone, .hand > button)[data-frame] > img {
+    object-view-box: inset(9.7% 7.8% 29% 7.8%);
   }
   /* Randomized cards keep a rainbow edge: four solid colours round the frame (their ? marker sits in the art box). */
   :root[data-duel-theme=pixel-art] .duel [data-frame~=random] > img {
@@ -37415,6 +37454,9 @@ dialog.sandbox-relic-picker {
   padding: 6px;
   background: #18343f;
   border: 1px solid #2f4f59;
+  /* 280 relics: only the ones on screen are laid out and painted, so the list scrolls smoothly on phones (itch, Dec 29). */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
 }
 
 .sandbox-relic[hidden] {
@@ -45505,7 +45547,8 @@ textarea) {
 }
 
 /* Anime style cards: their picture reaches the card's edges, so the glow sits around that window (anime-card-art.js). */
-.anime-cards .shiny-foil > b::before {
+.anime-cards .shiny-foil > b::before,
+.rush-cards .shiny-foil > b::before {
   top: 1.5%;
   left: 2.3%;
   width: 95.4%;
@@ -45513,12 +45556,24 @@ textarea) {
   box-shadow: inset max(1px, 1.3 * var(--u)) max(1px, 1.3 * var(--u)) max(3px, 6 * var(--u)) max(1px, 1.3 * var(--u)) rgba(255, 77, 110, 0.9490196078), inset calc(-1 * max(1px, 1.3 * var(--u))) calc(-1 * max(1px, 1.3 * var(--u))) max(3px, 6 * var(--u)) max(1px, 1.3 * var(--u)) rgba(77, 174, 255, 0.9490196078);
 }
 
+/* RUSH Duel cards (rush-card-art.js): cut around the Attribute's corner and faded out above the Level and ATK/DEF. */
+.rush-cards .shiny-foil > b::before {
+  top: 9.6%;
+  left: 4.7%;
+  width: 90.4%;
+  height: 62.1%;
+  clip-path: polygon(0 0, 83% 0, 90% 7%, 100% 7%, 100% 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent 80%);
+  mask-image: linear-gradient(#000 60%, transparent 80%);
+}
+
 .shiny-foil > b::after {
   top: -25%;
   bottom: -25%;
   left: 0;
-  width: 55%;
-  background: linear-gradient(105deg, transparent 28%, rgba(124, 196, 255, 0.3019607843) 39%, rgba(185, 226, 255, 0.7215686275) 46%, rgba(244, 250, 255, 0.7529411765) 50%, rgba(212, 191, 255, 0.7215686275) 54%, rgba(184, 150, 255, 0.3019607843) 61%, transparent 72%);
+  /* Wide enough for the slanted band: a narrower box cut it off in a straight line on large cards. */
+  width: 90%;
+  background: linear-gradient(105deg, transparent 33%, rgba(124, 196, 255, 0.3019607843) 41.5%, rgba(185, 226, 255, 0.7215686275) 47%, rgba(244, 250, 255, 0.7529411765) 50%, rgba(212, 191, 255, 0.7215686275) 53%, rgba(184, 150, 255, 0.3019607843) 58.5%, transparent 67%);
   transform: translateX(-120%);
   animation: shiny-sweep 4.5s ease-in-out infinite;
 }
@@ -45528,7 +45583,7 @@ textarea) {
     transform: translateX(-120%);
   }
   85%, 100% {
-    transform: translateX(220%);
+    transform: translateX(125%);
   }
 }
 .zone.defense .shiny-foil {
@@ -46803,4 +46858,247 @@ button.main-action small {
   .replay-poster {
     height: 106px;
   }
+}
+/* Effects of the visual upgrades (user, 2026-12-29): Summon cut-in, Ritual Summon, card falls, chain card, attack cuts,
+   turn band, draw, screen wipe, route tiles, deck flights, press light and card loading frame. Everything here is moved by
+   script with transform and opacity only; the modules are named beside each block. */
+/* Summon cut-in with an official cut-out (legendary-summon.js). */
+.legendary-summon.cut-in {
+  background: rgba(2, 8, 18, 0.5490196078);
+}
+
+.legendary-summon-band {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  top: 28%;
+  height: 44%;
+  background: linear-gradient(var(--summon-color), #0b1322 14% 86%, var(--summon-color));
+  border-block: 3px solid #fff;
+  opacity: 0.92;
+}
+
+.legendary-summon-cutout {
+  position: relative;
+  height: 88%;
+  width: 82%;
+  object-fit: contain;
+}
+
+.legendary-summon.cut-in strong {
+  position: absolute;
+  inset: auto 15% 8%;
+  font-size: clamp(18px, 3.4vw, 44px);
+  font-style: italic;
+}
+
+/* Ritual Summon (ritual-summon.js). */
+.ritual-circle {
+  color: #bcdff6;
+}
+
+.ritual-circle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ritual-pillar {
+  background: linear-gradient(90deg, transparent, rgba(223, 241, 255, 0.8156862745) 50%, transparent);
+  border-radius: 50%/12%;
+}
+
+/* A falling card's shadow (duel-motion.js dropCard). */
+.drop-shadow {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.8), transparent 70%);
+}
+
+/* A Spell or Trap in the chain: the card alone (chain-card.js). Its text stays for screen readers. */
+.chain-cue.card-only {
+  inset: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.chain-cue.card-only img {
+  height: min(62%, 46vh);
+  height: min(62%, 46dvh);
+  max-height: none;
+  border-radius: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7333333333);
+}
+
+.chain-cue.card-only div {
+  position: absolute;
+  inset: auto 0 6%;
+  justify-items: center;
+  color: #fff;
+}
+
+.chain-cue.card-only:not(.captioned) div,
+.chain-cue.card-only strong {
+  opacity: 0;
+}
+
+.chain-cue.card-only strong {
+  position: absolute;
+}
+
+/* Attack cuts (battle-slash.js). */
+.attack-slash {
+  background: linear-gradient(transparent, var(--fx-color) 30%, #fff 50%, var(--fx-color) 70%, transparent);
+  clip-path: polygon(0 50%, 45% 0, 100% 50%, 45% 100%);
+}
+
+/* Turn band (turn-band.js). The banner clips it to the field; the strip crosses the whole field and leaves it. */
+.duel-cue.turn-band {
+  inset: 30% 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: 0;
+  animation: none;
+}
+
+.turn-band-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3%;
+  background: linear-gradient(90deg, transparent, var(--band-color) 14% 86%, transparent);
+}
+
+.turn-band-strip img {
+  height: 100%;
+  width: 34%;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.turn-band-strip strong {
+  color: #fff;
+  font-style: italic;
+}
+
+.turn-band.enemy .turn-band-strip {
+  flex-direction: row-reverse;
+}
+
+/* A drawn card with its two faces (draw-flip.js). */
+.draw-flip {
+  transform-style: preserve-3d;
+}
+
+.draw-flip i {
+  position: absolute;
+  inset: 0;
+  background: center/100% 100% no-repeat;
+  backface-visibility: hidden;
+}
+
+.draw-flip i + i {
+  transform: rotateY(180deg);
+}
+
+/* Hexagon wipe between screens (screen-wipe.js): one strip at half size, scaled up. */
+.screen-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  overflow: hidden;
+}
+
+.screen-wipe.leaving {
+  pointer-events: none;
+}
+
+.screen-wipe > div {
+  display: flex;
+  width: max-content;
+  height: 50%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.screen-wipe i,
+.screen-wipe b {
+  height: 100%;
+  background: url("assets/effects/hex-fill.webp") 0 0/70px 121px;
+}
+
+.screen-wipe b {
+  width: var(--solid);
+}
+
+.screen-wipe i {
+  width: 210px;
+  background: url("assets/effects/hex-edge.webp") 0 0/210px 121px;
+}
+
+.screen-wipe b + i {
+  transform: scaleX(-1);
+}
+
+/* Route screen: a revealed opponent's burst (encounter-reveal.js) and the start button's swords. */
+.reveal-burst {
+  z-index: 1001;
+  background: radial-gradient(circle, #fff, rgba(188, 223, 246, 0.6) 35%, transparent 70%);
+}
+
+.start-swords {
+  transition: scale 0.15s;
+}
+
+.opponent > .primary:hover .start-swords {
+  scale: 1.12;
+}
+
+/* Cards flying into the deck (card-flight.js). */
+.deck-flight {
+  background: center/contain no-repeat;
+}
+
+.deck-snap {
+  border: 2px solid #bcdff6;
+  border-radius: 6px;
+}
+
+/* Light from the pressed point of a button (press-light.js). */
+.press-light {
+  position: fixed;
+  z-index: 1100;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.press-light i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.5490196078), rgba(188, 223, 246, 0.3019607843) 45%, transparent 70%);
+}
+
+/* A card picture that is still loading (card-loading.js); a list shows many, so nothing here moves. */
+img.card-loading {
+  color: transparent;
+  background: linear-gradient(160deg, #2a3a52, #16202f 60%, #223047);
+  border-radius: 4px;
+}
+
+/* The shop's Next Duel button: a brighter blue, and the glint next-duel-shine.js sends across it (parked outside the
+   button's own clipping otherwise). */
+.shop-next {
+  background: linear-gradient(120deg, #377bac, #4db5f7 55%, #377bac);
+}
+
+.shop-next::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, #c4ecff, transparent);
+  transform: translateX(-130%) skewX(-20deg);
+  pointer-events: none;
 }

@@ -7795,7 +7795,7 @@
  },
  {
   "group": "ui",
-  "en": "On: backed up after each duel while online.",
+  "en": "On: backed up while you play and when you leave the game.",
   "kind": "exact",
   "ctx": "cloud-save-ui.js"
  },
@@ -23299,7 +23299,7 @@
  },
  {
   "group": "relic",
-  "en": "Once per turn, during your End Phase: You can target 1 Machine monster you control; Special Summon 1 \"Clone Token\" in Attack Position with half that monster's ATK and DEF (rounded down).",
+  "en": "Once per turn, during your End Phase: Target 1 Machine monster you control; Special Summon 1 \"Clone Token\" in Attack Position with half that monster's ATK and DEF (rounded down).",
   "kind": "exact",
   "ctx": "text added 2026-11-12"
  },
@@ -38563,7 +38563,7 @@
  },
  {
   "group": "relic",
-  "en": "Once per Duel, during either player's Standby Phase, if you have \"Metalmorph\" in your Deck: Add it to your hand. Machine monsters you control gain 600 ATK. Once per turn, during your End Phase: You can target 1 face-up Machine monster you control; Special Summon 1 \"Clone Token\" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent's monster by battle: Special Summon 1 monster that mentions \"Metalmorph\" from your hand or Deck, ignoring its Summoning conditions.",
+  "en": "Once per Duel, during either player's Standby Phase, if you have \"Metalmorph\" in your Deck: Add it to your hand. Machine monsters you control gain 600 ATK. Once per turn, during your End Phase: Target 1 face-up Machine monster you control; Special Summon 1 \"Clone Token\" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent's monster by battle: Special Summon 1 monster that mentions \"Metalmorph\" from your hand or Deck, ignoring its Summoning conditions.",
   "kind": "exact",
   "ctx": "relic effect (machine_kings_coating)"
  },
@@ -42229,7 +42229,7 @@
  },
  {
   "group": "relic",
-  "en": "During each of your Standby Phases: Place 1 \"Call of the Haunted\" from outside the Deck face-up in your Spell & Trap Zone; it targets no card, and if it leaves the field, banish it. If you do, Special Summon 1 \"Skull Servant\" from outside the Deck.",
+  "en": "During each of your Standby Phases: Place 1 \"Call of the Haunted\" from outside the Deck face-up in your Spell & Trap Zone, and if you do, Special Summon 1 \"Skull Servant\" from outside the Deck, as if by its effect. Banish that \"Call of the Haunted\" when it leaves the field. Each time a \"Call of the Haunted\" you control leaves the field: Take damage equal to the original ATK of the monster it Special Summoned.",
   "kind": "exact",
   "ctx": "relic (relics_dec26)"
  },
@@ -42241,7 +42241,7 @@
  },
  {
   "group": "relic",
-  "en": "A dead \"Call of the Haunted\" takes one of your Spell & Trap Zones first.",
+  "en": "Each time a \"Call of the Haunted\" you control leaves the field, take damage equal to the original ATK of the monster it Special Summoned.",
   "kind": "exact",
   "ctx": "relic (relics_dec26)"
  },
@@ -43249,7 +43249,7 @@
  },
  {
   "group": "ui",
-  "en": "Backs up after each duel; a code restores it on any device.",
+  "en": "Backs up while you play and when you leave the game; a code restores it on any device.",
   "kind": "exact",
   "ctx": "cloud-save-ui.js (added for Arabic 2026-12-26)"
  },
@@ -46312,5 +46312,101 @@
   "en": "This replay was made with mods. Without them it may stop early.",
   "kind": "exact",
   "ctx": "collection"
+ },
+ {
+  "group": "ui",
+  "en": "Looked at {0}",
+  "kind": "pattern",
+  "ctx": "answers of Dec 29"
+ },
+ {
+  "group": "ui",
+  "en": "Looked at cards",
+  "kind": "exact",
+  "ctx": "answers of Dec 29"
+ },
+ {
+  "group": "ui",
+  "en": "Temporarily unavailable",
+  "kind": "exact",
+  "ctx": "answers of Dec 29"
+ },
+ {
+  "group": "ui",
+  "en": "Not sent: this message contains a slur.",
+  "kind": "exact",
+  "ctx": "answers of Dec 29"
+ },
+ {
+  "group": "ui",
+  "en": "Choose a card, or press ✕ to skip this relic.",
+  "kind": "exact",
+  "ctx": "review of Dec 29 (Draft, duel and shop tour)"
+ },
+ {
+  "group": "ui",
+  "en": "Lock or banish a relic",
+  "kind": "exact",
+  "ctx": "review of Dec 29 (Draft, duel and shop tour)"
+ },
+ {
+  "group": "ui",
+  "en": "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.",
+  "kind": "exact",
+  "ctx": "review of Dec 29 (Draft, duel and shop tour)"
+ },
+ {
+  "group": "ui",
+  "en": "Your match is saved. Reopen Draft Duels within {0} minutes to continue.",
+  "kind": "pattern",
+  "ctx": "review of Dec 29 (Draft, duel and shop tour)"
+ },
+ {
+  "group": "ui",
+  "en": "Your room is saved. Reopen Draft Duels within {0} minutes to continue.",
+  "kind": "pattern",
+  "ctx": "review of Dec 29 (Draft, duel and shop tour)"
+ },
+ {
+  "group": "ui",
+  "en": "If you leave the match now, your opponent wins it.",
+  "kind": "exact",
+  "ctx": "review of Dec 29 (Draft, duel and shop tour)"
+ },
+ {
+  "group": "relic",
+  "en": "Monsters you control gain 400 ATK for each monster equipped to them. When you Normal Summon a monster that a Union monster in your hand or Deck can be equipped to: Equip 1 of those Union monsters to that monster. Once per Duel, during either player's Standby Phase, if you have a Union monster in your Deck: Add 1 of them to your hand at random.",
+  "kind": "exact",
+  "ctx": "relic effect (review of Dec 29, evening)"
+ },
+ {
+  "group": "relic",
+  "en": "In every Duel, your first Standby Phase banishes the top half of your Deck. When this relic saves you, the rest of your Deck is also banished, except its bottom card.",
+  "kind": "exact",
+  "ctx": "relic effect (review of Dec 29, evening)"
+ },
+ {
+  "group": "ui",
+  "en": "Win a duel without destroying any of your opponent's Spell or Trap Cards.",
+  "kind": "exact",
+  "ctx": "Deds' card sleeve unlock condition (Cosmetics, Achievements), 2026-12-29"
+ },
+ {
+  "group": "ui",
+  "en": "Own the fused relic Sacred Phoenix.",
+  "kind": "exact",
+  "ctx": "Deds' card sleeve unlock condition (Cosmetics, Achievements), 2026-12-29"
+ },
+ {
+  "group": "ui",
+  "en": "RUSH Duel cards",
+  "kind": "exact",
+  "ctx": "Cosmetics, Card Style, 2026-12-29"
+ },
+ {
+  "group": "ui",
+  "en": "RUSH Duel template by 9558able",
+  "kind": "exact",
+  "ctx": "Cosmetics, Card Style, 2026-12-29"
  }
 ]

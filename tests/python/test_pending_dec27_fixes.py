@@ -178,6 +178,11 @@ def test_labyrinth_tank_and_dark_ruler_ha_des_join_their_duelists_packs():
     assert _pull_chance("DRAFT-DARTZ", "Dark Ruler Ha Des") > 0
 
 
+def test_dark_magic_attack_joins_yami_yugis_pack():
+    """User, 2026-12-29."""
+    assert _pull_chance("DRAFT-YAMI-YUGI", "Dark Magic Attack") > 0
+
+
 LOADOUTS_WITH_OWN_CARDS = {
     4: "Fiendish Engine",
     15: "Living Traps",

@@ -6,7 +6,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DraftRegistry } from "./collector.mjs";
-import { MatchHub, DROP_GRACE, DISCONNECT_ALLOWANCE } from "./hub.mjs";
+import {
+  MatchHub,
+  DROP_GRACE,
+  DISCONNECT_ALLOWANCE,
+  QUICK_ALLOWANCE,
+  roomAllowance,
+} from "./hub.mjs";
 import { FakeContext } from "../../android/net_test_harness.mjs";
 import cards from "./collector-cards.json" with { type: "json" };
 const byId = new Map(cards.map((c) => [c.id, c]));
@@ -238,6 +244,20 @@ test("first draft: the reconnect time follows the host’s tournament rule", asy
   const before = Date.now();
   await call(1, "leave");
   assert(r.left[1] >= before + DROP_GRACE + 900000);
+});
+
+test("Quick Match: 3 minutes to come back instead of 5, hosted rooms keep their own time", async () => {
+  const quick = await registry(),
+    quickCall = caller(quick),
+    r = await room(quick, quickCall, { quick: true, draft: 9 });
+  assert.equal(r.allowance, QUICK_ALLOWANCE);
+  const before = Date.now();
+  await quickCall(1, "leave");
+  assert(r.left[1] >= before + DROP_GRACE + QUICK_ALLOWANCE);
+  assert(r.left[1] < before + DROP_GRACE + DISCONNECT_ALLOWANCE);
+  const hosted = await registry(),
+    h = await room(hosted, caller(hosted), { draft: 9 });
+  assert.equal(roomAllowance(h), DISCONNECT_ALLOWANCE);
 });
 
 test("first draft: Cancel room (close) and the host leaving close the room at once; a dropped player closes it, with no winner", async () => {

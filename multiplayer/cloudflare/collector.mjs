@@ -46,7 +46,6 @@ import {
   hasTournamentRules,
   autoDraftDeck,
   DECK_TIME_GRACE,
-  ALLOWANCES,
   advancedRules,
   hasAdvancedRules,
   roomWins,
@@ -71,7 +70,7 @@ import {
   estimatePing,
   ROOM_AWAY_HIDE,
 } from "./registry.mjs";
-import { DROP_GRACE } from "./hub.mjs";
+import { DROP_GRACE, QUICK_ALLOWANCE, roomAllowance } from "./hub.mjs";
 // Ultimate Collector requests refused between seasons (collector-roster.js COLLECTOR_SEASON_OPEN).
 const SEASON_CLOSED_OPS = new Set(["register", "host", "join"]);
 const DRAFT_RELIC_KEYS = new Set(DRAFT_RELICS);
@@ -1180,6 +1179,10 @@ export class CollectorRegistry {
               draftProtocol(v) >= 9
                 ? advancedRules(v, v.size === 4 ? 4 : 2)
                 : {}),
+              // Quick Match (user, 2026-12-29): a player who drops has 3 minutes to come back instead of 5.
+              ...(this.draftMode && v.quick === true && draftProtocol(v) >= 9
+                ? { allowance: QUICK_ALLOWANCE }
+                : {}),
               ...(this.draftMode && v.net === 3 && draftProtocol(v) >= 8
                 ? { rejoin: true }
                 : {}),
@@ -1825,7 +1828,9 @@ export class DraftRegistry extends CollectorRegistry {
       return dealt && !isShadowRelic(dealt) ? dealt : null;
     });
     room.starters.forEach((key, seat) => {
-      if (key) room.relics[seat].push(key);
+      if (!key) return;
+      room.relics[seat].push(key);
+      this.addRelicCards(this.data.players[room.players[seat]], key);
     });
     this.fuseRelics(room);
   }
@@ -1837,17 +1842,21 @@ export class DraftRegistry extends CollectorRegistry {
     room.relics?.forEach((list, seat) => {
       for (const m of fuseDraftRelics(list, room.version)) {
         (room.fusions ??= []).push({ ...m, seat, round: room.round ?? 0 });
-        // A fused relic's card (RELIC_POOL_CARDS), before this round's boosters so they stay the pool's last cards.
-        const p = this.data.players[room.players[seat]],
-          add = RELIC_POOL_CARDS[m.relic];
-        if (p && add?.length && !m.pieces.some((k) => RELIC_POOL_CARDS[k]))
-          p.pool.splice(
-            p.pool.length - (p.packs || []).flat().length,
-            0,
-            ...add,
-          );
+        if (!m.pieces.some((k) => RELIC_POOL_CARDS[k]))
+          this.addRelicCards(this.data.players[room.players[seat]], m.relic);
       }
     });
+  }
+  // The card a starter or fused relic brings (RELIC_POOL_CARDS), before this round's boosters so they stay the pool's last
+  // cards (draft-ui.js new_cards_from).
+  addRelicCards(player, relic) {
+    const add = RELIC_POOL_CARDS[relic];
+    if (player && add?.length)
+      player.pool.splice(
+        player.pool.length - (player.packs || []).flat().length,
+        0,
+        ...add,
+      );
   }
   // Everyone is ready: the duel starts with the decks as they are now.
   beginDuel(room) {
@@ -1921,11 +1930,7 @@ export class DraftRegistry extends CollectorRegistry {
     );
   }
   leftUntil(room, now = Date.now()) {
-    return (
-      now +
-      LEFT_GRACE +
-      (ALLOWANCES.includes(room.allowance) ? room.allowance : ALLOWANCES[0])
-    );
+    return now + LEFT_GRACE + roomAllowance(room);
   }
   stepAway(room, seat) {
     (room.left ??= {})[seat] = this.leftUntil(room);

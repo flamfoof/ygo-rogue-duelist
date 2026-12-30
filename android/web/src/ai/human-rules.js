@@ -1,5 +1,5 @@
-// CPU rules learned from player replays (1,000 on Dec 14, the last 10,000 and 100,000 on Dec 25): what players do differently from the
-// CPU in the same position. Each rule can be switched per seat for the ON/OFF deck sims:
+// CPU rules learned from player replays (1,000 on Dec 14, the last 10,000 and 100,000 on Dec 25, 10,000 on Dec 29): what
+// players do differently from the CPU in the same position. Each rule can be switched per seat for the ON/OFF deck sims:
 // e.cpuReviewRules[name]=[seat0,seat1] (or true/false for both seats); otherwise its default below applies. A rule is on
 // when the CPU won as often or more often with it in those sims. e.ruleFired?.(name,p) lets a sim count how often one acts.
 export const HUMAN_RULES = {
@@ -21,6 +21,10 @@ export const HUMAN_RULES = {
   relinquishedAttack: true,
   unitedAlone: true,
   fieldFirst: true,
+  handDrawHold: true,
+  raigekiHold: true,
+  dusterOne: true,
+  bluffSet: true,
 };
 export function humanRule(e, p, name) {
   const v = e?.cpuReviewRules?.[name],
@@ -134,6 +138,18 @@ export function humanTimingHold(e, p, c, n, faceUp, L) {
     ruleFired(e, "ownDrawRemoval", p);
     return true;
   }
+  // The same Quick-Play Spells from the hand (last 10,000 replays, Dec 29): the CPU played Poison of the Old Man and Magical
+  // Dimension before the card of the turn was drawn, players in Main Phase 1.
+  if (
+    ours &&
+    e.phase < PH_MAIN1 &&
+    c.location === L.HAND &&
+    OWN_DRAW_HELD.has(n) &&
+    humanRule(e, p, "handDrawHold")
+  ) {
+    ruleFired(e, "handDrawHold", p);
+    return true;
+  }
   if (e.phase < PH_MAIN1 && c.location === L.SZONE && !faceUp) {
     const rule = ours ? "ownDrawHold" : "theirDrawHold";
     if (
@@ -239,4 +255,64 @@ export function librarySetIndex(e, p, chosen, sets) {
   if (index < 0 || !humanRule(e, p, "librarySet")) return -1;
   ruleFired(e, "librarySet", p);
   return index;
+}
+
+// The rules below come from the 10,000 replays of Dec 29.
+
+// Spells players Set as a bluff when they cannot use them now. A Set Normal Spell can still be activated later.
+const BLUFF_CARDS = new Set([
+  "De-Spell",
+  "Remove Trap",
+  "Terraforming",
+  "Salvage",
+  "Foolish Burial",
+]);
+// Only a spare copy of these: the combo planner needs one in the hand.
+const SPARE_BLUFFS = new Set(["Polymerization", "Last Will"]);
+// Index in `sets` of a Spell to Set as a bluff while we have no Set Spell or Trap, or -1.
+export function bluffSetIndex(e, p, sets, L) {
+  const names = sets.map((c) => e.name(c.code));
+  const spare = (name) =>
+    SPARE_BLUFFS.has(name) && names.indexOf(name) !== names.lastIndexOf(name);
+  const index = names.findIndex((name) => BLUFF_CARDS.has(name) || spare(name));
+  if (
+    index < 0 ||
+    e.query(p, L.SZONE).some((c) => c && !(c.position & POS_FACEUP)) ||
+    !humanRule(e, p, "bluffSet")
+  )
+    return -1;
+  ruleFired(e, "bluffSet", p);
+  return index;
+}
+
+// Before the attacks, Raigeki stays in hand against one or two monsters our best attacker beats anyway: players leading like
+// that cast it in 42% of their turns, the CPU in 66%. beaten(c): whether an attack of ours destroys it;
+// winsNow(): the wipe wins the Duel.
+const RAIGEKI_CROWD = 3;
+export function raigekiHold(e, p, targets, { beaten, winsNow }) {
+  if (
+    e.player !== p ||
+    e.phase !== PH_MAIN1 ||
+    targets.length >= RAIGEKI_CROWD ||
+    !targets.every(beaten) ||
+    winsNow() ||
+    !humanRule(e, p, "raigekiHold")
+  )
+    return false;
+  ruleFired(e, "raigekiHold", p);
+  return true;
+}
+
+// Harpie's Feather Duster on a single card of theirs when our attacks behind it are worth it: players took it in 59% of those
+// turns, the CPU in 38%. damage(): what our attacks can deal this turn.
+const DUSTER_PUSH_DAMAGE = 2000;
+export function dusterOpensAttack(e, p, damage) {
+  if (
+    e.phase !== PH_MAIN1 ||
+    !humanRule(e, p, "dusterOne") ||
+    damage() < DUSTER_PUSH_DAMAGE
+  )
+    return false;
+  ruleFired(e, "dusterOne", p);
+  return true;
 }

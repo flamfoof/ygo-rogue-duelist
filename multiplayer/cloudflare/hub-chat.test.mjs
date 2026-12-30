@@ -533,6 +533,11 @@ test("Tag hub chat: spectator lines reach both players and spectators; a player'
     1,
     "the partner already has it over the partner link",
   );
+  // Slurs reach nobody, not even an older game that does not check them itself (user, 2026-12-29).
+  const heard = chats(w1).length;
+  host.say('{"t":"chat","id":"h2","seq":2,"text":"you n1gger"}');
+  w2.say('{"t":"chat","id":"w2","seq":2,"text":"n i g g e r"}');
+  for (const x of [w1, w2]) assert.equal(chats(x).length, heard);
   // A player cannot pass a frame off as the hub's (a spectator line, a room tool action); ordinary frames still pass.
   const before = guest.inbox.length;
   host.say(

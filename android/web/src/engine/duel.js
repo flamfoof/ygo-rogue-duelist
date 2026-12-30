@@ -23,6 +23,7 @@ import {
   librarySetIndex,
   probeOrderPick,
   relinquishedAttack,
+  bluffSetIndex,
 } from "../ai/human-rules.js";
 import { FieldKnowledge } from "../ai/field-knowledge.js";
 import { MaskedMonsters, maskedChance } from "../duel/masked-monsters.js";
@@ -61,6 +62,7 @@ const TYPE_FLIP = 0x200000;
 const TYPE_EQUIP_SPELL = 0x40002; // TYPE_SPELL | TYPE_EQUIP
 const TYPE_RITUAL_MONSTER = 0x81; // TYPE_MONSTER | TYPE_RITUAL
 const TYPE_RITUAL_SPELL = 0x82; // TYPE_SPELL | TYPE_RITUAL
+const RITUAL_BIT = 0x80; // TYPE_RITUAL alone: a Ritual Monster or a Ritual Spell
 // EDOPro move reasons (REASON_* in constant.lua) and the face-up position bits (POS_FACEUP_ATTACK | POS_FACEUP_DEFENSE).
 const REASON_DESTROY = 0x1;
 const REASON_BATTLE = 0x20;
@@ -98,6 +100,8 @@ const RELIC_HINT = 1800000000;
 const RELIC_ASK_HINT = 1850000000;
 const RELIC_HINT_END = 1870000000;
 const RELIC_HINT_BAND = 10000000;
+// HINT hint_type of Lua's HINT_CARD: the card that is applying an effect now, outside a chain.
+const HINT_SHOWS_CARD = 10;
 // smart.attackScore at or below this: never make that attack.
 const ATTACK_VETO = -99999;
 // What the ATK of a Defense Position target counts less than an Attack Position one's: beating it deals no damage.
@@ -194,6 +198,12 @@ export class MobileDuel extends DuelEngine {
     this.fieldKnowledge = new FieldKnowledge();
     this.rebornMonsters = new Map();
     this.resolvingChain = 0;
+  }
+  // True while a Ritual Spell resolves and Summons Ritual Monster `code` (mobile.js shows the Ritual Summon effect).
+  isRitualSummon(code) {
+    const isRitual = (id) =>
+      !!(Number(this.data?.[Number(id)]?.type) & RITUAL_BIT);
+    return isRitual(this.resolvingChain) && isRitual(code);
   }
   // Remembers a monster that was picked or moved as a Fusion material (fusionMaterialCandidates), to show what went in.
   trackFusionMaterial(card, { selected = false, moved = false } = {}) {
@@ -354,8 +364,12 @@ export class MobileDuel extends DuelEngine {
         M.SELECT_IDLECMD,
         M.SELECT_BATTLECMD,
       ].includes(m.type)
-    )
+    ) {
       this.forcedSource = 0;
+      this.shownCard = 0;
+    }
+    if (m.type === M.HINT && m.hint_type === HINT_SHOWS_CARD)
+      this.shownCard = Number(m.hint) || 0;
     // Magical Scientist's Fusions go back to the Extra Deck at the End Phase, so they are free to give away with
     // Creature Swap or to Tribute: tracked the same way as Monster Reborn's monsters (World Championship deck, 2026-11-22).
     // Rescue Cat's two Beasts are destroyed at the End Phase: the same (Animal March review, 2026-11-29: Beast Fangs went
@@ -458,6 +472,7 @@ export class MobileDuel extends DuelEngine {
     this.resolvingChain = 0;
     this.tokenSources = null;
     this.forcedSource = 0;
+    this.shownCard = 0;
     this.fieldKnowledge = new FieldKnowledge();
     this.exodiaPlan = [false, false];
     this.fieldToGraveTurn = [0, 0];
@@ -911,6 +926,20 @@ export class MobileDuel extends DuelEngine {
           this.addLog(who(side) + "Revealed " + list(others), others);
       }
     }
+  }
+  // The Deck cards a player looked at (Maharaghi, flag 489ee6d7; user, 2026-12-29): the card left the screen too fast to
+  // read. The line is that player's own secret: tag-duel.js hides the names from everyone else, and the CPU gets none.
+  logDeckLook(m) {
+    if (m.type !== M.CONFIRM_CARDS || (m.player === 1 && !this.pvp)) return;
+    const codes = (m.cards || [])
+      .filter((card) => card.location === L.DECK && card.code)
+      .map((card) => card.code);
+    if (codes.length)
+      this.addLog(
+        (m.player === 1 ? "Opponent · " : "You · ") +
+          "Looked at " +
+          codes.map((code) => this.name(code)).join(", "),
+      );
   }
   // Pending input 2026-12-27, item 56: a token remembers the card whose effect made it ({code, player}), so a token made
   // by one of the player's shiny cards is drawn shiny too (mobile.js fieldShinyFoil). Keys are "controller:sequence" of
@@ -1598,6 +1627,7 @@ export class MobileDuel extends DuelEngine {
     this.ordealMemory(m);
     this.handMemory(m);
     this.logOpenHand(m);
+    this.logDeckLook(m);
     this.logBattle(m);
     this.trackTokenSource(m);
     if (
@@ -2314,6 +2344,7 @@ export class MobileDuel extends DuelEngine {
               : m.type === M.SPSUMMONING
                 ? "special"
                 : "flip",
+          ritual: m.type === M.SPSUMMONING && this.isRitualSummon(m.code),
           card: {
             controller: m.controller,
             location: m.location,
@@ -2953,7 +2984,9 @@ export class MobileDuel extends DuelEngine {
     const attacker =
       !this.resolvingChain && this.inDamageStep && monster(this.attackCard);
     if (attacker) return battleCause(attacker, monster(this.attackTarget));
-    const code = this.resolvingChain || this.effect?.code;
+    // A card that applies its effect right after another one's (Proton Blast after a coin toss) shows itself first: the
+    // line named the coin card, so Proton Blast looked like it did nothing (flag Dec 29, e878d8c7).
+    const code = this.shownCard || this.resolvingChain || this.effect?.code;
     return code ? this.name(code) : "";
   }
   query(player, location) {
@@ -4945,6 +4978,11 @@ export class MobileDuel extends DuelEngine {
         .sort((a, b) => smart.setScore(b.c) - smart.setScore(a.c));
       const set = !holdHand ? (setCandidates[0]?.index ?? -1) : -1;
       if (set >= 0) return idle(I.SELECT_SPELL_SET, set);
+      const bluff =
+        !holdHand && backrowFree && (this.phase === 0x100 || !m.to_bp)
+          ? bluffSetIndex(this, p, m.spell_sets, L)
+          : -1;
+      if (bluff >= 0) return idle(I.SELECT_SPELL_SET, bluff);
       // Never switch an attacker to Defense when the board already has lethal through the blockers.
       const boardLethal =
         m.to_bp &&

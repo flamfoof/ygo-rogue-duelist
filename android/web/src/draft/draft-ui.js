@@ -390,7 +390,7 @@ export class DraftUI extends CollectorUI {
       return false;
     this.dialog(
       "Leave the room?",
-      `<p>Your seat is kept for ${(r.allowance || 300000) / 60000} minutes. Reopen Draft Duels to come back to it; if you don't, the room closes for everyone.</p>${button("Leave and reconnect later", "step-away")}${button("Cancel room", "cancel-room")}`,
+      `<p>Your seat is kept for ${this.reconnectMinutes()} minutes. Reopen Draft Duels to come back to it; if you don't, the room closes for everyone.</p>${button("Leave and reconnect later", "step-away")}${button("Cancel room", "cancel-room")}`,
     );
     return true;
   }
@@ -418,6 +418,13 @@ export class DraftUI extends CollectorUI {
       "Deck building time is up",
       "<p>Your deck was kept as it was, filled up from your card pool where it was short, and you are ready for the duel.</p>",
     );
+  }
+  // How long the player has to come back after leaving: 5 minutes, 3 in a Quick Match, or the host's setting.
+  reconnectMinutes() {
+    return (this.room?.allowance || QUICK_SETTINGS.allowance) / 60000;
+  }
+  reconnectNote(saved) {
+    return `${saved} Reopen Draft Duels within ${this.reconnectMinutes()} minutes to continue.`;
   }
   // The tournament rules a room plays with, in one line (lobby, Draft Screen, Host window).
   rulesLine(r) {
@@ -1525,7 +1532,8 @@ export class DraftUI extends CollectorUI {
       host: () =>
         this.queued(async () => {
           ready = null;
-          await this.accept(await this.api("host", {}));
+          // quick: the Worker gives the room Quick Match's shorter reconnect time (hub.mjs QUICK_ALLOWANCE).
+          await this.accept(await this.api("host", { quick: true }));
           this.schedule();
           return this.room?.code;
         }),
@@ -2201,7 +2209,7 @@ export class DraftUI extends CollectorUI {
       ) {
         this.dialog(
           "Leave Draft Duels?",
-          `<p>Your match is saved. Reopen Draft Duels within the five-minute reconnect allowance to continue${this.room.phase === "decided" ? "" : ", or leave the match now and give your opponent the win"}.</p>${button("Leave and reconnect later", "exit-now")}${this.room.phase === "decided" ? "" : button("Leave match", "leave-now")}`,
+          `<p>${this.reconnectNote("Your match is saved.")}</p>${this.room.phase === "decided" ? "" : "<p>If you leave the match now, your opponent wins it.</p>"}${button("Leave and reconnect later", "exit-now")}${this.room.phase === "decided" ? "" : button("Leave match", "leave-now")}`,
         );
         return;
       }
@@ -2214,7 +2222,7 @@ export class DraftUI extends CollectorUI {
       if (this.room && this.room.phase !== "complete") {
         this.dialog(
           "Leave Draft Duels?",
-          `<p>Your room is saved. Reopen Draft Duels within the five-minute reconnect allowance to continue.</p>${button("Leave and reconnect later", "exit-now")}`,
+          `<p>${this.reconnectNote("Your room is saved.")}</p>${button("Leave and reconnect later", "exit-now")}`,
         );
         return;
       }

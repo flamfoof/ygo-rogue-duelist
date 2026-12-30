@@ -1,0 +1,56 @@
+{
+  "_guide": "Tier moves of 2026-12-29 (user: \"move neku to T2\", \"put continuous bomber in T2\"). The decks keep their lists; rewind with 'before'.",
+  "moved": [
+    {
+      "opponent": 356,
+      "name": "Neku",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "opponent-356-tier-1",
+        "tier_decks": {
+          "1": "opponent-356-tier-1"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-356-tier-1",
+        "tier_decks": {
+          "2": "opponent-356-tier-1"
+        }
+      }
+    },
+    {
+      "opponent": 394,
+      "name": "Continuous Bomber",
+      "moves": [
+        {
+          "from_tier": 1,
+          "to_tier": 2
+        }
+      ],
+      "replaced_decks": [],
+      "before": {
+        "tier": 1,
+        "deck": "opponent-394-tier-1",
+        "tier_decks": {
+          "1": "opponent-394-tier-1"
+        }
+      },
+      "after": {
+        "tier": 2,
+        "deck": "opponent-394-tier-1",
+        "tier_decks": {
+          "2": "opponent-394-tier-1"
+        }
+      }
+    }
+  ],
+  "skipped": []
+}

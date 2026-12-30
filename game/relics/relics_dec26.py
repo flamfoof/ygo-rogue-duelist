@@ -9,7 +9,8 @@ D:/Codex Exports/Survey/150k-wish-relics (top30-2026-12-26), each reworked by th
 - #9 Straight Field: ATK/DEF up by Level x 100, a 5-Level straight wins, 1 monster of each Level at most.
 - #11 Sacrifices Must Be Made: each End Phase the turn player sends 1 card they control to the GY, or loses.
 - #15 Disposable Cards: every shop card and pack costs 1 coin; each card you activate or Summon may leave your collection.
-- #18 Bonz Voyage: each Standby Phase a dead "Call of the Haunted" takes a Spell & Trap Zone, then a "Skull Servant" comes.
+- #18 Bonz Voyage: each Standby Phase a "Call of the Haunted" comes with a "Skull Servant" as its monster; a "Call of the
+  Haunted" that leaves the field deals its monster's original ATK as damage to the player.
 - #24 Reversed Duel: battle damage, except from direct attacks, goes to the other player.
 - #27 Naughty or Nice: a coin at the start of each Duel: 2 more cards in hand, or 10 Stinkers in the Deck.
 
@@ -73,7 +74,7 @@ CURSED = [
         90,
         "bonz_voyage",
         "Bonz Voyage",
-        'During each of your Standby Phases: Place 1 "Call of the Haunted" from outside the Deck face-up in your Spell & Trap Zone; it targets no card, and if it leaves the field, banish it. If you do, Special Summon 1 "Skull Servant" from outside the Deck.',
+        'During each of your Standby Phases: Place 1 "Call of the Haunted" from outside the Deck face-up in your Spell & Trap Zone, and if you do, Special Summon 1 "Skull Servant" from outside the Deck, as if by its effect. Banish that "Call of the Haunted" when it leaves the field. Each time a "Call of the Haunted" you control leaves the field: Take damage equal to the original ATK of the monster it Special Summoned.',
         "Spirit Caller",
     ),
     (
@@ -99,7 +100,7 @@ CURSED_PARTS = {
     ),
     "cursed_lichs_mastery": (
         "Once per Duel, if your LP would become 0, they become 1 instead.",
-        "When it saves you, your Deck is banished except its bottom card. Also, in every Duel, your first Standby Phase banishes the top half of your Deck.",
+        "In every Duel, your first Standby Phase banishes the top half of your Deck. When this relic saves you, the rest of your Deck is also banished, except its bottom card.",
     ),
     "cursed_millennium_puzzlebox": (
         "Add 1 copy of every card in your character's pack to your card pool.",
@@ -119,7 +120,7 @@ CURSED_PARTS = {
     ),
     "cursed_bonz_voyage": (
         'During each of your Standby Phases, Special Summon 1 "Skull Servant".',
-        'A dead "Call of the Haunted" takes one of your Spell & Trap Zones first.',
+        'Each time a "Call of the Haunted" you control leaves the field, take damage equal to the original ATK of the monster it Special Summoned.',
     ),
     "cursed_reversed_duel": (
         "Battle damage you would take, except from direct attacks, goes to your opponent.",
@@ -271,17 +272,40 @@ Duel.RegisterEffect(e,0)""",
 
 def bonz_voyage() -> str:
     """Bonz Voyage: each of the player's Standby Phases, a face-up "Call of the Haunted" made outside the Deck takes a Spell &
-    Trap Zone (it was never activated, so it targets nothing; it is banished when it leaves the field), and if it got
-    there, a "Skull Servant" made outside the Deck is Special Summoned when a Monster Zone is free.
+    Trap Zone and a "Skull Servant" made outside the Deck is Special Summoned as its target, so the card's own script ties
+    the two: when one is destroyed, so is the other (user, 2026-12-29). That "Call of the Haunted" is banished when it
+    leaves the field. Needs a free zone for both.
     """
     return f"""do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_STANDBY)
-e:SetCondition(function() return Duel.GetTurnPlayer()==0 and Duel.GetLocationCount(0,LOCATION_SZONE)>0 end)
+e:SetCondition(function() return Duel.GetTurnPlayer()==0 and Duel.GetLocationCount(0,LOCATION_SZONE)>0 and Duel.GetLocationCount(0,LOCATION_MZONE)>0 end)
 e:SetOperation(function(e) local call=Duel.CreateToken(0,{CALL_OF_THE_HAUNTED})
  local r=Effect.CreateEffect(call) r:SetType(EFFECT_TYPE_SINGLE) r:SetCode(EFFECT_LEAVE_FIELD_REDIRECT) r:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) r:SetValue(LOCATION_REMOVED) call:RegisterEffect(r)
  --[[relic-hint]] if not Duel.MoveToField(call,0,0,LOCATION_SZONE,POS_FACEUP,true) then return end
- if Duel.GetLocationCount(0,LOCATION_MZONE)<=0 then return end
- local skull=Duel.CreateToken(0,{SKULL_SERVANT}) Duel.SpecialSummon(skull,0,0,0,false,false,POS_FACEUP) end)
-Duel.RegisterEffect(e,0) end"""
+ local skull=Duel.CreateToken(0,{SKULL_SERVANT})
+ if Duel.SpecialSummonStep(skull,0,0,0,false,false,POS_FACEUP_ATTACK) then call:SetCardTarget(skull) end
+ Duel.SpecialSummonComplete() end)
+Duel.RegisterEffect(e,0) end
+{haunted_damage()}"""
+
+
+def haunted_damage() -> str:
+    """Bonz Voyage's drawback: each "Call of the Haunted" of the player's that leaves the field costs them LP equal to the
+    original ATK of the monster it Special Summoned. The ATK is noted before either card leaves, because the tie between
+    them is gone afterwards. Once, however many copies of the relic there are.
+    """
+    return _once(
+        "SR_HAUNTED_DAMAGE",
+        f"""local owed={{}}
+local function called(c) return c:IsFaceup() and c:GetOriginalCode()=={CALL_OF_THE_HAUNTED} end
+local note=Effect.GlobalEffect() note:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) note:SetCode(EVENT_LEAVE_FIELD_P)
+note:SetOperation(function() for c in Duel.GetMatchingGroup(called,0,LOCATION_SZONE,0,nil):Iter() do
+ local tc=c:GetFirstCardTarget() if tc then owed[c]=math.max(0,tc:GetBaseAttack()) end end end)
+Duel.RegisterEffect(note,0)
+local pay=Effect.GlobalEffect() pay:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) pay:SetCode(EVENT_LEAVE_FIELD)
+pay:SetOperation(function(e,tp,eg) for c in eg:Iter() do local atk=owed[c]
+ if atk then owed[c]=nil if atk>0 then --[[relic-hint]] Duel.Damage(0,atk,REASON_EFFECT) end end end end)
+Duel.RegisterEffect(pay,0)""",
+    )
 
 
 def reversed_duel() -> str:
@@ -460,7 +484,7 @@ def after_duel(run: Run, events, rng: Rng = random) -> None:
             continue
         card = int(event.get("card") or 0)
         if card in run.get("pool", []) and rng.random() < DISPOSE_CHANCE:
-            if _remove_card(run, card):
+            if _remove_card(run, card, deck_first=True):
                 removed.append(card)
     if removed:
         run["disposed_cards"] = removed

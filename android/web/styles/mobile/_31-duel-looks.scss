@@ -151,13 +151,20 @@
     padding: calc(var(--th) * 0.0274) calc(var(--th) * 0.0274)
       calc(var(--th) * 0.3031);
   }
-  /* Anime style cards (anime-cards.js) put the art in a nearly square window at the top: x 2.3-97.7%, y 1.5-67.3%,
+  /* Anime style cards (card-styles.js) put the art in a nearly square window at the top: x 2.3-97.7%, y 1.5-67.3%,
     trimmed at the sides to the same .94 aspect. */
   :root.anime-cards[data-duel-theme="pixel-art"]
     .duel
     :is(.zone, .hand > button)[data-frame]
     > img {
     object-view-box: inset(1.5% 4.9% 32.7% 4.9%);
+  }
+  /* RUSH Duel cards: the art without the bar and Level badge, x 7.5-92.5%, y 9.7-71%. */
+  :root.rush-cards[data-duel-theme="pixel-art"]
+    .duel
+    :is(.zone, .hand > button)[data-frame]
+    > img {
+    object-view-box: inset(9.7% 7.8% 29% 7.8%);
   }
   /* Randomized cards keep a rainbow edge: four solid colours round the frame (their ? marker sits in the art box). */
   :root[data-duel-theme="pixel-art"] .duel [data-frame~="random"] > img {

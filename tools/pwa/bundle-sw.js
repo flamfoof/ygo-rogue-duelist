@@ -258,7 +258,9 @@ self.addEventListener("fetch", (event) => {
             ? "image/png"
             : url.pathname.endsWith(".mp3")
               ? "audio/mpeg"
-              : "image/jpeg";
+              : url.pathname.endsWith(".webp")
+                ? "image/webp"
+                : "image/jpeg";
           return new Response(blob.slice(start, start + length, type), {
             headers: { "Content-Type": type, "Content-Length": String(length) },
           });

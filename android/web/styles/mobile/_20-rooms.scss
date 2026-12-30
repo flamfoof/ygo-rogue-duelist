@@ -582,6 +582,11 @@ button.navigation-icon-button > .navigation-icon {
 .shop-product .product-art {
   transition: scale 160ms ease-out;
 }
+/* WebKitGTK drops a hovered card for a frame while it makes a layer for it, so each card keeps one (jmiecz, GitHub PR 16).
+   Linux app only (mouse-details.js): a layer per card costs too much memory on cheap Android phones. */
+.linux-app .draft-scroll .cardbtn {
+  will-change: scale;
+}
 .mouse-card-hover {
   scale: 1.045;
   position: relative;

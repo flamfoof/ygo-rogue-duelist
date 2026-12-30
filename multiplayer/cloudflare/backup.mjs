@@ -2,7 +2,7 @@
 // The game (android/web/device-backup.js) uploads the player's save files; maintainers use list/export (tools) to recover them.
 // Operations, all POST with a JSON body (max 16 MiB, 413 above it; 40 requests per address per minute, then 429):
 //   save    {id, auth, blob}  encrypted cloud save, current format. id and auth are 64 hex characters derived on the device from the
-//                             player's cloud save code; blob is the encrypted file (ygo1g/ygo1n.<iv>.<ciphertext>). Answers {updatedAt}; 429 if the
+//                             player's cloud save code; blob is the encrypted file (ygo1g/ygo1n.<iv>.<ciphertext>). Answers {updatedAt, saveEveryMs?}; 429 if the
 //                             same id saved less than 20 s ago; 409 if the id belongs to someone else's auth.
 //   load    {id, auth}        answers {savedAt, blob}; 404 (same answer for a missing save and a wrong code).
 //   delete  {id, auth}        removes the save.
@@ -265,6 +265,15 @@ export class BackupRegistry {
       return badRequest(error);
     }
   }
+  // The answer to a stored save. SAVE_EVERY_SECONDS (wrangler.jsonc) spaces the games' next uploads (device-backup.js), so
+  // the traffic can be turned down without a game update.
+  savedReply(now) {
+    const seconds = Number(this.env?.SAVE_EVERY_SECONDS);
+    return {
+      updatedAt: now,
+      ...(seconds > 0 ? { saveEveryMs: seconds * 1000 } : {}),
+    };
+  }
   // The old unencrypted backups: list, export, forget and put.
   async legacy(op, body, now) {
     const storage = this.ctx.storage;
@@ -447,7 +456,7 @@ export class BackupRegistry {
     if (old && one && old.one && sameDay) {
       await storage.put("one:" + body.id, { at: now, blob: body.blob });
       this.saved.set(body.id, now);
-      return reply({ updatedAt: now });
+      return reply(this.savedReply(now));
     }
     const meta = {
       authHash,
@@ -477,7 +486,7 @@ export class BackupRegistry {
     });
     this.saved.set(body.id, now);
     if (!(await storage.getAlarm())) await storage.setAlarm(now + DAY);
-    return reply({ updatedAt: now });
+    return reply(this.savedReply(now));
   }
   // An encrypted save's text and time, from its meta row.
   async readSave(id, meta) {

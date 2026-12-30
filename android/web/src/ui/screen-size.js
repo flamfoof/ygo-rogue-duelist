@@ -14,3 +14,17 @@ export function screenSizeClasses(width, height, scale) {
     "wide-rows": width > height || width / zoom >= WIDE_ROWS_WIDTH,
   };
 }
+
+// An upright duel needs this much height in its own pixels: with less, the card details and the hand leave the field no
+// room (4 px zones on a phone at 200%).
+const UPRIGHT_DUEL_HEIGHT = 560,
+  SCALE_STEPS = 20; // per 100%: steps of 5%, like the UI Scale slider
+
+// The highest scale a duel gets in an upright window of this size, never below 1: 1.5 (150%) on a 390 x 844 phone. Wide
+// windows have no limit (user, 2026-12-29).
+export function duelScaleLimit(width, height) {
+  if (width > height) return Infinity;
+  const limit =
+    Math.floor((height / UPRIGHT_DUEL_HEIGHT) * SCALE_STEPS) / SCALE_STEPS;
+  return Math.max(1, limit);
+}

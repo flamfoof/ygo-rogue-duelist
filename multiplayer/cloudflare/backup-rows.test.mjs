@@ -198,6 +198,14 @@ assert.equal(
   1,
   "a sweep with nothing to delete writes only its alarm",
 );
+// The setting that spaces the games' uploads (2026-12-29) goes out with every stored save, and only when it is set.
+time += 60000;
+const plain = await call("save", { id: fresh, auth, blob: blob(10) });
+assert.deepEqual(plain, { status: 200, updatedAt: time });
+registry.env = { SAVE_EVERY_SECONDS: "600" };
+time += 60000;
+const spaced = await call("save", { id: fresh, auth, blob: blob(10) });
+assert.deepEqual(spaced, { status: 200, updatedAt: time, saveEveryMs: 600000 });
 console.log(
   "PASS cloud save writes 1 row per save on the same day, 2 on the first save of a day (was 2 x parts + 1), old multipart saves move over once, huge saves use large parts, load/delete/sweep both layouts, no orphans, sweep cursor not rewritten",
 );

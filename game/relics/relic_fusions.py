@@ -108,7 +108,7 @@ FUSED = [
     (
         "union_buster",
         "Union Buster",
-        "Monsters you control gain 400 ATK for each monster equipped to them. When you Normal Summon a monster whose name is listed on a Union monster in your hand or Deck: Equip 1 of those Union monsters to that monster.",
+        "Monsters you control gain 400 ATK for each monster equipped to them. When you Normal Summon a monster that a Union monster in your hand or Deck can be equipped to: Equip 1 of those Union monsters to that monster. Once per Duel, during either player's Standby Phase, if you have a Union monster in your Deck: Add 1 of them to your hand at random.",
         "XYZ-Dragon Cannon",
         ("union_dock", "union_hangar", "unionize"),
     ),
@@ -394,7 +394,7 @@ FUSED = [
     (
         "machine_kings_coating",
         "Machine King's Coating",
-        'Once per Duel, during either player\'s Standby Phase, if you have "Metalmorph" in your Deck: Add it to your hand. Machine monsters you control gain 600 ATK. Once per turn, during your End Phase: You can target 1 face-up Machine monster you control; Special Summon 1 "Clone Token" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent\'s monster by battle: Special Summon 1 monster that mentions "Metalmorph" from your hand or Deck, ignoring its Summoning conditions.',
+        'Once per Duel, during either player\'s Standby Phase, if you have "Metalmorph" in your Deck: Add it to your hand. Machine monsters you control gain 600 ATK. Once per turn, during your End Phase: Target 1 face-up Machine monster you control; Special Summon 1 "Clone Token" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent\'s monster by battle: Special Summon 1 monster that mentions "Metalmorph" from your hand or Deck, ignoring its Summoning conditions.',
         "Perfect Machine King",
         ("gear", "machine_duplication", "metal_coating"),
     ),
@@ -579,9 +579,11 @@ NECROVALLEY = 47355498  # Necrovalley Throne's starting card (campaign_expansion
 # (proc_fusion.lua: Mix and MixRep, which Polymerization, Contact Fusions and the old aux.AddFusionProc* calls all use)
 # hands its material tests to these shared helpers at call time, so wrapping them reaches every Fusion Monster already in
 # the Duel. A wrapped test passes any monster when the Fusion Monster is the relic owner's; the number of materials, "can
-# be used as Fusion Material" rules and Summoning conditions are untouched. Wrappers are cached, so the deep material
+# be used as Fusion Material" rules and Summoning conditions are untouched. Fusion.any_material tells Rapid Morph's own
+# material test (relics_dec24b.tribute_fusion) the same. Wrappers are cached, so the deep material
 # searches do not build new functions.
-ANY_FUSION_MATERIAL = """do local wrapped,made=setmetatable({},{__mode='k'}),setmetatable({},{__mode='k'})
+ANY_FUSION_MATERIAL = """Fusion.any_material=true
+do local wrapped,made=setmetatable({},{__mode='k'}),setmetatable({},{__mode='k'})
 local function any(f) if type(f)~='function' or made[f] then return f end local g=wrapped[f]
  if not g then g=function(c,fc,...) if fc and fc:GetOwner()==0 and c:IsMonster() then return true end return f(c,fc,...) end wrapped[f]=g made[g]=true end return g end
 for name,first in pairs({ConditionFilterMix=9,CheckMixGoal=9,SelectMix=12,CheckMixRepGoal=10,SelectMixRep=12}) do local old=Fusion[name]
@@ -791,10 +793,13 @@ e:SetValue(function(e,c) return harpie(c) end) Duel.RegisterEffect(e,0) end"""
             + _harpie_call_and_dragon()
         )
     if key == "union_buster":
-        # Equipped monsters count by printed type. The equip follows the Union's own rules: its listed names
-        # (Card.ListsCode), one Union per monster (aux.CheckUnionEquip), then union status so it can unequip later.
+        # Equipped monsters count by printed type. The equip follows the Union's own rules: what it can be equipped to
+        # (Card.CheckUnionTarget: a listed name, or any Machine for Heavy Mech Support Platform; Discord, Dec 29), one Union
+        # per monster (aux.CheckUnionEquip), then union status so it can unequip later. It keeps Union Hangar's effect.
         # Equipped face-up: a card from the Deck is face-down, and Duel.Equip(...,false) would keep it so, with no equip effects.
-        union = "function(c,tc) return c:IsType(TYPE_UNION) and c:ListsCode(tc:GetCode()) and not c:IsForbidden() and aux.CheckUnionEquip(c,tc) end"
+        union = "function(c,tc) return c:IsType(TYPE_UNION) and c:CheckUnionTarget(tc) and not c:IsForbidden() and aux.CheckUnionEquip(c,tc) end"
+        from approved_relic_effects import standby_hand
+
         return (
             stat(
                 "EFFECT_UPDATE_ATTACK",
@@ -807,7 +812,9 @@ e:SetOperation(function(e,tp,eg) local tc=eg:GetFirst() if not tc:IsLocation(LOC
  --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_EQUIP) local uc=Duel.SelectMatchingCard(0,{union},0,LOCATION_HAND|LOCATION_DECK,0,1,1,nil,tc):GetFirst()
  if not uc then return end local fromDeck=uc:IsLocation(LOCATION_DECK)
  if Duel.Equip(0,uc,tc,true) then aux.SetUnionState(uc) end if fromDeck then Duel.ShuffleDeck(0) end end)
-Duel.RegisterEffect(e,0) end"""
+Duel.RegisterEffect(e,0) end
+"""
+            + standby_hand("c:IsMonster() and c:IsType(TYPE_UNION)")
         )
     if key == "zaloog_hideout":
         return (
@@ -1513,14 +1520,14 @@ e:SetOperation(function(e) done=true e:Reset() --[[relic-hint]] Duel.Draw(0,6,RE
  if k>0 then --[[relic-ask]] Duel.DiscardHand(0,aux.TRUE,k,k,REASON_EFFECT|REASON_DISCARD,nil) end end)
 Duel.RegisterEffect(e,0) end"""
     if key == "machine_kings_coating":
-        # Machine Duplication's End Phase token at full size: its original ATK/DEF are the target's, so the Machine bonus (and
+        # Machine Duplication's End Phase token (mandatory too: user, 2026-12-29) at full size: its original ATK/DEF are the target's, so the Machine bonus (and
         # any other relic) lands on both alike and they show the same ATK, without a token copying a copy's bonus again.
         machine = "function(c) return c:IsFaceup() and c:IsRace(RACE_MACHINE) end"
         metal = ",".join(map(str, _metalmorph_monsters()))
         summonable = f"function(c,e) return c:IsMonster() and c:IsCode({metal}) and c:IsCanBeSpecialSummoned(e,0,0,true,false) end"
         clone = phase(
             "END",
-            f"""local p=Duel.GetTurnPlayer() local g=Duel.GetMatchingGroup({machine},0,LOCATION_MZONE,0,nil) --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_TARGET) local c=g:Select(0,0,1,nil):GetFirst() if not c then return end
+            f"""local p=Duel.GetTurnPlayer() local g=Duel.GetMatchingGroup({machine},0,LOCATION_MZONE,0,nil) --[[relic-ask]] Duel.Hint(HINT_SELECTMSG,0,HINTMSG_TARGET) local c=g:Select(0,1,1,nil):GetFirst() if not c then return end
 local t=Duel.CreateToken(0,{CLONE_TOKEN}) local reset=RESET_EVENT|(RESETS_STANDARD&~RESET_TOFIELD)
 local function give(code,value) local x=Effect.CreateEffect(t) x:SetType(EFFECT_TYPE_SINGLE) x:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) x:SetCode(code) x:SetValue(value) x:SetReset(reset) t:RegisterEffect(x,true) end
 give(EFFECT_SET_BASE_ATTACK,math.max(0,c:GetBaseAttack())) give(EFFECT_SET_BASE_DEFENSE,math.max(0,c:GetBaseDefense())) give(EFFECT_CHANGE_RACE,RACE_MACHINE) give(EFFECT_CHANGE_ATTRIBUTE,c:GetAttribute()) if c:GetLevel()>0 then give(EFFECT_CHANGE_LEVEL,c:GetLevel()) end

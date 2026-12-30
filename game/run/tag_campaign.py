@@ -689,13 +689,18 @@ class TagCampaign:
                         and run.get("challenge_level", 0) >= 6
                     )
                 ):
+                    from challenge_levels import opening_curse_block
                     from feedback_update import draw_curses, ritual_curse_block
 
+                    excluded = ritual_curse_block(
+                        deck, run.get("challenge_level", 0)
+                    ) | set(avoid_curses[seat])
+                    if run["round"] == 0:
+                        excluded |= opening_curse_block(run)
                     run["route_curses"][str(opponent)] = draw_curses(
                         self.rng,
                         curse_count,
-                        excluded=ritual_curse_block(deck, run.get("challenge_level", 0))
-                        | set(avoid_curses[seat]),
+                        excluded=excluded,
                     )
 
             if len(run["routes"]) != count:

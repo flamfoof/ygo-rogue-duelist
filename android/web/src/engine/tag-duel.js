@@ -57,12 +57,16 @@ const LOG_SIDES = [
   [/^You guessed /, "Opponent guessed "],
   [/^Opponent guessed /, "You guessed "],
 ];
+// Deck cards a player looked at (duel.js logDeckLook): only that player reads their names.
+const DECK_LOOK = /^(You|Opponent) · Looked at .*$/;
+const hideDeckLook = (line) => line.replace(DECK_LOOK, "$1 · Looked at cards");
 // The duel log as this seat reads it (seat 1 gets the You/Opponent swap).
 export function seatLogs(logs, seat) {
   return (logs || []).map((line) => {
-    if (seat !== 1) return line;
-    const side = LOG_SIDES.find(([pattern]) => pattern.test(line));
-    return side ? line.replace(side[0], side[1]) : line;
+    const side =
+        seat === 1 && LOG_SIDES.find(([pattern]) => pattern.test(line)),
+      own = side ? line.replace(side[0], side[1]) : line;
+    return own.startsWith("Opponent · ") ? hideDeckLook(own) : own;
   });
 }
 // Uses EDOPro's real extra-duelist slots, never merges partners' decks.
@@ -496,6 +500,7 @@ export class TagDuel extends MobileDuel {
     if (state.tag.ui)
       state.tag.ui = {
         ...state.tag.ui,
+        logs: state.tag.ui.logs.map(hideDeckLook),
         revealedHands: [reveals, {}],
         selectionHint: null,
         materialSubject: null,

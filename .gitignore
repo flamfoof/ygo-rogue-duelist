@@ -25,6 +25,8 @@ local.properties
 /sim-balance/
 /exports/
 /local/
+# Downloaded once by tools/mod_card_pictures.py
+/mod-maker/card-pic/
 /assets/audio/music/potential sound effects/
 /android/build/
 /ios/

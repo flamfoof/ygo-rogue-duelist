@@ -1,4 +1,4 @@
-// Anime style cards (2026-12-27): Tokens, randomized cards, reused ids and cached pictures (anime-cards.js).
+// Anime style cards (2026-12-27): Tokens, randomized cards, reused ids and cached pictures (card-styles.js).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   animeFrameKind,
@@ -37,7 +37,7 @@ describe("frames and symbols", () => {
   });
 });
 
-// The browser parts anime-cards.js uses: every picture is already in the cache, so nothing is drawn.
+// The browser parts card-styles.js uses: every picture is already in the cache, so nothing is drawn.
 function fakeBrowser() {
   const asked = [];
   let urls = 0;
@@ -73,9 +73,9 @@ describe("pictures by card, not by id", () => {
     vi.resetModules();
     asked = fakeBrowser();
     cards = new Map();
-    anime = await import("../../android/web/src/cosmetics/anime-cards.js");
+    anime = await import("../../android/web/src/cosmetics/card-styles.js");
     const source = (id) => `assets/cards/${id}.jpg`;
-    anime.setupAnimeCards({
+    anime.setupCardStyles({
       card: (id) => cards.get(id),
       source,
       standard: source,
@@ -89,30 +89,29 @@ describe("pictures by card, not by id", () => {
 
   it("shows a cached picture without waiting for idle time", async () => {
     cards.set(RANDOM_ID, randomCard(FIELD_SPELL, 0));
-    expect(anime.animeImage(RANDOM_ID)).toBeUndefined();
+    expect(anime.styledImage(RANDOM_ID)).toBeUndefined();
     await settle();
-    const url = anime.animeImage(RANDOM_ID);
+    const url = anime.styledImage(RANDOM_ID);
     expect(url).toBe("blob:1");
-    expect(anime.isAnimePicture(url)).toBe(true);
-    expect(anime.isAnimePicture("assets/cards/1.jpg")).toBe(false);
+    expect(url).toMatch(/^blob:/);
   });
 
   it("does not show an earlier run's card for a reused id", async () => {
     cards.set(RANDOM_ID, randomCard(0x21, 3));
-    anime.animeImage(RANDOM_ID);
+    anime.styledImage(RANDOM_ID);
     await settle();
     cards.set(RANDOM_ID, randomCard(FUSION_MONSTER, 6));
-    expect(anime.animeImage(RANDOM_ID)).toBeUndefined();
+    expect(anime.styledImage(RANDOM_ID)).toBeUndefined();
     await settle();
-    expect(anime.animeImage(RANDOM_ID)).toBe("blob:2");
+    expect(anime.styledImage(RANDOM_ID)).toBe("blob:2");
     expect(new Set(asked).size).toBe(2);
   });
 
   it("keeps the picture when the same card comes in a new record", async () => {
     cards.set(RANDOM_ID, randomCard(FUSION_MONSTER, 6));
-    anime.animeImage(RANDOM_ID);
+    anime.styledImage(RANDOM_ID);
     await settle();
     cards.set(RANDOM_ID, randomCard(FUSION_MONSTER, 6));
-    expect(anime.animeImage(RANDOM_ID)).toBe("blob:1");
+    expect(anime.styledImage(RANDOM_ID)).toBe("blob:1");
   });
 });

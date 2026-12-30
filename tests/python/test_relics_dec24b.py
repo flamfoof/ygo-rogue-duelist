@@ -10,6 +10,7 @@ import campaign_expansion  # noqa: F401  (adds new_run and the run rules to camp
 import content
 import draft_relics
 import mod_deck_rules
+import payment
 import pytest
 import relic_fusions
 import relics_dec24b
@@ -109,6 +110,51 @@ def test_deal_with_the_devil_relic_costs_the_shown_price(run):
     g.buy(run, 0, random.Random(1))
     assert run["gold"] == 0 and run["devil_bought"] == 2
     assert key in run["cursed_artifacts"]
+
+
+def _stock_blood_toll(run, price):
+    """A shop with Blood Toll at `price` coins and a 30-coin relic; the run starts with 8000 LP."""
+    run["artifacts"].append("deal_with_the_devil")
+    run["lp"] = 8000
+    run["shop"] = [
+        dict(kind="artifact", id=payment.KEY, price=price, sold=False, devil=True),
+        dict(kind="artifact", id="dragon", price=30, sold=False),
+    ]
+
+
+def test_blood_toll_itself_costs_coins(run):
+    """Schokifresse (GitHub PR 26): the relic was added before the payment, which then took 10 LP per coin."""
+    _stock_blood_toll(run, price=160)
+    run["gold"] = 165
+    g.buy(run, 0, random.Random(1))
+    assert (run["gold"], run["lp"]) == (5, 8000)
+    # LP payment starts with the next purchase.
+    g.buy(run, 1, random.Random(1))
+    assert (run["gold"], run["lp"]) == (5, 8000 - 30 * payment.LP_PER_COIN)
+
+
+def test_blood_toll_can_be_bought_with_few_lp(run):
+    """The refused LP payment left the relic in the run and the item for sale."""
+    _stock_blood_toll(run, price=160)
+    run.update(gold=160, lp=500)
+    g.buy(run, 0, random.Random(1))
+    assert (run["gold"], run["lp"]) == (0, 500)
+    assert run["shop"][0]["sold"] and payment.KEY in run["artifacts"]
+
+
+def test_a_cart_with_blood_toll_is_paid_in_coins(run):
+    _stock_blood_toll(run, price=10)
+    run["gold"] = 40
+    g.buy_many(run, [0, 1], random.Random(1))
+    assert (run["gold"], run["lp"]) == (0, 8000)
+
+
+def test_blood_toll_needs_enough_coins(run):
+    _stock_blood_toll(run, price=160)
+    run["gold"] = 100
+    with pytest.raises(ValueError, match="Not enough coins"):
+        g.buy(run, 0, random.Random(1))
+    assert payment.KEY not in run["artifacts"] and run["gold"] == 100
 
 
 def test_a_locked_shadow_relic_stays_through_rerolls(run):

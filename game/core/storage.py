@@ -514,8 +514,12 @@ def settings(saved=None):
         cpuDelay=bounded("cpuDelay", 0, 0, 1000),
         sleeve=sleeve_setting(saved.get("sleeve")),
         sleeveUnlockedFirst=bool(saved.get("sleeveUnlockedFirst", False)),
-        # Cosmetics › Card Style (2026-12-25): "standard" or "anime".
-        cardStyle="anime" if saved.get("cardStyle") == "anime" else "standard",
+        # Cosmetics › Card Style (2026-12-25; "rush" 2026-12-29).
+        cardStyle=(
+            saved.get("cardStyle")
+            if saved.get("cardStyle") in ("anime", "rush")
+            else "standard"
+        ),
         characterSettings=character_settings(saved.get("characterSettings")),
         hotkeys=hotkeys_setting(saved.get("hotkeys")),
     )

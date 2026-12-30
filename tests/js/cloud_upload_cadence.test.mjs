@@ -1,5 +1,5 @@
-// How often the game talks to the Cloudflare Workers (user, 2026-12-25, to cut the bill): cloud save waits for a
-// checkpoint or BACKSTOP_GAP instead of uploading every minute, Shadow Betting's own cloud save uploads every
+// How often the game talks to the Cloudflare Workers (user, 2026-12-25, to cut the bill): cloud save uploads
+// at most every BACKSTOP_GAP and when the page is hidden, Shadow Betting's own cloud save uploads every
 // CLOUD_UPLOAD_EVERY of visible play and when hidden, and room lists refresh every LIST_REFRESH only while visible.
 import { beforeAll, expect, test, vi } from "vitest";
 
@@ -27,6 +27,8 @@ beforeAll(async () => {
   idleBets = await import("../../android/web/src/idle-bets/idle-bets.js");
 });
 
+// The first upload derives the code's key, which takes seconds on a busy computer.
+const WAIT = { timeout: 4000 };
 const CODE_KEY = "ygo-cloud-save-code-v1",
   OPT_IN_KEY = "ygo-cloud-saves-enabled";
 // A save worth uploading (an unlocked duelist past the first two); `wins` makes each one different.
@@ -36,7 +38,8 @@ const saveText = (wins) =>
   });
 
 // A backup client with a fake clock, fake timers and a fake Worker that has no cloud save yet for this code.
-function testClient() {
+// answer: what the Worker's reply to a save carries besides updatedAt.
+function testClient(answer = {}) {
   let time = 1_000_000;
   const timers = [],
     saves = [];
@@ -61,7 +64,7 @@ function testClient() {
         return Response.json({ signalingUrl: "https://rooms.test" });
       if (url.endsWith("/load")) return new Response("{}", { status: 404 });
       saves.push(JSON.parse(options.body));
-      return Response.json({ updatedAt: time });
+      return Response.json({ updatedAt: time, ...answer });
     },
   });
   return {
@@ -78,7 +81,7 @@ test("a changed save waits for BACKSTOP_GAP (10 minutes), not a minute", async (
   client.queue(saveText(1));
   expect(timers.at(-1).delay).toBe(2000);
   timers.at(-1).run();
-  await vi.waitFor(() => expect(saves).toHaveLength(1));
+  await vi.waitFor(() => expect(saves).toHaveLength(1), WAIT);
   advance(5000);
   client.queue(saveText(2));
   expect(timers.at(-1).delay).toBe(backup.BACKSTOP_GAP);
@@ -90,23 +93,58 @@ test("a changed save waits for BACKSTOP_GAP (10 minutes), not a minute", async (
   expect(timers.at(-1).delay).toBe(backup.BACKSTOP_GAP - 65000);
 });
 
-test("checkpoints upload at once: saveNow (duel ends, shop left, run starts) and pageHidden", async () => {
-  const { client, saves, advance } = testClient();
+test("duel ends and run starts upload at most every 10 minutes; hiding the page uploads at once", async () => {
+  const { client, timers, saves, advance } = testClient();
   client.queue(saveText(1));
   await client.flush();
   advance(30000);
   client.queue(saveText(2));
-  await client.saveNow();
+  await client.checkpoint();
+  expect(saves).toHaveLength(1);
+  expect(timers.at(-1).delay).toBe(backup.BACKSTOP_GAP - 30000);
+  advance(backup.BACKSTOP_GAP - 30000);
+  await client.checkpoint();
   expect(saves).toHaveLength(2);
   advance(30000);
   client.queue(saveText(3));
   client.pageHidden();
-  await vi.waitFor(() => expect(saves).toHaveLength(3));
+  await vi.waitFor(() => expect(saves).toHaveLength(3), WAIT);
   // Nothing changed: no request at the next checkpoint.
-  advance(30000);
+  advance(backup.BACKSTOP_GAP);
   client.queue(saveText(3));
-  await client.saveNow();
+  await client.checkpoint();
   expect(saves).toHaveLength(3);
+});
+
+test("a duel that outlasts the 10 minutes uploads as soon as it ends", async () => {
+  const { client, saves, advance } = testClient();
+  let inDuel = false;
+  client.setUploadGuard(() => !inDuel);
+  client.queue(saveText(1));
+  await client.flush();
+  inDuel = true;
+  client.queue(saveText(2));
+  advance(backup.BACKSTOP_GAP);
+  await client.checkpoint();
+  expect(saves).toHaveLength(1);
+  inDuel = false;
+  await client.checkpoint();
+  expect(saves).toHaveLength(2);
+});
+
+test("the Worker's answer sets the time between uploads, up to an hour", async () => {
+  const answer = { saveEveryMs: 1200000 },
+    { client, timers, advance } = testClient(answer);
+  const nextGap = async (wins) => {
+    client.queue(saveText(wins));
+    await client.checkpoint();
+    client.queue(saveText(wins + 1));
+    return timers.at(-1).delay;
+  };
+  expect(await nextGap(1)).toBe(1200000);
+  advance(1200000);
+  answer.saveEveryMs = 90000000;
+  expect(await nextGap(3)).toBe(3600000);
 });
 
 test("room lists refresh every 60 s, and a hidden page waits until it is shown", () => {

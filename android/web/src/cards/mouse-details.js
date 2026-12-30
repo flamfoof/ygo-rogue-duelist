@@ -6,7 +6,11 @@ import { pageRect, pageWidth, pageHeight } from "../ui/ui-zoom.js";
 // `showTip(element)` can veto the tooltip. Mouse only (pointerType "mouse"); returns the clear function. Imported by mobile.js.
 const HOVER_DELAY_MS = 160; // steady hover before the tooltip appears
 const SCREEN_MARGIN = 8; // the tooltip keeps this far from the screen edges
+const LINUX_APP_PROTOCOL = "ygo:"; // only the Linux app (WebKitGTK) serves the game from this scheme
 export function installMouseDetails(root, describe, showTip = () => true) {
+  // The style sheet keeps hovered deck cards from blinking there (_20-rooms.scss).
+  if (location.protocol === LINUX_APP_PROTOCOL)
+    document.documentElement.classList.add("linux-app");
   // growSelector: cards that also grow on hover (.mouse-card-hover); selector adds packs, curses and relics that only get a tooltip.
   const growSelector =
     '.draft-scroll .cardbtn,.cde-card>button[data-id],.cardbtn[data-collector="toggle"],.shop-product .product-art';

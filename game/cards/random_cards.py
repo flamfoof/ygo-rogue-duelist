@@ -133,6 +133,7 @@ def _register(cards) -> None:
     randomizer.say_level_eq(
         cards
     )  # older cards: "Special Summon 1 Level 4 monster", the one Level their script takes (flag a41eaac3, Dec 23)
+    randomizer.say_equip_only(cards)
     for card in cards:
         card.setdefault("strings", randomizer._strings(card))
         _cards[card["id"]] = card

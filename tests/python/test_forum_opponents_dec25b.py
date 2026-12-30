@@ -29,7 +29,7 @@ NEW = {
     391: ("Aileen Rao", [2]),
     392: ("Blue", [1]),
     393: ("Bob McGuire", [1]),
-    394: ("Continuous Bomber", [1]),
+    394: ("Continuous Bomber", [2]),
     395: ("Curator Kanekura", [1]),
     396: ("Daimon", [1]),
     397: ("Gadgets", [1, 2]),
@@ -61,7 +61,7 @@ CREATOR = "UberTrainer3000"
 # Opening Duel opponent -> its tutorial variant (tutorial-18.ydk is variant 17)
 OPENING_VARIANTS = {390: 17, 400: 18}
 # Stall decks tagged on 2026-12-25: identity -> the tier whose deck stalls
-STALL_DEC25 = {333: 2, 357: 1, 337: 3, 351: 3, 356: 1, 369: 3, 394: 1, 404: 3, 405: 3}
+STALL_DEC25 = {333: 2, 357: 1, 337: 3, 351: 3, 356: 2, 369: 3, 394: 2, 404: 3, 405: 3}
 
 
 def _json(path):
@@ -138,7 +138,7 @@ def test_stall_decks_are_drawn_less_often():
         assert stall_weights.weight(cid, tier) == stall_weights.WEIGHT, cid
     assert stall_weights.weight(392, 1) == 1.0  # Blue attacks: not a stall deck
     picks = [
-        stall_weights.choice(random.Random(seed), [394, 392], 1) for seed in range(4000)
+        stall_weights.choice(random.Random(seed), [394, 392], 2) for seed in range(4000)
     ]
     assert (
         0.19 < picks.count(394) / len(picks) < 0.27

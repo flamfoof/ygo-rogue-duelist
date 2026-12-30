@@ -2,7 +2,7 @@
 // card style, FPS cap and notch space. Imported by mobile.js (applyDisplayOptions on every settings change) and mod-cosmetics-ui.js
 // (registers mod Looks); index.html loads it early because it replaces window.matchMedia on import.
 import { setPixelArt } from "../cosmetics/pixel-art.js";
-import { screenSizeClasses } from "./screen-size.js";
+import { duelScaleLimit, screenSizeClasses } from "./screen-size.js";
 // Settings → Display. Must load before any module that asks about reduced motion.
 // Reduce Motion stands in for the device setting, so the existing motion checks in code and CSS need no second path.
 // Only the game's own Reduce Motion setting counts (user, 2026-11-21): many players had a Windows or phone animation
@@ -156,8 +156,11 @@ const VIEWPORT = /(-?\d*\.?\d+)(dvh|svh|lvh|vh|dvw|svw|lvw|vw|vmin|vmax)\b/g,
 let viewportFixed = false,
   viewportRules = null,
   zoomsViewport = null,
-  uiAuto = false,
-  appliedScale = 1;
+  uiSetting = 0, // the saved UI Scale, 0 for Auto
+  appliedScale = 1,
+  duelOnScreen = false,
+  fullWidth = 0,
+  fullHeight = 0; // the tallest window seen at this width
 // Divides vh/vw units by --ui-scale once the page is zoomed (see the UI Scale note above).
 const fitViewport = (value) =>
   viewportFixed
@@ -183,9 +186,10 @@ function findViewportRules(rules, out, skip) {
   }
   return out;
 }
-// Rewrites every collected rule from its original value with the current Text Size and viewport fix.
-function restyle() {
-  for (const [style, property, value, priority] of textRules || []) {
+// Rewrites every collected rule (or just the given ones) from its original value with the current Text Size and
+// viewport fix.
+function restyle(text = textRules, viewport = viewportRules) {
+  for (const [style, property, value, priority] of text || []) {
     const fitted = fitViewport(value);
     style.setProperty(
       property,
@@ -193,8 +197,17 @@ function restyle() {
       priority,
     );
   }
-  for (const [style, property, value, priority] of viewportRules || [])
+  for (const [style, property, value, priority] of viewport || [])
     style.setProperty(property, fitViewport(value), priority);
+}
+// style -> the properties already in the given text rules, which findViewportRules leaves out.
+function textProperties(rules) {
+  const properties = new WeakMap();
+  for (const [style, property] of rules) {
+    if (!properties.has(style)) properties.set(style, new Set());
+    properties.get(style).add(property);
+  }
+  return properties;
 }
 // Collects and rewrites viewport-unit declarations the first time the UI is zoomed.
 function fixViewport(on) {
@@ -202,11 +215,7 @@ function fixViewport(on) {
   viewportFixed = on;
   if (on && !viewportRules) {
     textRules ??= collectText();
-    const skip = new WeakMap();
-    for (const [style, property] of textRules) {
-      if (!skip.has(style)) skip.set(style, new Set());
-      skip.get(style).add(property);
-    }
+    const skip = textProperties(textRules);
     viewportRules = [];
     for (const sheet of document.styleSheets) {
       try {
@@ -216,6 +225,24 @@ function fixViewport(on) {
   }
   restyle();
 }
+// A stylesheet that loads after those walks gets the same treatment: Shadow Betting's, added when it first opens, filled
+// only 80% of the screen at a UI Scale of 80% (IggyTheHunter on Discord, 2026-12-29).
+document.addEventListener(
+  "load",
+  ({ target }) => {
+    if (!target.sheet || !textRules) return;
+    try {
+      const text = findTextRules(target.sheet.cssRules, []);
+      const viewport = viewportRules
+        ? findViewportRules(target.sheet.cssRules, [], textProperties(text))
+        : [];
+      textRules.push(...text);
+      viewportRules?.push(...viewport);
+      restyle(text, viewport);
+    } catch {}
+  },
+  true, // a load event does not bubble
+);
 // Does zoom stretch a 100vh box in this browser? Measured once, with the page unzoomed.
 function zoomStretchesViewport() {
   if (zoomsViewport !== null) return zoomsViewport;
@@ -239,15 +266,29 @@ function markScreenSize() {
   for (const [name, on] of Object.entries(sizes))
     document.documentElement.classList.toggle(name, on);
 }
+// The scale limit of the duel on screen. A phone's keyboard shortens the window, so its full height counts: typing in the
+// chat must not resize the duel.
+function currentScaleLimit() {
+  if (innerWidth !== fullWidth || innerHeight > fullHeight)
+    [fullWidth, fullHeight] = [innerWidth, innerHeight];
+  return duelOnScreen ? duelScaleLimit(fullWidth, fullHeight) : Infinity;
+}
+// Called when a duel comes on or leaves the screen (vector-backgrounds.js).
+export function setDuelOnScreen(on) {
+  if (on === duelOnScreen) return;
+  duelOnScreen = on;
+  applyUiScale(uiSetting);
+}
 // Sets --ui-scale and the CSS zoom. 0 means Auto, which also follows window resizes.
 function applyUiScale(setting) {
-  const value = uiScaleValue(setting);
-  uiAuto = !value;
-  const scale = (value || autoUiScale()) / 100,
+  uiSetting = uiScaleValue(setting);
+  const wanted = (uiSetting || autoUiScale()) / 100,
+    scale = Math.min(wanted, currentScaleLimit()),
     html = document.documentElement;
   html.style.setProperty("--ui-scale", scale);
   html.style.zoom = scale === 1 ? "" : String(scale);
-  fixViewport(scale !== 1 && zoomStretchesViewport());
+  // By the wanted scale: a duel limited to 100% does not rewrite every rule and back.
+  fixViewport(wanted !== 1 && zoomStretchesViewport());
   // mobile.js sizes the page and windows from the window in zoomed pixels (sizeModalViewport).
   if (scale !== appliedScale) {
     appliedScale = scale;
@@ -255,10 +296,7 @@ function applyUiScale(setting) {
   }
   markScreenSize();
 }
-addEventListener("resize", () => {
-  if (uiAuto) applyUiScale(0);
-  else markScreenSize();
-});
+addEventListener("resize", () => applyUiScale(uiSetting));
 // Deck grid column range; below the minimum the automatic grid is used.
 export const DECK_COLUMNS_MIN = 3,
   DECK_COLUMNS_MAX = 20;
@@ -273,6 +311,11 @@ export const DUEL_THEMES = [
   ["pixel-art", "Pixel Art"],
   ["paper", "Paper & Ink"],
 ];
+// Looks that are switched off for now: greyed out in Cosmetics, and a player who has one sees the default look until it
+// is back (Pixel Art: user, 2026-12-29).
+const PAUSED_LOOKS = new Set(["pixel-art"]);
+export const isPausedLook = (id) =>
+  PAUSED_LOOKS.has(MOD_LOOKS.get(id)?.base ?? id);
 // Duel Looks from mods (looks.json, mod-cosmetics-ui.js): "mod:<mod>:<look>" ids after the game's. Each starts from one of
 // the game's Looks (base) and sets its own colours and pictures when chosen (apply) and takes them off again (remove).
 const MOD_LOOKS = new Map();
@@ -305,11 +348,12 @@ export function applyDisplayOptions({
   cardStyle = "standard",
 } = {}) {
   globalThis.frameCap?.set(fpsCap);
-  // Cosmetics › Card Style: anime-cards.js draws the anime pictures while <html> has this class.
-  document.documentElement.classList.toggle(
-    "anime-cards",
-    cardStyle === "anime",
-  );
+  // Cosmetics › Card Style: card-styles.js draws a style's pictures while <html> has its class.
+  for (const style of ["anime", "rush"])
+    document.documentElement.classList.toggle(
+      `${style}-cards`,
+      cardStyle === style,
+    );
   // Notch Space off (Discord 2026-11-29, Hambone): mobile.css reads the safe-area insets through --safe-*, which this zeroes.
   document.documentElement.classList.toggle(
     "no-notch-space",
@@ -322,6 +366,7 @@ export function applyDisplayOptions({
   html.style.setProperty("--text-scale", textSize / 100);
   scaleText(textSize !== 100);
   applyUiScale(uiScale);
+  if (isPausedLook(duelTheme)) duelTheme = "";
   const modLook = MOD_LOOKS.get(duelTheme) || null;
   if (modLook !== modLookOn) {
     modLookOn?.remove();

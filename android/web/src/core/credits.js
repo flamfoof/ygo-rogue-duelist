@@ -11,6 +11,7 @@ export const CREDITS_HTML = `<div class="credits">
   <li><strong>Deds</strong>: made and edited card sleeves and relic art.</li>
   <li><strong>Nori</strong>: relic art.</li>
   <li><strong>MOMMOS</strong>: anime style card frames.</li>
+  <li><strong>9558able</strong> (DeviantArt): Rush Duel Template, used for the RUSH Duel cards.</li>
 </ul>
 </details>
 <details class="set-group credits-group">

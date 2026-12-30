@@ -84,7 +84,9 @@ for (const seat of [0, 1]) {
         const b = board(seat, {
             relics: side(seat, [], rage ? ["cursed_barbarians_rage"] : []),
           }),
-          { put, me, foe } = b;
+          { put, me, foe, e } = b;
+        // Its own rule Sets a monster everything beats (flags_dec29_cpu); off here, so only the forced attack can.
+        e.cpuReviewRules = { outclassedSet: false };
         put("Blue-Eyes White Dragon", foe, L.MZONE, { sequence: 0 });
         const powered = put("Ryu-Kishin Powered", me, L.HAND);
         return b

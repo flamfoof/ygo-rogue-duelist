@@ -225,6 +225,14 @@ body.reward-tally-open .page.shop > * {
   text-transform: uppercase;
   color: #ffffff;
 }
+/* Hover or tap the name for how it was earned (route-relic-hover.js). */
+.row.secret-feat[data-secret-feat] {
+  cursor: help;
+}
+.row.secret-feat u {
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+}
 .sc-feat.secret em {
   color: #ffffff;
 }

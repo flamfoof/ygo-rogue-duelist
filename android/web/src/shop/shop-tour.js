@@ -72,6 +72,12 @@ const SHOP_STEPS = [
     text: "Relics help you for the rest of the run. Tap one to tick it. Hold it (right-click on a computer) to read it.",
   },
   {
+    part: ".shop-layout .relic-lock,.shop-layout .relic-banish",
+    all: true,
+    title: "Lock or banish a relic",
+    text: "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.",
+  },
+  {
     part: '.shop-reference-buttons [data-do="relic-ledger"]',
     title: "Your relics",
     text: "This button lists the relics you own. You can sell them there.",

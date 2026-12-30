@@ -5,12 +5,15 @@
 // Dec 24 (OGMagikarps, Discord; "will do the hover thing"): a GUARANTEED PACK button gets the same card with the pack's
 // picture, description and rarest cards (`pack(pid)`), so nobody has to open and close every pack to compare them.
 // Dec 26: the relic pictures in Run History too.
+// Dec 29: a hidden coin feat in the coin list after a duel (`feat(label)`: its condition), on a tap or Enter too. Only
+// earned feats have a row there, so nothing gives the others away.
 // Dec 28: the pieces listed on a fused relic (`piece(id)`: name and effect), also inside a window.
 import { pageRect, pageWidth, pageHeight } from "../ui/ui-zoom.js";
 
 const CHIP =
   ".route-relic-chip[data-relic], .encounter-pack[data-pack], .run-relic[data-relic]";
 const PIECE = "[data-fusion-piece]";
+const FEAT = "[data-secret-feat]";
 const EDGE = 8; // free space kept between the card and the window's edges
 const GAP = 10; // between the chip and the card
 
@@ -19,9 +22,11 @@ export function installRouteRelicHover({
   detail,
   pack = () => "",
   piece = () => "",
+  feat = () => "",
 }) {
   let tip = null,
-    shown = null;
+    shown = null,
+    pressed = null; // the chip whose card this press closed: the click that follows does not open it again
   const hide = () => {
     shown = null;
     if (tip) tip.hidden = true;
@@ -54,18 +59,21 @@ export function installRouteRelicHover({
     tip.style.left = Math.round(x) + "px";
     tip.style.top = Math.round(y) + "px";
   };
-  document.addEventListener("pointerover", (e) => {
-    if (e.pointerType && e.pointerType !== "mouse") return;
-    const chip = e.target.closest?.(`${CHIP}, ${PIECE}`),
-      { relic, pack: packId, fusionPiece } = chip?.dataset || {};
-    if (!chip || (!fusionPiece && !active())) return hide();
+  const show = (chip) => {
+    const {
+        relic,
+        pack: packId,
+        fusionPiece,
+        secretFeat,
+      } = chip?.dataset || {},
+      inWindow = fusionPiece || secretFeat;
+    if (!chip || (!inWindow && !active())) return hide();
     if (shown === chip) return;
-    const isPack = !relic && !fusionPiece,
-      html = fusionPiece
-        ? piece(fusionPiece)
-        : isPack
-          ? pack(packId)
-          : detail(relic);
+    const isPack = !relic && !inWindow;
+    let html;
+    if (secretFeat) html = feat(secretFeat);
+    else if (fusionPiece) html = piece(fusionPiece);
+    else html = isPack ? pack(packId) : detail(relic);
     if (!html) return hide();
     if (!tip) {
       tip = document.createElement("div");
@@ -75,13 +83,29 @@ export function installRouteRelicHover({
       tip.addEventListener?.("load", () => shown && place(shown), true);
     }
     // An open window covers the page, so its card has to be inside it.
-    const parent = (fusionPiece && chip.closest("dialog")) || document.body;
+    const parent = (inWindow && chip.closest("dialog")) || document.body;
     if (tip.parentNode !== parent) parent.append(tip);
     shown = chip;
     tip.classList.toggle("route-pack-hover", isPack);
     tip.innerHTML = html;
     tip.hidden = false;
     place(chip);
+  };
+  document.addEventListener("pointerover", (e) => {
+    if (e.pointerType && e.pointerType !== "mouse") return;
+    show(e.target.closest?.(`${CHIP}, ${PIECE}, ${FEAT}`));
+  });
+  addEventListener("pointerdown", () => (pressed = shown), {
+    capture: true,
+    passive: true,
+  });
+  document.addEventListener("click", (e) => {
+    const chip = e.target.closest?.(FEAT);
+    if (chip && chip !== pressed) show(chip);
+    pressed = null;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches?.(FEAT)) show(e.target);
   });
   for (const name of ["pointerdown", "scroll", "resize"])
     addEventListener(name, hide, { capture: true, passive: true });

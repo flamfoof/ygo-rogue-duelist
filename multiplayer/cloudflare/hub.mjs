@@ -1,4 +1,5 @@
 import { ALLOWANCES } from "../../android/web/src/collector/collector-rules.js";
+import { hasSlur } from "../../android/web/src/multiplayer/chat-filter.js";
 // Per-room WebSocket hubs. One socket per player replaces signalling polls and Draft/Collector polls: a connect is
 // one Worker request, idle sockets hibernate, and the runtime answers "ping" without waking the object.
 // JSON answer for the internal requests the registry makes (not for players).
@@ -192,7 +193,8 @@ function parseChat(raw) {
     ? frame
     : null;
 }
-// The only fields a chat frame may give: a valid id, a whole-number seq and text that is not empty once cleaned.
+// The only fields a chat frame may give: a valid id, a whole-number seq and text that is not empty once cleaned and
+// holds no slur.
 function chatLine(frame) {
   const id = frame?.id,
     seq = frame?.seq;
@@ -206,7 +208,7 @@ function chatLine(frame) {
   )
     return null;
   const text = cleanChat(frame.text);
-  return text ? { id, seq, text } : null;
+  return text && !hasSlur(text) ? { id, seq, text } : null;
 }
 
 // Tag rooms: forwards frames between seats, including WebRTC signalling. Traffic is never stored: the sender keeps
@@ -466,6 +468,13 @@ export const TURN_TIME = 180000,
   DISCONNECT_ALLOWANCE = 300000,
   HANDOFF_GRACE = 2000,
   DROP_GRACE = 20000;
+// A Draft Quick Match gives 3 minutes to come back instead of 5 (user, 2026-12-29); hosted rooms keep their own setting.
+export const QUICK_ALLOWANCE = 180000;
+// The reconnect time a room (or its summary) plays with.
+export const roomAllowance = (room) =>
+  room.allowance === QUICK_ALLOWANCE || ALLOWANCES.includes(room.allowance)
+    ? room.allowance
+    : DISCONNECT_ALLOWANCE;
 // Ultimate Collector clock (CITYDRIVER, user 2026-11-24). Each play (a Summon, Set or activation) gives that player's
 // clock PLAY_BONUS back. The clock never shows more than TURN_TIME, and one turn earns at most MAX_TURN_BONUS, so a
 // long combo turn gets up to twice the usual thinking time and no more. Running out of time loses that duel only.
@@ -677,11 +686,7 @@ export class MatchHub extends Hub {
         count: 0,
         votes: {},
         clockVotes: {},
-        disconnectLeft: Array(seatCount).fill(
-          ALLOWANCES.includes(summary.allowance)
-            ? summary.allowance
-            : DISCONNECT_ALLOWANCE,
-        ),
+        disconnectLeft: Array(seatCount).fill(roomAllowance(summary)),
         offlineAt: Array(seatCount).fill(null),
         chargedAt: Array(seatCount).fill(null),
         alarmAt: null,
@@ -723,10 +728,7 @@ export class MatchHub extends Hub {
     // A seat freed in the lobby (collector.mjs vacate, 2026-12-22): seats after it moved down one, so the per-seat marks
     // start over with the room's full reconnect time, and a report sent for the player who left no longer blocks the next.
     if (summary.phase === "waiting" && summary.players < meta.players) {
-      const full = ALLOWANCES.includes(summary.allowance)
-        ? summary.allowance
-        : DISCONNECT_ALLOWANCE;
-      meta.disconnectLeft = Array(seatCount).fill(full);
+      meta.disconnectLeft = Array(seatCount).fill(roomAllowance(summary));
       meta.offlineAt = Array(seatCount).fill(null);
       meta.chargedAt = Array(seatCount).fill(null);
       meta.reported = false;

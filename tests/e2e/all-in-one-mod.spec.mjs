@@ -49,8 +49,9 @@ async function clickIfShown(page, name, wait = 4000) {
 const STARTUP_PROMPTS =
   /^(Start sooner|Not now|Commencer plus tôt|Pas maintenant|Save device settings|Close|Fermer)$/;
 const PROMPT_POLL = 500;
-// A mod can open its window a moment after the menu shows, so the menu has to stay uncovered for this many checks.
-const CLEAR_CHECKS = 4;
+// A mod can open its window a moment after the menu shows, and the All-in-One restarts the game by itself 3 seconds after
+// it saves its settings ("Restarting in 3 seconds"), so the menu has to stay uncovered for this many checks, over 5 s.
+const CLEAR_CHECKS = 11;
 
 // Whether `target` can really be clicked: a trial click fails while a window covers it.
 const clickable = (target) =>

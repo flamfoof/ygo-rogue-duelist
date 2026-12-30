@@ -280,7 +280,8 @@ export function curseIcons(content, keys, tag = false) {
     .join("")}</div>`;
 }
 
-// secretLabels: hidden coin feats (content.secretCoinRules), shown first with their own mark when earned.
+// secretLabels: hidden coin feats (content.secretCoinRules), shown first with their own mark when earned. Hover or tap one
+// for how it was earned (route-relic-hover.js).
 // notes: run.last_reward_notes, {label: [multiplier, relic]} for the multiplying lines (Glass Shard ×9 with Magic Mirror,
 // Challenge level penalty −25%), so the total can be followed (Discord, 2026-11-23).
 // HTML rows for the reward tally after a duel; battle bonuses go into one collapsible group with their sum.
@@ -306,7 +307,7 @@ export function victoryRewardsMarkup(
     .filter(([label]) => secret.has(label))
     .map(
       ([label, value]) =>
-        `<p class="row reward-line secret-feat"><span><small>Hidden feat!</small>${safe(label)}</span><b>+${value}</b></p>`,
+        `<p class="row reward-line secret-feat" data-secret-feat="${safe(label)}" role="button" tabindex="0"><span><small>Hidden feat!</small><u>${safe(label)}</u></span><b>+${value}</b></p>`,
     )
     .join("");
   const ordinary = earned

@@ -28,7 +28,9 @@ const TARGETS =
   'button,a[href],input,select,textarea,summary,[role="button"],[data-do],[data-inspect],[data-pick],[data-shop-item],[data-zone],[data-hand],[data-preview],[data-pile],[data-reveal],[data-tag],[data-relic],[data-enemy-relic],[data-curse],[data-pack],[tabindex]:not([tabindex="-1"])';
 // A stop of its own inside a larger one: the relic on an opponent's SHOP BOOST row. Since v0.2.56 the row is a target too
 // (it opens the category's card list) and swallowed the relic, which the controller could no longer open (player report, 2026-12-10).
-const NESTED = ".route-relic-chip";
+// So are a shop relic's lock and banish buttons (Matticus Finch 3rd on Discord, 2026-12-29).
+const NESTED =
+  ".route-relic-chip,.relic-lock,.relic-banish,.relic-banish-confirm,.relic-banish-yes,.relic-banish-no";
 // A tile drawn as a label around a hidden radio or checkbox (Cosmetics: Duel Looks, card sleeves) had no target at all.
 const LABELS =
   'label:has(input[type="radio"]),label:has(input[type="checkbox"])';

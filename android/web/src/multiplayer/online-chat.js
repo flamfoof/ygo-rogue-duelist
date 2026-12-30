@@ -32,6 +32,7 @@ import {
   spectatorSeat,
   validSender,
 } from "./chat-core.js";
+import { hasSlur } from "./chat-filter.js";
 // ICON, CLOSE: fixed SVG icons (the only markup set through innerHTML here).
 const ICON =
   '<svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4.5h14A2.5 2.5 0 0 1 21.5 7v8a2.5 2.5 0 0 1-2.5 2.5h-7.5L6.5 21.5v-4H5A2.5 2.5 0 0 1 2.5 15V7A2.5 2.5 0 0 1 5 4.5Z"/><path d="M7.5 9.5h9M7.5 13h6"/></svg>';
@@ -736,6 +737,10 @@ function send() {
   const text = cleanChat(input.value);
   if (!text) {
     input.value = "";
+    return;
+  }
+  if (hasSlur(text)) {
+    flash("Not sent: this message contains a slur.");
     return;
   }
   if (!rate.take()) {

@@ -1,0 +1,226 @@
+<style>@font-face{font-family:Bebas;src:url('assets/fonts/BebasNeue-Regular.ttf')}
+.patch-notes-sheet.pn0_2_72,.patch-notes-sheet.pn0_2_72 *{box-sizing:border-box}
+.patch-notes-sheet.pn0_2_72{width:1400px;margin-bottom:40px;color:#eef3f0;font-family:Arial,sans-serif;background:linear-gradient(#061419d9,#061419f2 300px,#061419),url('assets/character-select-background.png') top/cover;padding:44px 48px 48px}
+.patch-notes-sheet.pn0_2_72 h1{font:400 104px/0.95 Bebas;margin:0;letter-spacing:2px;color:#f3d78e}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-kick{font:400 34px Bebas;letter-spacing:5px;color:#8fd8d2}
+.patch-notes-sheet.pn0_2_72 h2{font:400 38px Bebas;letter-spacing:3px;color:#f3d78e;margin:0 0 14px;border-bottom:2px solid #b5824a;padding-bottom:4px}
+.patch-notes-sheet.pn0_2_72 section{margin-top:30px}
+.patch-notes-sheet.pn0_2_72 b{color:#ffe7a8;font-weight:700}
+.patch-notes-sheet.pn0_2_72 ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.patch-notes-sheet.pn0_2_72 li{display:flex;align-items:flex-start;gap:12px;font-size:18px;line-height:1.3}
+.patch-notes-sheet.pn0_2_72 li>span:first-child{font-size:22px;width:30px;text-align:center;flex:none}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big{position:relative;background:#10232d;border:1px solid #b5824a;border-radius:12px;padding:20px 22px;overflow:hidden}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big .pn0_2_72-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.14}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big>*{position:relative}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big h3{font:400 50px Bebas;letter-spacing:2px;margin:0;color:#fff}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big em{font:400 22px Bebas;letter-spacing:2px;color:#8fd8d2;font-style:normal}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big p.pn0_2_72-lead{font-size:20px;margin:4px 0 0;line-height:1.3}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-small li{font-size:17px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-ways{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:16px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-way{display:flex;gap:14px;align-items:flex-start;background:#0b1a22cc;border:1px solid #b5824a77;border-radius:10px;padding:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-way img,.patch-notes-sheet.pn0_2_72 .pn0_2_72-way .pn0_2_72-art{width:110px;height:110px;object-fit:cover;border-radius:8px;border:2px solid #b5824a;flex:none}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-way .pn0_2_72-art{background-size:136% auto;background-position:50% 27%;background-repeat:no-repeat;background-color:#0b1a22}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-way .pn0_2_72-sprite{object-fit:contain;background:radial-gradient(#2a3f4c,#0b1a22)}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-way p{margin:0;font-size:16px;line-height:1.32}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-way p b:first-child{font-size:21px;display:block;margin-bottom:4px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-way p i{color:#8fd8d2;font-style:normal}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-relics .pn0_2_72-way p{font-size:15px;line-height:1.3}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-packs .pn0_2_72-way p{font-size:16.5px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-marks{display:inline-flex;gap:8px;vertical-align:middle;margin:0 4px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mark{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 Arial,sans-serif;background:#07171acc;border:2px solid #9fb4ba;color:#9fb4ba}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mark.pn0_2_72-yes{background:#3a2a07ee;border-color:#ffd76a;color:#ffd76a;box-shadow:0 0 12px #ffd76a88}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mark.pn0_2_72-no{background:#3a0b0bee;border-color:#ff6b6b;color:#ff8a8a}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-gear{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#0d2028;border:2px solid #ffe3af;vertical-align:middle;margin:0 4px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-chip{display:inline-block;font:700 15px/1 Arial,sans-serif;padding:4px 8px;border-radius:12px;background:#2a1406;border:1px solid #ffb24a;color:#ffd38a;vertical-align:middle}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-fixhi{background:#2a1416;border-color:#d0675e}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bal h4{font:400 26px Bebas;letter-spacing:2px;margin:0 0 8px;color:#8fd8d2}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bal ul{gap:6px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bal li{font-size:17px;gap:8px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bal li>span:first-child{font-size:16px;width:auto;color:#8fd8d2}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trade{display:inline-block;font:700 16px/1 Arial,sans-serif;padding:7px 12px;border-radius:6px;background:linear-gradient(#ffd86e,#f0a23a);border:1px solid #fff0b8;color:#2a1600;box-shadow:0 0 10px #ffb84a66;vertical-align:middle}
+.patch-notes-sheet.pn0_2_72 h1,.patch-notes-sheet.pn0_2_72 h2{color:#bcdff6}
+.patch-notes-sheet.pn0_2_72 h2{border-bottom-color:#bcdff633}
+.patch-notes-sheet.pn0_2_72 b{color:#fff}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-gold{color:#efca79}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big,.patch-notes-sheet.pn0_2_72 .pn0_2_72-way,.patch-notes-sheet.pn0_2_72 .pn0_2_72-way img,.patch-notes-sheet.pn0_2_72 .pn0_2_72-way .pn0_2_72-art{border-color:transparent}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big{background:#0a1e27b3}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bul li{display:block;background:#ffffff0d;border-radius:10px;padding:9px 13px;font-size:16.5px;line-height:1.35}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-two{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-two .pn0_2_72-bul{margin:0}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-url{font:400 30px Bebas;letter-spacing:1.5px;color:#bcdff6;margin-top:14px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-lead{font-size:17px;color:#dfe9ec;margin:8px 0 0;line-height:1.35}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-tiles div{background:#ffffff0d;border-radius:12px;padding:12px 14px;font-size:15.5px;line-height:1.35;color:#dfe9ec}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-tiles div b:first-child{display:block;font:400 26px/1.05 Bebas;letter-spacing:1.3px;color:#bcdff6;margin-bottom:5px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-duel{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-duel div{display:flex;gap:12px;align-items:flex-start;background:#ffffff0d;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.33;color:#dfe9ec}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-duel img{width:78px;height:78px;object-fit:cover;object-position:50% 15%;border-radius:10px;flex:none;background:#0b1a22}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-duel b.pn0_2_72-n{display:block;font:400 24px/1.05 Bebas;letter-spacing:1.2px;color:#bcdff6;margin-bottom:3px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-rel{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-rel div{display:flex;gap:12px;align-items:center;background:#ffffff0d;border-radius:12px;padding:10px 13px;font-size:15.5px;line-height:1.35;color:#dfe9ec}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-rel img{width:78px;height:78px;object-fit:contain;filter:drop-shadow(0 4px 8px #000c);flex:none}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-rel b.pn0_2_72-n{display:block;font:400 25px/1.05 Bebas;letter-spacing:1.2px;color:#bcdff6;margin-bottom:3px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-rel .pn0_2_72-wide{grid-column:1/-1}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-art{display:grid;grid-template-columns:repeat(11,1fr);gap:8px;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-art img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 10px #000c)}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm{background:#0b2419c7!important;box-shadow:inset 0 0 0 1px #6fe3a033}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm em{color:#7ee8a8}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm h3{color:#c9f7dc}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm .pn0_2_72-bul li{background:#6fe3a014;color:#e4f7ec}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm .pn0_2_72-url{color:#7ee8a8}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp div{position:relative;padding:0!important;overflow:hidden;aspect-ratio:1}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp div img{width:100%;height:100%;margin:0!important;border-radius:10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp div span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;background:linear-gradient(#0000,#000d 55%);border-radius:0 0 10px 10px;line-height:1}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp div span b{display:block;font:400 15px/1.05 Bebas;letter-spacing:.8px;color:#fff}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp div span i{font:400 12.5px Bebas;letter-spacing:.8px;color:#bcdff6;font-style:normal}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp div{background:#ffffff0d;border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.3;color:#dfe9ec}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp i.pn0_2_72-ph{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:10px;background:#0b1a22;margin-bottom:8px;font:400 72px Bebas;color:#bcdff644;font-style:normal}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp img{width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 12%;border-radius:10px;background:#0b1a22;margin-bottom:8px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp b.pn0_2_72-n{display:block;font:400 22px/1.05 Bebas;letter-spacing:1.2px;color:#bcdff6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opp .pn0_2_72-t{display:inline-block;font:400 17px Bebas;letter-spacing:1.2px;color:#06121a;background:#bcdff6;border-radius:6px;padding:1px 7px;margin:3px 0 6px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-art{grid-template-columns:repeat(12,1fr)}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-ex{margin-top:8px;font-size:14.5px;color:#cfdde3;background:#00000033;border-radius:8px;padding:8px 11px;line-height:1.45}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-look{margin-top:10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-side{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:center;margin:0}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-side .pn0_2_72-bul{margin:0}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-look img{width:100%;border-radius:10px;border:2px solid #bcdff6;box-shadow:0 10px 28px #000a}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-look p{font-size:16px;line-height:1.55;margin:0;color:#e6eff3}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-opph{margin-top:16px}
+.patch-notes-sheet.pn0_2_72 section{margin-top:18px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big{padding:14px 20px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big h3{font-size:42px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-tiles{margin-top:8px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bul{gap:6px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-bul li{padding:7px 12px;font-size:16px}
+.patch-notes-sheet.pn0_2_72 h1{font-size:88px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-strip img{width:100%;display:block;margin-top:10px;border:0;box-shadow:none}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-ex{margin:8px 0 0}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-hero{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;align-items:center;margin-top:10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-hero .pn0_2_72-shot{width:100%;border-radius:10px;border:2px solid #bcdff6;box-shadow:0 10px 28px #000a}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-hero .pn0_2_72-tiles{margin-top:0}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-three-t{grid-template-columns:repeat(3,1fr)}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-withimg{display:grid;gap:16px;align-items:center;margin-top:10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-withimg .pn0_2_72-tiles{margin-top:0}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-wi-tall{grid-template-columns:minmax(0,1fr) 230px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-wi-wide{grid-template-columns:minmax(0,1fr) 440px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-withimg .pn0_2_72-shot{width:100%;border-radius:10px;border:2px solid #bcdff6;box-shadow:0 10px 28px #000a}
+.patch-notes-sheet.pn0_2_72 section.pn0_2_72-big.pn0_2_72-sb{background:linear-gradient(100deg,#1c0507f5 0%,#2a080ce6 45%,#4a0d14b8 100%),url('assets/menu/83241722.jpg') center 40%/cover!important;border-color:transparent;box-shadow:inset 0 0 0 1px #ff3b4f40}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sb em{color:#ff9d9d}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sb h3{color:#ffe6e6!important;text-shadow:0 0 18px #ff3b4f}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sb b{color:#ffe6e6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sb .pn0_2_72-tiles div{background:#14050799}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sb .pn0_2_72-tiles div b:first-child{color:#ffe6e6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm .pn0_2_72-tiles div{background:#6fe3a014}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm .pn0_2_72-tiles div b:first-child{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-cols3{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-cols3 .pn0_2_72-small li{font-size:16px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-two-t{grid-template-columns:1fr 1fr}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-ways.pn0_2_72-three{grid-template-columns:repeat(3,1fr)}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-way .pn0_2_72-cut{object-fit:contain;background:radial-gradient(#24414f,#0b1a22)}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-shadow b:first-child{color:#e9b3ff}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-green b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 li.pn0_2_72-green{background:#6fe3a014;border-radius:8px;padding:4px 6px;color:#e4f7ec}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-namelist{margin-top:14px;font-size:16.5px;line-height:1.45;background:#ffffff0d;border-radius:10px;padding:10px 14px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-ops{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin-top:14px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-op{background:radial-gradient(#27465a,#0b1a22);border-radius:9px;padding:4px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-op img{width:100%;height:96px;object-fit:contain;display:block}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-op span{display:block;font-size:14px;margin-top:4px;color:#bcdff6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-pair{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr);gap:14px;align-items:center;margin-top:14px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-pair img{width:100%;border-radius:10px;display:block}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-green b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big.pn0_2_72-green{border-color:#6fe3a066}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big.pn0_2_72-green h3{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 li.pn0_2_72-green{background:#6fe3a014;border-radius:8px;padding:4px 6px;color:#e4f7ec}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-faces{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-faces img{width:46px;height:46px;object-fit:contain;background:radial-gradient(#27465a,#0b1a22);border-radius:7px;display:block}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-quad{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-quad img{width:100%;border-radius:8px;border:2px solid #bcdff6;display:block;box-shadow:0 6px 18px #0009}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-cols4{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-cols4 .pn0_2_72-small li{font-size:15px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-big{padding-top:16px;padding-bottom:16px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-ops{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;margin-top:14px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-op{background:radial-gradient(#27465a,#0b1a22);border-radius:9px;padding:4px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-op img{width:100%;height:82px;object-fit:contain;display:block}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-anime{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-anime img{width:96px;border-radius:6px;display:block;box-shadow:0 4px 14px #0008}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-tiers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-tiers > div{background:#ffffff0a;border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.35}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-tiers b{display:block;color:#bcdff6;font-size:17px;margin-bottom:3px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-relics{display:grid;grid-template-columns:repeat(13,1fr);gap:6px;margin-top:14px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-relic img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;display:block;box-shadow:0 0 0 2px #b04fd066}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-relic span{display:block;font-size:12.5px;line-height:1.15;margin-top:4px;color:#e9d6f5;text-align:center}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-season{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:center;padding:22px 26px;border:2px solid #bcdff6;border-radius:16px;background:radial-gradient(circle at 15% 50%,#2a5470 0,#0b1d27 60%)}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-uc{position:relative}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-uc img{width:100%;border-radius:10px;display:block;filter:grayscale(.55) brightness(.8);box-shadow:0 10px 30px #000a}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);font-family:Bebas,Arial;font-size:44px;letter-spacing:2px;color:#fff;background:#0b1d27e6;border:3px solid #bcdff6;border-radius:10px;padding:4px 16px;white-space:nowrap;box-shadow:0 6px 18px #000a}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-season em{font:400 22px Bebas;letter-spacing:2px;color:#8fd8d2;font-style:normal}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-season h3{font-size:46px;margin:2px 0 10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-season p{font-size:20px;line-height:1.45;margin:0 0 10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trio > div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:start;background:#ffffff0a;border-radius:12px;padding:10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trio img{width:92px;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trio .pn0_2_72-shadowart img{box-shadow:0 0 0 2px #b04fd0aa}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trio strong{display:block;color:#bcdff6;font-size:18px;margin-bottom:3px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trio span b{color:#fff}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trio .pn0_2_72-shadowart strong{color:#e3b8f5}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-trio span{font-size:15.5px;line-height:1.35}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm{margin-top:18px;background:#6fe3a012;border:1px solid #6fe3a055;border-radius:14px;padding:12px 18px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm h2{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm ul{columns:2;column-gap:28px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm li{break-inside:avoid;color:#e4f7ec}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-mm b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-pair2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-pair2 > section{margin:0}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-modsec{border:1px solid #6fe3a055;background:linear-gradient(160deg,#103024,#0b1d27 70%)}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-modsec h3,.patch-notes-sheet.pn0_2_72 .pn0_2_72-modsec em{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-modsec .pn0_2_72-tiles b{color:#a8f0c6}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-seven{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-seven img{width:150px;border-radius:8px;display:block;box-shadow:0 8px 22px #000a}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-shot{display:block;width:100%;border-radius:12px;border:1px solid #bcdff655;box-shadow:0 10px 28px #0009}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-side{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:24px;align-items:center}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-side .pn0_2_72-lead{margin:0 0 10px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-cards img{display:block;width:100%;border-radius:6px;box-shadow:0 10px 24px #0009}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sleeves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sleeves div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center;font-size:19px;line-height:1.35}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sleeves img{width:92px;border-radius:6px;box-shadow:0 8px 18px #0009}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-sleeves b{display:block;color:#bcdff6;margin-bottom:4px}
+.patch-notes-sheet.pn0_2_72 .pn0_2_72-face{height:46px;width:46px;object-fit:contain;margin:6px 10px 0 0;padding:3px;border-radius:8px;background:#bcdff622}</style><div class="patch-notes-sheet pn0_2_72"><div class="pn0_2_72-kick">YGO Rogue Duelist</div><h1>Güncelleme 0.2.72</h1>
+
+<section class="pn0_2_72-big"><em>Düellolar</em><h3>Büyük canavarlar, büyük girişler</h3>
+<div class="pn0_2_72-side" style="grid-template-columns:minmax(0,8fr) minmax(0,5fr)"><img class="pn0_2_72-shot" src="assets/patch-notes/0.2.72/cut-in.jpg" alt=""><div>
+<p class="pn0_2_72-lead"><b>65 boss canavarı</b> Çağrıldığında sahaya fırlıyor.</p>
+<p class="pn0_2_72-lead">Ayin Çağrılarının kendi efekti var, Tuzaklar etkinleşince ters dönüyor ve saldırılar saldıranın renginde <b>kesiyor</b>.</p>
+<p class="pn0_2_72-lead"><b>Performans Modu</b> daha hafif efektleri koruyor.</p></div></div>
+<div class="pn0_2_72-tiles" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px">
+<div><b>Turlar ve çekişler</b>Tur afişi düellocunun portresini gösteriyor, çekilen kartlar eline dönerek geliyor.</div>
+<div><b>Rakipler</b>Tek tek kayarak geliyorlar ve açığa çıkan rakip ters dönüyor.</div>
+<div><b>Mağaza</b>Aldığın kartlar Destene uçuyor. "Satın alımların" penceresi kalktı.</div>
+<div><b>Menüler</b>Ekranlar arasında altıgen geçiş ve bastığın düğmelerde ışık.</div>
+</div></section>
+<div style="height:18px"></div>
+<section class="pn0_2_72-big"><em>Kozmetik</em><h3>RUSH Duel kartları</h3>
+<div class="pn0_2_72-side"><div>
+<p class="pn0_2_72-lead">Daha büyük resimli ve kolay okunan ATK/DEF değerli üçüncü <b>Kart Stili</b>. Parlak ve rastgele kartlarla, her dilde çalışır.</p>
+<p class="pn0_2_72-lead">Şablon: <b>9558able</b>.</p>
+<p class="pn0_2_72-lead">Anime tarzı ve RUSH Duel kartları ilk göründüklerinde <b>daha az takılmaya</b> neden oluyor.</p></div>
+<div class="pn0_2_72-cards"><img src="assets/patch-notes/0.2.72/plain-1.jpg" alt=""><img src="assets/patch-notes/0.2.72/plain-2.jpg" alt=""><img src="assets/patch-notes/0.2.72/plain-3.jpg" alt=""></div></div></section>
+<div style="height:18px"></div>
+<section class="pn0_2_72-big"><em>Kart kılıfları</em><h3>3 yeni kılıf</h3>
+<div class="pn0_2_72-sleeves">
+<div><img src="assets/patch-notes/0.2.72/sleeve-lumens-call.jpg" alt=""><span><b>Lumen's Call</b>Baştan açık.</span></div>
+<div><img src="assets/patch-notes/0.2.72/sleeve-breaker-the-magical-warrior.jpg" alt=""><span><b>Büyülü Savaşçı Breaker</b>Rakibinin hiçbir Büyü veya Tuzak Kartını yok etmeden bir düello kazan. Yapan: Deds.</span></div>
+<div><img src="assets/patch-notes/0.2.72/sleeve-sacred-phoenix-of-nephthys.jpg" alt=""><span><b>Nephthys'in Kutsal Anka Kuşu</b>Kutsal Anka birleşik yadigârına sahip ol. Yapan: Deds.</span></div>
+</div></section>
+<div style="height:18px"></div>
+<section class="pn0_2_72-cols" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<div><h2>Değişiklikler</h2><ul class="pn0_2_72-small"><li><span>⬆️</span><span><b>Neku</b> ve <b>Continuous Bomber</b> 2. Kademeye çıktı.<br><img class="pn0_2_72-face" src="assets/opponents-thumb/neku.png" alt=""><img class="pn0_2_72-face" src="assets/opponents-thumb/continuous-bomber.png" alt=""></span></li><li><span>🌑</span><span><b>Seyrek Saflar</b>, <b>Gölge Bedeli</b> ve <b>Solan Ruh</b> artık Seviye 6'daki ilk düelloda sunulmuyor.</span></li><li><span>🪄</span><span><b>Kara Büyü Saldırısı</b> Yami Yugi'nin karakter paketine eklendi.</span></li><li><span>🏴‍☠️</span><span><b>İyi Yolculuklar Bonz</b>: Lanetlilerin Çağırması ve onun Kafatası Hizmetkarı kartı birbirine bağlı. Tuzak sahadan ayrılınca canavarın orijinal ATK değeri kadar hasar alırsın.</span></li><li><span>🤖</span><span><b>Makine Çoğaltması</b> ve <b>Makine Kralın Kaplaması</b>: Jeton efekti artık zorunlu.</span></li><li><span>🔧</span><span><b>Birlik Yıkıcısı</b> eline bir Birlik canavarı da ekliyor ve Ağır Meka Destek Platformu ile çalışıyor.</span></li><li><span>🗑️</span><span><b>Kullan At Kartlar</b> kopyayı önce Destenden alıyor.</span></li><li><span>🎯</span><span>İlk düello desteleri: Hinotama yerine <b>Büyülü Cirit</b> ve <b>Düşman Kontrolcüsü</b> geldi.</span></li><li><span>📜</span><span>Düello kaydı: baktığın Deste kartlarını gösteriyor ve hasarında <b>Proton Blast</b> adını yazıyor.</span></li><li><span>☁️</span><span>Bulut kayıtları en fazla <b>10 dakikada</b> bir ve oyunu kapattığında yükleniyor.</span></li><li><span>🎮</span><span>Oyun kolu: mağaza yadigârlarındaki <b>kilitleme ve sürgün düğmelerine</b> ulaşıyor ve Savaş Aşamasına senin canavarından başlıyor.</span></li><li><span>👥</span><span>Draft Hızlı Maç: yeniden bağlanmak için <b>3 dakika</b>.</span></li><li><span>💬</span><span>Çevrimiçi sohbette ayrımcı hakaretler engelleniyor.</span></li><li><span>🕹️</span><span><b>Piksel Sanatı</b> görünümü şimdilik kapalı.</span></li></ul></div>
+<div><h2>Düzeltmeler</h2><ul class="pn0_2_72-small"><li><span>🧊</span><span>Anında Dönüşüm veya Süper Başkalaşım ile <b>Kabus Azraili</b> Çağrılınca donma.</span></li><li><span>✔️</span><span><b>Onay işareti</b> yadigârın efektini kullanmak yerine atlıyordu.</span></li><li><span>🛡️</span><span><b>Savunma Yüzüğü</b>, kendi Jirai Gumo kartının yarıya indirdiği LP'yi saymıyordu.</span></li><li><span>🩸</span><span><b>Kan Bedeli</b> satın alınırken LP kesiyordu. Bedeli altındır (Schokifresse).</span></li><li><span>🏷️</span><span><b>İsim Değiştirici</b> ile gösterilen ATK (Schokifresse).</span></li><li><span>🌀</span><span>Hızlı Dönüşüm ve Süper Başkalaşım ile <b>Füzyon Kapısı</b>.</span></li><li><span>🎣</span><span><b>Hazırlığını Yap</b> Füzyon Canavarları sunuyordu.</span></li><li><span>🖋️</span><span><b>Bozuk Mürekkep</b> 0 altına satılıyordu. Yeniden bir gölge yadigârı.</span></li><li><span>🎁</span><span><b>Başlangıç yadigârları</b> Draft'ta kartlarını eklemiyordu.</span></li><li><span>🪙</span><span>Başlangıç eli <b>yazı turadan</b> önce görünüyordu.</span></li><li><span>🎲</span><span>Bütün elini attıran biri gibi birkaç <b>rastgele kart</b>.</span></li><li><span>📱</span><span>Yüksek <b>Arayüz Ölçeği</b> kullanan telefonlarda düello alanı küçülüyordu, yatay ekranda sıralar düzensizdi.</span></li><li><span>🐧</span><span>Linux: Deste düzenleyicideki kartlar farenin altında <b>yanıp sönüyordu</b> (jmiecz).</span></li></ul></div>
+<div><h2>CPU</h2><ul class="pn0_2_72-small"><li><span>🧠</span><span>Son <b>10.000 oyuncu tekrarından</b> yeni alışkanlıklar öğrendi.</span></li><li><span>⚡</span><span>Saldırıları yetiyorsa <b>Raigeki</b> kartını saklıyor.</span></li><li><span>🪶</span><span>Büyük bir saldırıdan önce tek bir Kurulu kartı bile <b>Harpie's Feather Duster</b> ile temizliyor.</span></li><li><span>⏳</span><span>Elindeki <b>Hızlı Büyüleri</b> oynamak için kendi Ana Aşamasını bekliyor.</span></li><li><span>🃏</span><span>Bazen <b>blöf</b> olarak bir Büyü Kuruyor.</span></li><li><span>🏞️</span><span>Kendi <b>Saha Büyüsünü</b> koruyor.</span></li><li><span>🪞</span><span><b>Ayna Duvarı</b> kartını saklıyor ve seninkine dikkat ediyor.</span></li><li><span>🌪️</span><span>Çaldığı bir canavarı artık kendi <b>Şiddetli Fırtına</b> kartıyla yok etmiyor.</span></li><li><span>🛡️</span><span><b>Yalnızca kaybedecek</b> canavarları Kuruyor.</span></li></ul><h2 style="margin-top:26px"><span style="color:#a8f0c6">Mod Maker</span></h2><ul class="pn0_2_72-small"><li><span>🧩</span><span><span style="color:#a8f0c6">Kart eklerken <b style="color:#a8f0c6">Senkro ve Xyz Canavarları</b> bulunabiliyor.</span></span></li><li><span>🔗</span><span><span style="color:#a8f0c6"><b style="color:#a8f0c6">Sarkaç ve Bağlantı Canavarları</b> eklendi. Sarkaç Canavarları yalnızca canavar olarak oynanır.</span></span></li><li><span>🚀</span><span><span style="color:#a8f0c6"><b style="color:#a8f0c6">Blok kategorisi</b> açarken veya blok ararken artık donma yok.</span></span></li></ul></div>
+</section></div>
