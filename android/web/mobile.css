@@ -47564,6 +47564,12 @@ body.team-duel .duel .inspection {
   margin-bottom: var(--onslaught-foot, 0);
 }
 
+/* A 30-turn Final Countdown (final-countdown-chips.js). */
+.lpbar .final-countdown.long {
+  color: #ff6b6b;
+  border-color: #ff6b6b;
+}
+
 .seat-badge {
   flex: none;
   padding: 1px 5px;
@@ -48162,6 +48168,10 @@ body.team-duel .duel .inspection {
     display: none;
   }
 }
+.onslaught-midpoint .onslaught-changed {
+  color: #ff7a7a;
+}
+
 .gold-action {
   border: 1px solid #fff0b8;
   border-radius: 0 10px 0 10px;

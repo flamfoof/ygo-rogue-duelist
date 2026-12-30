@@ -298,6 +298,13 @@ export class TagDuel extends MobileDuel {
       forcedSource: this.forcedSource || 0,
       revealedHands: [{ ...(this.revealedHands?.[0] || {}) }, {}],
       aiModifiers: this.statModifiers(),
+      // Three a side count Final Countdown to 30 (long-countdown.js), so their screens show the turns left.
+      ...(this.teamSize === 3
+        ? {
+            finalCountdowns: this.finalCountdowns,
+            countdownTurns: this.countdownTurns,
+          }
+        : {}),
     };
     state.players[0].extraCards = this.query(0, L.EXTRA);
     // The cards left in the Deck for the Deck's Inspect list, sorted by id so the Deck order is never sent.

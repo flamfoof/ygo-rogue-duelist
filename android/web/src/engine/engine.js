@@ -3,6 +3,7 @@
 // mod-deck-test.js, idle-bets-*.js, sleeve-metrics.js and mobile.js. Constants come from the core: L = locations (DECK, HAND,
 // MZONE, SZONE, GRAVE, REMOVED, EXTRA), P = positions, M = message types, R = response types, I/B = idle/battle command actions.
 // Player 0 is the human (or the first CPU), player 1 the opponent.
+import { countdownRules, countdownTurns } from "./long-countdown.js";
 import { trapReturnCompatibility } from "./trap-return-compat.js";
 import { chainScript } from "./chain-compat.js";
 import { lpCapRules } from "./lp-cap.js";
@@ -318,6 +319,8 @@ export class DuelEngine {
     rules,
   }) {
     this.coreStep = "creating the duel";
+    this.countdownTurns = countdownTurns(tagTeams);
+    const countdown = countdownRules(this.scripts, this.countdownTurns);
     this.h = this.core.createDuel({
       flags: rules === 2 ? D.MODE_MR2 : (D.MODE_MR1 ?? D.MODE_GOAT),
       seed: passives.includes("-- SHADOW_RUN_RNG 2")
@@ -330,7 +333,7 @@ export class DuelEngine {
         drawCountPerTurn: 1,
       },
       cardReader: (code) => this.data[code] || null,
-      scriptReader: (name) => this.scripts[name.split("/").pop()] || null,
+      scriptReader: (name) => countdown.scripts[name.split("/").pop()] || null,
       errorHandler: (type, text) => {
         // Dec 23b: the cards that won (win-source.js), read when MSG_WIN comes; not a script error.
         const won = parseWinSource(text);
@@ -351,6 +354,8 @@ export class DuelEngine {
     this.coreStep = "loading the base scripts";
     for (const name of ["constant.lua", "utility.lua"])
       this.core.loadScript(this.h, name, this.scripts[name]);
+    if (countdown.rule)
+      this.core.loadScript(this.h, "shadow-countdown.lua", countdown.rule);
     this.core.loadScript(this.h, "shadow-forced-source.lua", forcedSourceRules);
     const teams = tagTeams || [
       [{ main: deck, extra }],

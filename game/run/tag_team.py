@@ -9,6 +9,8 @@ TRIO = 3
 TRIO_VICTORY_BONUS = 50
 TRIO_EXTRA_PACKS = 4
 TRIO_SLOW_TURNS = 5
+# Turns Final Countdown (and Time Limit) take longer with three players: 30 for 20 (long-countdown.js).
+TRIO_COUNTDOWN_EXTRA = 10
 
 
 def trio(run: Run) -> bool:
