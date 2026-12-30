@@ -2,7 +2,7 @@
 // Worker answers without waking anything. Each connect is one Worker request, so retries back off to 30 s.
 // Milliseconds: time between pings, how long to wait for the pong, how long a connect may take, and the longest
 // retry delay.
-const PING_EVERY = 20000,
+const PING_EVERY = 10000,
   PONG_WAIT = 6000,
   CONNECT_WAIT = 12000,
   MAX_RETRY = 30000;

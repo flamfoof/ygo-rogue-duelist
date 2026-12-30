@@ -187,7 +187,7 @@ def offers():
     return [{"key": key, "weight": weight(key)} for key in eligible()]
 
 
-SHADOW_DATA = game_path.ROOT / "assets/data/onslaught-shadow-relics.json"
+SHADOW_DATA = game_path.DATA / "onslaught-shadow-relics.json"
 
 
 def _onslaught_lua(artifacts, clean):

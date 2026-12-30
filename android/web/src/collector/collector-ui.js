@@ -125,11 +125,12 @@ const COLLECTOR_DECK_SORTS = [
   ],
   COLLECTOR_SEARCH = "collector-deck";
 // Timers in ms: SAFETY_POLL = poll interval while the hub socket is open (it only guards against a missed nudge); OFFLINE_POLL = without the hub;
-// PARTNER_CHECK = at most how often a {t:'check'} is sent to the hub while the opponent is the actor; PROBE_AFTER = ping the hub if an answer is not confirmed in this time;
+// PARTNER_CHECK = at most how often a {t:'check'} is sent to the hub while the opponent is the actor; DISCONNECT_NOTICE = how long a player is gone before the others are told; PROBE_AFTER = ping the hub if an answer is not confirmed in this time;
 // MOVE_BUNDLE_MS = how long quick answers wait to be sent together
 const SAFETY_POLL = 120000,
   OFFLINE_POLL = 30000,
-  PARTNER_CHECK = 20000,
+  PARTNER_CHECK = 10000,
+  DISCONNECT_NOTICE = 5000,
   PROBE_AFTER = 4000,
   MOVE_BUNDLE_MS = 200;
 // Copy of a value that can go through JSON; BigInt values become {__bigint: "123"} (the engine's ids and flags are BigInt)
@@ -453,10 +454,17 @@ export class CollectorUI {
         this.enqueue(async () => {
           if (!this.alive || !this.room || this.room.phase === "complete")
             return;
+          let answer = null;
           try {
-            await this.accept(await this.api("poll"));
+            answer = await this.api("poll");
+            await this.accept(answer);
             this.session.connected = true;
           } catch (error) {
+            // The server answered, so this is a fault of the game and not of the connection.
+            if (answer) {
+              this.showFault(error);
+              return;
+            }
             this.session.connected = false;
             if (error.status === 426) {
               this.updateRequired = true;
@@ -594,6 +602,7 @@ export class CollectorUI {
       "clockAt",
       "pause",
       "dropVotes",
+      "quiet",
     ])
       if (message[key] !== undefined) this.hubInfo[key] = message[key];
     if (message.now) this.serverOffset = message.now - Date.now();
@@ -1008,7 +1017,18 @@ export class CollectorUI {
     }
     this.render();
   }
-  // Draws the "opponent disconnected" countdown for the player who has been away longest.
+  // Tells the player once that the room could not be shown, with the reason, instead of retrying without a word.
+  showFault(error) {
+    console.error("Room update failed:", error);
+    if (this.shownFault === error.message) return;
+    this.shownFault = error.message;
+    this.dialog(
+      "The game ran into a problem",
+      `<p>Your match is still saved. Reload the page to try again. If it comes back, report this message:</p><p>${esc(error.message)}</p>`,
+    );
+  }
+  // Draws the "opponent disconnected" countdown for the player who has been away longest, or a warning while a player
+  // still counts as connected but has stopped answering.
   updateReconnectTimer() {
     clearInterval(this.countdown);
     if (!this.alive) return;
@@ -1044,14 +1064,19 @@ export class CollectorUI {
             ? this.hubInfo.pause
             : null,
         paused = pauseInfo(pause, now, this.seat)?.paused;
-      const visible =
+      const shown =
         this.alive &&
         this.session.connected &&
         room?.players.length === roomSize(room) &&
         room.phase !== "complete" &&
-        Number.isFinite(last) &&
-        now - last > 20000 &&
         !paused;
+      const disconnected =
+          shown && Number.isFinite(last) && now - last > DISCONNECT_NOTICE,
+        quiet =
+          shown && !disconnected
+            ? others.find((seat) => this.hubInfo?.quiet?.includes(seat))
+            : undefined,
+        visible = disconnected || quiet !== undefined;
       let el = document.getElementById("collector-reconnect-timer");
       if (!visible) {
         el?.remove();
@@ -1071,15 +1096,19 @@ export class CollectorUI {
             1000,
         ),
       );
-      const who =
+      const named = (seat) =>
         room.size === 4
-          ? teamOf(room, away) === teamOf(room, this.seat)
+          ? teamOf(room, seat) === teamOf(room, this.seat)
             ? "Your partner"
-            : room.players[away]?.name || "An opponent"
-          : room.rotating
-            ? room.players[away].name
+            : room.players[seat]?.name || "An opponent"
+          : roomSize(room) === 3
+            ? room.players[seat].name || "A player"
             : "Opponent";
-      el.textContent = `${who} disconnected · Reconnect time remaining ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+      if (!disconnected) {
+        el.textContent = `${named(quiet)} is having trouble connecting`;
+        return;
+      }
+      el.textContent = `${named(away)} disconnected · Reconnect time remaining ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     };
     // Every second: the reconnect countdown, the turn timer and the pause.
     const update = () => {
