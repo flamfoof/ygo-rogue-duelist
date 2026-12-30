@@ -1,0 +1,46 @@
+// Draft Onslaught match scoring ("Match scoring" in docs/online-ideas/draft-onslaught.md on the online-ideas branch), for the client and the
+// Worker. A game result comes from onslaught-turns.js: `places` lists groups of seats from first to last.
+
+// Points for 1st, 2nd and 3rd place.
+const PLACE_POINTS = [3, 2, 1];
+export const MATCH_TARGET = 9;
+
+// Points per seat. Players sharing a place get the points of the lowest position their group covers: two out at once
+// with three left both get 1, the last two out at once both get 2.
+export function gamePoints({ places }) {
+  const points = [0, 0, 0];
+  let position = 0;
+  for (const group of places) {
+    position += group.length;
+    for (const seat of group) points[seat] = PLACE_POINTS[position - 1];
+  }
+  return points;
+}
+
+export const createMatch = () => ({
+  points: [0, 0, 0],
+  winners: [],
+  matchesWon: [0, 0, 0],
+});
+
+// Adds a finished game. Everyone sharing the top score of MATCH_TARGET or more wins the match.
+export function recordGame(match, result) {
+  if (match.winners.length) throw new Error("The match is already won");
+  const earned = gamePoints(result);
+  const points = match.points.map((total, seat) => total + earned[seat]);
+  const best = Math.max(...points);
+  const winners =
+    best < MATCH_TARGET
+      ? []
+      : [0, 1, 2].filter((seat) => points[seat] === best);
+  const matchesWon = match.matchesWon.map(
+    (won, seat) => won + (winners.includes(seat) ? 1 : 0),
+  );
+  return { points, winners, matchesWon };
+}
+
+// The players continue after a won match: points start again from 0.
+export function playOn(match) {
+  if (!match.winners.length) throw new Error("The match is not won yet");
+  return { ...createMatch(), matchesWon: match.matchesWon };
+}
