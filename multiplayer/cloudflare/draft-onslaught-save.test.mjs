@@ -3,7 +3,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DROP_GRACE } from "./hub.mjs";
-import { buildDecks, clientsOf, openRoom, world } from "./three-seat-world.mjs";
+import {
+  buildDecks,
+  clientsOf,
+  openRoom,
+  pickAll,
+  world,
+} from "./three-seat-world.mjs";
 
 const DAY = 86400000;
 const UPDATED = "0.2.73";
@@ -346,4 +352,48 @@ test("the hub of a saved match drops its storage after 30 days", async (t) => {
   await hub.alarm();
   assert.equal(hub.meta, null);
   assert.equal(await hub.ctx.storage.get("meta"), undefined);
+});
+
+test("relics: the offer, what each player holds and their added cards survive a save and a restart after an update", async () => {
+  const { w, room, clients } = await betweenGames({ noRelics: false });
+  const offered = structuredClone(room.offer.relics);
+  assert.ok(offered.length >= 3);
+  await saveAndContinue(w, room, clients);
+  assert.deepEqual(room.offer.relics, offered);
+  await pickAll(w, room);
+  assert.ok(room.relics.every((held) => held.length > 0));
+  await buildDecks(w, room);
+  assert.equal(room.phase, "duel");
+  const before = belongings(w, room),
+    back = await clientsOf(w);
+  await saveBy(back, room);
+  await leaveAll(back);
+  await comeBack(w, [0, 1, 2], { version: UPDATED });
+  assert.equal(room.phase, "duel");
+  assert.equal(room.game, 3, "the half-played duel starts again");
+  assert.deepEqual(belongings(w, room), before);
+});
+
+test("relics bought in the shop stay, and a new player in a seat takes them over", async () => {
+  const { w, room, clients } = await betweenGames({
+    between: "shop",
+    noRelics: false,
+  });
+  playerOf(w, 2).gold = 5000;
+  const { shop } = playerOf(w, 2),
+    relic = shop.stock.findIndex(({ kind }) => kind === "relic");
+  await w.call(2, "shop-buy", { stockId: shop.stockId, items: [relic] });
+  const before = belongings(w, room);
+  assert.ok(before.relics[2].includes(shop.stock[relic].id));
+  await saveBy(clients, room);
+  await leaveAll(clients);
+  await comeBack(w, [0, 1]);
+  await w.call(3, "register", {
+    duelist: { id: "p3", name: "Player 3", character: 4 },
+  });
+  await w.call(3, "join", { code: room.code });
+  for (const seat of [0, 1])
+    await w.call(seat, "seat-vote", { seat: 2, agree: true });
+  assert.equal(room.players[2], "p3");
+  assert.deepEqual(belongings(w, room), before);
 });
