@@ -47283,6 +47283,10 @@ img.card-loading {
   color: #ffd76a;
   font-weight: 700;
 }
+#onslaught-turns .rotating-notice {
+  flex-basis: 100%;
+  color: #ffd76a;
+}
 #onslaught-turns.reordered .next {
   animation: onslaught-reorder 0.9s ease-out;
 }
@@ -48162,6 +48166,10 @@ body.team-duel .duel .inspection {
     display: none;
   }
 }
+.onslaught-midpoint .onslaught-changed {
+  color: #ff7a7a;
+}
+
 .gold-action {
   border: 1px solid #fff0b8;
   border-radius: 0 10px 0 10px;

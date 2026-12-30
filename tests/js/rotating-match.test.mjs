@@ -7,6 +7,10 @@ import { rotatingReady, rotatingWorld } from "./rotating-clients.mjs";
 const RECONNECT_TIME = 300000;
 // Answers played before something happens in the middle of a duel.
 const MIDWAY = 6;
+const DECK_TIME = 300000;
+// Longer than the Worker's grace after the deck clock (collector.mjs DECK_TIME_GRACE).
+const DECK_GRACE = 60000;
+const emptyDeck = () => ({ main: [], side: [], extra: [] });
 
 let match;
 afterEach(async () => {
@@ -223,6 +227,75 @@ describe.skipIf(!rotatingReady())(
       await match.send(1, "continue", { value: false });
       expect(match.room.phase).toBe("complete");
       for (const ui of match.clients) expect(ui.mode).toBe("result");
+    }, 600_000);
+
+    it("marks two players with the same character on the life bars", async () => {
+      await started({ lp: 4000 }, [0, 0, 2]);
+      const tags = (seat) =>
+        [0, 1].map((side) => match.clients[seat].seatTag(side));
+      expect(tags(0)).toEqual([" (P1)", " (P2)"]);
+      expect(tags(1)).toEqual([" (P2)", " (P1)"]);
+      // The watcher's near side is the duelist who goes first.
+      expect(tags(2)).toEqual([" (P1)", " (P2)"]);
+      await surrender(0);
+      // Now A watches B against C, who is another character.
+      expect(tags(0)).toEqual([" (P2)", ""]);
+    }, 600_000);
+
+    it("shows the watcher's emotes to everyone, and the duelists' to the watcher", async () => {
+      await started();
+      const shown = match.clients.map((ui) => vi.spyOn(ui, "showEmote"));
+      for (const [from, emoji] of [
+        [2, "❤️"],
+        [0, "😜"],
+      ]) {
+        await match.clients[from].session.request("emote", emoji);
+        await match.settle();
+        for (const seen of shown)
+          expect(seen).toHaveBeenLastCalledWith(from, emoji);
+      }
+      // The watcher's is beside their name, as they have no side of the field.
+      for (const ui of match.clients)
+        expect(ui.watcherEmote).toMatchObject({ emoji: "❤️" });
+      // Still nothing else from them counts.
+      match.clients[2].hubSend({ t: "result", game: 1, n: 0, winner: 1 });
+      await match.settle();
+      expect(match.hub.meta.votes).toEqual({});
+    }, 600_000);
+
+    // Deck-building time runs out for a player who cannot complete a Deck: they give up their duels, the room stays.
+    it("forfeits the duels of a player whose Deck cannot be completed in time", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      match = await rotatingWorld();
+      await match.open({ lp: 4000, deckTime: DECK_TIME });
+      const { players } = match.server.registry.data;
+      Object.assign(players.p1, { pool: [], deck: emptyDeck() });
+      await match.ready([0, 2]);
+      match.advance(DECK_TIME + DECK_GRACE);
+      await match.server.registry.alarm();
+      for (const seat of [0, 1, 2]) await match.send(seat, "poll");
+
+      expect(match.room.games).toMatchObject([
+        { pair: [0, 1], winner: 0, reason: "Deck building time ran out" },
+        { pair: [1, 2], winner: 1, reason: "Deck building time ran out" },
+      ]);
+      expect(match.room.phase).toBe("duel");
+      expectDuel([0, 2]);
+      await match.play(MIDWAY);
+    }, 600_000);
+
+    it("keeps the line about the next duel up for about three seconds", async () => {
+      await started();
+      const { NOTICE_MS, noticeLine } =
+        await import("../../android/web/src/draft/rotating-hud.js");
+      await surrender(0);
+      expect(NOTICE_MS).toBe(3000);
+      // The time counts from the first drawing: the duel screen may take a while to appear.
+      for (const ui of match.clients) {
+        expect(noticeLine(ui, 10_000)).toContain("won the last duel");
+        expect(noticeLine(ui, 10_000 + NOTICE_MS - 1)).not.toBe("");
+        expect(noticeLine(ui, 10_000 + NOTICE_MS)).toBe("");
+      }
     }, 600_000);
   },
 );

@@ -137,6 +137,7 @@ import {
   seatRotatingDuel,
 } from "./rotating-room.mjs";
 import {
+  DRAW,
   DUELS_TO_WIN,
   currentPair,
   recordDuel,
@@ -145,6 +146,7 @@ import {
 const SHOP_OPS = ["shop-buy", "shop-reroll", "shop-done"];
 // Why a room ended when a player pressed Leave.
 const LEFT_MATCH = "Left the match";
+const NO_DECK_REASON = "Deck building time ran out";
 // Ultimate Collector requests refused between seasons (collector-roster.js COLLECTOR_SEASON_OPEN).
 const SEASON_CLOSED_OPS = new Set(["register", "host", "join"]);
 const DRAFT_RELIC_KEYS = new Set(DRAFT_RELICS);
@@ -2046,7 +2048,7 @@ export class DraftRegistry extends CollectorRegistry {
     }
     if (room.phase !== "drafting") return;
     for (const seat of room.absent)
-      if (!room.ready[seat]) this.readyFor(room, seat);
+      if (!room.ready[seat]) this.readyOrForfeit(room, seat);
     if (room.ready.every(Boolean)) this.beginDuel(room);
   }
   // Spectators see the draft (user, 2026-12-23): the pick that just changed the room rides along with the hub nudge, so a
@@ -2141,7 +2143,10 @@ export class DraftRegistry extends CollectorRegistry {
       seatDuel(room);
       room.actor = firstFight(room.onslaught)[0];
     }
-    if (room.rotating) seatRotatingDuel(room);
+    if (room.rotating) {
+      seatRotatingDuel(room);
+      this.forfeitWithoutDeck(room);
+    }
   }
   // Deck-building time (tournament rule deckTime, 2026-12-19). Each deck-building phase ends at room.draftUntil. At 0:00
   // the client readies itself with its deck, filled up from its pool if it is short (draft-ui.js). DECK_TIME_GRACE later
@@ -2165,8 +2170,8 @@ export class DraftRegistry extends CollectorRegistry {
     for (let seat = 0; seat < room.players.length; seat++) {
       if (room.ready[seat] || room.missing?.includes(seat)) continue;
       if (!this.data.players[room.players[seat]]) continue;
-      if (!this.readyFor(room, seat)) {
-        this.finish(room, teamOf(room, seat), "Deck building time ran out");
+      if (!this.readyOrForfeit(room, seat)) {
+        this.finish(room, teamOf(room, seat), NO_DECK_REASON);
         return true;
       }
     }
@@ -2174,6 +2179,33 @@ export class DraftRegistry extends CollectorRegistry {
     if (room.onslaught && !readyToDuel(room)) delete room.draftUntil;
     else this.beginDuel(room);
     return true;
+  }
+  // readyFor, except that in a Rotating 1v1v1 room a player without a legal deck is ready too and gives up their duels
+  // until the next deck building (room.noDeck, forfeitWithoutDeck): the two others play on.
+  readyOrForfeit(room, seat) {
+    if (this.readyFor(room, seat)) return true;
+    if (!room.rotating) return false;
+    // The duel that is set up and given up at once still copies every Deck.
+    this.data.players[room.players[seat]].deck ??= {
+      main: [],
+      side: [],
+      extra: [],
+    };
+    room.noDeck = [...(room.noDeck || []), seat];
+    room.ready[seat] = true;
+    return true;
+  }
+  // Records the duel that just began as lost by a duelist in room.noDeck (a draw when both are).
+  forfeitWithoutDeck(room) {
+    const without = currentPair(room.rotating).map((seat) =>
+      room.noDeck?.includes(seat),
+    );
+    if (!without.includes(true)) return;
+    this.finishDuel(
+      room,
+      without.includes(false) ? without.indexOf(false) : DRAW,
+      NO_DECK_REASON,
+    );
   }
   // Readies a player with their saved deck, filled up from their pool. False when that is not a legal deck.
   readyFor(room, seat) {
@@ -2331,6 +2363,7 @@ export class DraftRegistry extends CollectorRegistry {
     else this.beginDuel(room);
   }
   openRotatingDraft(room) {
+    delete room.noDeck;
     this.openDraftScreen(
       room,
       (room.round || 0) + 1,

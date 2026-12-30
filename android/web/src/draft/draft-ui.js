@@ -83,8 +83,7 @@ import {
   rotatingSeats,
   rotatingStanding,
 } from "./rotating-lobby.js";
-import { drawRotatingHud } from "./rotating-hud.js";
-import { showAdminText } from "../multiplayer/room-admin.js";
+import { drawRotatingHud, showWatcherEmote } from "./rotating-hud.js";
 import { ownedBefore } from "../packs/pack-opening.js";
 import {
   validateDraftDeck,
@@ -179,8 +178,6 @@ const REQUEST_TIMEOUT_MS = 15000;
 const DRAG_START_PX = 8;
 // Main Deck minimum of a full deck (outside the draft loop and from the third draft on).
 const FULL_DECK_MIN = 40;
-// How long the line about the next duel of a Rotating 1v1v1 room stays up.
-const DUEL_NOTICE_SECONDS = 8;
 // Wins the goal grows by when every player votes to continue the match.
 const GOAL_STEP = 3;
 const esc = (value) =>
@@ -1021,6 +1018,15 @@ export class DraftUI extends CollectorUI {
       duelMap(room).slot(this.seat) < 0
     );
   }
+  // mobile.js: a watching player of a room may still send emotes (a spectator of the room list may not).
+  get watcherEmotes() {
+    return this.spectating;
+  }
+  showEmote(seat, emoji) {
+    if (this.room.rotating && duelMap(this.room).slot(seat) < 0)
+      showWatcherEmote(this, seat, emoji);
+    else super.showEmote(seat, emoji);
+  }
   // The seat at the bottom of the duel screen: yours, or while you watch the one that goes first.
   nearSeat(room) {
     return this.watches(room) ? duelMap(room).seat(0) : this.seat;
@@ -1191,10 +1197,9 @@ export class DraftUI extends CollectorUI {
     this.announcedDuel = duel;
     if (this.mode === "duel") this.onView({ phase: "next-duel" });
     if (!this.restoring)
-      showAdminText(
-        duelNotice(room, duelMap(room).order.flat()),
-        DUEL_NOTICE_SECONDS,
-      );
+      this.nextDuelNote = {
+        text: duelNotice(room, duelMap(room).order.flat()),
+      };
   }
   // A three-player room's duel runs on its own engine and reports differently (onslaught/onslaught-client.js).
   async updateDuel(room) {
@@ -1271,7 +1276,7 @@ export class DraftUI extends CollectorUI {
   // Follows a duelist's name on the life bars (mobile.js), where two can be the same character.
   seatTag(index) {
     const room = this.room;
-    return room?.onslaught
+    return room?.onslaught || room?.rotating
       ? seatMark(room, this.portraitSeat(room, index))
       : "";
   }

@@ -74,16 +74,17 @@ function stubBrowser() {
   });
 }
 
-// The campaign's own relic script builder, as the Python backend runs it for a client.
+// What a client asks the Python backend for, answered by the campaign's own modules.
 const PYTHON = `import json,sys
 sys.path.insert(0,'game')
 import game_path
 game_path.install()
-import draft_relics
-sys.stdout.write(json.dumps(draft_relics.duel_setup(json.load(sys.stdin))))`;
-const duelSetup = (value) =>
+import draft_relics, random_cards
+call={'draft-duel-setup':draft_relics.duel_setup,'draft-random-cards':random_cards.draft_cards}
+sys.stdout.write(json.dumps(call[sys.argv[1]](json.load(sys.stdin))))`;
+const python = (action, value) =>
   JSON.parse(
-    execFileSync(PYTHON_EXE, ["-B", "-c", PYTHON], {
+    execFileSync(PYTHON_EXE, ["-B", "-c", PYTHON, action], {
       cwd: ROOT,
       input: JSON.stringify(value),
       encoding: "utf8",
@@ -145,9 +146,8 @@ class Match {
   client(duelist) {
     const ui = new this.DraftUI({
       backend: async (action, value) => {
-        if (action !== "draft-duel-setup") throw Error("Not here: " + action);
-        this.setups.push(value);
-        return duelSetup(value);
+        if (action === "draft-duel-setup") this.setups.push(value);
+        return python(action, value);
       },
       content,
       dialog: (title, body) => ui.dialogs.push(`${title}: ${body}`),
@@ -287,10 +287,14 @@ class Match {
     ui.restoring = false;
     await this.settle();
   }
-  // Time passes (Date only; sockets and timers stay real) and the hub's alarm fires. Players still there stay live.
-  async later(ms) {
+  // Time passes (Date only; sockets and timers stay real). Players still there keep their link alive.
+  advance(ms) {
     vi.setSystemTime(Date.now() + ms);
     for (const socket of this.hub.ctx.sockets) socket.pongAt = Date.now();
+  }
+  // Time passes and the hub's alarm fires.
+  async later(ms) {
+    this.advance(ms);
     await this.hub.alarm();
     await this.settle();
   }
