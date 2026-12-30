@@ -55,6 +55,18 @@ What differs on the match hub:
 
 Test: `draft-onslaught.test.mjs`.
 
+## Rotating 1v1v1 rooms
+
+Three players share a Draft room and play ordinary 1v1 duels in turn while the third watches (design: `docs/online-ideas/other-modes.md` on the `online-ideas` branch). A Draft host with draft protocol 11 asks for `size: 3` with `rotating: true`; relics and the other Draft settings work as in 1v1, without `wins` and `timeoutDuel`. Who duels whom and the scoring are in `android/web/src/draft/rotating-rules.js`, the room rules in `rotating-room.mjs`, the hub's in `rotating-hub.mjs`.
+
+- Seat numbers on the wire are room seats, but `room.first`, a `result` vote's `winner` and `room.games[].winner` are places in the duel's pair (0 or 1, 2 = draw).
+- Between the duels of a cycle there is no other phase: `game` goes up and `phase` stays `duel`. After a cycle nobody won, all three draft.
+- Only the two duelists act and vote. Running out of turn time or reconnect time, or being away when the duel starts, loses that duel only.
+- When a player's reconnect time runs out between duels, the hub reports `{type: 'absent', seats}` and the registry picks and readies for them (`room.absent`) until they are back.
+- Leaving a started match closes the room with no winner. Outsiders cannot spectate.
+
+Test: `draft-rotating.test.mjs`.
+
 ## Room tool route
 
 `POST /v3/admin` (`admin.mjs`) serves the local developer tool in `tools/room-admin`.

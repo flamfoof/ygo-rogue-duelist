@@ -1,6 +1,7 @@
-// Plays three-player mode on this PC: a local rooms server (wrangler dev), the web client (vite) pointed at it, and
+// Plays the three-player modes (Draft Onslaught, Rotating 1v1v1) on this PC: a local rooms server (wrangler dev), the web client (vite) pointed at it, and
 // three browser windows, one per player. Nothing is deployed. Close the windows or press Ctrl+C to stop.
 //   node tools/onslaught_local.mjs
+// ROOMS_PORT and PAGE_PORT (environment) move the two servers, so that several copies can run at once.
 // Needs the three-player engine (tools/onslaught_engine/build.sh), wrangler and Microsoft Edge.
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -15,8 +16,8 @@ const ENGINE = path.join(
   ROOT,
   "android/web/vendor/onslaught/ocgcore.sync.wasm",
 );
-const ROOMS_PORT = 8799;
-const PAGE_PORT = 5199;
+const ROOMS_PORT = Number(process.env.ROOMS_PORT) || 8799;
+const PAGE_PORT = Number(process.env.PAGE_PORT) || 5199;
 const ROOMS_URL = `http://127.0.0.1:${ROOMS_PORT}`;
 const PAGE_URL = `http://127.0.0.1:${PAGE_PORT}/`;
 const START_TIMEOUT_MS = 90000;

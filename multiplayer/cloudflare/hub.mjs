@@ -1,6 +1,13 @@
 import { ALLOWANCES } from "../../android/web/src/collector/collector-rules.js";
 import { hasSlur } from "../../android/web/src/multiplayer/chat-filter.js";
 import { cleanResult } from "../../android/web/src/onslaught/onslaught-scoring.js";
+import {
+  NEXT_DUEL_GRACE,
+  absenceDeadlines,
+  duelistsOf,
+  rotatingReport,
+  rotatingStarted,
+} from "./rotating-hub.mjs";
 // Per-room WebSocket hubs. One socket per player replaces signalling polls and Draft/Collector polls: a connect is
 // one Worker request, idle sockets hibernate, and the runtime answers "ping" without waking the object.
 // JSON answer for the internal requests the registry makes (not for players).
@@ -590,6 +597,7 @@ export class MatchHub extends Hub {
   needed(seat) {
     const meta = this.meta;
     if (meta.phase === "duel" && meta.out?.includes(seat)) return false;
+    if (duelistsOf(meta)) return duelistsOf(meta).includes(seat);
     return (
       !meta.onslaught ||
       meta.phase !== "duel" ||
@@ -606,22 +614,25 @@ export class MatchHub extends Hub {
   // A three-seat session that has started is never forfeited for being away (the others wait) or out of turn time
   // (that costs the current duel only).
   keepsSeats() {
-    return !!this.meta?.onslaught && this.meta.game > 0;
+    return (
+      (!!this.meta?.onslaught && this.meta.game > 0) ||
+      rotatingStarted(this.meta)
+    );
   }
   // An actor is a seat index or null (nobody).
   validActor(actor) {
     return (
       actor === null ||
-      (Number.isInteger(actor) && actor >= 0 && actor < this.size())
+      (duelistsOf(this.meta) || seatList(this.size())).includes(actor)
     );
   }
-  // Clock and result votes: both seats in a two-seat room; in a 2v2 room every seat online now, and at least two.
+  // Clock and result votes: both duelists of a two-player duel; in a 2v2 room every seat online now, and at least two.
   // Answers 'yes' (all agree), 'no' (they differ) or null (a vote is missing).
   agreed(votes, same) {
-    const seatCount = this.size();
-    if (seatCount === 2) {
-      const hostVote = votes[0],
-        guestVote = votes[1];
+    const seatCount = this.size(),
+      duelists = seatCount === 2 ? [0, 1] : duelistsOf(this.meta);
+    if (duelists) {
+      const [hostVote, guestVote] = duelists.map((seat) => votes[seat]);
       return hostVote !== undefined && guestVote !== undefined
         ? same(hostVote, guestVote)
           ? "yes"
@@ -679,6 +690,8 @@ export class MatchHub extends Hub {
       meta.offlineAt[seat] = null;
       meta.chargedAt[seat] = null;
       if (meta.dropVotes) delete meta.dropVotes[seat];
+      if (meta.excused)
+        meta.excused = meta.excused.filter((other) => other !== seat);
       if (back) await this.save();
       await this.arm();
       this.presence();
@@ -735,6 +748,8 @@ export class MatchHub extends Hub {
         ? summary.turnLimit
         : undefined;
     meta.timeoutDuel = summary.timeoutDuel === true || undefined;
+    // Rotating 1v1v1: the two seats of the current duel.
+    meta.rotating = summary.rotating;
     // New teams (a lobby move) cost one row, so team lines never follow an old lineup after the hub sleeps.
     const newTeams =
       meta.size === 4 &&
@@ -793,7 +808,10 @@ export class MatchHub extends Hub {
         meta.out = [];
         meta.dropVotes = {};
       }
-      meta.clockAt = now + HANDOFF_GRACE;
+      meta.startedAt = now;
+      meta.clockAt =
+        now +
+        (meta.rotating && meta.game > 1 ? NEXT_DUEL_GRACE : HANDOFF_GRACE);
       meta.votes = {};
       meta.clockVotes = {};
       meta.reported = false;
@@ -989,6 +1007,7 @@ export class MatchHub extends Hub {
   async enforce() {
     const meta = this.meta;
     if (!meta || meta.players < this.size() || this.sent()) return;
+    if (rotatingStarted(meta)) return this.enforceRotating();
     if (this.keepsSeats()) {
       if (meta.phase === "duel" && meta.turnLeft[meta.actor] <= 0)
         await this.eliminate(meta.actor, "time");
@@ -1018,7 +1037,18 @@ export class MatchHub extends Hub {
       };
     if (report) await this.report(report);
   }
+  // Rotating 1v1v1 (rotating-hub.mjs): a lost duel, or players the registry picks and builds for until they are back.
+  async enforceRotating() {
+    const report = rotatingReport(this.meta);
+    if (!report) return;
+    const taken = await this.report(report);
+    if (report.type !== "absent" || !taken || !this.meta) return;
+    this.meta.excused = [...(this.meta.excused || []), ...report.seats];
+    this.meta.reported = false;
+    await this.save();
+  }
   // Posts a result to the registry (POST /hub-report with header X-Hub-Report: 1, only hubs may call it); retries after REPORT_RETRY on failure.
+  // True when the registry took it.
   async report(data) {
     const meta = this.meta;
     meta.reported = { phase: meta.phase, game: meta.game };
@@ -1040,6 +1070,7 @@ export class MatchHub extends Hub {
           }),
         });
       if (!response.ok) throw Error("Report refused.");
+      return true;
     } catch {
       if (this.meta) {
         this.meta.reported = false;
@@ -1047,6 +1078,7 @@ export class MatchHub extends Hub {
         await this.ctx.storage.setAlarm(Date.now() + REPORT_RETRY);
         this.meta.alarmAt = Date.now() + REPORT_RETRY;
       }
+      return false;
     }
   }
   // Alarms write to storage, so one is set only when it would fire earlier than the one already waiting. A deadline
@@ -1054,7 +1086,7 @@ export class MatchHub extends Hub {
   deadline(now = Date.now()) {
     const meta = this.meta;
     if (!meta || meta.players < this.size() || this.sent()) return null;
-    const times = [];
+    const times = rotatingStarted(meta) ? absenceDeadlines(meta) : [];
     for (let seat = 0; seat < this.size(); seat++)
       if (meta.offlineAt[seat] !== null && !this.keepsSeats())
         times.push(
@@ -1246,6 +1278,8 @@ export class MatchHub extends Hub {
         ws.send(JSON.stringify({ t: "presence", ...this.presenceData() }));
       return;
     }
+    // The third player of a rotating duel only watches.
+    if (duelistsOf(meta) && !this.needed(seat)) return;
     // Emotes: only during a duel, only these three, at most one per EMOTE_EVERY per seat.
     if (frame.t === "emote") {
       if (
