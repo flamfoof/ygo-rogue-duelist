@@ -25,11 +25,13 @@ const POLL_MS = 500;
 const PLAYERS = 3;
 
 // Points the page at the local rooms server and lets its security policy reach it.
-const serveConfig = (server) =>
+// A block body: vite runs whatever a configureServer hook returns, and use() returns the server.
+function serveConfig(server) {
   server.middlewares.use("/multiplayer-config.json", (_, response) => {
     response.setHeader("Content-Type", "application/json");
     response.end(JSON.stringify({ signalingUrl: ROOMS_URL }));
   });
+}
 const allowRooms = (html) =>
   html.replace(
     "connect-src 'self'",
@@ -59,8 +61,10 @@ const builtRooms = (dir) => ({
 
 // Builds the web app into a new temporary folder.
 function buildWeb() {
+  // The long form of the temporary folder: the bundler mis-resolves a short (8.3) Windows path.
+  const temp = fs.realpathSync.native(os.tmpdir());
   const dir = path.join(
-    fs.mkdtempSync(path.join(os.tmpdir(), "onslaught-web-")),
+    fs.mkdtempSync(path.join(temp, "onslaught-web-")),
     "web",
   );
   console.log("Building the web app (a few minutes)…");
