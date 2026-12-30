@@ -8342,5 +8342,9 @@
  "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "Kontrol ettiğin canavarlar 300 ATK kazanır. Canavarları Kurban Çağrısı yapamaz veya Kurban ederek Koyamazsın.",
  "Monsters you control gain 300 ATK and lose 300 DEF.": "Kontrol ettiğin canavarlar 300 ATK kazanır ve 300 DEF kaybeder.",
  "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "Kontrol ettiğin canavarlar 300 DEF kazanır. Her Büyü Kartını etkinleştirmek için 300 LP ödersin.",
- "Monsters you control gain 300 DEF.": "Kontrol ettiğin canavarlar 300 DEF kazanır."
+ "Monsters you control gain 300 DEF.": "Kontrol ettiğin canavarlar 300 DEF kazanır.",
+ "You take the first seat.": "İlk koltuğu sen alırsın.",
+ "You take the first seat. Your opening hand contains 1 fewer card.": "İlk koltuğu sen alırsın. Başlangıç elinde 1 kart eksik olur.",
+ "Monsters you control gain 200 ATK/DEF.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır.",
+ "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır. Başlangıç elinde 1 kart eksik olur."
 }

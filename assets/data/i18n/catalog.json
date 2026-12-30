@@ -48154,5 +48154,29 @@
   "en": "Monsters you control gain 300 DEF.",
   "kind": "exact",
   "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "You take the first seat.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "You take the first seat. Your opening hand contains 1 fewer card.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Monsters you control gain 200 ATK/DEF.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
  }
 ]

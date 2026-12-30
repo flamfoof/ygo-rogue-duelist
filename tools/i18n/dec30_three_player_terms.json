@@ -230,7 +230,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "تكتسب الوحوش التي تتحكم بها 300 ATK. لا يمكنك استدعاء الوحوش أو وضعها بالتضحية.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "تكتسب الوحوش التي تتحكم بها 300 ATK وتفقد 300 DEF.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "تكتسب الوحوش التي تتحكم بها 300 DEF. تدفع 300 LP لتفعيل كل بطاقة سحر.",
-  "Monsters you control gain 300 DEF.": "تكتسب الوحوش التي تتحكم بها 300 DEF."
+  "Monsters you control gain 300 DEF.": "تكتسب الوحوش التي تتحكم بها 300 DEF.",
+  "You take the first seat.": "تأخذ المقعد الأول.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "تأخذ المقعد الأول. تحتوي يدك الافتتاحية على بطاقة أقل.",
+  "Monsters you control gain 200 ATK/DEF.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF. تحتوي يدك الافتتاحية على بطاقة أقل."
  },
  "de": {
   "Save and close": "Speichern und schließen",
@@ -463,7 +467,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "Alle Monster, die du kontrollierst, erhalten 300 ATK. Du kannst keine Monster als Tributbeschwörung beschwören oder als Tribut setzen.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "Alle Monster, die du kontrollierst, erhalten 300 ATK und verlieren 300 DEF.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "Alle Monster, die du kontrollierst, erhalten 300 DEF. Du zahlst 300 LP, um eine Zauberkarte zu aktivieren.",
-  "Monsters you control gain 300 DEF.": "Alle Monster, die du kontrollierst, erhalten 300 DEF."
+  "Monsters you control gain 300 DEF.": "Alle Monster, die du kontrollierst, erhalten 300 DEF.",
+  "You take the first seat.": "Du nimmst den ersten Platz ein.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "Du nimmst den ersten Platz ein. Deine Starthand enthält 1 Karte weniger.",
+  "Monsters you control gain 200 ATK/DEF.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF. Deine Starthand enthält 1 Karte weniger."
  },
  "es": {
   "Save and close": "Guardar y cerrar",
@@ -696,7 +704,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "Los monstruos que controlas ganan 300 ATK. No puedes Invocar por Sacrificio ni Colocar por Sacrificio monstruos.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "Los monstruos que controlas ganan 300 ATK y pierden 300 DEF.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "Los monstruos que controlas ganan 300 DEF. Pagas 300 LP para activar cada Carta Mágica.",
-  "Monsters you control gain 300 DEF.": "Los monstruos que controlas ganan 300 DEF."
+  "Monsters you control gain 300 DEF.": "Los monstruos que controlas ganan 300 DEF.",
+  "You take the first seat.": "Ocupas el primer asiento.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "Ocupas el primer asiento. Tu mano inicial contiene 1 carta menos.",
+  "Monsters you control gain 200 ATK/DEF.": "Los monstruos que controlas ganan 200 ATK/DEF.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Los monstruos que controlas ganan 200 ATK/DEF. Tu mano inicial contiene 1 carta menos."
  },
  "fr": {
   "Save and close": "Enregistrer et fermer",
@@ -929,7 +941,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "Les monstres que vous contrôlez gagnent 300 ATK. Vous ne pouvez ni Invoquer par Sacrifice ni Poser par Sacrifice des monstres.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "Les monstres que vous contrôlez gagnent 300 ATK et perdent 300 DEF.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "Les monstres que vous contrôlez gagnent 300 DEF. Vous payez 300 LP pour activer chaque Carte Magie.",
-  "Monsters you control gain 300 DEF.": "Les monstres que vous contrôlez gagnent 300 DEF."
+  "Monsters you control gain 300 DEF.": "Les monstres que vous contrôlez gagnent 300 DEF.",
+  "You take the first seat.": "Vous prenez la première place à table.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "Vous prenez la première place à table. Votre main de départ contient 1 carte en moins.",
+  "Monsters you control gain 200 ATK/DEF.": "Les monstres que vous contrôlez gagnent 200 ATK/DEF.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Les monstres que vous contrôlez gagnent 200 ATK/DEF. Votre main de départ contient 1 carte en moins."
  },
  "id": {
   "Save and close": "Simpan dan tutup",
@@ -1162,7 +1178,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "Monster yang kamu kendalikan mendapat 300 ATK. Kamu tidak bisa Tribute Summon atau Tribute Set monster.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "Monster yang kamu kendalikan mendapat 300 ATK dan kehilangan 300 DEF.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "Monster yang kamu kendalikan mendapat 300 DEF. Kamu membayar 300 LP untuk mengaktifkan setiap Spell Card.",
-  "Monsters you control gain 300 DEF.": "Monster yang kamu kendalikan mendapat 300 DEF."
+  "Monsters you control gain 300 DEF.": "Monster yang kamu kendalikan mendapat 300 DEF.",
+  "You take the first seat.": "Kamu mengambil kursi pertama.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "Kamu mengambil kursi pertama. Tangan awalmu berisi 1 kartu lebih sedikit.",
+  "Monsters you control gain 200 ATK/DEF.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF. Tangan awalmu berisi 1 kartu lebih sedikit."
  },
  "it": {
   "Save and close": "Salva e chiudi",
@@ -1395,7 +1415,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "I mostri che controlli guadagnano 300 ATK. Non puoi Evocare tramite Tributo o Posizionare tramite Tributo mostri.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "I mostri che controlli guadagnano 300 ATK e perdono 300 DEF.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "I mostri che controlli guadagnano 300 DEF. Paghi 300 LP per attivare ogni Carta Magia.",
-  "Monsters you control gain 300 DEF.": "I mostri che controlli guadagnano 300 DEF."
+  "Monsters you control gain 300 DEF.": "I mostri che controlli guadagnano 300 DEF.",
+  "You take the first seat.": "Occupi il primo posto al tavolo.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "Occupi il primo posto al tavolo. La tua mano iniziale contiene 1 carta in meno.",
+  "Monsters you control gain 200 ATK/DEF.": "I mostri che controlli guadagnano 200 ATK/DEF.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "I mostri che controlli guadagnano 200 ATK/DEF. La tua mano iniziale contiene 1 carta in meno."
  },
  "ja": {
   "Save and close": "保存して閉じる",
@@ -1628,7 +1652,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "自分フィールドのモンスターの攻撃力は300アップする。自分はモンスターをアドバンス召喚・アドバンスセットできない。",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "自分フィールドのモンスターの攻撃力は300アップし、守備力は300ダウンする。",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "自分フィールドのモンスターの守備力は300アップする。魔法カードを発動するたびに300LP払う。",
-  "Monsters you control gain 300 DEF.": "自分フィールドのモンスターの守備力は300アップする。"
+  "Monsters you control gain 300 DEF.": "自分フィールドのモンスターの守備力は300アップする。",
+  "You take the first seat.": "あなたが1番手になる。",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "あなたが1番手になる。自分の最初の手札は1枚少なくなる。",
+  "Monsters you control gain 200 ATK/DEF.": "自分フィールドのモンスターの攻撃力・守備力は200アップする。",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自分フィールドのモンスターの攻撃力・守備力は200アップする。自分の最初の手札は1枚少なくなる。"
  },
  "ko": {
   "Save and close": "저장하고 닫기",
@@ -1861,7 +1889,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "자신 필드의 몬스터의 공격력은 300 올린다. 자신은 몬스터를 어드밴스 소환 / 어드밴스 세트할 수 없다.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "자신 필드의 몬스터의 공격력은 300 올리고, 수비력은 300 내린다.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "자신 필드의 몬스터의 수비력은 300 올린다. 마법 카드를 발동할 때마다 300 LP를 지불한다.",
-  "Monsters you control gain 300 DEF.": "자신 필드의 몬스터의 수비력은 300 올린다."
+  "Monsters you control gain 300 DEF.": "자신 필드의 몬스터의 수비력은 300 올린다.",
+  "You take the first seat.": "당신이 첫 번째 자리를 차지한다.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "당신이 첫 번째 자리를 차지한다. 첫 패가 1장 적어진다.",
+  "Monsters you control gain 200 ATK/DEF.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다. 첫 패가 1장 적어진다."
  },
  "pt": {
   "Save and close": "Salvar e fechar",
@@ -2094,7 +2126,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "Os monstros que você controla ganham 300 de ATK. Você não pode Invocar por Tributo nem Baixar por Tributo monstros.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "Os monstros que você controla ganham 300 de ATK e perdem 300 de DEF.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "Os monstros que você controla ganham 300 de DEF. Você paga 300 LP para ativar cada Card de Magia.",
-  "Monsters you control gain 300 DEF.": "Os monstros que você controla ganham 300 de DEF."
+  "Monsters you control gain 300 DEF.": "Os monstros que você controla ganham 300 de DEF.",
+  "You take the first seat.": "Você ocupa o primeiro lugar da mesa.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "Você ocupa o primeiro lugar da mesa. Sua mão inicial tem 1 card a menos.",
+  "Monsters you control gain 200 ATK/DEF.": "Os monstros que você controla ganham 200 de ATK/DEF.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Os monstros que você controla ganham 200 de ATK/DEF. Sua mão inicial tem 1 card a menos."
  },
  "tr": {
   "Save and close": "Kaydet ve kapat",
@@ -2327,7 +2363,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "Kontrol ettiğin canavarlar 300 ATK kazanır. Canavarları Kurban Çağrısı yapamaz veya Kurban ederek Koyamazsın.",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "Kontrol ettiğin canavarlar 300 ATK kazanır ve 300 DEF kaybeder.",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "Kontrol ettiğin canavarlar 300 DEF kazanır. Her Büyü Kartını etkinleştirmek için 300 LP ödersin.",
-  "Monsters you control gain 300 DEF.": "Kontrol ettiğin canavarlar 300 DEF kazanır."
+  "Monsters you control gain 300 DEF.": "Kontrol ettiğin canavarlar 300 DEF kazanır.",
+  "You take the first seat.": "İlk koltuğu sen alırsın.",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "İlk koltuğu sen alırsın. Başlangıç elinde 1 kart eksik olur.",
+  "Monsters you control gain 200 ATK/DEF.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır.",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır. Başlangıç elinde 1 kart eksik olur."
  },
  "zh": {
   "Save and close": "保存并关闭",
@@ -2560,7 +2600,11 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "自己场上的怪兽攻击力上升300。自己不能把怪兽上级召唤·上级盖放。",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "自己场上的怪兽攻击力上升300，守备力下降300。",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "自己场上的怪兽守备力上升300。每次发动魔法卡要支付300基本分。",
-  "Monsters you control gain 300 DEF.": "自己场上的怪兽守备力上升300。"
+  "Monsters you control gain 300 DEF.": "自己场上的怪兽守备力上升300。",
+  "You take the first seat.": "你坐第一顺位。",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一顺位。你的起手手卡少1张。",
+  "Monsters you control gain 200 ATK/DEF.": "自己场上的怪兽攻击力·守备力上升200。",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己场上的怪兽攻击力·守备力上升200。你的起手手卡少1张。"
  },
  "zh-tw": {
   "Save and close": "儲存並關閉",
@@ -2793,6 +2837,10 @@
   "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "自己場上的怪獸攻擊力上升300。自己不能把怪獸上級召喚·上級覆蓋。",
   "Monsters you control gain 300 ATK and lose 300 DEF.": "自己場上的怪獸攻擊力上升300，守備力下降300。",
   "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "自己場上的怪獸守備力上升300。每次發動魔法卡要支付300基本分。",
-  "Monsters you control gain 300 DEF.": "自己場上的怪獸守備力上升300。"
+  "Monsters you control gain 300 DEF.": "自己場上的怪獸守備力上升300。",
+  "You take the first seat.": "你坐第一順位。",
+  "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一順位。你的起始手牌少1張。",
+  "Monsters you control gain 200 ATK/DEF.": "自己場上的怪獸攻擊力·守備力上升200。",
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己場上的怪獸攻擊力·守備力上升200。你的起始手牌少1張。"
  }
 }

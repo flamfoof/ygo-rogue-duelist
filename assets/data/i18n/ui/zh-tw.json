@@ -8443,5 +8443,9 @@
  "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "自己場上的怪獸攻擊力上升300。自己不能把怪獸上級召喚·上級覆蓋。",
  "Monsters you control gain 300 ATK and lose 300 DEF.": "自己場上的怪獸攻擊力上升300，守備力下降300。",
  "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "自己場上的怪獸守備力上升300。每次發動魔法卡要支付300基本分。",
- "Monsters you control gain 300 DEF.": "自己場上的怪獸守備力上升300。"
+ "Monsters you control gain 300 DEF.": "自己場上的怪獸守備力上升300。",
+ "You take the first seat.": "你坐第一順位。",
+ "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一順位。你的起始手牌少1張。",
+ "Monsters you control gain 200 ATK/DEF.": "自己場上的怪獸攻擊力·守備力上升200。",
+ "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己場上的怪獸攻擊力·守備力上升200。你的起始手牌少1張。"
 }

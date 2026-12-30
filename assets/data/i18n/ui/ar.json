@@ -8357,5 +8357,9 @@
  "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "تكتسب الوحوش التي تتحكم بها 300 ATK. لا يمكنك استدعاء الوحوش أو وضعها بالتضحية.",
  "Monsters you control gain 300 ATK and lose 300 DEF.": "تكتسب الوحوش التي تتحكم بها 300 ATK وتفقد 300 DEF.",
  "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "تكتسب الوحوش التي تتحكم بها 300 DEF. تدفع 300 LP لتفعيل كل بطاقة سحر.",
- "Monsters you control gain 300 DEF.": "تكتسب الوحوش التي تتحكم بها 300 DEF."
+ "Monsters you control gain 300 DEF.": "تكتسب الوحوش التي تتحكم بها 300 DEF.",
+ "You take the first seat.": "تأخذ المقعد الأول.",
+ "You take the first seat. Your opening hand contains 1 fewer card.": "تأخذ المقعد الأول. تحتوي يدك الافتتاحية على بطاقة أقل.",
+ "Monsters you control gain 200 ATK/DEF.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF.",
+ "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF. تحتوي يدك الافتتاحية على بطاقة أقل."
 }

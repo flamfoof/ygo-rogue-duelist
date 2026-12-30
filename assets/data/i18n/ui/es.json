@@ -8391,5 +8391,9 @@
  "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.": "Los monstruos que controlas ganan 300 ATK. No puedes Invocar por Sacrificio ni Colocar por Sacrificio monstruos.",
  "Monsters you control gain 300 ATK and lose 300 DEF.": "Los monstruos que controlas ganan 300 ATK y pierden 300 DEF.",
  "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.": "Los monstruos que controlas ganan 300 DEF. Pagas 300 LP para activar cada Carta Mágica.",
- "Monsters you control gain 300 DEF.": "Los monstruos que controlas ganan 300 DEF."
+ "Monsters you control gain 300 DEF.": "Los monstruos que controlas ganan 300 DEF.",
+ "You take the first seat.": "Ocupas el primer asiento.",
+ "You take the first seat. Your opening hand contains 1 fewer card.": "Ocupas el primer asiento. Tu mano inicial contiene 1 carta menos.",
+ "Monsters you control gain 200 ATK/DEF.": "Los monstruos que controlas ganan 200 ATK/DEF.",
+ "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Los monstruos que controlas ganan 200 ATK/DEF. Tu mano inicial contiene 1 carta menos."
 }
