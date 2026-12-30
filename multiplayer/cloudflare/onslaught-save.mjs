@@ -40,7 +40,7 @@ function resumeRoom(registry, room) {
   room.phase = from;
   delete room.saved;
   delete room.claim;
-  if (from === "picking") registry.pickClock(room);
+  if (from === "picking" || from === "midpoint") registry.pickClock(room);
   else if (from === "shopping")
     room.onslaught.shop.until = Date.now() + SHOP_TIME;
   else if (from === "drafting") registry.deckClock(room);

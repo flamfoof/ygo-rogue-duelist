@@ -14,6 +14,7 @@ import content
 import game_path
 import passives
 import relic_fusions
+import variant_relics
 
 # Opening-hand relics act through the draw count, not the script, so the script test below misses them.
 OPENING = ("rulebook",)
@@ -207,11 +208,29 @@ def _onslaught_lua(artifacts, clean):
     return scripts
 
 
+def _parasite_rule(owners):
+    """Parasite Infestation in a three-player duel: at the start, each copy goes into both opponents' Decks. A rule of the
+    duel, not of its owner, who may be sitting out. `owners` lists the seat of each copy; seat 2 starts on the bench.
+    """
+    if not owners:
+        return ""
+    targets = ",".join(str(t) for o in owners for t in range(3) if t != o)
+    shuffle = variant_relics.parasite_shuffle("side", "side")
+    return f"""Debug.SetGlobalScope(true)
+do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_DRAW)
+local function shuffle(side) {shuffle} end
+e:SetOperation(function(e) e:Reset() for _,seat in ipairs({{{targets}}}) do
+ if seat==2 then Debug.SwapBench(1) end shuffle(math.min(seat,1)) if seat==2 then Debug.SwapBench(1) end end end)
+Duel.RegisterEffect(e,0) end
+Debug.SetGlobalScope(false)"""
+
+
 def onslaught_setup(value):
     """value: relics, characters and decks per seat of a three-player duel (in its dice order), and the duel seed.
     Returns each seat's script for the side it loads on: seats 0 and 1 on their own side, seat 2 on side 1.
     """
     scripts = []
+    parasites = []
     for seat in range(3):
         artifacts = [key for key in value["relics"][seat] if key in content.ART_INFO]
         others = [
@@ -232,8 +251,16 @@ def onslaught_setup(value):
             selected=list(range(len(cards))),
             relic_lua=_onslaught_lua(artifacts, (value.get("clean") or [[]] * 3)[seat]),
         )
+        copies = artifacts + ([mirror] if mirror else [])
+        parasites += [seat] * copies.count("parasite_infestation")
+        artifacts = [key for key in artifacts if key != "parasite_infestation"]
+        run.update(artifacts=artifacts)
         side = min(seat, 1)
         scripts.append(passives.seat_script(run, side) if artifacts else "")
+    # Seat 0's script loads first, before the duel starts, so it carries the start rule.
+    scripts[0] = "\n".join(
+        part for part in (scripts[0], _parasite_rule(parasites)) if part
+    )
     return {"scripts": scripts}
 
 

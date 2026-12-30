@@ -626,7 +626,18 @@ $seat-colors: (
   }
 }
 
-// Midpoint reward: a changed relic text is red.
-.onslaught-midpoint .onslaught-changed {
+// A changed relic is red wherever it shows.
+.onslaught-changed,
+.onslaught-changed * {
   color: #ff7a7a;
+}
+
+.onslaught-changed-relic {
+  outline: 2px solid #ff7a7a;
+}
+
+// The relics of the players on the board, beside their life points.
+.onslaught-hud-relics .draft-owned-relic {
+  width: 22px;
+  height: 22px;
 }

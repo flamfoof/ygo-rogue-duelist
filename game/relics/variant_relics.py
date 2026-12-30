@@ -221,6 +221,20 @@ FIELD_TYPES = {
 
 # The Lua builders below return script text for the duel; {race}, {MOTH_TOKEN} etc. are filled in with f-strings, so
 # literal Lua braces are doubled ({{ }}) inside them.
+def parasite_shuffle(maker: str, side: str) -> str:
+    """Lua that shuffles a Parasite Paracide, created for player `maker`, face-up into player `side`'s Deck."""
+    return f"""local tc=Duel.CreateToken({maker},{PARACIDE}) Duel.SendtoDeck(tc,{side},SEQ_DECKSHUFFLE,REASON_RULE)
+ if not tc:IsLocation(LOCATION_DECK) then return end
+ --[[relic-hint]] Duel.ShuffleDeck({side}) tc:ReverseInDeck()
+ local e1=Effect.CreateEffect(tc) e1:SetDescription(aux.Stringid({PARACIDE},1)) e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
+ e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F) e1:SetCode(EVENT_DRAW)
+ e1:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) if chk==0 then return e:GetHandler():IsRelateToEffect(e) end Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0) end)
+ e1:SetOperation(function(e,tp) local c=e:GetHandler() if not c:IsRelateToEffect(e) then return end
+  if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP_DEFENSE)>0 then Duel.Damage(tp,1000,REASON_EFFECT)
+   local e2=Effect.CreateEffect(c) e2:SetType(EFFECT_TYPE_FIELD) e2:SetCode(EFFECT_CHANGE_RACE) e2:SetRange(LOCATION_MZONE) e2:SetTargetRange(LOCATION_MZONE,0) e2:SetValue(RACE_INSECT) e2:SetReset(RESET_EVENT|RESETS_STANDARD) c:RegisterEffect(e2) end end)
+ e1:SetReset(RESET_EVENT|RESETS_STANDARD&~RESET_TOHAND) tc:RegisterEffect(e1)"""
+
+
 def second_attack(race="RACE_DINOSAUR") -> str:
     """Stampede (and Pack of Tyrants): once per turn, the attacker that destroyed an opponent's monster by battle attacks again,
     with Duel.ChainAttack as cards that "can make a second attack in a row" do (Titan's Charge's pattern). The turn is spent
@@ -411,19 +425,9 @@ def effect(kind: str):
         # the forced trigger for when they draw it (Special Summon to their field in Defense Position, 1000 damage to them,
         # their monsters become Insect). flag Nov 30: EVENT_STARTUP runs BEFORE the opening hands (the opponent drew it in one and
         # played it as a normal monster), so it is shuffled in at the start of turn 1's Draw Phase, after both opening hands.
-        return """do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_DRAW)
-e:SetOperation(function(e) e:Reset() local tc=Duel.CreateToken(0,PARACIDE) Duel.SendtoDeck(tc,1,SEQ_DECKSHUFFLE,REASON_RULE)
- if not tc:IsLocation(LOCATION_DECK) then return end
- --[[relic-hint]] Duel.ShuffleDeck(1) tc:ReverseInDeck()
- local e1=Effect.CreateEffect(tc) e1:SetDescription(aux.Stringid(PARACIDE,1)) e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
- e1:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F) e1:SetCode(EVENT_DRAW)
- e1:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) if chk==0 then return e:GetHandler():IsRelateToEffect(e) end Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,e:GetHandler(),1,0,0) end)
- e1:SetOperation(function(e,tp) local c=e:GetHandler() if not c:IsRelateToEffect(e) then return end
-  if Duel.SpecialSummon(c,0,tp,tp,false,false,POS_FACEUP_DEFENSE)>0 then Duel.Damage(tp,1000,REASON_EFFECT)
-   local e2=Effect.CreateEffect(c) e2:SetType(EFFECT_TYPE_FIELD) e2:SetCode(EFFECT_CHANGE_RACE) e2:SetRange(LOCATION_MZONE) e2:SetTargetRange(LOCATION_MZONE,0) e2:SetValue(RACE_INSECT) e2:SetReset(RESET_EVENT|RESETS_STANDARD) c:RegisterEffect(e2) end end)
- e1:SetReset(RESET_EVENT|RESETS_STANDARD&~RESET_TOHAND) tc:RegisterEffect(e1) end) Duel.RegisterEffect(e,0) end""".replace(
-            "PARACIDE", str(PARACIDE)
-        )
+        shuffle = parasite_shuffle("0", "1")
+        return f"""do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_DRAW)
+e:SetOperation(function(e) e:Reset() {shuffle} end) Duel.RegisterEffect(e,0) end"""
     if key == "machine_foundry":
         return event(
             "EVENT_SPSUMMON_SUCCESS",

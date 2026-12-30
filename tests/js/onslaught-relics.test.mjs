@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   OcgLocation as L,
   OcgPosition as P,
+  OcgQueryFlags as Q,
 } from "../../android/web/vendor/package/dist/index.js";
 import { BENCH } from "../../android/web/src/onslaught/onslaught-duel.js";
 import {
@@ -33,6 +34,7 @@ const SWORD_ATK = 100;
 const FLAME = 200;
 const START = 8000;
 const RANDOM_ANSWERS = 300;
+const PARACIDE = 27911549;
 
 // The duel's relic scripts, as the client gets them (draft_relics.onslaught_setup).
 function relicScripts(relics, clean) {
@@ -134,6 +136,27 @@ describe.skipIf(!engine)("relics in a three-player duel", () => {
         expect(d.errors, seats.flat().join()).toEqual([]);
       }
   }, 120_000);
+
+  it.each([0, 2])(
+    "put a Parasite Paracide into both opponents' Decks at the start (owner: seat %i)",
+    (owner) => {
+      const relics = [[], [], []];
+      relics[owner] = ["parasite_infestation"];
+      const d = duel(relics, { elves: false });
+      passUntil(d, 1);
+      const held = [0, 1, 2].map((seat) =>
+        [L.DECK, L.HAND, L.MZONE, L.GRAVE].reduce(
+          (sum, location) =>
+            sum +
+            d.cards(seat, location, Q.CODE).filter((c) => c?.code === PARACIDE)
+              .length,
+          0,
+        ),
+      );
+      expect(held).toEqual([0, 1, 2].map((seat) => (seat === owner ? 0 : 1)));
+      expect(d.errors).toEqual([]);
+    },
+  );
 
   it("aim at whoever the owner is facing", () => {
     const d = duel([["flame"], [], []], { elves: false });

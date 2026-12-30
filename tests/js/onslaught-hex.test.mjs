@@ -27,13 +27,13 @@ describe("who may hex", () => {
     expect(choosers(hex)).toEqual([A, C]);
   });
 
-  it("is nobody for a forfeit, a decided match or game 2", () => {
+  it("is nobody for a forfeit, a decided match or the reward game", () => {
     const forfeited = { places: [[A], [B], [C]], forfeit: C };
     expect(choosers(afterGame(createHex(), forfeited, draw))).toEqual([]);
     const decided = { ...normal, decided: true };
     expect(choosers(afterGame(createHex(), decided, draw))).toEqual([]);
     const first = afterGame(createHex(), normal, draw);
-    const second = afterGame(first, normal, draw);
+    const second = afterGame(first, { ...normal, midpoint: true }, draw);
     expect(choosers(second)).toEqual([]);
     expect(choosers(afterGame(second, normal, draw))).toEqual([C]);
   });

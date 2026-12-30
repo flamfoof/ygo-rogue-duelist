@@ -7,8 +7,14 @@ const DAY_MS = 86400000;
 // How long a saved match is kept after its last activity.
 export const SAVE_KEEP_MS = 30 * DAY_MS;
 // Room phases a match can be saved in. A decided match is over, and a lobby has nothing to save.
-export const SAVABLE_PHASES = ["duel", "picking", "shopping", "drafting"];
-const BETWEEN_DUELS = ["picking", "shopping", "drafting"];
+export const SAVABLE_PHASES = [
+  "duel",
+  "picking",
+  "midpoint",
+  "shopping",
+  "drafting",
+];
+const BETWEEN_DUELS = ["picking", "midpoint", "shopping", "drafting"];
 
 // The seats a player joining with the room code may be given: in a saved match those not back yet, between duels those
 // whose offline time is used up.
