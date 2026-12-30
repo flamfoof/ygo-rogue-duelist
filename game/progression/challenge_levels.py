@@ -38,6 +38,20 @@ def top():
     return len(DESCRIPTIONS) - 1
 
 
+# The levels that name LP, as a team of three plays them (tag_team.life_points).
+TRIO_DESCRIPTIONS = {
+    1: "All enemies start with 12000 LP",
+    4: "Start with 6000 LP; between-duel healing capped at 6000 LP",
+}
+
+
+def level_description(run: Run, level: int) -> str:
+    """The rule Challenge Level `level` adds, in this run's numbers."""
+    if trio(run) and level in TRIO_DESCRIPTIONS:
+        return TRIO_DESCRIPTIONS[level]
+    return DESCRIPTIONS[level]
+
+
 def highest(profile: Profile, character):
     """Best level this duelist has cleared; -1 when none."""
     return max(
@@ -212,7 +226,9 @@ def active_modifiers(run: Run):
     for level in range(1, min(top(), run.get("challenge_level", 0)) + 1):
         rows.append(
             dict(
-                kind="level", name="LVL " + str(level), description=DESCRIPTIONS[level]
+                kind="level",
+                name="LVL " + str(level),
+                description=level_description(run, level),
             )
         )
     from content import ARTIFACTS

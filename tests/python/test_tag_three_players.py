@@ -3,6 +3,7 @@
 import campaign as g
 import campaign_expansion  # noqa: F401  (adds new_run and the run rules to campaign)
 import pytest
+import challenge_levels
 import storage
 import tag_team
 from tag_campaign import TagCampaign
@@ -157,3 +158,28 @@ def test_two_players_keep_every_curse():
     duo = dict(tag_players=None)
     assert tag_team.active_curses(duo, list("123456789")) == list("123456789")
     assert tag_team.boss_curses(duo, list("123")) == list("123")
+
+
+def test_challenge_level_rules_name_the_raised_life_points():
+    text = challenge_levels.level_description
+    assert "12000 LP" in text(dict(tag_players=3), 1)
+    assert "6000 LP" in text(dict(tag_players=3), 4)
+    assert "8000 LP" in text(dict(tag_players=None), 1)
+    assert "4000 LP" in text(dict(tag_players=None), 4)
+
+
+def test_the_lp_endless_adds_is_raised_for_three_too():
+    tag = new_team(level=4)
+    for duel in range(1, 10):
+        lock_in(tag, tag.seats)
+        win(tag)
+        if duel < 9:
+            for seat in tag.seats:
+                send(tag, seat, "shop-lock", dict(intent="next"))
+    for seat in tag.seats:
+        send(tag, seat, "loop-vote", True)
+    for seat in tag.seats:
+        send(tag, seat, "shop-lock", dict(intent="next"))
+    lock_in(tag, tag.seats)
+    # (8000 LP + 2000 for the loop) and half again.
+    assert tag.duel["enemyLP"] == 15000
