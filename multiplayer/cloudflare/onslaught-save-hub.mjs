@@ -49,7 +49,8 @@ async function freeze(hub, summary) {
 }
 
 // The saved match goes on: everyone has the room's full reconnect time again and no clock has run meanwhile.
-async function thaw(hub, allowance, grace) {
+// The long alarm of the save is replaced by the next one apply arms.
+function thaw(hub, allowance, grace) {
   const meta = hub.meta,
     now = Date.now();
   meta.disconnectLeft = SEATS.map(() => allowance);
@@ -59,7 +60,6 @@ async function thaw(hub, allowance, grace) {
   meta.saveVotes = [];
   delete meta.savedUntil;
   meta.alarmAt = null;
-  await hub.ctx.storage.deleteAlarm();
 }
 
 // A seat given to a new player (room.taken counts them) starts with the full reconnect time.
@@ -72,22 +72,24 @@ function resetTakenSeats(meta, taken, allowance) {
   meta.taken = taken;
 }
 
-// Called by MatchHub.apply with the registry's summary. True when the room is saved and apply has nothing more to do.
-export async function applySaved(hub, summary, { allowance, grace }) {
+// Called by MatchHub.apply with the registry's summary. For a saved room: the promise of freezing it, and apply has
+// nothing more to do. Otherwise null.
+export function applySaved(hub, summary, { allowance, grace }) {
   const meta = hub.meta;
-  if (!summary.onslaught) return false;
+  if (!summary.onslaught) return null;
   if (summary.taken) resetTakenSeats(meta, summary.taken, allowance);
   if (summary.phase === "saved") {
     // The nudge tells the players about a request for a seat.
-    if (!isSaved(meta) || summary.nudge) await freeze(hub, summary);
-    return true;
+    return !isSaved(meta) || summary.nudge
+      ? freeze(hub, summary)
+      : Promise.resolve();
   }
   // The phase differs from the hub's, so apply goes on to store and tell it.
-  if (isSaved(meta)) await thaw(hub, allowance, grace);
+  if (isSaved(meta)) thaw(hub, allowance, grace);
   // A vote belongs to the step it was cast in.
   if (meta.phase !== summary.phase || meta.game !== summary.game)
     meta.saveVotes = [];
-  return false;
+  return null;
 }
 
 // After a player connects: once all three are there, the registry may go on with the saved match. Not awaited, because

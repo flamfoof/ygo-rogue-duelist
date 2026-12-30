@@ -794,11 +794,12 @@ export class MatchHub extends Hub {
         openFrom: 0,
         openBytes: 0,
       });
-    const saved = await applySaved(this, summary, {
+    // Not awaited unless the room is saved: syncs and player frames must not be able to run in between.
+    const frozen = applySaved(this, summary, {
       allowance: roomAllowance(summary),
       grace: HANDOFF_GRACE,
     });
-    if (saved) return;
+    if (frozen) return frozen;
     // Draft tournament rules (2026-12-19) ride in every summary; kept in memory, and saved with the next change of meta.
     meta.turnLimit =
       Number.isInteger(summary.turnLimit) && summary.turnLimit > 0
