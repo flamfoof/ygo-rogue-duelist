@@ -5,6 +5,7 @@ import {
   OcgLocation as L,
   OcgMessageType as M,
   OcgPosition as P,
+  OcgQueryFlags as Q,
 } from "../../android/web/vendor/package/dist/index.js";
 import {
   loadEngine,
@@ -31,9 +32,20 @@ const ZONES = Object.entries({
 const BENCH = 4;
 const engine = await loadEngine();
 
+// Where the sitting-out player's monsters that a card still in play holds as a target are.
+function targetedMonsters(duel) {
+  const held = new Set();
+  for (const seat of duel.sides)
+    for (const location of [L.MZONE, L.SZONE])
+      for (const card of duel.cards(seat, location, Q.TARGET_CARD))
+        for (const target of card?.targetCards ?? [])
+          if (target.controller === BENCH && target.location === L.MZONE)
+            held.add(target.sequence);
+  return held;
+}
+
 // What a message did to the sitting-out player that rotating should not allow. A face-up card in their Spell & Trap
-// Zone may leave it: that is an Equip Card or lock whose monster left the field. A monster an earlier effect targeted
-// (Viser Des, Call of the Haunted) may also be destroyed; those show up in the list and are expected.
+// Zone may leave it: that is an Equip Card or lock whose monster left the field.
 function touched(message) {
   if (message.type === M.MOVE && message.from.controller === BENCH) {
     const attachment =
@@ -47,6 +59,13 @@ function touched(message) {
   return null;
 }
 
+// Whether `message` is an earlier effect reaching its target off screen (Viser Des, Call of the Haunted), which is
+// the rule.
+const reachedTarget = (message, held) =>
+  message.type === M.MOVE &&
+  message.from.location === L.MZONE &&
+  held.has(message.from.sequence);
+
 const bump = (tally, key) => (tally[key] = (tally[key] || 0) + 1);
 
 function play(order, seed, report) {
@@ -55,7 +74,8 @@ function play(order, seed, report) {
     errors = 0;
   // The bench's Life Points at the start of the turn.
   let turn = 0,
-    lifePoints = 0;
+    lifePoints = 0,
+    held = new Set();
   try {
     for (let answers = 0; ; answers++) {
       if (answers === MAX_ANSWERS) {
@@ -68,7 +88,8 @@ function play(order, seed, report) {
       errors = duel.errors.length;
       for (const message of duel.messages.slice(read)) {
         const what = touched(message);
-        if (what)
+        if (what && reachedTarget(message, held)) report.targetsReached++;
+        else if (what)
           report.benchTouched.push({ seed, turn: duel.game.turn, what });
       }
       read = duel.messages.length;
@@ -82,6 +103,7 @@ function play(order, seed, report) {
       if (duel.game.turn === turn && benched !== lifePoints)
         report.benchTouched.push({ seed, turn, what: "Life Points changed" });
       [turn, lifePoints] = [duel.game.turn, benched];
+      held = targetedMonsters(duel);
       maybeReverse(duel, random);
       duel.respond(randomAnswer(step.prompt, random, engine.cardData));
     }
@@ -103,6 +125,7 @@ for (const order of ORDERS) {
     stuck: [],
     errors: {},
     benchTouched: [],
+    targetsReached: 0,
   };
   for (let seed = 1; seed <= DUELS; seed++) play(order, seed, report);
   const { turns, ...rest } = report;
