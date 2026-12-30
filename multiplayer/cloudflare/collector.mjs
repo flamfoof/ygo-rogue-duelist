@@ -80,6 +80,11 @@ import {
   restartMatch,
   scoreDuel,
   seatDuel,
+  betweenDuels,
+  markAway,
+  markBack,
+  skipMissingPicks,
+  readyToDuel,
 } from "./onslaught-room.mjs";
 import {
   MATCH_TARGET,
@@ -701,7 +706,12 @@ export class CollectorRegistry {
       ...(room.timeoutDuel ? { timeoutDuel: true } : {}),
       ...(room.onslaught
         ? {
-            onslaught: { turnTime: room.onslaught.turnTime },
+            onslaught: {
+              turnTime: room.onslaught.turnTime,
+              ...(room.phase === "duel" && room.onslaught.forfeit != null
+                ? { forfeit: room.onslaught.forfeit }
+                : {}),
+            },
             ...(room.onslaught.order
               ? { board: firstFight(room.onslaught) }
               : {}),
@@ -816,7 +826,13 @@ export class CollectorRegistry {
       }
       return this.reply({ ok: true });
     }
-    if (report.type === "onslaught") {
+    // Draft Onslaught between duels: who is offline, and whose offline time is used up (hub.mjs tellAway).
+    if (report.type === "presence") {
+      if (room.onslaught && betweenDuels(room)) {
+        markAway(room, report);
+        this.advanceOnslaught(room);
+      }
+    } else if (report.type === "onslaught") {
       if (room.phase === "duel" && report.game === room.game)
         this.finishOnslaughtDuel(room, report);
     }
@@ -1356,6 +1372,8 @@ export class CollectorRegistry {
           // A player who left during the first draft is back (any request but another leave): the seat is theirs again.
           if (this.draftMode && room.left?.[seat] != null && op !== "leave")
             this.comeBack(room, seat);
+          if (room.onslaught && op !== "leave" && markBack(room, seat))
+            this.advanceOnslaught(room);
           if (
             this.draftMode &&
             op === "open-ready" &&
@@ -1409,7 +1427,9 @@ export class CollectorRegistry {
             room.ready[seat] = true;
             if (
               room.players.length === n &&
-              room.ready.every(Boolean) &&
+              (room.onslaught
+                ? readyToDuel(room)
+                : room.ready.every(Boolean)) &&
               !room.left
             )
               this.beginDuel(room);
@@ -1834,6 +1854,12 @@ export class DraftRegistry extends CollectorRegistry {
       return false;
     const seat = room.pickOrder.find((s) => !room.picks[s]);
     if (seat === undefined) return false;
+    // Draft Onslaught: the timer picks for a slow player, never for one who is not there.
+    if (room.offline?.includes(seat)) {
+      room.picks[seat] = { skipped: true };
+      this.advanceOnslaught(room);
+      return true;
+    }
     const taken = (kind) => room.picks.filter(Boolean).map((x) => x[kind]),
       free = (kind, list) => {
         const used = taken(kind),
@@ -1973,7 +1999,7 @@ export class DraftRegistry extends CollectorRegistry {
       return false;
     room.ready ??= Array(roomSize(room)).fill(false);
     for (let seat = 0; seat < room.players.length; seat++) {
-      if (room.ready[seat]) continue;
+      if (room.ready[seat] || room.missing?.includes(seat)) continue;
       const p = this.data.players[room.players[seat]];
       if (!p) continue;
       const deck = autoDraftDeck(
@@ -1990,7 +2016,9 @@ export class DraftRegistry extends CollectorRegistry {
       p.deck = deck;
       room.ready[seat] = true;
     }
-    this.beginDuel(room);
+    // Draft Onslaught still waits for a player who is offline with time left; the deck clock has done its part.
+    if (room.onslaught && !readyToDuel(room)) delete room.draftUntil;
+    else this.beginDuel(room);
     return true;
   }
   // Leaving before the first duel (LEFT_GRACE). room.left: seat -> when the room closes if that player is not back.
@@ -2123,6 +2151,23 @@ export class DraftRegistry extends CollectorRegistry {
       (room.round || 0) + 1,
       nextPickOrder(room.onslaught),
     );
+    this.advanceOnslaught(room);
+  }
+  // Moves a Draft Onslaught room on past missing players: skips their picks, then starts the duel if nothing is left
+  // to wait for.
+  advanceOnslaught(room) {
+    if (room.phase === "picking") {
+      skipMissingPicks(room);
+      if (room.picks.every(Boolean)) this.openBoosters(room);
+      else this.pickClock(room);
+    }
+    if (
+      betweenDuels(room) &&
+      room.phase === "drafting" &&
+      !room.left &&
+      readyToDuel(room)
+    )
+      this.beginDuel(room);
   }
   // Adds the decided match to each player's history (newest HISTORY_MATCHES matches kept, last HISTORY_GAMES games each).
   record(room, wonBy = (seat) => teamOf(room, seat) === room.winner) {
@@ -2190,52 +2235,10 @@ export class DraftRegistry extends CollectorRegistry {
         seat,
         ...room.picks[seat],
       });
-      if (room.picks.every(Boolean)) {
-        // Boosters of the picked pack: three (Discord 2026-11-23: two per Draft Screen was too few; was 2), or the room's
-        // own number (advanced setting boosters, 2026-12-23).
-        const count = roomBoosters(room);
-        for (let pickSeat = 0; pickSeat < room.players.length; pickSeat++) {
-          const picker = this.data.players[room.players[pickSeat]],
-            packId = room.offer.packs[room.picks[pickSeat].pack];
-          // A relic that adds cards to the card pool when acquired (Final Hour, as in solo runs: campaign_expansion.acquire_relic;
-          // TRUANT, Discord 2026-11-27: Draft only put it in the opening hand). Added before the boosters, so the boosters stay
-          // the pool's last cards (draft-ui.js new_cards_from).
-          if (!noRelics)
-            picker.pool.push(
-              ...(RELIC_POOL_CARDS[
-                room.offer.relics[room.picks[pickSeat].relic]
-              ] || []),
-            );
-          // A Random Pack is one seed per booster; the clients build the cards (empty booster lists here).
-          if (packId === RANDOM_PACK) {
-            picker.randomBoosters = [
-              ...(picker.randomBoosters || []),
-              ...Array.from({ length: count }, () => randomSeed()),
-            ];
-            picker.packs = Array.from({ length: count }, () => []);
-            picker.packIds = Array(count).fill(packId);
-          } else {
-            const boosters = Array.from({ length: count }, () =>
-              openBooster(packId),
-            );
-            picker.packs = boosters;
-            picker.packIds = Array(count).fill(packId);
-            picker.pool.push(...boosters.flat());
-          }
-          if (!noRelics)
-            room.relics[pickSeat].push(
-              room.offer.relics[room.picks[pickSeat].relic],
-            );
-        }
-        if (!noRelics) this.fuseRelics(room);
-        Object.assign(room, {
-          phase: "drafting",
-          minDeck: minDeckFor(room.round),
-          ready: Array(roomSize(room)).fill(false),
-        });
-        this.pickClock(room);
-        this.deckClock(room);
-      } else this.pickClock(room);
+      // Draft Onslaught: a missing player's turn may be next.
+      if (room.onslaught) skipMissingPicks(room);
+      if (room.picks.every(Boolean)) this.openBoosters(room);
+      else this.pickClock(room);
       return;
     }
     if (op === "continue") {
@@ -2260,6 +2263,55 @@ export class DraftRegistry extends CollectorRegistry {
         this.startPicking(room, last);
       }
     }
+  }
+  // Every pick is in: hands out the boosters and relics and opens deck building.
+  openBoosters(room) {
+    const noRelics = room.noRelics || !room.offer.relics?.length;
+    // Boosters of the picked pack: three (Discord 2026-11-23: two per Draft Screen was too few; was 2), or the room's
+    // own number (advanced setting boosters, 2026-12-23).
+    const count = roomBoosters(room);
+    for (let pickSeat = 0; pickSeat < room.players.length; pickSeat++) {
+      // A skipped pick (Draft Onslaught, player missing) brings nothing.
+      if (room.picks[pickSeat].skipped) continue;
+      const picker = this.data.players[room.players[pickSeat]],
+        packId = room.offer.packs[room.picks[pickSeat].pack];
+      // A relic that adds cards to the card pool when acquired (Final Hour, as in solo runs: campaign_expansion.acquire_relic;
+      // TRUANT, Discord 2026-11-27: Draft only put it in the opening hand). Added before the boosters, so the boosters stay
+      // the pool's last cards (draft-ui.js new_cards_from).
+      if (!noRelics)
+        picker.pool.push(
+          ...(RELIC_POOL_CARDS[room.offer.relics[room.picks[pickSeat].relic]] ||
+            []),
+        );
+      // A Random Pack is one seed per booster; the clients build the cards (empty booster lists here).
+      if (packId === RANDOM_PACK) {
+        picker.randomBoosters = [
+          ...(picker.randomBoosters || []),
+          ...Array.from({ length: count }, () => randomSeed()),
+        ];
+        picker.packs = Array.from({ length: count }, () => []);
+        picker.packIds = Array(count).fill(packId);
+      } else {
+        const boosters = Array.from({ length: count }, () =>
+          openBooster(packId),
+        );
+        picker.packs = boosters;
+        picker.packIds = Array(count).fill(packId);
+        picker.pool.push(...boosters.flat());
+      }
+      if (!noRelics)
+        room.relics[pickSeat].push(
+          room.offer.relics[room.picks[pickSeat].relic],
+        );
+    }
+    if (!noRelics) this.fuseRelics(room);
+    Object.assign(room, {
+      phase: "drafting",
+      minDeck: minDeckFor(room.round),
+      ready: Array(roomSize(room)).fill(false),
+    });
+    this.pickClock(room);
+    this.deckClock(room);
   }
   // Ends the match with `loser` (a seat, or a team in 2v2) losing, for a reason such as leaving. A loop room already
   // decided keeps its result.

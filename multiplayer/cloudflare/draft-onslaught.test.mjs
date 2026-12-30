@@ -131,6 +131,10 @@ async function world() {
       inbox,
       say: (frame) => hub.webSocketMessage(server, JSON.stringify(frame)),
       last: (type) => inbox.findLast((message) => message.t === type),
+      // The browser's keepalive: a silent socket is taken for gone.
+      ping() {
+        server.pongAt = Date.now();
+      },
       async leave() {
         server.readyState = 3;
         await hub.webSocketClose(server);
@@ -565,4 +569,191 @@ test("the two others can continue without a player whose offline time is used up
   await buildDecks(w, room);
   assert.equal(room.phase, "duel");
   assert.deepEqual(hub.meta.out, []);
+});
+
+// A started match between duels (the Draft Screen open), with three connected clients.
+async function betweenDuels(t) {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const w = await world(),
+    room = await lobby(w);
+  await buildDecks(w, room);
+  const clients = await clientsOf(w),
+    hub = clients[0].hub;
+  const duel = duelOf(room, clients);
+  duel.knockOut(duel.order[2]);
+  duel.knockOut(duel.order[1]);
+  await duel.finish(places(...duel.order));
+  assert.equal(room.phase, "picking");
+  return { w, room, clients, hub };
+}
+
+// Time passes while the clients that are still connected keep pinging.
+async function later(t, hub, clients, ms) {
+  t.mock.timers.tick(ms);
+  for (const client of clients) client.ping();
+  await hub.alarm();
+}
+
+// The player's connection goes and, unless `ms` says otherwise, their offline time runs out.
+async function goAway(t, hub, clients, seat, ms = DROP_GRACE + 400000) {
+  await clients[seat].leave();
+  await hub.alarm();
+  await later(t, hub, clients, ms);
+}
+
+// Back again: the page reload asks the registry for the room, then reconnects.
+async function comeBack(w, clients, seat) {
+  await w.call(seat, "status");
+  clients[seat] = await w.connect(seat);
+}
+
+// Every present player takes their pick (skipped ones have none to take) and readies.
+async function playToDuel(w, room, away) {
+  let pack = 0;
+  while (room.phase === "picking") {
+    const seat = room.pickOrder.find((s) => !room.picks[s]);
+    assert.ok(!away.includes(seat), "an absent player is not waited for");
+    await w.call(seat, "pick", { pack: pack++ });
+  }
+  for (const i of [0, 1, 2].filter((seat) => !away.includes(seat))) {
+    await w.call(i, "deck", {
+      deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
+    });
+    await w.call(i, "ready");
+  }
+}
+
+// The forfeited duel starts with its seat already out; the two present players are the first fight.
+function assertForfeit(room, clients, hub, gone) {
+  const present = [0, 1, 2].filter((seat) => seat !== gone);
+  assert.equal(room.phase, "duel");
+  assert.equal(room.onslaught.forfeit, gone);
+  assert.equal(room.onslaught.order[2], gone);
+  assert.deepEqual([...hub.meta.board].sort(), present);
+  assert.ok(present.includes(hub.meta.actor));
+  assert.deepEqual(hub.meta.out, [gone]);
+  return present;
+}
+
+// Every connected client reports; a player who came back computes the same result as the others.
+async function finishForfeited(room, clients, gone, online) {
+  const present = [0, 1, 2].filter((seat) => seat !== gone),
+    duel = duelOf(room, clients);
+  duel.seatsOnline = online ?? present;
+  // The log already holds the forfeit.
+  duel.n = 1;
+  await duel.finish(places(present[0], present[1], gone));
+}
+
+test("missing through the picks: they are skipped, the duel starts without them and scores 0", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t),
+    gone = room.pickOrder[0],
+    present = [0, 1, 2].filter((seat) => seat !== gone),
+    poolBefore = w.registry.data.players["p" + gone].pool.length,
+    before = [...room.score];
+  await goAway(t, hub, clients, gone);
+  assert.deepEqual(room.missing, [gone]);
+  await playToDuel(w, room, [gone]);
+  assert.deepEqual(room.picks[gone], { skipped: true });
+  assert.equal(w.registry.data.players["p" + gone].pool.length, poolBefore);
+  assertForfeit(room, clients, hub, gone);
+  clients[present[0]].say({ t: "hello", game: room.game, after: 0 });
+  await finishForfeited(room, clients, gone);
+  assert.equal(room.phase, "picking");
+  assert.deepEqual(
+    room.score.map((total, seat) => total - before[seat]),
+    [0, 1, 2].map((seat) => (seat === gone ? 0 : seat === present[0] ? 3 : 2)),
+  );
+});
+
+test("missing at Ready: the others wait until the offline time is used up", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t);
+  await pickAll(w, room);
+  const gone = 2;
+  await clients[gone].leave();
+  await hub.alarm();
+  for (const i of [0, 1]) {
+    await w.call(i, "deck", {
+      deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
+    });
+    await w.call(i, "ready");
+  }
+  assert.equal(room.phase, "drafting", "no vote and no early start");
+  await later(t, hub, clients, DROP_GRACE + 400000);
+  assertForfeit(room, clients, hub, gone);
+});
+
+test("ready and then gone: the duel still waits for them, and forfeits them", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t);
+  await pickAll(w, room);
+  await w.call(2, "deck", {
+    deck: deckOf(w.registry.data.players.p2.pool, room.minDeck),
+  });
+  await w.call(2, "ready");
+  await clients[2].leave();
+  await hub.alarm();
+  for (const i of [0, 1]) {
+    await w.call(i, "deck", {
+      deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
+    });
+    await w.call(i, "ready");
+  }
+  assert.equal(room.phase, "drafting");
+  await later(t, hub, clients, DROP_GRACE + 400000);
+  assertForfeit(room, clients, hub, 2);
+});
+
+test("back during the forfeited duel: they watch it and play the next one", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t),
+    gone = 1;
+  await goAway(t, hub, clients, gone);
+  await playToDuel(w, room, [gone]);
+  assertForfeit(room, clients, hub, gone);
+  await comeBack(w, clients, gone);
+  await clients[gone].say({ t: "hello", game: room.game, after: 0 });
+  assert.equal(clients[gone].last("sync").events[0].eliminate, gone);
+  assert.equal(room.phase, "duel");
+  await finishForfeited(room, clients, gone, [0, 1, 2]);
+  assert.equal(room.phase, "picking");
+  await playToDuel(w, room, []);
+  assert.equal(room.phase, "duel");
+  assert.equal(room.onslaught.forfeit, null);
+  assert.deepEqual(hub.meta.out, []);
+});
+
+test("missing two duels in a row: the second starts without a new wait", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t),
+    gone = 0;
+  await goAway(t, hub, clients, gone);
+  await playToDuel(w, room, [gone]);
+  assertForfeit(room, clients, hub, gone);
+  await finishForfeited(room, clients, gone);
+  await hub.alarm();
+  await playToDuel(w, room, [gone]);
+  assertForfeit(room, clients, hub, gone);
+});
+
+test("a player at 8 points who stays away gains nothing", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t),
+    gone = 2;
+  room.onslaught.match.points = [0, 0, 8];
+  room.score = [0, 0, 8];
+  await goAway(t, hub, clients, gone);
+  await playToDuel(w, room, [gone]);
+  await finishForfeited(room, clients, gone);
+  assert.equal(room.phase, "picking");
+  assert.deepEqual(room.score, [3, 2, 8]);
+});
+
+test("two players missing: no duel starts", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t);
+  await pickAll(w, room);
+  await goAway(t, hub, clients, 1);
+  await goAway(t, hub, clients, 2);
+  await w.call(0, "deck", {
+    deck: deckOf(w.registry.data.players.p0.pool, room.minDeck),
+  });
+  await w.call(0, "ready");
+  assert.equal(room.phase, "drafting");
+  assert.deepEqual([...room.missing].sort(), [1, 2]);
 });
