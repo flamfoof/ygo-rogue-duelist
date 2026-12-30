@@ -1,5 +1,6 @@
 import { ALLOWANCES } from "../../android/web/src/collector/collector-rules.js";
 import { hasSlur } from "../../android/web/src/multiplayer/chat-filter.js";
+import { cleanResult } from "../../android/web/src/onslaught/onslaught-scoring.js";
 // Per-room WebSocket hubs. One socket per player replaces signalling polls and Draft/Collector polls: a connect is
 // one Worker request, idle sockets hibernate, and the runtime answers "ping" without waking the object.
 // JSON answer for the internal requests the registry makes (not for players).
@@ -544,6 +545,9 @@ const eventKey = (game, number) =>
 // Team chat (POKE2950 on Discord, user 2026-12-08): the summary of a 2v2 room also carries `teams`, seat -> team (0 or
 // 1), from the registry's room.teams (collector-rules.js teamOf). The host can move players between teams in the lobby,
 // so the hub takes the newest summary each time (every connect and every nudge) and keeps it in meta.teams.
+// Seats a room summary or a hub's meta stands for.
+const seatsIn = (room) =>
+  room?.size === 4 || room?.size === 3 ? room.size : 2;
 // Seat indices 0..count-1.
 const seatList = (count) => Array.from({ length: count }, (_, i) => i);
 // True for a 2v2 team list: four seats, each on team 0 or 1.
@@ -573,9 +577,35 @@ const draftPick = (p) =>
       }
     : {};
 export class MatchHub extends Hub {
-  // Seats in the room: 4 for 2v2 Draft, otherwise 2.
+  // Seats in the room: 4 for 2v2 Draft, 3 for Draft Onslaught, otherwise 2.
   size() {
-    return this.meta?.size === 4 ? 4 : 2;
+    return seatsIn(this.meta);
+  }
+  // One turn's clock: the room's own setting in Draft Onslaught.
+  turnTime() {
+    return this.meta?.onslaught?.turnTime ?? TURN_TIME;
+  }
+  // Whether the duel waits for this seat. In a three-seat duel the player sitting out is not waited for: being away
+  // costs them nothing and stops no clock until the board has them again.
+  needed(seat) {
+    const meta = this.meta;
+    return (
+      !meta.onslaught ||
+      meta.phase !== "duel" ||
+      !meta.board ||
+      seat === meta.actor ||
+      meta.board.includes(seat)
+    );
+  }
+  waiting() {
+    return this.meta.offlineAt.some(
+      (at, seat) => at !== null && this.needed(seat),
+    );
+  }
+  // A three-seat session that has started is never forfeited for being away (the others wait) or out of turn time
+  // (that costs the current duel only).
+  keepsSeats() {
+    return !!this.meta?.onslaught && this.meta.game > 0;
   }
   // An actor is a seat index or null (nobody).
   validActor(actor) {
@@ -666,7 +696,7 @@ export class MatchHub extends Hub {
       this.chatRates = null;
       return;
     }
-    const seatCount = summary.size === 4 ? 4 : 2,
+    const seatCount = seatsIn(summary),
       teams =
         seatCount === 4 && validTeams(summary.teams)
           ? [...summary.teams]
@@ -677,11 +707,14 @@ export class MatchHub extends Hub {
         phase: summary.phase,
         game: 0,
         players: summary.players,
-        ...(seatCount === 4 ? { size: 4 } : {}),
+        ...(seatCount > 2 ? { size: seatCount } : {}),
+        ...(summary.onslaught ? { onslaught: summary.onslaught } : {}),
         ...(teams ? { teams } : {}),
         actor: null,
         turn: 1,
-        turnLeft: Array(seatCount).fill(TURN_TIME),
+        turnLeft: Array(seatCount).fill(
+          summary.onslaught?.turnTime ?? TURN_TIME,
+        ),
         clockAt: now,
         count: 0,
         votes: {},
@@ -751,8 +784,12 @@ export class MatchHub extends Hub {
       meta.openBytes = 0;
       meta.actor = summary.actor;
       meta.turn = 1;
-      meta.turnLeft = Array(this.size()).fill(TURN_TIME);
+      meta.turnLeft = Array(this.size()).fill(this.turnTime());
       meta.bonusLeft = Array(this.size()).fill(MAX_TURN_BONUS);
+      if (meta.onslaught) {
+        meta.board = summary.board;
+        meta.out = [];
+      }
       meta.clockAt = now + HANDOFF_GRACE;
       meta.votes = {};
       meta.clockVotes = {};
@@ -907,6 +944,10 @@ export class MatchHub extends Hub {
     for (let seat = 0; seat < this.size(); seat++) {
       const since = meta.offlineAt[seat];
       if (since === null) continue;
+      if (!this.needed(seat)) {
+        meta.chargedAt[seat] = now;
+        continue;
+      }
       let from = Math.max(since + DROP_GRACE, meta.chargedAt[seat] ?? 0);
       if (pausedUntil > from) {
         meta.chargedAt[seat] = pausedUntil;
@@ -917,11 +958,10 @@ export class MatchHub extends Hub {
         meta.chargedAt[seat] = now;
       }
     }
-    const waiting = meta.offlineAt.some((at) => at !== null);
     if (
       meta.phase === "duel" &&
       meta.actor !== null &&
-      !waiting &&
+      !this.waiting() &&
       !this.overLimit() &&
       now > meta.clockAt
     )
@@ -944,6 +984,11 @@ export class MatchHub extends Hub {
   async enforce() {
     const meta = this.meta;
     if (!meta || meta.players < this.size() || this.sent()) return;
+    if (this.keepsSeats()) {
+      if (meta.phase === "duel" && meta.turnLeft[meta.actor] <= 0)
+        await this.eliminate(meta.actor, "time");
+      return;
+    }
     const exhausted = meta.disconnectLeft.map((left) => left <= 0);
     let report = null;
     if (exhausted.every(Boolean)) report = { type: "both" };
@@ -1006,7 +1051,7 @@ export class MatchHub extends Hub {
     if (!meta || meta.players < this.size() || this.sent()) return null;
     const times = [];
     for (let seat = 0; seat < this.size(); seat++)
-      if (meta.offlineAt[seat] !== null)
+      if (meta.offlineAt[seat] !== null && !this.keepsSeats())
         times.push(
           Math.max(
             now,
@@ -1018,7 +1063,7 @@ export class MatchHub extends Hub {
       meta.phase === "duel" &&
       meta.actor !== null &&
       !this.overLimit() &&
-      meta.offlineAt.every((at) => at === null)
+      !this.waiting()
     )
       times.push(meta.clockAt + Math.max(0, meta.turnLeft[meta.actor]));
     return times.length ? Math.min(...times) + ALARM_MARGIN : null;
@@ -1218,13 +1263,16 @@ export class MatchHub extends Hub {
     if (frame.t === "r") return this.response(ws, seat, frame);
     if (frame.t === "rs") return this.responses(ws, seat, frame);
     if (frame.t === "pause") return this.pauseMessage(seat, frame);
+    if (frame.t === "surrender" && meta.onslaught)
+      return this.eliminate(seat, "surrender");
     // Both seats (all online seats in 2v2) must report the same {number, turn, actor}; only then does the hub move its turn clock, so one client cannot move it.
     if (frame.t === "clock") {
       if (
         frame.number !== meta.count ||
         !Number.isInteger(frame.turn) ||
         frame.turn < 1 ||
-        !this.validActor(frame.actor)
+        !this.validActor(frame.actor) ||
+        (meta.onslaught && !this.validBoard(frame.board))
       )
         return;
       this.settle();
@@ -1232,21 +1280,26 @@ export class MatchHub extends Hub {
         number: frame.number,
         turn: frame.turn,
         actor: frame.actor,
+        ...(meta.onslaught ? { board: frame.board } : {}),
       };
       const vote = meta.clockVotes[seat];
       if (
         this.agreed(
           meta.clockVotes,
           (x, y) =>
-            x.number === y.number && x.turn === y.turn && x.actor === y.actor,
+            x.number === y.number &&
+            x.turn === y.turn &&
+            x.actor === y.actor &&
+            String(x.board) === String(y.board),
         ) === "yes"
       ) {
         if (meta.turn !== vote.turn) {
           meta.turn = vote.turn;
-          meta.turnLeft = Array(this.size()).fill(TURN_TIME);
+          meta.turnLeft = Array(this.size()).fill(this.turnTime());
           meta.bonusLeft = Array(this.size()).fill(MAX_TURN_BONUS);
         }
         meta.actor = vote.actor;
+        if (vote.board) meta.board = vote.board;
         meta.clockAt = this.clockFrom(Date.now() + HANDOFF_GRACE);
         await this.save();
         await this.arm();
@@ -1256,8 +1309,14 @@ export class MatchHub extends Hub {
     }
     // Result vote {t:'result', winner: 0|1|2, n}: when the seats agree the duel is reported; a disagreement resets the votes and sends {t:'desync'}.
     if (frame.t === "result") {
-      if (![0, 1, 2].includes(frame.winner) || frame.n !== meta.count) return;
-      meta.votes[seat] = frame.winner;
+      // A two-sided duel names its winner (2 = draw); a three-player duel its finishing places.
+      const result = meta.onslaught
+        ? cleanResult(frame)
+        : [0, 1, 2].includes(frame.winner)
+          ? { winner: frame.winner }
+          : null;
+      if (!result || frame.n !== meta.count) return;
+      meta.votes[seat] = JSON.stringify(result);
       const verdict = this.agreed(meta.votes, (x, y) => x === y);
       if (verdict === null) {
         await this.save();
@@ -1269,9 +1328,59 @@ export class MatchHub extends Hub {
         this.broadcast({ t: "desync" });
         return;
       }
-      await this.report({ type: "game", winner: frame.winner });
+      await this.report({
+        type: meta.onslaught ? "onslaught" : "game",
+        ...result,
+      });
       return;
     }
+  }
+  // The two seats on the board, as a three-seat clock vote names them.
+  validBoard(board) {
+    return (
+      Array.isArray(board) &&
+      board.length === 2 &&
+      board[0] !== board[1] &&
+      board.every((seat) => seat !== null && this.validActor(seat))
+    );
+  }
+  // Three-seat duels: a player out of turn time, or surrendering, leaves the current duel. The hub cannot run the
+  // engine, so this joins the answer log and every client applies it at the same step; who acts next comes back in
+  // their clock votes.
+  async eliminate(seat, reason) {
+    const meta = this.meta;
+    if (meta.phase !== "duel" || meta.out.includes(seat)) return;
+    this.settle();
+    meta.out.push(seat);
+    meta.actor = null;
+    meta.turnLeft[seat] = this.turnTime();
+    meta.clockVotes = {};
+    meta.votes = {};
+    const event = { seat: -1, eliminate: seat, reason },
+      chunks = {},
+      number = this.append(event, chunks);
+    await this.save(chunks);
+    this.broadcast({
+      t: "ev",
+      game: meta.game,
+      n: number,
+      ...event,
+      ...this.clock(),
+    });
+  }
+  // Adds an event to the open chunk (closing a full one into `chunks`) and answers its number.
+  append(event, chunks) {
+    const meta = this.meta,
+      number = meta.count++;
+    meta.open.push(event);
+    meta.openBytes += JSON.stringify(event).length;
+    if (meta.open.length >= EVENT_CHUNK || meta.openBytes >= CHUNK_BYTES) {
+      chunks[chunkKey(meta.game, meta.openFrom)] = meta.open;
+      meta.open = [];
+      meta.openFrom = meta.count;
+      meta.openBytes = 0;
+    }
+    return number;
   }
   // Client {t:'hello', game, after}: replies {t:'sync'} with the stored events from n=after, the room phase and presence (so a reconnecting client catches up).
   async hello(ws, frame, watcher = false) {
@@ -1478,16 +1587,8 @@ export class MatchHub extends Hub {
     if (meta.phase !== "duel")
       return reply(409, { error: "No duel is running in this match.", online });
     const event = { seat: -1, admin: action },
-      number = meta.count++,
-      chunks = {};
-    meta.open.push(event);
-    meta.openBytes += JSON.stringify(event).length;
-    if (meta.open.length >= EVENT_CHUNK || meta.openBytes >= CHUNK_BYTES) {
-      chunks[chunkKey(meta.game, meta.openFrom)] = meta.open;
-      meta.open = [];
-      meta.openFrom = meta.count;
-      meta.openBytes = 0;
-    }
+      chunks = {},
+      number = this.append(event, chunks);
     await this.save(chunks);
     this.broadcast({
       t: "ev",
@@ -1526,7 +1627,7 @@ export class MatchHub extends Hub {
     this.settle(now);
     if (answer.turn !== meta.turn) {
       meta.turn = answer.turn;
-      meta.turnLeft = Array(this.size()).fill(TURN_TIME);
+      meta.turnLeft = Array(this.size()).fill(this.turnTime());
       meta.bonusLeft = Array(this.size()).fill(MAX_TURN_BONUS);
     }
     if (
@@ -1561,15 +1662,7 @@ export class MatchHub extends Hub {
         response: answer.response,
         ...(typeof answer.h === "number" ? { h: answer.h } : {}),
       },
-      number = meta.count++;
-    meta.open.push(event);
-    meta.openBytes += JSON.stringify(event).length;
-    if (meta.open.length >= EVENT_CHUNK || meta.openBytes >= CHUNK_BYTES) {
-      chunks[chunkKey(meta.game, meta.openFrom)] = meta.open;
-      meta.open = [];
-      meta.openFrom = meta.count;
-      meta.openBytes = 0;
-    }
+      number = this.append(event, chunks);
     return { n: number, event };
   }
 }

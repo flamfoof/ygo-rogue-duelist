@@ -5,6 +5,20 @@
 const PLACE_POINTS = [3, 2, 1];
 export const MATCH_TARGET = 9;
 
+const END_REASONS = ["last-standing", "instant-win", "turn-limit"];
+
+// A game result as it comes over the wire ({ places, reason }), seats sorted within a place so that two clients' copies
+// compare equal; null if it does not place each of the three seats once.
+export function cleanResult({ places, reason }) {
+  if (!Array.isArray(places) || !END_REASONS.includes(reason)) return null;
+  if (!places.every((group) => Array.isArray(group) && group.length))
+    return null;
+  const listed = places.flat();
+  if (listed.length !== 3 || [0, 1, 2].some((seat) => !listed.includes(seat)))
+    return null;
+  return { places: places.map((group) => [...group].sort()), reason };
+}
+
 // Points per seat. Players sharing a place get the points of the lowest position their group covers: two out at once
 // with three left both get 1, the last two out at once both get 2.
 export function gamePoints({ places }) {

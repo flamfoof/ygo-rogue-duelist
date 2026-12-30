@@ -112,7 +112,9 @@ export const randomBooster = (id, seat) => {
 // open slot and the host drags players between slots. Seats never move, because a hub socket that gets replaced stops
 // for good; room.teams (seat -> team) follows the slots. room.first, room.winner and room.score count teams. A 1v1
 // room is the same with team = seat.
-export const roomSize = (room) => (room?.size === 4 ? 4 : 2);
+// Draft Onslaught rooms (room.size 3, docs/online-ideas/draft-onslaught.md) have no teams: team = seat.
+export const roomSize = (room) =>
+  room?.size === 4 || room?.size === 3 ? room.size : 2;
 export const teamOf = (room, seat) =>
   room?.size === 4 ? (room.teams?.[seat] ?? seat % 2) : seat;
 export const teamSeats = (room, team) =>
@@ -348,7 +350,7 @@ export const ADVANCED_DEFAULTS = Object.freeze({
 });
 // Choices per Draft Screen: at least one more than the players, at most three more again. 0 in the settings = default.
 export const offerCounts = (size) => {
-  const n = size === 4 ? 4 : 2;
+  const n = roomSize({ size });
   return [n + 1, n + 2, n + 3, n + 4];
 };
 export function advancedRules(v, size = 2) {

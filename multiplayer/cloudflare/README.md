@@ -40,6 +40,21 @@ A normal Draft host option since 2026-11-26 ("2v2 (4 players)"). A Draft host wi
 - Random Pack ids for seats 2 and 3 sit in the upper halves of seat 0's and seat 1's blocks.
 - Tests: `draft-2v2.test.mjs`, `_legacy/tests/android/test_draft_2v2_duel.mjs`, and `_legacy/tests/android/test_draft_2v2_browser.cjs`, which runs four Chrome clients against `wrangler dev`.
 
+## Draft Onslaught rooms
+
+Three players, server side only so far: no released client hosts one (design: `docs/online-ideas/draft-onslaught.md` on the `online-ideas` branch). A Draft host with draft protocol 10 asks for `size: 3` with `noRelics: true`; relics are refused for now. Optional settings: `turnOrder` (`pairs` or `circle`), `turnLimit`, `turnTime`. The room rules are in `onslaught-room.mjs`, scoring and turn order in `android/web/src/onslaught/`.
+
+As elsewhere the Worker runs no engine, so a modified client could see hidden cards. All seat numbers on the wire are room seats; `room.onslaught.order` lists them in dice order, which is the duel's seat order.
+
+What differs on the match hub:
+
+- A `clock` vote also names `board`, the two seats in the current fight. A player sitting out is not waited for: being away costs no disconnect time and stops no clock until the board has them again.
+- A `result` vote is `{places, reason, n}`: groups of seats from first to last.
+- Running out of turn time, or `{t:'surrender'}`, adds `{seat: -1, eliminate, reason}` to the answer log. Each client applies it to its duel and the next clock vote says who acts.
+- Once the first duel has started nobody is forfeited for being away: the others wait, or leave, which closes the match with no winner.
+
+Test: `draft-onslaught.test.mjs`.
+
 ## Room tool route
 
 `POST /v3/admin` (`admin.mjs`) serves the local developer tool in `tools/room-admin`.

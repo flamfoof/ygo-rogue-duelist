@@ -1,0 +1,501 @@
+// Draft Onslaught rooms: three seats, the server's dice, last place picking first, 3/2/1 to 9 and play-on. Three
+// simulated clients talk to a real DraftRegistry and its real MatchHub; onslaught-turns.js stands in for each
+// client's engine, as the hub never runs one.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { FakeContext } from "../../android/net_test_harness.mjs";
+import { DraftRegistry } from "./collector.mjs";
+import { MatchHub, TURN_TIME, DROP_GRACE, HANDOFF_GRACE } from "./hub.mjs";
+import { rollOrder } from "./onslaught-room.mjs";
+import {
+  createGame,
+  eliminate,
+  endTurn,
+} from "../../android/web/src/onslaught/onslaught-turns.js";
+import cards from "./collector-cards.json" with { type: "json" };
+
+const byId = new Map(cards.map((card) => [card.id, card]));
+const LP = [8000, 8000, 8000];
+
+function deckOf(pool, size) {
+  const counts = new Map(),
+    main = [];
+  for (const id of pool) {
+    const card = byId.get(id);
+    if (card.data.type & 64) continue;
+    const copies = counts.get(card.name) || 0;
+    if (copies < 3 && main.length < size) {
+      counts.set(card.name, copies + 1);
+      main.push(id);
+    }
+  }
+  assert.equal(main.length, size);
+  return { main, side: [], extra: [] };
+}
+
+const storageOf = () => {
+  const values = new Map(),
+    storage = {
+      list: async () => values,
+      put: async (key, value) => values.set(key, value),
+      delete: async (key) => values.delete(key),
+      setAlarm: async () => {},
+    };
+  storage.transaction = (job) => job(storage);
+  return storage;
+};
+
+// A registry and its hubs, calling each other as the Workers do.
+async function world() {
+  const hubs = new Map();
+  let ready, registry;
+  const env = {
+    DRAFT: {
+      idFromName: (name) => name,
+      get: () => ({
+        fetch: (url, init) => registry.fetch(new Request(url, init)),
+      }),
+    },
+    MATCH_HUB: {
+      idFromName: (name) => name,
+      get: (name) => {
+        if (!hubs.has(name))
+          hubs.set(name, new MatchHub(new FakeContext(), env));
+        const hub = hubs.get(name);
+        return {
+          fetch: (request, init) =>
+            hub.fetch(
+              typeof request === "string"
+                ? new Request(request, init)
+                : request,
+            ),
+        };
+      },
+    },
+  };
+  registry = new DraftRegistry(
+    {
+      storage: storageOf(),
+      blockConcurrencyWhile: (job) => {
+        ready = job();
+      },
+    },
+    env,
+  );
+  await ready;
+
+  const call = async (i, op, body = {}, status = 200) => {
+    const response = await registry.fetch(
+      new Request("https://test/v2/draft/" + op, {
+        method: "POST",
+        body: JSON.stringify({
+          id: "p" + i,
+          token: "token-" + i + "-".repeat(40),
+          net: 3,
+          draft: 10,
+          version: "0.2.72",
+          ...body,
+        }),
+      }),
+    );
+    const data = await response.json();
+    assert.equal(
+      response.status,
+      status,
+      op + " " + JSON.stringify(data).slice(0, 300),
+    );
+    return data;
+  };
+
+  // Opens seat i's socket on the room hub.
+  const connect = async (i) => {
+    const response = await registry.fetch(
+      new Request("https://test/v3/draft/hub", {
+        headers: {
+          Upgrade: "websocket",
+          "Sec-WebSocket-Protocol": `id.p${i}, auth.token-${i}${"-".repeat(40)}`,
+        },
+      }),
+    );
+    assert.equal(response.status, 101);
+    const socket = response.webSocket,
+      server = socket.server,
+      inbox = [],
+      hub = [...hubs.values()].find((h) => h.ctx.sockets.includes(server));
+    socket.fake = {
+      fromServer: (text) => inbox.push(JSON.parse(text)),
+      closedByServer() {},
+    };
+    return {
+      hub,
+      inbox,
+      say: (frame) => hub.webSocketMessage(server, JSON.stringify(frame)),
+      last: (type) => inbox.findLast((message) => message.t === type),
+      async leave() {
+        server.readyState = 3;
+        await hub.webSocketClose(server);
+      },
+    };
+  };
+  return { registry, hubs, call, connect };
+}
+
+const HOST = { size: 3, noRelics: true };
+
+async function lobby(w, settings = {}) {
+  for (let i = 0; i < 3; i++)
+    await w.call(i, "register", {
+      duelist: { id: "p" + i, name: "Player " + i, character: [0, 2, 3][i] },
+    });
+  const host = await w.call(0, "host", { ...HOST, ...settings });
+  for (let i = 1; i < 3; i++) await w.call(i, "join", { code: host.room.code });
+  const room = w.registry.data.rooms[host.room.code];
+  for (let i = 0; i < 3; i++) await w.call(i, "open-ready");
+  return room;
+}
+
+async function buildDecks(w, room) {
+  for (let i = 0; i < 3; i++) {
+    await w.call(i, "deck", {
+      deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
+    });
+    await w.call(i, "ready");
+  }
+}
+
+async function pickAll(w, room) {
+  for (const [pack, seat] of room.pickOrder.entries())
+    await w.call(seat, "pick", { pack });
+}
+
+const clientsOf = async (w) => {
+  const clients = [];
+  for (let i = 0; i < 3; i++) clients.push(await w.connect(i));
+  return clients;
+};
+
+// One duel as the three clients see it: the shared turn state, with `game` seats mapped to room seats by the dice.
+function duelOf(room, clients) {
+  const order = room.onslaught.order;
+  const duel = {
+    game: createGame({ order: room.onslaught.turnOrder }),
+    n: 0,
+    order,
+    seatsOnline: [0, 1, 2],
+    actor: () => order[duel.game.fight[0]],
+    board: () => duel.game.fight.map((slot) => order[slot]),
+    frame: (extra) => ({ game: room.game, ...extra }),
+    // The turn player passes the turn; every client then tells the hub where the clock and the board are.
+    async pass() {
+      const seat = duel.actor(),
+        next = endTurn(duel.game, LP);
+      await clients[seat].say(
+        duel.frame({
+          t: "r",
+          n: duel.n,
+          response: { type: 1 },
+          nextActor: order[next.fight[0]],
+          turn: next.turn,
+        }),
+      );
+      assert.equal(clients[seat].last("ev")?.n, duel.n, "the pass was taken");
+      duel.n++;
+      duel.game = next;
+      await duel.clock();
+    },
+    async clock() {
+      for (const i of duel.seatsOnline)
+        await clients[i].say(
+          duel.frame({
+            t: "clock",
+            number: duel.n,
+            turn: duel.game.turn,
+            actor: duel.actor(),
+            board: duel.board(),
+          }),
+        );
+    },
+    knockOut(seat) {
+      duel.game = eliminate(duel.game, [order.indexOf(seat)]);
+    },
+    // Every online client reports the same finishing places (room seats).
+    async finish(places, reason = "last-standing") {
+      for (const i of duel.seatsOnline)
+        await clients[i].say(
+          duel.frame({ t: "result", places, reason, n: duel.n }),
+        );
+    },
+  };
+  return duel;
+}
+
+const places = (...seats) => seats.map((seat) => [seat]);
+
+test("dice: the higher roll goes first and only tied players roll again", () => {
+  const rolls = [3, 5, 3, 2, 6],
+    log = [];
+  const order = rollOrder([0, 1, 2], () => rolls.shift(), log);
+  assert.deepEqual(order, [1, 2, 0]);
+  assert.deepEqual(log, [
+    { seats: [0, 1, 2], rolls: [3, 5, 3] },
+    { seats: [0, 2], rolls: [2, 6] },
+  ]);
+});
+
+test("a three-seat room seats three, needs protocol 10, and refuses relics with a message", async () => {
+  const w = await world();
+  for (let i = 0; i < 4; i++)
+    await w.call(i, "register", {
+      duelist: { id: "p" + i, name: "Player " + i, character: i },
+    });
+  assert.match(
+    (await w.call(0, "host", { size: 3 }, 400)).error,
+    /without relics/i,
+  );
+  assert.match(
+    (
+      await w.call(
+        0,
+        "host",
+        { ...HOST, starterRelics: true, noRelics: false },
+        400,
+      )
+    ).error,
+    /without relics/i,
+  );
+  assert.match(
+    (await w.call(0, "host", { ...HOST, draft: 9 }, 400)).error,
+    /Update or refresh/,
+  );
+  const code = (await w.call(0, "host", HOST)).room.code,
+    room = w.registry.data.rooms[code];
+  assert.equal(room.size, 3);
+  assert.deepEqual(room.onslaught.turnOrder, "pairs");
+  assert.equal(room.onslaught.turnLimit, 66);
+  assert.equal(room.onslaught.turnTime, TURN_TIME);
+  assert.match(
+    (await w.call(1, "join", { code, draft: 9 }, 400)).error,
+    /Update or refresh/,
+  );
+  assert.equal((await w.call(1, "join", { code })).seat, 1);
+  assert.equal((await w.call(2, "join", { code })).seat, 2);
+  assert.match(
+    (await w.call(3, "join", { code }, 400)).error,
+    /unavailable|three/i,
+  );
+  await w.call(0, "open-ready");
+  await w.call(1, "open-ready");
+  assert.equal(room.phase, "waiting");
+  await w.call(2, "open-ready");
+  assert.equal(room.phase, "drafting");
+  assert.deepEqual(room.relics, [[], [], []]);
+  assert.deepEqual(room.onslaught.match.points, [0, 0, 0]);
+});
+
+test("the registry takes no result or choice for a three-seat duel outside its hub", async () => {
+  const w = await world(),
+    room = await lobby(w);
+  await buildDecks(w, room);
+  for (const op of ["result", "response", "surrender", "clock"])
+    await w.call(0, op, { winner: 0, number: 0 }, 400);
+  assert.equal(room.phase, "duel");
+});
+
+test("three clients play a whole match to 9, with a drop and a rejoin mid-duel, then play on and stop", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const w = await world(),
+    room = await lobby(w);
+  await buildDecks(w, room);
+  assert.equal(room.phase, "duel");
+  const order = room.onslaught.order;
+  assert.deepEqual([...order].sort(), [0, 1, 2]);
+  assert.ok(room.onslaught.dice.length, "the rolls are kept for the clients");
+  let clients = await clientsOf(w);
+  const hub = clients[0].hub;
+  assert.equal(hub.meta.actor, order[0]);
+  assert.deepEqual(hub.meta.board, [order[0], order[1]]);
+
+  // Game 1. Pairs: turns 1 and 2 are A and B, so C sits out. C's drop costs nothing and does not stop the clock.
+  let duel = duelOf(room, clients);
+  const sittingOut = order[2];
+  await duel.pass();
+  await clients[sittingOut].leave();
+  duel.seatsOnline = [order[0], order[1]];
+  t.mock.timers.tick(DROP_GRACE + 60000);
+  hub.settle();
+  assert.equal(hub.meta.disconnectLeft[sittingOut], 300000);
+  assert.ok(hub.meta.turnLeft[duel.actor()] < TURN_TIME, "the clock runs");
+  // Turn 3 puts C on the board: now the drop is charged and the turn clock stops.
+  await duel.pass();
+  assert.ok(duel.board().includes(sittingOut));
+  const clockBefore = hub.meta.turnLeft[duel.actor()];
+  t.mock.timers.tick(HANDOFF_GRACE + 30000);
+  hub.settle();
+  assert.equal(
+    hub.meta.disconnectLeft[sittingOut],
+    300000 - HANDOFF_GRACE - 30000,
+  );
+  assert.equal(hub.meta.turnLeft[duel.actor()], clockBefore);
+  // C comes back and catches up from the log.
+  clients[sittingOut] = await w.connect(sittingOut);
+  await clients[sittingOut].say(duel.frame({ t: "hello", after: 1 }));
+  assert.equal(clients[sittingOut].last("sync").events.length, duel.n - 1);
+  duel.seatsOnline = [0, 1, 2];
+  await duel.pass();
+  await duel.finish(places(0, 1, 2));
+  assert.equal(room.phase, "picking");
+  assert.deepEqual(room.onslaught.match.points, [3, 2, 1]);
+  assert.deepEqual(room.pickOrder, [2, 1, 0], "last place picks first");
+  assert.equal(room.offer.packs.length, 5);
+  assert.deepEqual(room.offer.relics, []);
+
+  // Game 2: seat 2 comes second.
+  await pickAll(w, room);
+  await buildDecks(w, room);
+  duel = duelOf(room, clients);
+  assert.equal(room.game, 2);
+  await duel.pass();
+  await duel.finish(places(0, 2, 1));
+  assert.deepEqual(room.pickOrder, [1, 2, 0]);
+
+  // Game 3: seat 0 reaches 9 and takes the match.
+  await pickAll(w, room);
+  await buildDecks(w, room);
+  duel = duelOf(room, clients);
+  await duel.finish(places(0, 1, 2));
+  assert.equal(room.phase, "decided");
+  assert.deepEqual(room.onslaught.match.points, [9, 5, 4]);
+  assert.deepEqual(room.onslaught.match.winners, [0]);
+  assert.deepEqual(room.score, [9, 5, 4]);
+  assert.equal(w.registry.data.players.p0.wins, 1);
+  assert.equal(w.registry.data.players.p1.history.at(-1).won, false);
+
+  // Everyone agrees: points start again, cards and matches won stay.
+  const pool = w.registry.data.players.p1.pool.length;
+  for (let i = 0; i < 3; i++) await w.call(i, "continue", { value: true });
+  assert.equal(room.phase, "picking");
+  assert.deepEqual(room.onslaught.match.points, [0, 0, 0]);
+  assert.deepEqual(room.onslaught.match.matchesWon, [1, 0, 0]);
+  assert.equal(w.registry.data.players.p1.pool.length, pool);
+  assert.deepEqual(room.pickOrder, [2, 1, 0]);
+
+  // An instant win, then someone declines the next offer to play on.
+  for (let game = 0; game < 3; game++) {
+    await pickAll(w, room);
+    await buildDecks(w, room);
+    duel = duelOf(room, clients);
+    await duel.finish([[1], [0, 2]], "instant-win");
+  }
+  assert.equal(room.phase, "decided");
+  assert.deepEqual(room.onslaught.match.points, [3, 9, 3]);
+  await w.call(2, "continue", { value: false });
+  assert.equal(room.phase, "complete");
+  assert.deepEqual(room.onslaught.match.matchesWon, [1, 1, 0]);
+});
+
+test("running out of time or surrendering takes a player out of the duel, not the match", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const w = await world(),
+    room = await lobby(w, { turnTime: 60000, turnOrder: "circle" });
+  await buildDecks(w, room);
+  const clients = await clientsOf(w),
+    hub = clients[0].hub,
+    duel = duelOf(room, clients),
+    slow = duel.actor();
+  assert.equal(hub.meta.turnLeft[slow], 60000);
+  t.mock.timers.tick(HANDOFF_GRACE + 61000);
+  await hub.alarm();
+  const event = clients[0].last("ev");
+  assert.deepEqual(
+    { seat: event.seat, eliminate: event.eliminate, reason: event.reason },
+    { seat: -1, eliminate: slow, reason: "time" },
+  );
+  assert.equal(room.phase, "duel");
+  assert.equal(hub.meta.actor, null);
+  duel.n++;
+  duel.knockOut(slow);
+  duel.game = endTurn(duel.game, LP);
+  await duel.clock();
+  assert.equal(hub.meta.actor, duel.actor());
+
+  const quitter = duel.actor();
+  await clients[quitter].say(duel.frame({ t: "surrender" }));
+  assert.equal(clients[0].last("ev").eliminate, quitter);
+  assert.equal(clients[0].last("ev").reason, "surrender");
+  await clients[quitter].say(duel.frame({ t: "surrender" }));
+  duel.n++;
+  assert.equal(hub.meta.count, duel.n, "a player goes out once");
+  duel.knockOut(quitter);
+  const winner = duel.order[duel.game.result.places[0][0]];
+  await duel.finish(places(winner, quitter, slow));
+  assert.equal(room.phase, "picking");
+  assert.equal(room.onslaught.match.points[winner], 3);
+  assert.deepEqual(room.pickOrder, [slow, quitter, winner]);
+});
+
+test("a disagreement or a made-up result changes nothing", async () => {
+  const w = await world(),
+    room = await lobby(w);
+  await buildDecks(w, room);
+  const clients = await clientsOf(w),
+    duel = duelOf(room, clients);
+  await duel.finish([[0], [1]]);
+  await duel.finish([[0], [0], [1]]);
+  assert.equal(room.phase, "duel");
+  for (const [i, seats] of [
+    [0, 1, 2],
+    [1, 0, 2],
+    [0, 1, 2],
+  ].entries())
+    await clients[i].say(
+      duel.frame({
+        t: "result",
+        places: places(...seats),
+        reason: "last-standing",
+        n: duel.n,
+      }),
+    );
+  assert.ok(clients[0].last("desync"));
+  assert.equal(room.phase, "duel");
+});
+
+test("offline time used up pauses the duel instead of forfeiting anyone", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const w = await world(),
+    room = await lobby(w);
+  await buildDecks(w, room);
+  const clients = await clientsOf(w),
+    hub = clients[0].hub,
+    duel = duelOf(room, clients),
+    gone = duel.actor(),
+    left = hub.meta.turnLeft[gone];
+  await clients[gone].leave();
+  t.mock.timers.tick(DROP_GRACE + 400000);
+  await hub.alarm();
+  assert.ok(hub.meta.disconnectLeft[gone] <= 0);
+  assert.equal(hub.meta.turnLeft[gone], left);
+  assert.equal(room.phase, "duel");
+  assert.equal(hub.meta.count, 0);
+});
+
+test("a player leaving the lobby frees the seat; leaving a started match closes it with no winner", async () => {
+  const w = await world(),
+    room = await lobby(w);
+  // The lobby helper has already started the draft, so start a second room's worth of checks from a fresh one.
+  await w.call(0, "leave", { close: true });
+  assert.equal(room.phase, "complete");
+  const code = (await w.call(0, "host", HOST)).room.code,
+    next = w.registry.data.rooms[code];
+  await w.call(1, "join", { code });
+  await w.call(2, "join", { code });
+  await w.call(1, "open-ready");
+  await w.call(1, "leave");
+  assert.equal(next.players.length, 2);
+  assert.deepEqual(next.ready, [false, false, false]);
+  assert.equal((await w.call(1, "join", { code })).seat, 2);
+  for (let i = 0; i < 3; i++) await w.call(i, "open-ready");
+  await buildDecks(w, next);
+  await w.call(2, "leave");
+  assert.equal(next.phase, "complete");
+  assert.equal(next.winner, null);
+});

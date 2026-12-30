@@ -71,6 +71,20 @@ import {
   ROOM_AWAY_HIDE,
 } from "./registry.mjs";
 import { DROP_GRACE, QUICK_ALLOWANCE, roomAllowance } from "./hub.mjs";
+import {
+  ONSLAUGHT_PROTOCOL,
+  dropUnusedSettings,
+  firstFight,
+  nextPickOrder,
+  onslaughtHost,
+  restartMatch,
+  scoreDuel,
+  seatDuel,
+} from "./onslaught-room.mjs";
+import {
+  MATCH_TARGET,
+  cleanResult,
+} from "../../android/web/src/onslaught/onslaught-scoring.js";
 // Ultimate Collector requests refused between seasons (collector-roster.js COLLECTOR_SEASON_OPEN).
 const SEASON_CLOSED_OPS = new Set(["register", "host", "join"]);
 const DRAFT_RELIC_KEYS = new Set(DRAFT_RELICS);
@@ -197,6 +211,17 @@ export function sleeveOf(sleeve) {
       : null;
   return null;
 }
+// Operations a three-seat duel takes only through its match hub (or not at all).
+const ONSLAUGHT_HUB_OPS = new Set([
+  "response",
+  "result",
+  "clock",
+  "surrender",
+  "side",
+  "unready",
+  "first",
+  "next",
+]);
 // PRUNE_KEY holds the day's count of rows deleted by prune(); PRUNE_DAILY caps those deletes per UTC day.
 const PRUNE_KEY = "draftprune:budget",
   PRUNE_DAILY = 20000;
@@ -206,7 +231,11 @@ const PRUNE_KEY = "draftprune:budget",
 // spectator's client replay the duel like a player's. The key lets the spectator onto the match hub (hub.mjs), which
 // never lets it act. Rooms from before the hub (no room.hub) cannot be watched. Older clients send no watch flag.
 const watchable = (room) =>
-  !!room && room.phase !== "complete" && !room.cancelled && !!room.hub;
+  !!room &&
+  room.phase !== "complete" &&
+  !room.cancelled &&
+  !!room.hub &&
+  !room.onslaught;
 // Dead rooms (user, 2026-12-10: "inactive rooms where the players are disconnected don't show on the room list"). A hub
 // room carries `away` (when its last player socket closed; the match hub reports it, hub.mjs MatchHub.drop) from the
 // moment it is made until a player's first hub connect, and again whenever every seat has left. The list skips rooms
@@ -670,6 +699,14 @@ export class CollectorRegistry {
       ...(room.turnLimit ? { turnLimit: room.turnLimit } : {}),
       ...(room.allowance ? { allowance: room.allowance } : {}),
       ...(room.timeoutDuel ? { timeoutDuel: true } : {}),
+      ...(room.onslaught
+        ? {
+            onslaught: { turnTime: room.onslaught.turnTime },
+            ...(room.onslaught.order
+              ? { board: firstFight(room.onslaught) }
+              : {}),
+          }
+        : {}),
     };
   }
   // A string that changes whenever something the hub or the clients' lobby needs changes; compared before/after a request to decide whether to nudge the hub.
@@ -779,8 +816,12 @@ export class CollectorRegistry {
       }
       return this.reply({ ok: true });
     }
+    if (report.type === "onslaught") {
+      if (room.phase === "duel" && report.game === room.game)
+        this.finishOnslaughtDuel(room, report);
+    }
     // A duel that went past the room's turn limit ended on LP (tournament rule turnLimit).
-    if (report.type === "game") {
+    else if (report.type === "game") {
       if (room.phase === "duel" && report.game === room.game) {
         room.turn = report.turns;
         this.finishDuel(
@@ -886,7 +927,8 @@ export class CollectorRegistry {
                 (open(r) ? !!r.hub === hub : watching && watchable(r)) &&
                 (r.version ?? null) === version &&
                 !!r.loop === loop &&
-                (r.size !== 4 || draftProtocol(v) >= 5),
+                (r.size !== 4 || draftProtocol(v) >= 5) &&
+                (!r.onslaught || draftProtocol(v) >= ONSLAUGHT_PROTOCOL),
             )
             .sort(
               (a, b) =>
@@ -1030,6 +1072,8 @@ export class CollectorRegistry {
       }
       let room = p.room ? this.data.rooms[p.room] : null,
         seat = room?.players.indexOf(p.id);
+      if (room?.onslaught && ONSLAUGHT_HUB_OPS.has(op))
+        throw Error("A three-player duel takes that in the duel itself.");
       // Snapshot of what the hub is told, so it is nudged only when this request changed it.
       const hubBefore = this.hubState(room);
       if (
@@ -1123,6 +1167,10 @@ export class CollectorRegistry {
             if (errors.length) throw Error(errors.join(" "));
           }
           if (op === "host") {
+            const onslaught =
+              this.draftMode && v.size === 3
+                ? onslaughtHost(v, draftProtocol(v), p.loop)
+                : null;
             let code;
             do {
               code = Array.from(
@@ -1198,6 +1246,10 @@ export class CollectorRegistry {
                   }
                 : {}),
             };
+            if (onslaught) {
+              dropUnusedSettings(room);
+              Object.assign(room, onslaught);
+            }
             this.data.rooms[code] = room;
             p.room = code;
             seat = 0;
@@ -1227,6 +1279,10 @@ export class CollectorRegistry {
             )
               throw Error(
                 `This room is on ${room.version ? "version " + room.version : "an older version"} of the game. Both players need the same version: update or refresh the game.`,
+              );
+            if (room.onslaught && draftProtocol(v) < ONSLAUGHT_PROTOCOL)
+              throw Error(
+                "This is a Draft Onslaught room. Update or refresh the game to join it.",
               );
             if (room.noRelics && draftProtocol(v) < 3)
               throw Error(
@@ -1259,6 +1315,11 @@ export class CollectorRegistry {
               room.slots ??= [0, null, null, null];
               room.slots[room.slots.indexOf(null)] = seat;
               room.teams = teamsFromSlots(room.slots);
+            } else if (room.onslaught) {
+              room.seen = room.players.map((_, i) =>
+                i === seat ? Date.now() : (room.seen?.[i] ?? Date.now()),
+              );
+              room.ready = Array(roomSize(room)).fill(false);
             } else {
               room.seen = [Date.now(), Date.now()];
               room.startDecks = room.players.map((id) =>
@@ -1310,7 +1371,7 @@ export class CollectorRegistry {
                 Object.assign(room, {
                   round: 0,
                   minDeck: minDeckFor(0),
-                  target: roomWins(room),
+                  target: room.onslaught ? MATCH_TARGET : roomWins(room),
                   relics: Array.from({ length: n }, () => []),
                 });
                 if (room.starterRelics) this.dealStarters(room);
@@ -1357,7 +1418,7 @@ export class CollectorRegistry {
             this.draftMode &&
             room.loop &&
             room.game > 0 &&
-            room.phase !== "duel"
+            (room.phase !== "duel" || (room.onslaught && op === "leave"))
           )
             this.draftOp(op, v, room, seat, p);
           else if (
@@ -1695,6 +1756,7 @@ export class DraftRegistry extends CollectorRegistry {
               room.continueVotes,
               room.target,
               ...(room.size === 4 ? [room.slots] : []),
+              ...(room.onslaught ? [room.onslaught] : []),
             ])
           : base;
     return more && room.left ? more + JSON.stringify(room.left) : more;
@@ -1719,6 +1781,12 @@ export class DraftRegistry extends CollectorRegistry {
       });
       pickOrder = [firstTeam[0], secondTeam[0], firstTeam[1], secondTeam[1]];
     }
+    room.nextFirst = winner === 2 ? room.first : 1 - winner;
+    this.openDraftScreen(room, round, pickOrder);
+  }
+  // Opens a round's Draft Screen, picked in `pickOrder`.
+  openDraftScreen(room, round, pickOrder) {
+    const size = roomSize(room);
     Object.assign(room, {
       phase: "picking",
       round,
@@ -1738,7 +1806,6 @@ export class DraftRegistry extends CollectorRegistry {
       pickOrder,
       picks: Array(size).fill(null),
       ready: Array(size).fill(false),
-      nextFirst: winner === 2 ? room.first : 1 - winner,
       votes: {},
     });
     this.pickClock(room);
@@ -1881,6 +1948,10 @@ export class DraftRegistry extends CollectorRegistry {
     room.clockAt = Date.now();
     room.clockVotes = {};
     delete room.draftUntil;
+    if (room.onslaught) {
+      seatDuel(room);
+      room.actor = firstFight(room.onslaught)[0];
+    }
   }
   // Deck-building time (tournament rule deckTime, 2026-12-19). Each deck-building phase ends at room.draftUntil. At 0:00
   // the client readies itself with its deck, filled up from its pool if it is short (draft-ui.js). DECK_TIME_GRACE later
@@ -1983,6 +2054,8 @@ export class DraftRegistry extends CollectorRegistry {
       );
       room.teams = teamsFromSlots(room.slots);
       room.ready = Array(4).fill(false);
+    } else if (room.onslaught) {
+      room.ready = Array(roomSize(room)).fill(false);
     } else {
       room.ready = [!!room.ready?.[0], false];
       room.seen = [room.seen?.[0] ?? Date.now()];
@@ -1999,6 +2072,8 @@ export class DraftRegistry extends CollectorRegistry {
   // opens (winner 2 = a draw). Older best-of-three rooms use the Collector rules.
   finishDuel(room, winner, reason) {
     if (!room.loop) return super.finishDuel(room, winner, reason);
+    // A three-seat duel ends through finishOnslaughtDuel only.
+    if (room.onslaught) return;
     if (room.phase !== "duel") return;
     room.games ??= [];
     room.games.push({
@@ -2019,13 +2094,43 @@ export class DraftRegistry extends CollectorRegistry {
       this.record(room);
     } else this.startPicking(room, winner);
   }
+  // A three-seat duel's finishing places, agreed by the clients (hub.mjs): points to 3/2/1, the match at MATCH_TARGET.
+  finishOnslaughtDuel(room, report) {
+    const result = cleanResult(report);
+    if (!result) return;
+    room.turn = report.turns;
+    room.games ??= [];
+    room.games.push({
+      game: room.game,
+      ...result,
+      turns: room.turn,
+      at: Date.now(),
+    });
+    if (!scoreDuel(room, result)) {
+      this.openOnslaughtDraft(room);
+      return;
+    }
+    const { winners } = room.onslaught.match;
+    room.phase = "decided";
+    room.reason = `First to ${MATCH_TARGET} points`;
+    room.continueVotes = Array(roomSize(room)).fill(null);
+    for (const seat of winners) this.data.players[room.players[seat]].wins++;
+    this.record(room, (seat) => winners.includes(seat));
+  }
+  openOnslaughtDraft(room) {
+    this.openDraftScreen(
+      room,
+      (room.round || 0) + 1,
+      nextPickOrder(room.onslaught),
+    );
+  }
   // Adds the decided match to each player's history (newest HISTORY_MATCHES matches kept, last HISTORY_GAMES games each).
-  record(room) {
+  record(room, wonBy = (seat) => teamOf(room, seat) === room.winner) {
     for (let seat = 0; seat < room.players.length; seat++) {
       const player = this.data.players[room.players[seat]];
       player.history.push({
         room: room.code,
-        won: teamOf(room, seat) === room.winner,
+        won: wonBy(seat),
         reason: room.reason,
         at: Date.now(),
         score: [...room.score],
@@ -2141,7 +2246,12 @@ export class DraftRegistry extends CollectorRegistry {
         return;
       }
       room.continueVotes[seat] = true;
-      if (room.continueVotes.every(Boolean)) {
+      if (room.onslaught && room.continueVotes.every(Boolean)) {
+        room.reason = null;
+        room.continueVotes = null;
+        restartMatch(room);
+        this.openOnslaughtDraft(room);
+      } else if (room.continueVotes.every(Boolean)) {
         const last = room.games.at(-1)?.winner ?? room.winner;
         room.target += roomWins(room);
         room.winner = null;
@@ -2159,6 +2269,11 @@ export class DraftRegistry extends CollectorRegistry {
     if (room.loop && room.phase === "decided") {
       room.phase = "complete";
       room.ended = reason;
+      return;
+    }
+    // Three players have no "other side" to hand the match to: it ends with no winner.
+    if (room.onslaught) {
+      this.closeRoom(room, reason, loser);
       return;
     }
     if (room.loop) {
