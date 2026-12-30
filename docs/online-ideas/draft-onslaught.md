@@ -91,6 +91,23 @@ Suggested:
 - Every other mode uses the same display: [three-player Tag](tag-3v3.md#turn-display) and
   [rotating Draft](other-modes.md#rotating-1v1v1-draft).
 
+### Effect display
+
+**Decided:** a small menu at the side of the duel shows which card is being used, because the game does not make this clear
+today. It is meant for every mode, not only this one:
+
+```
+[Sangan] In Effect
+```
+
+Suggested:
+
+- During a chain, list every card in it, newest first, and highlight the one resolving now.
+- Show who activated each card and what it targets, in that player's color.
+- Mark a negated card as "Negated" instead of "In Effect".
+- Keep it visible while a player is choosing for that effect, and hide it when the chain ends.
+- Tapping a name opens the card.
+
 ### First turns
 
 | Player | Turn | Attack | Draw |
@@ -215,6 +232,8 @@ Add every changed card to this table, so the game and the notes stay in step.
 | Showing such a lock | The locked monster is marked with the card and the player locking it, since that board may be off screen | Suggested |
 | Removing such a lock | Only on turns when both players are on the board, because a frozen player's cards cannot be touched | Decided |
 | Repeating damage from such a lock (Nightmare Wheel) | Hits only the locked monster's controller, and only when they are on the board | Suggested |
+| A delayed effect that already chose its target (Viser Des) | Happens when its count is complete, even if the target's controller is sitting out. The card is destroyed off screen | Decided |
+| A card destroyed off screen has its own effect (Sangan) | The effect waits, then activates at the start of its owner's next turn | Decided |
 | Cards that affect a whole field (Swords of Revealing Light, Gravity Bind) | Work only while the player who used them is on the board, against whoever they face. They do nothing between the other two | Decided |
 | Effects placed on a player ("skip your next Draw Phase": Yata-Garasu, Time Seal) | Follow that player to their next turn, whoever they face. They never pass to someone else | Decided |
 | "Both players" and "all monsters" | Mean only the two players on the board | Suggested |
@@ -241,8 +260,10 @@ Example in Pairs: a card is used on turn 4 (A v C).
 | Normal | A v C | C v A | B v C | A v B | B v A | C v B | A v C |
 | Reversed | A v C | B v A | C v B | A v C | C v A | B v C | A v B |
 
-- Nobody ever acts twice in a row, and in Pairs a reversal never causes two attacks between turns. The longest wait is 4
-  turns.
+- Nobody ever acts twice in a row, and in Pairs a reversal never causes two attacks between turns.
+- **Decided:** it works like a reverse card in Uno, with no limit on how soon the order can be reversed again. In Pairs, one
+  reversal makes the longest wait 4 turns. Several close together can make it longer: 6 turns after two, and up to 12 if all
+  three players use both cards.
 - **The Spell** delays the player who was about to act next. Use it when that player is the bigger threat.
 - **The Trap** makes its user act next, if they were not next already. If they were, it delays them instead, so timing matters.
   The turn display shows who is next.
