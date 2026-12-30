@@ -2,7 +2,7 @@
 // draft-onslaught.md).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EXCLUDED_RELICS } from "./onslaught-room.mjs";
+import { EXCLUDED_RELICS, seatDuel } from "./onslaught-room.mjs";
 import { lastPlaces, SHADOW_RELICS } from "./onslaught-midpoint.mjs";
 import { takeSaveReport } from "./onslaught-save.mjs";
 import { PICK_TIME_GRACE } from "../../android/web/src/collector/collector-rules.js";
@@ -14,11 +14,7 @@ import {
   world,
 } from "./three-seat-world.mjs";
 
-const BANNED = [
-  "cursed_zombies_bargain",
-  "cursed_premature_triumph",
-  "cursed_set_it_up",
-];
+const BANNED = ["cursed_zombies_bargain"];
 const separable = (key) => SHADOW_RELICS[key].drop !== undefined;
 
 // Plays one duel in which seats finish in `places`.
@@ -175,4 +171,23 @@ test("a three-player room carries the texts of the changed relics", async () => 
 
 test("Parasite Infestation is offered again", () => {
   assert.ok(!EXCLUDED_RELICS.includes("parasite_infestation"));
+});
+
+test("Premature Triumph takes the first seat; two owners roll for it", () => {
+  const TRIUMPH = "cursed_premature_triumph";
+  const seated = (...owners) => {
+    const room = {
+      relics: [0, 1, 2].map((seat) => (owners.includes(seat) ? [TRIUMPH] : [])),
+      onslaught: {},
+    };
+    seatDuel(room);
+    return room.onslaught.order;
+  };
+  for (let game = 0; game < 30; game++) {
+    assert.equal(seated(2)[0], 2);
+    assert.equal(seated(1)[0], 1);
+    const two = seated(0, 2);
+    assert.deepEqual(two.slice(0, 2).sort(), [0, 2]);
+    assert.equal(two[2], 1);
+  }
 });

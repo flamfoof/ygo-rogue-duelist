@@ -70,6 +70,9 @@ export function rollOrder(rolling, roll = die, log = []) {
     );
 }
 
+// Its owner takes the first seat.
+const FIRST_SEAT_RELIC = "cursed_premature_triumph";
+
 // The changed shadow relics' texts: as held, and without the drawback.
 const RELIC_TEXTS = Object.fromEntries(
   Object.entries(shadowRelics)
@@ -123,7 +126,12 @@ export function seatDuel(room) {
   const dice = [],
     forfeit = room.missing?.length === 1 ? room.missing[0] : null,
     present = seats().filter((seat) => seat !== forfeit),
-    order = rollOrder(present, die, dice);
+    first = present.filter((seat) =>
+      room.relics?.[seat]?.includes(FIRST_SEAT_RELIC),
+    ),
+    rest = present.filter((seat) => !first.includes(seat)),
+    // Each group rolls among itself, so owners of the relic come before everyone else.
+    order = [first, rest].flatMap((group) => rollOrder(group, die, dice));
   if (forfeit !== null) order.push(forfeit);
   Object.assign(room.onslaught, { order, dice, forfeit });
   startHexes(room);

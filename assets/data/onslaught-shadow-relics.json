@@ -166,5 +166,19 @@
  "cursed_straight_field": {},
  "cursed_sacrifices_must_be_made": {},
  "cursed_bonz_voyage": {},
- "cursed_reversed_duel": {}
+ "cursed_reversed_duel": {},
+ "cursed_premature_triumph": {
+  "text": "You take the first seat. Your opening hand contains 1 fewer card.",
+  "drop": [],
+  "clean": "You take the first seat."
+ },
+ "cursed_set_it_up": {
+  "text": "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.",
+  "lua": [
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() end) e:SetValue(200) Duel.RegisterEffect(e,0) end",
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_DEFENSE) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() end) e:SetValue(200) Duel.RegisterEffect(e,0) end"
+  ],
+  "drop": [],
+  "clean": "Monsters you control gain 200 ATK/DEF."
+ }
 }
