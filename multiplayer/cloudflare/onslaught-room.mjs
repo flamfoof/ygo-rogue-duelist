@@ -12,12 +12,25 @@ import {
   playOn,
   recordGame,
 } from "../../android/web/src/onslaught/onslaught-scoring.js";
+import {
+  onslaughtDeckErrors,
+  usablePool,
+  withoutOwnCards,
+} from "../../android/web/src/onslaught/onslaught-cards.js";
+import {
+  autoDraftDeck,
+  validateDraftDeck,
+} from "../../android/web/src/collector/collector-rules.js";
+import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 import { TURN_TIME } from "./hub.mjs";
 
 // Draft protocol a client needs to host or join.
 export const ONSLAUGHT_PROTOCOL = 10;
 // Packs on each Draft Screen, as in 2v2.
 const PACK_OFFER = 5;
+// How often a booster holds one of the mode's own cards, and the cards.
+const HOURFAE_CHANCE = 1 / 3;
+const HOURFAE = hourfae.cards;
 const TURN_ORDERS = ["pairs", "circle"];
 const MIN_TURN_LIMIT = 6,
   MAX_TURN_LIMIT = 600;
@@ -120,3 +133,51 @@ export function restartMatch(room) {
   room.onslaught.match = playOn(room.onslaught.match);
   room.score = [...room.onslaught.match.points];
 }
+
+const randomShare = () =>
+  crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+// The boosters with, in some of them, the last common swapped for a Hourfae card the player does not have yet (more
+// than 1 copy cannot be played). Random Packs, which the clients build, are empty here and stay as they are.
+export function addHourfae(boosters, pool, random = randomShare) {
+  const missing = HOURFAE.map((card) => card.id).filter(
+    (id) => !pool.includes(id),
+  );
+  return boosters.map((booster) => {
+    if (!booster.length || !missing.length || random() >= HOURFAE_CHANCE)
+      return booster;
+    const [id] = missing.splice(Math.floor(random() * missing.length), 1);
+    return [...booster.slice(0, -1), id];
+  });
+}
+
+// The first boosters were dealt before the player chose a room: puts Hourfae cards in them as the draft starts.
+export function startHourfaeDraft(player) {
+  const signatures = player.pool.slice(
+    0,
+    player.pool.length - player.packs.flat().length,
+  );
+  player.packs = addHourfae(player.packs, player.pool);
+  player.pool = [...signatures, ...player.packs.flat()];
+}
+
+// Before entering another room: the cards of an earlier three-seat draft stay behind.
+export function leaveHourfaeBehind(player) {
+  player.pool = withoutOwnCards(player.pool, HOURFAE);
+  player.packs = player.packs?.map((pack) => withoutOwnCards(pack, HOURFAE));
+}
+
+// Problems with a Deck in a three-seat room; the arguments are validateDraftDeck's.
+export const onslaughtDeckProblems = (deck, pool, cards, ...rules) => [
+  ...validateDraftDeck(deck, pool, [...cards, ...HOURFAE], ...rules),
+  ...onslaughtDeckErrors(deck, HOURFAE),
+];
+
+// autoDraftDeck for a three-seat room.
+export const autoOnslaughtDeck = (deck, pool, cards, ...rules) =>
+  autoDraftDeck(
+    deck,
+    usablePool(deck, pool, HOURFAE),
+    [...cards, ...HOURFAE],
+    ...rules,
+  );

@@ -42,7 +42,7 @@ A normal Draft host option since 2026-11-26 ("2v2 (4 players)"). A Draft host wi
 
 ## Draft Onslaught rooms
 
-Three players, server side only so far: no released client hosts one (design: `docs/online-ideas/draft-onslaught.md` on the `online-ideas` branch). A Draft host with draft protocol 10 asks for `size: 3` with `noRelics: true`; relics are refused for now. Optional settings: `turnOrder` (`pairs` or `circle`), `turnLimit`, `turnTime`. The room rules are in `onslaught-room.mjs`, scoring and turn order in `android/web/src/onslaught/`.
+Three players, server side only so far: no released client hosts one (design: `docs/online-ideas/draft-onslaught.md` on the `online-ideas` branch). A Draft host with draft protocol 10 asks for `size: 3` with `noRelics: true`; relics are refused for now. Optional settings: `turnOrder` (`pairs` or `circle`), `turnLimit`, `turnTime`. Boosters in these rooms can hold the Hourfae cards (`assets/data/hourfae-cards.json`), which no other room deals or accepts. The room rules are in `onslaught-room.mjs`, scoring and turn order in `android/web/src/onslaught/`.
 
 As elsewhere the Worker runs no engine, so a modified client could see hidden cards. All seat numbers on the wire are room seats; `room.onslaught.order` lists them in dice order, which is the duel's seat order.
 

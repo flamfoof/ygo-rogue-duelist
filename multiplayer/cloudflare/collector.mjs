@@ -73,13 +73,18 @@ import {
 import { DROP_GRACE, QUICK_ALLOWANCE, roomAllowance } from "./hub.mjs";
 import {
   ONSLAUGHT_PROTOCOL,
+  addHourfae,
+  autoOnslaughtDeck,
   dropUnusedSettings,
   firstFight,
+  leaveHourfaeBehind,
   nextPickOrder,
+  onslaughtDeckProblems,
   onslaughtHost,
   restartMatch,
   scoreDuel,
   seatDuel,
+  startHourfaeDraft,
 } from "./onslaught-room.mjs";
 import {
   MATCH_TARGET,
@@ -1162,7 +1167,8 @@ export class CollectorRegistry {
         if (op === "host" || op === "join") {
           if (room && room.phase !== "complete")
             throw Error("Reconnect to your existing room.");
-          if (!this.draftMode) {
+          if (this.draftMode) leaveHourfaeBehind(p);
+          else {
             const errors = this.validate(p.deck, p.pool, cards);
             if (errors.length) throw Error(errors.join(" "));
           }
@@ -1375,6 +1381,9 @@ export class CollectorRegistry {
                   relics: Array.from({ length: n }, () => []),
                 });
                 if (room.starterRelics) this.dealStarters(room);
+                if (room.onslaught)
+                  for (const id of room.players)
+                    startHourfaeDraft(this.data.players[id]);
               }
               this.deckClock(room);
             }
@@ -1734,7 +1743,10 @@ export class DraftRegistry extends CollectorRegistry {
   // Random Pack cards are checked against the seat's booster blocks (collector-rules.js randomAllowance).
   deckErrors(deck, player, room) {
     const seat = room ? room.players.indexOf(player.id) : -1;
-    return validateDraftDeck(
+    const problems = room?.onslaught
+      ? onslaughtDeckProblems
+      : validateDraftDeck;
+    return problems(
       deck,
       player.pool,
       cards,
@@ -1976,7 +1988,8 @@ export class DraftRegistry extends CollectorRegistry {
       if (room.ready[seat]) continue;
       const p = this.data.players[room.players[seat]];
       if (!p) continue;
-      const deck = autoDraftDeck(
+      const fill = room.onslaught ? autoOnslaughtDeck : autoDraftDeck;
+      const deck = fill(
         p.deck,
         p.pool,
         cards,
@@ -2215,9 +2228,12 @@ export class DraftRegistry extends CollectorRegistry {
             picker.packs = Array.from({ length: count }, () => []);
             picker.packIds = Array(count).fill(packId);
           } else {
-            const boosters = Array.from({ length: count }, () =>
-              openBooster(packId),
-            );
+            const opened = Array.from({ length: count }, () =>
+                openBooster(packId),
+              ),
+              boosters = room.onslaught
+                ? addHourfae(opened, picker.pool)
+                : opened;
             picker.packs = boosters;
             picker.packIds = Array(count).fill(packId);
             picker.pool.push(...boosters.flat());

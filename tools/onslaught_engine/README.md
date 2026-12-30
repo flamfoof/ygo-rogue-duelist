@@ -54,6 +54,12 @@ were on the board, their remaining prompts are answered for them (`onslaught-lea
 open moment and the player facing them draws. As after a knockout, their cards stay behind on the bench from the next
 turn start, and cards that had crossed sides are banished or returned.
 
+## Reversing the turn order
+
+A card script calls `aux.OnslaughtReverse(e,tp)` (`onslaught-reversal.js`, Lua and driver side). The driver reverses the
+turn rules when the turn ends; until then `EVENT_REVERSAL_PENDING` lets a card stop it. `EVENT_ORDER_REVERSED` follows at
+the end of the turn, and `aux.OnslaughtIsReversed()` tells the direction. The Hourfae cards are the ones that use it.
+
 ## What reaches a player who is sitting out
 
 - Nothing new: not mass destruction, not a fresh target, and their cards cannot be revived.

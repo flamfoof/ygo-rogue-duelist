@@ -973,6 +973,7 @@ import {
   materialStatus,
 } from "./src/packs/experience-ui.js";
 
+import { onslaughtCardList } from "./src/onslaught/onslaught-cards.js";
 import { openPacks } from "./src/packs/pack-opening.js";
 
 import { isCardWin, playCardWin } from "./src/duel/exodia-finale.js";
@@ -20177,26 +20178,28 @@ async function boot() {
     content = meta;
     attachContent(content, displayCardText);
     juice.setDefeatVoices(content.loseVoices);
-    for (const cardInfo of [...content.cards, ...(content.tokenCards || [])])
+    const drawnCards = [
+      ...content.cards,
+      ...(content.tokenCards || []),
+      ...onslaughtCardList(content),
+    ];
+    for (const cardInfo of drawnCards)
       if (!cardsById.has(cardInfo.id)) cardsById.set(cardInfo.id, cardInfo);
     setupRandomCards({ content, cardsById, cardImages });
 
     await Promise.all([
-      preloadCards(
-        [...content.cards, ...(content.tokenCards || [])],
-        ({ loaded, total, failed, bytes }) => {
-          document.querySelector("#loading-count").textContent =
-            `${loaded.toLocaleString()} / ${total.toLocaleString()} cards${bytes ? ` · ${(bytes / 1048576).toFixed(1)} MB artwork read` : ""}`;
+      preloadCards(drawnCards, ({ loaded, total, failed, bytes }) => {
+        document.querySelector("#loading-count").textContent =
+          `${loaded.toLocaleString()} / ${total.toLocaleString()} cards${bytes ? ` · ${(bytes / 1048576).toFixed(1)} MB artwork read` : ""}`;
 
-          const bar = document.querySelector("#loading-progress");
-          bar.max = Math.max(1, total);
-          bar.value = loaded;
+        const bar = document.querySelector("#loading-progress");
+        bar.max = Math.max(1, total);
+        bar.value = loaded;
 
-          document.querySelector("#loading-status").textContent = failed
-            ? `${failed} images could not load; checking remaining cards…`
-            : "Step 2 of 6 · Loading card artwork…";
-        },
-      ),
+        document.querySelector("#loading-status").textContent = failed
+          ? `${failed} images could not load; checking remaining cards…`
+          : "Step 2 of 6 · Loading card artwork…";
+      }),
     ]);
 
     const preloadVisuals = SB_MODE
@@ -20927,10 +20930,11 @@ async function drawTagDuel(board, cues, owner, card) {
     engine = Object.create(MobileDuel.prototype);
     engine.tagFacade = true;
     engine.cards = new Map(
-      [...content.cards, ...content.tokenCards].map((cardInfo) => [
-        cardInfo.id,
-        cardInfo,
-      ]),
+      [
+        ...content.cards,
+        ...content.tokenCards,
+        ...onslaughtCardList(content),
+      ].map((cardInfo) => [cardInfo.id, cardInfo]),
     );
     const facade = engine,
       data = await loadEngineData();

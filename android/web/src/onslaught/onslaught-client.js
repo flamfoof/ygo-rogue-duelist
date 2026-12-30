@@ -7,6 +7,7 @@ import { loadDuelResources } from "../engine/engine.js";
 import { decode } from "../multiplayer/tag-session.js";
 import { showAdminText } from "../multiplayer/room-admin.js";
 import { OnslaughtView } from "./onslaught-view.js";
+import { onslaughtCardList } from "./onslaught-cards.js";
 import { createOnslaughtCore } from "./onslaught-engine-core.js";
 import { drawOnslaughtHud } from "./onslaught-hud.js";
 
@@ -60,6 +61,7 @@ async function createView(ui, room) {
   const view = new OnslaughtView([
     ...ui.content.cards,
     ...ui.content.tokenCards,
+    ...onslaughtCardList(ui.content),
   ]).initOnslaught(core, resources);
   const { order, turnOrder, turnLimit } = room.onslaught;
   view.startOnslaught({

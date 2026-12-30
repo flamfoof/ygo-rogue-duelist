@@ -35,6 +35,10 @@ import {
   drawOnslaughtHud,
   removeOnslaughtHud,
 } from "../onslaught/onslaught-hud.js";
+import {
+  onslaughtDeckErrors,
+  usablePool,
+} from "../onslaught/onslaught-cards.js";
 import { ownedBefore } from "../packs/pack-opening.js";
 import {
   validateDraftDeck,
@@ -320,8 +324,10 @@ export class DraftUI extends CollectorUI {
       window.addEventListener("resize", this.onResize, { passive: true });
     }
     // The Main Deck minimum grows 20 → 30 → 40 with each draft (draft-pool.mjs minDeckFor).
-    this.validateDeck = (deck, pool, cards) =>
-      validateDraftDeck(deck, pool, cards, this.minDeck(), this.randomOk());
+    this.validateDeck = (deck, pool, cards) => [
+      ...validateDraftDeck(deck, pool, cards, this.minDeck(), this.randomOk()),
+      ...onslaughtDeckErrors(deck, this.ownCards()),
+    ];
     this.backend = async (action, payload) => {
       if (action === "collector-draft") {
         this.duelist.draftDeck = structuredClone(payload.deck);
@@ -330,6 +336,13 @@ export class DraftUI extends CollectorUI {
       }
       throw Error("Unsupported draft operation.");
     };
+  }
+  // The cards only a three-player room has (onslaught/onslaught-cards.js), and every card this room can use.
+  ownCards() {
+    return (this.room?.onslaught && this.content.onslaughtCards) || [];
+  }
+  roomCards() {
+    return [...this.content.cards, ...this.ownCards()];
   }
   // Smallest Main Deck allowed this round (the room says; 40 outside the draft loop).
   minDeck() {
@@ -426,10 +439,11 @@ export class DraftUI extends CollectorUI {
       return;
     this.closePacks?.();
     this.closePacks = null;
+    const current = this.duelist.draftDeck || this.duelist.deck;
     const deck = autoDraftDeck(
-      this.duelist.draftDeck || this.duelist.deck,
-      this.duelist.pool,
-      this.content.cards,
+      current,
+      usablePool(current, this.duelist.pool, this.ownCards()),
+      this.roomCards(),
       this.minDeck(),
       this.randomOk(),
     );
@@ -1705,7 +1719,9 @@ export class DraftUI extends CollectorUI {
   // Card lookup by id (index built on first use).
   cardById(id) {
     this.cardIndex ??= new Map(
-      this.content.cards.map((card) => [card.id, card]),
+      [...this.content.cards, ...(this.content.onslaughtCards || [])].map(
+        (card) => [card.id, card],
+      ),
     );
     return this.cardIndex.get(id);
   }
@@ -1741,7 +1757,7 @@ export class DraftUI extends CollectorUI {
     const main = picked.filter((i) => !isExtraDeckCard(lookup(pool[i]))).length,
       extra = picked.length - main,
       ok =
-        this.validateDeck(this.deckFromPicked(), pool, this.content.cards)
+        this.validateDeck(this.deckFromPicked(), pool, this.roomCards())
           .length === 0;
     const order = deckOrder(this, {
         pool,
@@ -1808,6 +1824,11 @@ export class DraftUI extends CollectorUI {
         ids.filter((other) => !isExtraDeckCard(other)).length >= 60
       )
         throw Error("Main Deck may contain up to 60 cards.");
+      const [problem] = onslaughtDeckErrors(
+        { main: [...ids.map((other) => other?.id), card.id] },
+        this.ownCards(),
+      );
+      if (problem) throw Error(problem);
       this.picked.push(i);
     }
     this.saveDeck();

@@ -99,13 +99,31 @@ def wrap(draw, text, font, width):
     return lines + [line]
 
 
+def moth_illustration(art_id):
+    """The illustration of a moth card in this line's colours, cut a little inside its box so no border comes along."""
+    art = Image.open(CARDS / f"{art_id}.jpg").convert("RGB")
+    art_width, art_height = art.size
+    inset, bottom = 0.006, 0.014
+    crop = (
+        round((ART[0] + inset) * art_width),
+        round((ART[1] + inset) * art_height),
+        round((ART[2] - inset) * art_width),
+        round((ART[3] - bottom) * art_height),
+    )
+    return shift_hue(art.crop(crop))
+
+
 def make(cid, card):
     """Puts one card's picture together (see PLAN) and writes assets/cards/<cid>.jpg."""
     donor, art_id, type_line = PLAN[cid]
-    image = Image.open(CARDS / f"{donor}.jpg").convert("RGB")
+    frame = Image.open(CARDS / f"{donor}.jpg").convert("RGB")
+    compose(cid, card, frame, moth_illustration(art_id), type_line)
+
+
+def compose(cid, card, image, illustration, type_line):
+    """Writes assets/cards/<cid>.jpg: `image`, another card's picture, with this illustration (stretched to the art box)
+    and the card's name, text and stats. `type_line` is None for a Spell or Trap."""
     card_width, card_height = image.size
-    art = Image.open(CARDS / f"{art_id}.jpg").convert("RGB")
-    art_width, art_height = art.size
     draw = ImageDraw.Draw(image)
     # Name over the donor's name box.
     flat(image, NAME)
@@ -126,21 +144,11 @@ def make(cid, card):
         stroke_width=1 if type_line is None else 0,
         stroke_fill="#3a2a40",
     )
-    # Illustration, cut a little inside the art card's box so none of its border comes along.
-    inset, bottom = 0.006, 0.014
-    crop = (
-        round((ART[0] + inset) * art_width),
-        round((ART[1] + inset) * art_height),
-        round((ART[2] - inset) * art_width),
-        round((ART[3] - bottom) * art_height),
-    )
     art_box = box(card_width, card_height, ART)
     image.paste(
-        shift_hue(
-            art.crop(crop).resize(
-                (art_box[2] - art_box[0], art_box[3] - art_box[1]),
-                Image.Resampling.LANCZOS,
-            )
+        illustration.resize(
+            (art_box[2] - art_box[0], art_box[3] - art_box[1]),
+            Image.Resampling.LANCZOS,
         ),
         art_box[:2],
     )
@@ -163,7 +171,9 @@ def make(cid, card):
     size = card_height * 0.0215
     while size > card_height * 0.008:
         font = ImageFont.truetype(TEXT_FONT, round(size))
-        lines, line_height = wrap(draw, card["desc"], font, width), size * 1.12
+        lines, line_height = [], size * 1.12
+        for paragraph in card["desc"].split("\n"):
+            lines += wrap(draw, paragraph, font, width)
         if len(lines) * line_height <= room:
             for i, line in enumerate(lines):
                 draw.text(

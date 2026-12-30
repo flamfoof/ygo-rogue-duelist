@@ -190,6 +190,7 @@ def sync():
                     )
                 )
     import custom_cards
+    import hourfae_cards
 
     # A custom token with its own Type keeps it in the card window (the relics' Clone Token is a Machine, user Dec 12).
     token_cards += [
@@ -260,6 +261,9 @@ def sync():
         runLength=content.RUN_LENGTH,
         cards=game.CARDS,
         tokenCards=token_cards,
+        # Draft Onslaught's own cards: only three-seat Draft rooms read these two lists (src/onslaught/).
+        onslaughtCards=hourfae_cards.CARDS,
+        onslaughtTokens=hourfae_cards.TOKENS,
     )
     from duel_rewards import RULES, SECRET, SECRET_HINTS, VICTORY_ONLY
 
@@ -412,7 +416,7 @@ def sync():
     for card in custom_cards.CARDS:
         engine_data[str(card["id"])] = card["data"]
     # Custom tokens (data/custom-tokens.json, Moth Token 2026-11-23) have engine data but no script and are not pool cards.
-    for token in custom_cards.TOKENS:
+    for token in custom_cards.TOKENS + hourfae_cards.ALL:
         engine_data[str(token["id"])] = token["data"]
     # Cards always treated as an archetype's card (data/card-archetype-rules.json): the engine reads the setcodes that
     # campaign_expansion.install gave the card (Dark Sage is a "Dark Magician" card, 2026-11-19).
@@ -428,7 +432,7 @@ def sync():
     ids = (
         {c["id"] for c in game.CARDS}
         | {c["id"] for c in json.loads((ROOT / "assets/data/tokens.json").read_text())}
-        | {t["id"] for t in custom_cards.TOKENS}
+        | {t["id"] for t in custom_cards.TOKENS + hourfae_cards.ALL}
     )
     excluded_packs = set(
         json.loads(
@@ -527,7 +531,7 @@ def sync():
                 im.save(dest, quality=85, optimize=True)
         else:
             copy(source, dest)
-    for card in game.CARDS:
+    for card in game.CARDS + hourfae_cards.CARDS:
         if card["data"]["type"] & 0x80000:
             source = ROOT / "assets/img/cards" / f"{card['id']}.jpg"
             dest = PUBLIC / "assets/fields" / source.name
