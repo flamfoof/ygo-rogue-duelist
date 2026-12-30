@@ -30,16 +30,22 @@ export const engineBuilt = () => fs.existsSync(ENGINE_WASM);
 const read = (file) =>
   fs.readFileSync(path.join(ROOT, file), "utf8").replace(/^\uFEFF/, "");
 
+// Card data, scripts and Decks are read once per process and shared; no duel changes them.
+let data = null;
+const gameData = () =>
+  (data ??= {
+    cardData: JSON.parse(read("android/web/public/engine-data.json")),
+    scripts: JSON.parse(read("android/web/public/scripts.json")),
+    deckPool: gameDecks(),
+  });
+
+// A new engine, with its own duel state, over the shared game data.
 export async function loadEngine(wasm = ENGINE_WASM) {
   const core = await createCore({
     sync: true,
     wasmBinary: fs.readFileSync(wasm),
   });
-  return {
-    core,
-    cardData: JSON.parse(read("android/web/public/engine-data.json")),
-    scripts: JSON.parse(read("android/web/public/scripts.json")),
-  };
+  return { core, ...gameData() };
 }
 
 export function randomSource(seed) {
@@ -62,7 +68,7 @@ export function shuffled(list, random) {
 }
 
 // The game's opponent Decks (assets/data/decks) as { name, main, extra }.
-export function gameDecks() {
+function gameDecks() {
   const folder = "assets/data/decks";
   return fs
     .readdirSync(path.join(ROOT, folder))
@@ -267,7 +273,7 @@ export function maybeReverse(duel, random) {
 // A duel between three of the game's Decks, chosen and shuffled from `seed`, and the random source that plays it.
 export function randomGame(engine, seed, order) {
   const random = randomSource(seed * 7919);
-  const chosen = shuffled(gameDecks(), random).slice(0, 3);
+  const chosen = shuffled(engine.deckPool, random).slice(0, 3);
   const duel = new OnslaughtDuel({
     ...engine,
     seed,

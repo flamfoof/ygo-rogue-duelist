@@ -1,0 +1,90 @@
+// Shared by the lockstep tests: online play relays only the choices, so every client's engine must reach the same duel
+// from the same seed and answers, whatever its memory held before.
+import { OcgMessageType as M } from "../../android/web/vendor/package/dist/index.js";
+import {
+  engineBuilt,
+  loadEngine,
+  maybeReverse,
+  randomAnswer,
+  randomGame,
+} from "./onslaught-engine.mjs";
+
+// Duels whose two copies drifted apart after a knockout, among their neighbours.
+export const SEEDS = [200052, 200109, 201049, 202007, 203040, 203133, 205022];
+const NEIGHBOURS = 6;
+const KEPT_DUELS = 3;
+// The order within a run of these follows memory addresses, and they only label cards on screen.
+const HINTS = new Set([M.CARD_HINT, M.PLAYER_HINT]);
+export const engines = engineBuilt()
+  ? [await loadEngine(), await loadEngine()]
+  : null;
+
+const text = (value) =>
+  JSON.stringify(value, (key, v) => (typeof v === "bigint" ? String(v) : v));
+
+// Plays part of an unrelated duel on `engine` and leaves it open, so that its memory is not fresh.
+function useMemory(engine, kept, seed) {
+  const { duel, random } = randomGame(engine, seed + 5_000_000, "pairs");
+  for (let answers = 0; answers < 25 + (seed % 40); answers++) {
+    const step = duel.run();
+    if (step.result) break;
+    duel.respond(randomAnswer(step.prompt, random, engine.cardData));
+  }
+  kept.push(duel);
+  if (kept.length > KEPT_DUELS) kept.shift().destroy();
+}
+
+// Messages added since the last look, without the hints.
+function newsSince(duel, read) {
+  return duel.messages
+    .slice(read)
+    .filter((message) => !HINTS.has(message.type))
+    .map(text);
+}
+
+// Runs two copies of a duel side by side, each answered by its own `answer`, until `done` or the end. Returns the turn
+// on which they first differ, or null if they never do.
+export function firstDifference(duels, answer, done = () => false) {
+  const read = [0, 0];
+  for (;;) {
+    const steps = duels.map((duel) => duel.run());
+    const [a, b] = duels.map((duel, copy) => {
+      const news = newsSince(duel, read[copy]);
+      read[copy] = duel.messages.length;
+      return news;
+    });
+    if (text(a) !== text(b)) return `turn ${duels[0].game.turn}`;
+    if (steps.some((step) => step.result) || done(duels[0])) return null;
+    duels.forEach((duel, copy) => duel.respond(answer(steps[copy], copy)));
+  }
+}
+
+// A random duel from `seed` on both engines; returns where the copies differ, or null.
+export function randomDifference(seed, order, reversals = false) {
+  const games = engines.map((engine) => randomGame(engine, seed, order));
+  const difference = firstDifference(
+    games.map(({ duel }) => duel),
+    (step, copy) => {
+      const { duel, random } = games[copy];
+      if (reversals) maybeReverse(duel, random);
+      return randomAnswer(step.prompt, random, engines[copy].cardData);
+    },
+  );
+  games.forEach(({ duel }) => duel.destroy());
+  return difference && `${order} ${seed}, ${difference}`;
+}
+
+// The duels around `seeds`, the second copy of each on an engine whose memory earlier duels have used.
+export function knockoutDifferences(seeds) {
+  const kept = [];
+  const differences = [];
+  for (const first of seeds)
+    for (let seed = first - NEIGHBOURS; seed <= first + NEIGHBOURS; seed++)
+      for (const order of ["pairs", "circle"]) {
+        useMemory(engines[1], kept, seed);
+        const difference = randomDifference(seed, order);
+        if (difference) differences.push(difference);
+      }
+  kept.forEach((duel) => duel.destroy());
+  return differences;
+}

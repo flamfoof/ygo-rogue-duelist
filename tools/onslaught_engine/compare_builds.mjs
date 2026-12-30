@@ -11,7 +11,6 @@ import createCore, {
   OcgProcessResult,
 } from "../../android/web/vendor/package/dist/index.js";
 import {
-  gameDecks,
   loadEngine,
   randomAnswer,
   randomSource,
@@ -26,7 +25,9 @@ const PLAYER = { startingLP: 8000, startingDrawCount: 5, drawCountPerTurn: 1 };
 // The order within a run of these follows memory addresses, not the rules.
 const HINTS = [M.CARD_HINT, M.PLAYER_HINT];
 
-const { cardData, scripts } = await loadEngine(path.resolve(PUBLISHED));
+const { cardData, scripts, deckPool } = await loadEngine(
+  path.resolve(PUBLISHED),
+);
 const load = (wasm) =>
   createCore({ sync: true, wasmBinary: fs.readFileSync(wasm) });
 const engines = [await load(PUBLISHED), await load(other)];
@@ -90,12 +91,11 @@ function play(core, seed, decks) {
   return messages;
 }
 
-const decks = gameDecks();
 const tally = { duels: DUELS, identical: 0, "same but for hint order": 0 };
 const different = [];
 for (let seed = 1; seed <= DUELS; seed++) {
   const random = randomSource(seed * 7919);
-  const pair = shuffled(decks, random)
+  const pair = shuffled(deckPool, random)
     .slice(0, 2)
     .map((deck) => ({
       main: shuffled(deck.main, random),
