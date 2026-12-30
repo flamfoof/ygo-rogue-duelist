@@ -1,0 +1,170 @@
+{
+ "cursed_blood_crown": {
+  "drop": [
+   1
+  ],
+  "clean": "Monsters you control gain 500 ATK."
+ },
+ "cursed_brittle_armor": {
+  "drop": [
+   0
+  ],
+  "clean": "Monsters you control gain 900 DEF."
+ },
+ "cursed_cracked_sword": {
+  "drop": [
+   1
+  ],
+  "clean": "Monsters you control gain 300 ATK."
+ },
+ "cursed_starving_library": {
+  "drop": [
+   1
+  ],
+  "clean": "Draw 1 additional card for your normal draw during your Draw Phase."
+ },
+ "cursed_ashen_nursery": {
+  "drop": [
+   1
+  ],
+  "clean": "Level 3 or lower monsters you control gain 700 ATK."
+ },
+ "cursed_giants_oath": {
+  "drop": [
+   1
+  ],
+  "clean": "Level 5 or higher monsters you control gain 800 ATK."
+ },
+ "cursed_commoners_chain": {
+  "drop": [
+   2,
+   3
+  ],
+  "clean": "Normal Monsters you control gain 300 ATK/DEF."
+ },
+ "cursed_warriors_vow": {
+  "drop": [
+   1
+  ],
+  "clean": "Monsters you control gain 200 ATK."
+ },
+ "cursed_empty_hand_pact": {
+  "drop": [
+   1
+  ],
+  "clean": "While your hand is empty, monsters you control gain 1000 ATK."
+ },
+ "cursed_solitary_tyrant": {
+  "drop": [
+   1
+  ],
+  "clean": "While you control exactly 1 monster, it gains 600 ATK."
+ },
+ "cursed_crowded_crypt": {
+  "drop": [
+   1
+  ],
+  "clean": "Monsters you control gain 75 ATK for each monster in your GY (max. 750)."
+ },
+ "cursed_scorched_clock": {
+  "drop": [
+   1
+  ],
+  "clean": "Once per turn, at the start of your Standby Phase: Inflict 400 damage to your opponent."
+ },
+ "cursed_reckless_spear": {
+  "drop": [
+   1
+  ],
+  "clean": "Monsters you control can attack directly."
+ },
+ "cursed_nocturnal_guard": {
+  "drop": [
+   1
+  ],
+  "clean": "During your opponent's turn, monsters you control gain 600 DEF."
+ },
+ "cursed_iron_silence": {
+  "drop": [
+   2,
+   3,
+   4
+  ],
+  "clean": "Monsters you control gain 600 ATK/DEF."
+ },
+ "cursed_hollow_chalice": {
+  "text": "Once per turn, at the start of your Standby Phase: Gain 300 LP. Increase all damage you receive by 50% (rounded down).",
+  "lua": [
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_STANDBY) e:SetCountLimit(1) e:SetCondition(function(e,tp,eg,ep,ev,re,r,rp) return Duel.GetTurnPlayer()==0 end) e:SetOperation(function(e,tp,eg,ep,ev,re,r,rp) Duel.Recover(0,300,REASON_EFFECT) end) Duel.RegisterEffect(e,0) end",
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CHANGE_DAMAGE) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) e:SetValue(function(e,re,val,r,rp) return math.floor(val*1.5) end) Duel.RegisterEffect(e,0) end"
+  ],
+  "drop": [
+   1
+  ],
+  "clean": "Once per turn, at the start of your Standby Phase: Gain 300 LP."
+ },
+ "cursed_fusion_fever": {
+  "text": "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.",
+  "lua": [
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() end) e:SetValue(300) Duel.RegisterEffect(e,0) end",
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CANNOT_SUMMON) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) e:SetTarget(function(e,c) return c:GetTributeRequirement()>0 end) Duel.RegisterEffect(e,0) end",
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CANNOT_MSET) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) e:SetTarget(function(e,c) return c:GetTributeRequirement()>0 end) Duel.RegisterEffect(e,0) end"
+  ],
+  "drop": [
+   1,
+   2
+  ],
+  "clean": "Monsters you control gain 300 ATK."
+ },
+ "cursed_ritual_scar": {
+  "text": "Monsters you control gain 300 ATK and lose 300 DEF.",
+  "lua": [
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() end) e:SetValue(300) Duel.RegisterEffect(e,0) end",
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_DEFENSE) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() end) e:SetValue(-300) Duel.RegisterEffect(e,0) end"
+  ],
+  "drop": [
+   1
+  ],
+  "clean": "Monsters you control gain 300 ATK."
+ },
+ "cursed_trapbound_idol": {
+  "text": "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.",
+  "lua": [
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_DEFENSE) e:SetTargetRange(LOCATION_MZONE,0) e:SetTarget(function(e,c) return c:IsFaceup() end) e:SetValue(300) Duel.RegisterEffect(e,0) end",
+   "do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_ACTIVATE_COST) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,0) e:SetTarget(function(e,te,tp) return te:IsHasType(EFFECT_TYPE_ACTIVATE) and te:IsActiveType(TYPE_SPELL) end) e:SetCost(function(e,te,tp) return Duel.CheckLPCost(tp,300) end) e:SetOperation(function(e,tp) Duel.PayLPCost(tp,300) end) Duel.RegisterEffect(e,0) end"
+  ],
+  "drop": [
+   1
+  ],
+  "clean": "Monsters you control gain 300 DEF."
+ },
+ "cursed_defense_proficiency": {},
+ "cursed_duelists_wager": {},
+ "cursed_narrow_gate": {},
+ "cursed_jesters_coin": {},
+ "cursed_reversed_remedy": {},
+ "cursed_berserkers_pact": {},
+ "cursed_shield_bash": {},
+ "cursed_conscription_drum": {},
+ "cursed_anime_rule_2": {},
+ "cursed_anime_rule_3": {},
+ "cursed_ominous_clock": {},
+ "cursed_vampiric_contact": {},
+ "cursed_poison_of_the_old_man": {},
+ "cursed_mulligans_offer": {},
+ "cursed_graceful_skull_dice": {},
+ "cursed_spell_sanctuary": {},
+ "cursed_scorching_strikes": {},
+ "cursed_sands_of_time": {},
+ "cursed_barbarians_rage": {},
+ "cursed_heartstrings": {},
+ "cursed_bloodletting": {},
+ "cursed_pot_of_biblical_greed": {},
+ "cursed_mass_confusion": {},
+ "cursed_kamikaze_attack": {},
+ "cursed_lichs_mastery": {},
+ "cursed_straight_field": {},
+ "cursed_sacrifices_must_be_made": {},
+ "cursed_bonz_voyage": {},
+ "cursed_reversed_duel": {}
+}
