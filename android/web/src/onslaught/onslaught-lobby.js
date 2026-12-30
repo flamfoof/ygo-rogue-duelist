@@ -3,6 +3,7 @@
 import { esc } from "../survey/survey-common.js";
 import { MATCH_TARGET } from "./onslaught-scoring.js";
 import { DEFAULT_TURN_LIMIT } from "./onslaught-turns.js";
+import { saveControlsMarkup } from "./onslaught-save-controls.js";
 
 const SEATS = [0, 1, 2];
 const MINUTE_MS = 60000;
@@ -16,6 +17,7 @@ export const ONSLAUGHT_HOST_SETTINGS = Object.freeze({
   onslaughtPickTime: DEFAULT_PICK_TIME,
   onslaughtBetween: "picks",
   onslaughtShadow: false,
+  onslaughtHex: false,
 });
 
 // [key, label, options], as draft-ui.js HOST_ROWS. The turn limits are multiples of 6.
@@ -55,6 +57,14 @@ export const ONSLAUGHT_HOST_ROWS = [
     ],
   ],
   [
+    "onslaughtHex",
+    "Hex a rival",
+    [
+      [false, "Off"],
+      [true, "On"],
+    ],
+  ],
+  [
     "onslaughtPickTime",
     "Pick timer",
     [
@@ -66,7 +76,19 @@ export const ONSLAUGHT_HOST_ROWS = [
   ],
 ];
 
-export const ONSLAUGHT_HOST_NOTE = `<p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match.</p>`;
+const ORDER_NOTES = {
+  pairs:
+    "Pairs: you always attack whoever just played. Waits between your turns are uneven.",
+  circle:
+    "Circle: always 2 turns of waiting. You always attack the same player and are attacked by the other.",
+};
+
+const HEX_NOTE =
+  '<p class="draft-host-note">Hex a rival: once per match, last place curses a rival for one duel (not after duel 2).</p>';
+
+// The notes under the Host window's rows: the chosen turn order and the mode.
+export const onslaughtHostNote = ({ onslaughtOrder, onslaughtHex }) =>
+  `<p class="draft-host-note">${ORDER_NOTES[onslaughtOrder]}</p><p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match.</p>${onslaughtHex ? HEX_NOTE : ""}`;
 
 // The host request's fields for a three-player room.
 export const onslaughtHostBody = (settings) => ({
@@ -78,16 +100,17 @@ export const onslaughtHostBody = (settings) => ({
   pickTime: settings.onslaughtPickTime,
   between: settings.onslaughtBetween,
   shadow: settings.onslaughtShadow,
+  hex: settings.onslaughtHex,
 });
 
 const ORDER_NAMES = { pairs: "Pairs", circle: "Circle" };
 
 // The room's rules in one line.
 export function onslaughtRulesLine(
-  { turnOrder, turnLimit, turnTime, between, shadow },
+  { turnOrder, turnLimit, turnTime, between, shadow, hex },
   noRelics,
 ) {
-  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${noRelics ? "No relics" : shadow ? "Relics and shadow relics" : "Relics"}`;
+  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${hex ? "Hex a rival · " : ""}${noRelics ? "No relics" : shadow ? "Relics and shadow relics" : "Relics"}`;
 }
 
 // " (P2)" when another player has the same character (and so, by default, the same name), otherwise nothing.
@@ -123,7 +146,8 @@ export function onslaughtAwayMarkup(room) {
     );
   return lines
     .map((line) => `<p class="onslaught-away" role="status">${line}</p>`)
-    .join("");
+    .join("")
+    .concat(saveControlsMarkup(room));
 }
 
 export const matchesWonText = (won) =>

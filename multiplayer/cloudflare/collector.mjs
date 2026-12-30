@@ -80,6 +80,7 @@ import {
   SHOP_TIME_GRACE,
 } from "./onslaught-shop.mjs";
 import { listedName, settleLists } from "./onslaught-bans.mjs";
+import { castHex } from "./onslaught-hex.mjs";
 import {
   listErrors,
   withinLists,
@@ -112,6 +113,16 @@ import {
   pickForMissing,
   pickMidpoint,
 } from "./onslaught-midpoint.mjs";
+import {
+  claimSeat,
+  isSaveReport,
+  pendingClaim,
+  SAVE_OPS,
+  saveOp,
+  takeSaveReport,
+  takesSeat,
+} from "./onslaught-save.mjs";
+import { SAVE_KEEP_MS } from "../../android/web/src/onslaught/onslaught-save-rules.js";
 import {
   MATCH_TARGET,
   cleanResult,
@@ -401,7 +412,11 @@ export class CollectorRegistry {
         ...(room.seen || []),
         ...(room.games || []).map((game) => game.at || 0),
       );
-      if (now - last >= (room.phase === "complete" ? 2 : 48) * HOUR)
+      // A saved three-player match (onslaught-save.mjs) is kept much longer.
+      const keep = room.saved
+        ? SAVE_KEEP_MS
+        : (room.phase === "complete" ? 2 : 48) * HOUR;
+      if (now - Math.max(last, room.saved?.at || 0) >= keep)
         delete this.data.rooms[code];
     }
     for (const [id, player] of Object.entries(this.data.players)) {
@@ -758,6 +773,7 @@ export class CollectorRegistry {
                 ? { forfeit: room.onslaught.forfeit }
                 : {}),
             },
+            ...(room.taken ? { taken: room.taken } : {}),
             ...(room.onslaught.order
               ? { board: firstFight(room.onslaught) }
               : {}),
@@ -864,6 +880,7 @@ export class CollectorRegistry {
       room = this.data.rooms[report.code];
     if (!room?.hub || room.phase === "complete")
       return this.reply({ ok: true });
+    if (isSaveReport(room, report)) return takeSaveReport(this, room, report);
     // Every seat left the match hub at report.at. A report older than a player's latest connect is late and ignored.
     if (report.type === "away") {
       if (
@@ -1154,6 +1171,26 @@ export class CollectorRegistry {
         throw Error("That belongs to the duel's own connection.");
       // Snapshot of what the hub is told, so it is nudged only when this request changed it.
       const hubBefore = this.hubState(room);
+      // Draft Onslaught: joining a match under way by its code asks its players for an empty seat.
+      const wanted = this.data.rooms[String(v.code || "").toUpperCase()];
+      if (
+        op === "join" &&
+        !(room && room.phase !== "complete") &&
+        v.net === 3 &&
+        draftProtocol(v) >= ONSLAUGHT_PROTOCOL &&
+        takesSeat(wanted, p)
+      ) {
+        claimSeat(wanted, p, gameVersion(v));
+        await this.persist();
+        this.notifyHub(wanted);
+        const { token, ...record } = p;
+        return this.reply({
+          record,
+          claim: { code: wanted.code },
+          room: null,
+          now: Date.now(),
+        });
+      }
       if (
         op === "join" &&
         v.watch === true &&
@@ -1207,6 +1244,7 @@ export class CollectorRegistry {
           "emote",
           "pick",
           "continue",
+          "hex",
           ...SHOP_OPS,
         ].includes(op)
       ) {
@@ -1222,6 +1260,8 @@ export class CollectorRegistry {
         if (op === "deck" && (room.phase !== "drafting" || room.ready?.[seat]))
           throw Error("Deck editing is only available during the draft.");
       }
+      if (room?.onslaught && SAVE_OPS.has(op))
+        saveOp(this, room, seat, { op, body: v, version: gameVersion(v) });
       if (p.status === "alive") {
         if (op === "deck") {
           if (
@@ -1731,6 +1771,7 @@ export class CollectorRegistry {
       return this.reply({
         record,
         seat,
+        ...pendingClaim(this.data.rooms, p),
         room: room
           ? {
               ...room,
@@ -1863,7 +1904,9 @@ export class DraftRegistry extends CollectorRegistry {
               room.continueVotes,
               room.target,
               ...(room.size === 4 ? [room.slots] : []),
-              ...(room.onslaught ? [room.onslaught] : []),
+              ...(room.onslaught
+                ? [room.onslaught, room.saved, room.claim]
+                : []),
               ...(room.rotating ? [room.rotating] : []),
             ])
           : base;
@@ -2454,6 +2497,10 @@ export class DraftRegistry extends CollectorRegistry {
     if (op === "midpoint") {
       if (pickMidpoint(room, seat, body.index)) this.openRewards(room);
       this.advanceOnslaught(room);
+      return;
+    }
+    if (op === "hex") {
+      castHex(room, seat, body);
       return;
     }
     if (op === "pick") {

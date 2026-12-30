@@ -9,9 +9,10 @@ import { countAction, createActions } from "./onslaught-actions.js";
 import { BENCH, OnslaughtDuel } from "./onslaught-duel.js";
 import {
   canAttack,
+  comingTurns,
   countdownTarget,
   nextFight,
-  upcomingFights,
+  turnsUntil,
 } from "./onslaught-turns.js";
 
 const SEATS = [0, 1, 2];
@@ -42,6 +43,7 @@ export class OnslaughtView extends TagDuel {
     turnLimit,
     startingLP = 8000,
     relicScripts,
+    curses = [],
   }) {
     this.seatNames = names;
     this.options = {
@@ -51,6 +53,7 @@ export class OnslaughtView extends TagDuel {
       turnLimit,
       startingLP,
       relicScripts,
+      curses,
     };
     this.presentationKey = seed;
     this.pvp = true;
@@ -219,7 +222,7 @@ export class OnslaughtView extends TagDuel {
   // Everything about the three players that the screen shows beside the board.
   table(seat) {
     const { game, lifePoints, sides } = this.duel;
-    const ahead = game.result ? [] : upcomingFights(game, TURNS_AHEAD);
+    const ahead = game.result ? [] : comingTurns(game, TURNS_AHEAD);
     return {
       seat,
       names: this.seatNames,
@@ -232,6 +235,7 @@ export class OnslaughtView extends TagDuel {
       current: [...game.fight],
       next: game.result ? null : nextFight(game),
       ahead,
+      upIn: turnsUntil(game, seat),
       // Nobody sits out once a player is gone.
       sittingOut:
         SEATS.find((s) => game.alive[s] && !game.fight.includes(s)) ?? null,
