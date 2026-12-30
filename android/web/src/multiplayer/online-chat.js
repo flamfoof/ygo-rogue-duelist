@@ -179,7 +179,7 @@ function linkFor(ui) {
     via: "tag",
     room: String(session?.code || ""),
     seat,
-    size: 2,
+    size: Math.max(characterIds.length, 2),
     teams: false,
     ready: !!session?.connected,
     old: false,

@@ -740,7 +740,7 @@ def tag_slots():
             data = None
         players = data.get("players") if isinstance(data, dict) else None
         summary = None
-        if isinstance(players, list) and len(players) == 2:
+        if isinstance(players, list) and len(players) in (2, 3):
             shared = data.get("shared") or {}
             summary = dict(
                 characters=[p.get("character") for p in players],
@@ -816,6 +816,8 @@ def archive_run(run: Run) -> None:
         ],
         mode=run.get("history_mode", "solo"),
         partner=run.get("history_partner"),
+        # A three-player Tag run also names both teammates.
+        **({"partners": run["history_partners"]} if "history_partners" in run else {}),
         # A run past the 9th duel or at stage 'complete' counts as completed, anything else as lost.
         result=(
             "complete"

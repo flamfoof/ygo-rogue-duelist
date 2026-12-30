@@ -84,48 +84,57 @@ def narrow_progress(count: int, run: Run):
 
 
 # Tag (user, 2026-11-13): the shared shop weighs both Decks, each adding half of the change its Deck alone would make.
-# tag_campaign.scope sets TAG_PARTNER to the teammate's run while the host's run rolls the shop.
-TAG_PARTNER = None
+# With three players each Deck adds a third. tag_campaign.scope sets TAG_PARTNERS to the teammates' runs while the host's
+# run rolls the shop.
+TAG_PARTNERS = ()
 
 
-def tag_partner(run: Run):
-    """In a Tag run: a copy of the teammate's run that shares this run's relics and round; otherwise None."""
-    other = TAG_PARTNER
-    if other is None or other is run or run.get("history_mode") != "tag":
-        return None
-    return dict(
-        other,
-        artifacts=run.get("artifacts", []),
-        round=run.get("round", 0),
-        loop=run.get("loop", 0),
-        history_mode="tag",
-    )
+def tag_partners(run: Run):
+    """In a Tag run: copies of the teammates' runs that share this run's relics and round; otherwise []."""
+    if run.get("history_mode") != "tag":
+        return []
+    return [
+        dict(
+            other,
+            artifacts=run.get("artifacts", []),
+            round=run.get("round", 0),
+            loop=run.get("loop", 0),
+            history_mode="tag",
+        )
+        for other in TAG_PARTNERS
+        if other is not run
+    ]
+
+
+def team_change(values):
+    """The multipliers of all players' Decks as one: each adds its equal share of its change from 1."""
+    share = 1 / len(values)
+    return sum((share * (value - 1) for value in values), 1)
 
 
 # Tag relic weights for both players (DwayneHardt on itch, user 2026-12-07: a Yugi + Seto team never saw a Blue-Eyes
 # relic). Code that rolls relics outside tag_campaign.scope (the encounter screen's guaranteed relics) sets the partner here.
 from contextlib import contextmanager
 
-# The teammate's profile while tag_campaign.scope runs (random_cards.team_allowed reads it); None outside Tag.
-TAG_PARTNER_PROFILE = None
+# The teammates' profiles while tag_campaign.scope runs (random_cards.team_allowed reads them); empty outside Tag.
+TAG_PARTNER_PROFILES = ()
 
 
 def team(run: Run):
-    """[run] alone, or [run, teammate] in Tag: everything the shared shop offers counts both players (user, 2026-12-07)."""
-    other = tag_partner(run)
-    return [run] if other is None else [run, other]
+    """[run] alone, or [run, *teammates] in Tag: everything the shared shop offers counts all players (user, 2026-12-07)."""
+    return [run, *tag_partners(run)]
 
 
 @contextmanager
-def partnered(other):
-    """Context manager: while inside, `other` is the Tag partner (None leaves the current partner unchanged)."""
-    global TAG_PARTNER
-    old = TAG_PARTNER
-    TAG_PARTNER = other if other is not None else old
+def partnered(others):
+    """Context manager: while inside, `others` are the Tag partners (none leaves the current ones unchanged)."""
+    global TAG_PARTNERS
+    old = TAG_PARTNERS
+    TAG_PARTNERS = others or old
     try:
         yield
     finally:
-        TAG_PARTNER = old
+        TAG_PARTNERS = old
 
 
 # Card marks (user, 2026-11-16; changed 2026-11-17): for weighting only, a card marked Yes that is not in the Deck counts
@@ -677,20 +686,23 @@ def compute_card_ceilings():
 
 
 def card_multipliers(cards, run: Run, memo=None):
-    """{card id: offer multiplier} for general stock singles; in Tag, half of each Deck's change.
+    """{card id: offer multiplier} for general stock singles; in Tag, an equal share of each Deck's change.
     memo: a dict shared by calls with the same run and Deck (one restock): the Deck's tags and each card's own multiplier
     are worked out once (shop stutter, 2026-12-09: a reroll weighed the whole card list twice). Results are unchanged.
     """
     mine = _card_multipliers_one(
         cards, run, None if memo is None else memo.setdefault("mine", {})
     )
-    other = tag_partner(run)
-    if other is None:
+    others = tag_partners(run)
+    if not others:
         return mine
-    theirs = _card_multipliers_one(
-        cards, other, None if memo is None else memo.setdefault("theirs", {})
-    )
-    return {k: 1 + 0.5 * (mine[k] - 1) + 0.5 * (theirs[k] - 1) for k in mine}
+    decks = [mine] + [
+        _card_multipliers_one(
+            cards, other, None if memo is None else memo.setdefault(("theirs", i), {})
+        )
+        for i, other in enumerate(others)
+    ]
+    return {k: team_change([deck[k] for deck in decks]) for k in mine}
 
 
 def _card_multipliers_one(cards, run: Run, memo=None):

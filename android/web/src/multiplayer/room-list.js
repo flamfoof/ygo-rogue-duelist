@@ -154,6 +154,7 @@ function roomDetails(room, content) {
           ? `<span>${room.rotating ? "Rotating 1v1v1" : "Draft Onslaught"}</span> · ${room.players}/3`
           : `${room.players}/${room.size}`,
     );
+  else if (room.players > 2) parts.push(`<span>${room.players} players</span>`);
   if (room.easy) parts.push("<span>Easy</span>");
   else if (Number.isInteger(room.level))
     parts.push(`<span>LVL</span> ${room.level}`);

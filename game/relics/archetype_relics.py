@@ -392,9 +392,10 @@ LP_RECOVERY = HEAL_BETWEEN | HEAL_IN_DUEL | LAST_STAND
 def healing_limit(run: Run):
     """The most LP the run can heal up to between duels: 8000 (4000 from Challenge Level 4), +2000 per Diamond Ankh."""
     import approved_relics as ar
+    from tag_team import life_points
 
-    return (
-        4000 if int(run.get("challenge_level", 0) or 0) >= 4 else 8000
+    return life_points(
+        run, 4000 if int(run.get("challenge_level", 0) or 0) >= 4 else 8000
     ) + 2000 * ar.copies(run, "ankh")
 
 
@@ -564,36 +565,39 @@ def tier_boost(tier, favor):
 def offer_weights(
     options, run: Run, favored=(), favor=1, prices=None, shop: bool = False
 ):
-    """{key:(base,boost,giver)}; in Tag each player's Deck (and hidden loadout list) adds half of its boost change."""
+    """{key:(base,boost,giver)}; in Tag each player's Deck (and hidden loadout list) adds its share (half with two
+    players) of its boost change."""
     import relic_affinity
 
     mine = _offer_weights_one(options, run, favored, favor, prices, shop)
-    other = relic_affinity.tag_partner(run)
+    others = relic_affinity.tag_partners(run)
     import mod_hooks
 
     # Weight categories and rules from mods (mod_hooks.py weights.json) apply last.
-    if other is None:
+    if not others:
         return mod_hooks.relic_weights(mine, run)
-    theirs = _offer_weights_one(options, other, favored, favor, None, False)
-    # Family relics: each Deck adds half of its family weight (the rest of the base, rarity and shop modifiers, is the host's).
+    players = [run, *others]
+    part = 1 / len(players)
+    offers = [mine] + [
+        _offer_weights_one(options, other, favored, favor, None, False)
+        for other in others
+    ]
+    # Family relics: each Deck adds its share of its family weight (the rest of the base, rarity and shop modifiers, is the host's).
     family = [k for k in mine if k in FAMILY]
     if family:
-        own_details, partner_details = (
-            relic_affinity.details(family, run),
-            relic_affinity.details(family, other),
-        )
-        # A fixed-Deck player (flat_weights) adds no family weight of its own: x1 for its half.
+        details = [relic_affinity.details(family, player) for player in players]
+        # A fixed-Deck player (flat_weights) adds no family weight of its own: x1 for its share.
         fw = lambda r, d, k: 1.0 if flat_weights(r) else family_weight(d[k][1])
         share = {
-            k: (0.5 * fw(run, own_details, k) + 0.5 * fw(other, partner_details, k))
-            / fw(run, own_details, k)
+            k: sum(part * fw(player, d, k) for player, d in zip(players, details))
+            / fw(run, details[0], k)
             for k in family
         }
-    # The card pool's factors (named cards missing, Broken Limiter's copies) likewise take half from each player (DwayneHardt on
-    # itch, user 2026-12-07: they were the host's alone).
+    # The card pool's factors (named cards missing, Broken Limiter's copies) likewise take a share from each player
+    # (DwayneHardt on itch, user 2026-12-07: they were the host's alone).
     pf = lambda k, r: 1.0 if flat_weights(r) else pool_factor(k, r)
     pool = {
-        k: (0.5 * pf(k, run) + 0.5 * pf(k, other)) / pf(k, run)
+        k: sum(part * pf(k, player) for player in players) / pf(k, run)
         for k in mine
         if k not in SHOP_RELICS
     }
@@ -601,8 +605,8 @@ def offer_weights(
         {
             k: (
                 mine[k][0] * (share[k] if k in FAMILY else 1) * pool.get(k, 1),
-                1 + 0.5 * (mine[k][1] - 1) + 0.5 * (theirs[k][1] - 1),
-                mine[k][2] or theirs[k][2],
+                relic_affinity.team_change([offer[k][1] for offer in offers]),
+                any(offer[k][2] for offer in offers),
             )
             for k in mine
         },
@@ -767,23 +771,29 @@ def _offer_weights_one(
 
 
 def team_theme_chances(run: Run):
-    """relic_affinity.theme_chances for the run; in Tag each Deck adds half of its chance."""
+    """relic_affinity.theme_chances for the run; in Tag each Deck adds its share (half with two players) of its chance."""
     import relic_affinity as ra
 
-    # Fixed-Deck players roll no Deck themes (flat_weights); in Tag their half is empty.
-    chances = {} if flat_weights(run) else ra.theme_chances(run)
-    other = ra.tag_partner(run)
-    if other is None:
-        return chances
-    theirs = {} if flat_weights(other) else ra.theme_chances(other)
+    # Fixed-Deck players roll no Deck themes (flat_weights); in Tag their share is empty.
+    chances = [
+        {} if flat_weights(player) else ra.theme_chances(player)
+        for player in ra.team(run)
+    ]
+    if len(chances) == 1:
+        return chances[0]
+    part = 1 / len(chances)
+    # The theme's own fields come from the first player whose Deck has it.
+    first = {}
+    for themes in chances[1:] + chances[:1]:
+        first.update(themes)
     return {
         theme: (
-            0.5 * chances.get(theme, (0,))[0] + 0.5 * theirs.get(theme, (0,))[0],
-            (chances.get(theme) or theirs[theme])[1],
-            max(chances.get(theme, (0, 0, 0))[2], theirs.get(theme, (0, 0, 0))[2]),
-            (chances.get(theme) or theirs[theme])[3],
+            sum(part * themes.get(theme, (0,))[0] for themes in chances),
+            first[theme][1],
+            max(themes.get(theme, (0, 0, 0))[2] for themes in chances),
+            first[theme][3],
         )
-        for theme in set(chances) | set(theirs)
+        for theme in set().union(*chances)
     }
 
 

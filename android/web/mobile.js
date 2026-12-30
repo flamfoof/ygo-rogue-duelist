@@ -1046,6 +1046,7 @@ import {
 import { promptContext, reactionContext } from "./src/engine/prompt-context.js";
 
 import { TagUI } from "./src/multiplayer/tag-ui.js";
+import { drawTeamHud, removeTeamHud } from "./src/multiplayer/tag-team-hud.js";
 import {
   autoUpdateSetting,
   changeAutoUpdate,
@@ -11667,7 +11668,7 @@ function backFor(player, location, sequence) {
     tag.activeSeats?.[0] ??
     tag.localSeat;
   if (seat === tag.localSeat) return own;
-  const partner = tagUI.session?.partnerSleeve;
+  const partner = tagUI.session?.sleeveOf?.(seat);
   return partner == null ? CARD_BACK : sleeveImage(content, partner);
 }
 // A face-down card keeps its owner's sleeve when the other player takes control of it, as it would in real life
@@ -20778,6 +20779,7 @@ async function openTag() {
         screen = "tag";
         engine = null;
         snapshot = null;
+        removeTeamHud();
         if (desktopToken) desktopRPC("native-stop").catch(console.error);
       }
     },
@@ -20822,6 +20824,7 @@ async function openTag() {
     onExit: async () => {
       const profile = tagUI.profile;
       tagUI = null;
+      removeTeamHud();
       engine = null;
       snapshot = null;
       state = tagOffline;
@@ -21000,8 +21003,9 @@ async function drawTagDuel(board, cues, owner, card) {
   scheduleAI();
 }
 
-// Shows or hides the "connection lost" banner while an online duel is on screen.
+// Shows or hides the "connection lost" banner while an online duel is on screen, and a team of three's turn display.
 function tagConnectionBanner() {
+  drawTeamHud(screen === "duel" ? tagUI : null, snapshot);
   if (screen === "duel" && tagUI?.netStatus)
     showNetStatus(() =>
       screen === "duel" && tagUI?.netStatus ? tagUI.netStatus() : null,

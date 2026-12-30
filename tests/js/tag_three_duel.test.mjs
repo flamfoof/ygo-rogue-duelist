@@ -1,0 +1,91 @@
+// Three-player Tag on the published duel core: three duelists per side, each with their own Deck, take turns in the
+// decided order, and a second engine that replays the answers stays in step.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { L } from "../../android/web/src/engine/duel.js";
+import { TagDuel, tagFights } from "../../android/web/src/engine/tag-duel.js";
+
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
+const json = (file) =>
+  JSON.parse(
+    fs.readFileSync(path.join(ROOT, file), "utf8").replace(/^\uFEFF/, ""),
+  );
+const DECK_SIZE = 40;
+const TURNS = 14; // two rounds of the six duelists, and the start of the third
+const MAX_ANSWERS = 3000;
+// One monster for each duelist, so a hand shows whose it is.
+const MONSTERS = [
+  ["Battle Ox", "Mystical Elf", "Petit Dragon"],
+  ["Giant Soldier of Stone", "Hitotsu-Me Giant", "Feral Imp"],
+];
+
+const content = json("android/web/public/content.json");
+const resources = () => [
+  json("android/web/public/engine-data.json"),
+  json("android/web/public/scripts.json"),
+];
+const newDuel = () =>
+  new TagDuel([...content.cards, ...content.tokenCards]).init(resources());
+const codeOf = (name) => content.cards.find((card) => card.name === name).id;
+
+describe("a three-player Tag duel", () => {
+  it("rotates three duelists on each side and replays in step", async () => {
+    const codes = MONSTERS.map((side) => side.map(codeOf));
+    const config = {
+      teams: codes.map((side) =>
+        side.map((code) => ({ main: Array(DECK_SIZE).fill(code), extra: [] })),
+      ),
+      lp: 60000,
+      enemyLP: 60000,
+      seed: 17,
+      names: [
+        ["P1", "P2", "P3"],
+        ["AI 1", "AI 2", "AI 3"],
+      ],
+    };
+    const [host, guest] = [await newDuel(), await newDuel()];
+    host.startTag(config);
+    guest.startTag(config);
+    const fights = [];
+    for (let i = 0; i < MAX_ANSWERS && host.turn < TURNS; i++) {
+      const { player } = host.pending,
+        seat = host.activeSeats[player];
+      if (fights.length < host.turn) {
+        const { current } = tagFights({
+          activeSeats: host.activeSeats,
+          teamSize: 3,
+          turnPlayer: host.player,
+        });
+        fights.push(
+          current.map(({ side, seat }) => config.names[side][seat]).join(" v "),
+        );
+      }
+      for (const card of host.query(player, L.HAND).filter(Boolean))
+        expect(card.code).toBe(codes[player][seat]);
+      const response = host.auto();
+      for (const duel of [host, guest])
+        if (player === 0)
+          duel.respondFor(seat, duel.responseNumber, structuredClone(response));
+        else duel.respond(structuredClone(response));
+      expect(guest.checksum()).toBe(host.checksum());
+    }
+    const round = [
+      "P1 v AI 1",
+      "AI 2 v P1",
+      "P2 v AI 2",
+      "AI 3 v P2",
+      "P3 v AI 3",
+      "AI 1 v P3",
+    ];
+    expect(fights).toEqual(
+      Array.from({ length: fights.length }, (_, i) => round[i % round.length]),
+    );
+    expect(fights.length).toBeGreaterThan(round.length * 2);
+    expect(host.errors).toEqual([]);
+  });
+});

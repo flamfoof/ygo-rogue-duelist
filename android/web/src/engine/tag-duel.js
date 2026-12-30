@@ -1,4 +1,4 @@
-// Duel engine for rooms with other humans: Tag (2 partners vs the CPU's team), PvP (Draft, Ultimate Collector, the Tag
+// Duel engine for rooms with other humans: Tag (2 or 3 partners vs the CPU's team), PvP (Draft, Ultimate Collector, the Tag
 // final 1v1) and 2v2 Draft ("team"). It is MobileDuel (duel.js) plus per-seat views: each remote player gets a snapshot
 // with the other side's hidden cards removed. Imported by tag-session.js (which sends those views), collector-ui.js,
 // spectate-ui.js, hotseat-duel.js and free-tag-duel.js.
@@ -13,6 +13,21 @@ const FNV_OFFSET_BASIS = 2166136261;
 const FNV_PRIME = 16777619;
 // The prompt type checksum() mixes in while no prompt is open.
 const NO_PROMPT_TYPE = 255;
+// Duelists on each side of a Tag duel; both sides have the same number.
+const TAG_TEAM_SIZES = [2, 3];
+// The fight on now and the one after it, each as [attacker, defender] with {side, seat}. A side changes its duelist at
+// the start of its own turn (the core's tag_swap; nobody changes on turn 1), so the defender is whoever acted last.
+export function tagFights({ activeSeats, teamSize, turnPlayer }) {
+  const duelist = (side) => ({ side, seat: activeSeats[side] }),
+    next = 1 - turnPlayer;
+  return {
+    current: [duelist(turnPlayer), duelist(next)],
+    next: [
+      { side: next, seat: (activeSeats[next] + 1) % teamSize },
+      duelist(turnPlayer),
+    ],
+  };
+}
 export function flipPerspective(value) {
   if (Array.isArray(value)) return value.map(flipPerspective);
   if (!value || typeof value !== "object") return value;
@@ -75,8 +90,8 @@ export function seatLogs(logs, seat) {
 // and each slot answers its own prompts. Everything else follows PvP: hidden cards stay hidden per team, and team 1 sees
 // the duel from its own side.
 export class TagDuel extends MobileDuel {
-  // mode: 'tag' (2 humans vs the CPU's team), 'pvp' (one human each side) or 'team' (2v2).
-  // teams: [[deck, ...], [deck, ...]], each deck {main, extra}: two decks per team, one in PvP.
+  // mode: 'tag' (2 or 3 humans vs the CPU's team), 'pvp' (one human each side) or 'team' (2v2).
+  // teams: [[deck, ...], [deck, ...]], each deck {main, extra}: one deck per duelist, one per team in PvP.
   startTag({
     teams,
     lp,
@@ -92,16 +107,19 @@ export class TagDuel extends MobileDuel {
     this.presentationKey = seed;
     this.team = mode === "team";
     this.pvp = mode === "pvp" || this.team;
+    this.teamSize = teams?.[0]?.length;
+    const sizes = this.team ? [2] : this.pvp ? [1] : TAG_TEAM_SIZES;
     if (
       !Array.isArray(teams) ||
       teams.length !== 2 ||
+      !sizes.includes(this.teamSize) ||
       teams.some(
         (teamDecks) =>
-          teamDecks.length !== (this.pvp && !this.team ? 1 : 2) ||
+          teamDecks.length !== this.teamSize ||
           teamDecks.some((deck) => !deck.main?.length),
       )
     )
-      throw Error("Tag duels need four decks.");
+      throw Error("Tag duels need one deck for every duelist.");
     // Human engine seats (time-wizard-growth.js): Tag's team 0; PvP and 2v2 are humans on both sides.
     this.humanSeats = this.pvp ? [0, 1] : [0];
     this.activeSeats = [0, 0];
@@ -144,7 +162,8 @@ export class TagDuel extends MobileDuel {
         seats[zoneKey(message.to)] = carried ?? this.activeSeats[0];
     }
     if (message.type === M.TAG_SWAP) {
-      this.activeSeats[message.player] = 1 - this.activeSeats[message.player];
+      this.activeSeats[message.player] =
+        (this.activeSeats[message.player] + 1) % this.teamSize;
       // The field is shared, but plans using the outgoing hand must not survive a swap.
       this.effect = null;
       this.materialSubject = null;
@@ -255,7 +274,10 @@ export class TagDuel extends MobileDuel {
     state.tag.localSeat = seat;
     state.tag.canRespond = this.respondingSeat === seat;
     state.tag.waitingForPartner =
-      !!this.pending && this.respondingSeat === 1 - seat && !this.finished;
+      !!this.pending &&
+      this.respondingSeat !== null &&
+      this.respondingSeat !== seat &&
+      !this.finished;
     state.tag.ui = {
       chainDepth: this.chainDepth,
       activeChain: (this.activeChain || []).map((chainLink) => ({

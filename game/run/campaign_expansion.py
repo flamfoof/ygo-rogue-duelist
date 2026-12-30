@@ -56,6 +56,7 @@ import relics_dec25
 import relics_dec26
 import relics_dec27
 import storage
+import tag_team
 import unlocks
 from content import *
 
@@ -274,8 +275,7 @@ def shop_relic_eligible(run: Run, key: str):
     # use; the host's alone decided before, so a Yugi host never saw his Seto partner's Blue-Eyes relics.
     if _deck_eligible(run, key):
         return True
-    other = relic_affinity.tag_partner(run)
-    return other is not None and _deck_eligible(other, key)
+    return any(_deck_eligible(other, key) for other in relic_affinity.tag_partners(run))
 
 
 def _deck_eligible(run: Run, key: str) -> bool:
@@ -351,10 +351,26 @@ PHOENIX_LP = 1000
 
 
 def shop_pack_count(run: Run):
-    """How many booster packs a shop offers: 3 (4 with Booster Shelf), plus TAG_EXTRA_PACKS in Tag."""
+    """How many booster packs a shop offers: 3 (4 with Booster Shelf), plus TAG_EXTRA_PACKS in Tag (more with three players)."""
+    extra = tag_team.TRIO_EXTRA_PACKS if tag_team.trio(run) else TAG_EXTRA_PACKS
     return (4 if ar.has(run, "booster_shelf") else 3) + (
-        TAG_EXTRA_PACKS if run.get("history_mode") == "tag" else 0
+        extra if run.get("history_mode") == "tag" else 0
     )
+
+
+# With three players the guaranteed packs of the three opponents come first, then each player's character pack.
+TRIO_CHARACTER_SLOTS = (3, 4, 5)
+
+
+def place_trio_packs(run: Run, pack_ids):
+    """Puts the three players' character packs in their slots of a three-player shop. Returns the slots it filled."""
+    filled = set()
+    for slot, character in zip(TRIO_CHARACTER_SLOTS, run["shop_pack_characters"]):
+        pack = CHARACTERS[character]["pack"]
+        if pack in PACK_BY_ID and slot < len(pack_ids):
+            pack_ids[slot] = pack
+            filled.add(slot)
+    return filled
 
 
 # Ryou Bakura's first loadout (user, 2026-12-10): he starts from four random packs and has no character pack of his own,
@@ -371,6 +387,19 @@ def random_pack_loadout(run: Run):
 
 def character_booster_slots(run: Run, count: int):
     """The booster slots (0-based) of a new stock that hold a random character booster for random_pack_loadout."""
+    if tag_team.trio(run):
+        random_loadouts = {
+            player["character"]
+            for player in relic_affinity.team(run)
+            if random_pack_loadout(player)
+        }
+        return [
+            slot
+            for slot, character in zip(
+                TRIO_CHARACTER_SLOTS, run.get("shop_pack_characters") or []
+            )
+            if character in random_loadouts and slot < count
+        ]
     if (
         run.get("history_mode") == "tag"
         and len(run.get("shop_pack_characters") or []) == 2
@@ -1734,9 +1763,15 @@ def install(g) -> None:
         char = CHARACTERS[run["opponent"]]
         enemy_lp = (
             (
-                8000
-                if run.get("encore_active") or run.get("challenge_level", 0) >= 1
-                else encounters.LP[run_timeline.tier_round(run)]
+                tag_team.life_points(
+                    run,
+                    (
+                        8000
+                        if run.get("encore_active")
+                        or run.get("challenge_level", 0) >= 1
+                        else encounters.LP[run_timeline.tier_round(run)]
+                    ),
+                )
             )
             + run.get("loop", 0) * endless.LOOP["lp"]
             - amount(duel_run, "enemy_lp")
@@ -2147,10 +2182,13 @@ def install(g) -> None:
         # Tag is harder than solo, so each victory pays the team 25% more (user, Discord 2026-11-26; a flat +20 until the user
         # asked for a percentage, 2026-11-27). Only the host's payout becomes the team's coins (tag_campaign.finish), so it counts once.
         if run.get("history_mode") == "tag" and total > 0:
-            bonus = total * TAG_VICTORY_BONUS // 100
+            percent = (
+                tag_team.TRIO_VICTORY_BONUS if tag_team.trio(run) else TAG_VICTORY_BONUS
+            )
+            bonus = total * percent // 100
             tally["Tag team bonus"] = bonus
             total += bonus
-            notes["Tag team bonus"] = [f"+{TAG_VICTORY_BONUS}%", ""]
+            notes["Tag team bonus"] = [f"+{percent}%", ""]
         if easy_mode.active(run):
             bonus = easy_mode.coin_bonus(total)
             tally[easy_mode.BONUS_LINE] = bonus
@@ -2445,9 +2483,7 @@ def install(g) -> None:
                 )
             if mod_deck_rules.current(run).get("limits"):
                 ar.trim_to_copy_limit(run)
-            cap = (
-                4000 if run.get("challenge_level", 0) >= 4 else 8000
-            ) + 2000 * ar.copies(run, "ankh")
+            cap = archetype_relics.healing_limit(run)
             overflow = 0
             # Glass Shard and Sudden Death set every Duel's starting LP to 2,000 (prepare_duel), so after-duel healing past that
             # never reaches a Duel: with Silver Chalice it is past the limit and becomes coins (Discord, Dec 13: the Chalice's
@@ -2989,9 +3025,8 @@ def install(g) -> None:
         run["shop_general"] = bool(general_stock)
         if general_stock:
             top = stock_sample(eligible, 5, affinity=True)
-        elif (
-            run.get("history_mode") == "tag"
-            and len(run.get("tag_shop_rewards", [])) == 2
+        elif run.get("history_mode") == "tag" and shop_rewards.tag_shelf_slots(
+            run.get("tag_shop_rewards", [])
         ):
             offered = themed + [removal]
             # Broad Tag categories follow both Decks too (shop_rewards.deck_weighted_slots, user 2026-11-26).
@@ -3024,19 +3059,21 @@ def install(g) -> None:
             top += stock_sample([c for c in themed if c not in top], 5 - len(top))
         # Exodia always shows at least one Forbidden One piece in its featured stock.
         tag_rewards = run.get("tag_shop_rewards", [])
+        shelf_slots = shop_rewards.tag_shelf_slots(tag_rewards)
         if "exodia" in {bias} | {r["key"] for r in tag_rewards}:
             slots = None
-            if len(tag_rewards) == 2:
-                slots = []
-                if tag_rewards[0]["key"] == "exodia":
-                    slots += [0, 1, 2]
-                if tag_rewards[1]["key"] == "exodia":
-                    slots += [3, 4]
+            if shelf_slots:
+                slots = [
+                    slot
+                    for r, own in zip(tag_rewards, shelf_slots)
+                    if r["key"] == "exodia"
+                    for slot in own
+                ]
             top = shop_rewards.guarantee_exodia(top, eligible, rng, slots)
         # A Spirit or Union shelf always shows at least one monster of its kind (Discord Dec 12).
         if not general_stock:
             for i, key in enumerate(
-                [r["key"] for r in tag_rewards] if len(tag_rewards) == 2 else [bias]
+                [r["key"] for r in tag_rewards] if shelf_slots else [bias]
             ):
                 if key in shop_rewards.SHELF_MONSTER_TYPE:
                     top = shop_rewards.guarantee_type(
@@ -3044,11 +3081,7 @@ def install(g) -> None:
                         eligible,
                         key,
                         rng,
-                        (
-                            ([0, 1, 2] if i == 0 else [3, 4])
-                            if len(tag_rewards) == 2
-                            else None
-                        ),
+                        shelf_slots[i] if shelf_slots else None,
                     )
         remaining = [c for c in eligible if c not in top]
         rest = stock_sample(remaining, 4, affinity=True)
@@ -3189,7 +3222,7 @@ def install(g) -> None:
             else {}
         )
         tied_ids = [usable(reward.get("pack", "EN-LOB"))]
-        if run.get("history_mode") == "tag" and len(tag_rewards) == 2:
+        if run.get("history_mode") == "tag" and shelf_slots:
             # Each seat chose an opponent for its guaranteed pack; the shared shop offers both.
             tied_ids = []
             for reward in tag_rewards:
@@ -3226,7 +3259,8 @@ def install(g) -> None:
         personal = CHARACTERS[run.get("shop_pack_character", run["character"])]["pack"]
         # A Tag personal pack that is already a guaranteed pack keeps its random slot.
         if (
-            (not general_stock or ar.has(run, "morphing_jar_2"))
+            not tag_team.trio(run)
+            and (not general_stock or ar.has(run, "morphing_jar_2"))
             and len(pack_ids) > 2
             and personal in PACK_BY_ID
             and not (len(tied_ids) > 1 and personal in tied_ids)
@@ -3269,10 +3303,17 @@ def install(g) -> None:
                 pack_ids[3] = other
                 if same:
                     twin = 3
+        kept_slots = {twin}
+        if (
+            tag_team.trio(run)
+            and run.get("shop_pack_characters")
+            and (not general_stock or ar.has(run, "morphing_jar_2"))
+        ):
+            kept_slots = place_trio_packs(run, pack_ids)
         # The slots after the character pack (Booster Shelf, Tag's extra packs) never repeat a pack already on the shelf, except
         # the same-character twin above.
         for n in range(3, len(pack_ids)):
-            if n != twin and pack_ids[n] in pack_ids[:n]:
+            if n not in kept_slots and pack_ids[n] in pack_ids[:n]:
                 spare = [p for p in pack_pool if p not in pack_ids]
                 if spare:
                     pack_ids[n] = rng.choice(spare)
@@ -3373,11 +3414,7 @@ def install(g) -> None:
         favored = {} if general_stock else shop_rewards.category_tiers(bias)
         # Tag: both players' picked categories favour their relics, not the host's alone (user, 2026-12-07); a relic in both takes
         # its stronger tier.
-        if (
-            not general_stock
-            and run.get("history_mode") == "tag"
-            and len(tag_rewards) == 2
-        ):
+        if not general_stock and run.get("history_mode") == "tag" and shelf_slots:
             favored = shop_rewards.category_tiers(
                 *(r.get("key", "") for r in tag_rewards)
             )
@@ -3404,7 +3441,7 @@ def install(g) -> None:
         # each of the two opponents' relics does. Rerolls don't keep it: players lock it themselves.
         beaten = (
             tag_rewards
-            if run.get("history_mode") == "tag" and len(tag_rewards) == 2
+            if run.get("history_mode") == "tag" and shelf_slots
             else [run.get("shop_reward") or {}]
         )
         guaranteed = (

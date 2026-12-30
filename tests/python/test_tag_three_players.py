@@ -1,0 +1,121 @@
+"""Three-player Tag: a whole run with three bosses at once, the shop's three-way agreement, saves, and a seat the CPU plays."""
+
+import campaign as g
+import campaign_expansion  # noqa: F401  (adds new_run and the run rules to campaign)
+import pytest
+import storage
+import tag_team
+from tag_campaign import TagCampaign
+
+YUGI, KAIBA, JOEY = 0, 1, 2
+TEAM = [YUGI, KAIBA, JOEY]
+SPARE_CARDS = 60  # enough different cards for the largest minimum deck a boss leaves
+PACKS_IN_SHOP = 7
+
+
+def new_team(level=0, seed=5):
+    """A three-player run whose players have enough cards for a deck."""
+    profile = storage.profile()
+    profile["character_levels"] = {str(YUGI): 6}
+    profile["unlocked"] = list(TEAM)
+    tag = TagCampaign(TEAM, [profile] * 3, level=level, seed=seed)
+    spare = [cid for cid in g.BY_ID if not g.is_extra(cid)][:SPARE_CARDS]
+    for run in tag.players:
+        run["pool"] += spare
+    return tag
+
+
+def send(tag, seat, action, value=None):
+    """One player's command, as the room sends it."""
+    request = dict(
+        id=f"{tag.revision}:{seat}:{action}",
+        revision=tag.revision,
+        action=action,
+        value=value,
+    )
+    return tag.command(seat, request)["result"]
+
+
+def lock_in(tag, seats):
+    """These players lock in on the first opponents nobody has taken."""
+    for seat in seats:
+        taken = tag.taken_opponents(seat)
+        run = tag.players[seat]
+        g.auto_deck(run)
+        opponent = next(i for i in run["routes"] if i not in taken)
+        send(tag, seat, "ready", dict(selected=run["selected"], opponent=opponent))
+
+
+def win(tag):
+    """The team wins the open duel, and answers what the shop asks before it can be left."""
+    tag.finish(0, tag.shared["lp"], [])
+    if tag.shared.get("cursed_offer"):
+        send(tag, 0, "cursed-choose", tag.shared["cursed_offer"]["options"][0])
+
+
+def test_a_run_of_nine_duels_with_three_bosses_each_time():
+    tag = new_team()
+    assert tag.shared["lp"] >= 12000
+    curses = []
+    for duel in range(1, 10):
+        lock_in(tag, tag.seats)
+        assert tag.phase == "duel"
+        assert [len(team) for team in tag.duel["teams"]] == [3, 3]
+        if duel % 3 == 0:
+            curses.append(len(tag.shared["curses"]))
+        # A reload in the middle of the run changes nothing.
+        tag = TagCampaign.restore(tag.checkpoint())
+        win(tag)
+        if duel == 9:
+            break
+        packs = [item for item in tag.shared["shop"] if item["kind"] == "pack"]
+        assert len(packs) == PACKS_IN_SHOP
+        for seat in tag.seats:
+            assert tag.phase == "shop"
+            send(tag, seat, "shop-lock", dict(intent="next"))
+        assert tag.phase == "draft"
+    assert tag.phase == "complete"
+    assert len(tag.beaten()) == 27
+    # Up to 1, 2 and 3 curses from each of the three bosses; repeats of a curse that does not stack count once.
+    assert 1 < curses[0] <= 3 and 3 < curses[1] <= 6 and 5 < curses[2] <= 9
+
+    for seat in tag.seats:
+        send(tag, seat, "loop-vote", True)
+    assert (tag.phase, tag.shared["loop"]) == ("shop", 1)
+
+
+def test_all_three_must_press_buy():
+    tag = new_team()
+    lock_in(tag, tag.seats)
+    win(tag)
+    tag.shared["gold"] = 500
+    tag.sync()
+    singles = [
+        i for i, item in enumerate(tag.shared["shop"]) if item["kind"] == "single"
+    ]
+    for seat in tag.seats:
+        send(tag, seat, "shop-cart", dict(items=[singles[seat]]))
+    with pytest.raises(ValueError):
+        send(tag, 2, "shop-cart", dict(items=[singles[0]]))
+    before = [len(run["pool"]) for run in tag.players]
+    buy = dict(intent="buy", cartRev=tag.shopping["cart_rev"])
+    assert send(tag, 0, "shop-lock", buy)["kind"] == "locked"
+    assert send(tag, 1, "shop-lock", buy)["kind"] == "locked"
+    assert send(tag, 2, "shop-lock", buy)["kind"] == "buy"
+    assert [len(run["pool"]) for run in tag.players] == [n + 1 for n in before]
+
+
+def test_the_cpu_agrees_for_a_missing_player():
+    tag = new_team(level=4)
+    assert tag.shared["lp"] == tag_team.TRIO * 2000
+    lock_in(tag, [0, 1])
+    assert tag.phase == "draft"
+    tag.set_cpu([2])
+    assert tag.phase == "duel"
+    win(tag)
+    for seat in (0, 1):
+        send(tag, seat, "shop-lock", dict(intent="next"))
+    assert tag.phase == "draft"
+    tag.set_cpu([])
+    lock_in(tag, [0, 1])
+    assert tag.phase == "draft"
