@@ -809,7 +809,7 @@ def mirrored_script(run: Run):
 
 # Both helpers below walk Duel.<name>(...) calls and split their arguments at top-level commas; `slots` maps a call
 # name to the 1-based argument positions that hold a player number.
-def _flip_literal_players(src, slots):
+def _flip_literal_players(src, slots, literal):
     """Duel.<name>(...) calls whose argument in a listed slot is a literal 0 or 1 get 1-n there. Arguments are split at the
     call's own commas, so inline function(...) filters with their own commas and parentheses stay whole.
     """
@@ -846,7 +846,7 @@ def _flip_literal_players(src, slots):
         for slot, (arg_start, arg_end) in enumerate(spans, 1):
             arg = src[arg_start:arg_end]
             if slot in slots[call[1]] and arg.strip() in ("0", "1"):
-                arg = arg.replace(arg.strip(), str(1 - int(arg.strip())))
+                arg = arg.replace(arg.strip(), literal(arg.strip()))
             piece += src[copied:arg_start] + arg
             copied = arg_end
         out.append(piece)
@@ -855,7 +855,7 @@ def _flip_literal_players(src, slots):
     return "".join(out)
 
 
-def _keep_computed_players(src, slots):
+def _keep_computed_players(src, slots, keep):
     """Duel.<name>(...) calls whose argument in a listed slot is a worked-out player (tp, c:GetControler(), a local copy)
     become 1-(that) in the text, so the run-time wrapper's flip turns it back to the same player. Literal 0/1 and nil are
     left for the wrapper to flip as before. (Relic audit 2026-11-25: Fusion Time read the opponent's monsters, Parasite
@@ -894,7 +894,7 @@ def _keep_computed_players(src, slots):
         for slot, (arg_start, arg_end) in enumerate(spans, 1):
             arg = src[arg_start:arg_end]
             if slot in slots[call[1]] and arg.strip() not in ("0", "1", "nil", ""):
-                arg = f"1-({arg.strip()})"
+                arg = keep(arg.strip())
             piece += src[copied:arg_start] + arg
             copied = arg_end
         out.append(piece)
@@ -912,6 +912,46 @@ def multiplayer_script(run: Run, side):
     source = script(run, telemetry=False)
     if side == 0:
         return source
+    wrappers, source = _turned_around(
+        source, lambda n: str(1 - int(n)), lambda arg: f"1-({arg})", _FLIP_IF_0_OR_1
+    )
+    return "\n".join(["do " + wrappers[0]] + wrappers[1:] + [source, "end"])
+
+
+# Draft Onslaught: the engine side a seat is on changes while the duel runs, and a benched seat is on none. Its script
+# names players as ME and OPP, read from a marker effect that the engine moves with the seat.
+SEAT_MARKER = 0x7F000001
+
+
+def seat_script(run: Run, side):
+    """The relics of the seat that is on engine side `side` while the script loads."""
+    wrappers, source = _turned_around(
+        script(run, telemetry=False),
+        lambda n: ("ME", "OPP")[int(n)],
+        lambda arg: f"FLIP({arg})",
+        _FLIP_BY_FUNCTION,
+    )
+    environment = f"""do
+local marker=Effect.GlobalEffect() marker:SetType(EFFECT_TYPE_FIELD) marker:SetCode({SEAT_MARKER}) Duel.RegisterEffect(marker,{side})
+local function flip(v) if marker:GetOwnerPlayer()==1 and (v==0 or v==1) then return 1-v end return v end
+local _ENV=setmetatable({{}},{{__newindex=_G,__index=function(_,k)
+ if k=="ME" then return marker:GetOwnerPlayer() end
+ if k=="OPP" then return 1-marker:GetOwnerPlayer() end
+ if k=="FLIP" then return flip end
+ return _G[k]
+end}})"""
+    return "\n".join([environment] + wrappers + [source, "end"])
+
+
+# How a wrapped Duel call turns its player argument around: when the script runs.
+_FLIP_IF_0_OR_1 = "if a[{i}]==0 or a[{i}]==1 then a[{i}]=1-a[{i}] end"
+_FLIP_BY_FUNCTION = "a[{i}]=FLIP(a[{i}])"
+
+
+def _turned_around(source, literal, keep, flip):
+    """A player-0 script rewritten for another player: (Duel wrapper lines, source). literal(n) replaces a written 0 or 1,
+    keep(expression) protects a worked-out player from the wrappers, flip is the wrappers' statement per argument.
+    """
     # The campaign script is written relative to player 0. Local wrappers translate
     # player arguments, while effect target ranges remain relative to their owner.
     import re
@@ -919,39 +959,39 @@ def multiplayer_script(run: Run, side):
     # Dec 23c (Discord TricMagic): IsSummonPlayer too, or the CPU's Copycat Mirror copied its own Summons.
     source = re.sub(
         r"(Is(?:(?:Previous)?Controler|SummonPlayer)\()([01])\)",
-        lambda m: m[1] + str(1 - int(m[2])) + ")",
+        lambda m: m[1] + literal(m[2]) + ")",
         source,
     )
     source = re.sub(
         r"(Duel\.(?:GetCounter|GetBattleDamage|ChangeBattleDamage|ConfirmCards|TossCoin|GetFlagEffect|RegisterFlagEffect|SelectYesNo|GetLocationCount)\()([01])\b",
-        lambda m: m[1] + str(1 - int(m[2])),
+        lambda m: m[1] + literal(m[2]),
         source,
     )
     # Dec 23c: ~= too (relics_dec10_a's "Duel.GetTurnPlayer()~=1" stayed the player's turn on the CPU's side).
     source = re.sub(
         r"(Duel.GetTurnPlayer\(\)\s*(?:==|~=)\s*)([01])",
-        lambda m: m[1] + str(1 - int(m[2])),
+        lambda m: m[1] + literal(m[2]),
         source,
     )
-    source = source.replace(":Select(0,", ":Select(1,").replace(
-        ":RandomSelect(0,", ":RandomSelect(1,"
+    source = source.replace(":Select(0,", f":Select({literal('0')},").replace(
+        ":RandomSelect(0,", f":RandomSelect({literal('0')},"
     )
     # Dec 23c: tp too (three Water/Reptile relic conditions read "tp==0"), and a Fusion Monster's GetOwner()==0.
     source = re.sub(
         r"(\b(?:ep|rp|tp)\s*(?:==|~=)\s*|:GetOwner\(\)\s*(?:==|~=)\s*)([01])\b",
-        lambda m: m[1] + str(1 - int(m[2])),
+        lambda m: m[1] + literal(m[2]),
         source,
     )
     # Immunity checks such as Normal Barrier and Commoner's Crown read the owner of the other effect.
     source = re.sub(
         r"(:GetOwnerPlayer\(\)\s*(?:==|~=)\s*)([01])",
-        lambda m: m[1] + str(1 - int(m[2])),
+        lambda m: m[1] + literal(m[2]),
         source,
     )
     # Card:IsCanBeSpecialSummoned(e,sumtype,sumplayer,...) checks for the summoning player (Restless Dead, The Creator).
     source = re.sub(
         r"(IsCanBeSpecialSummoned\(e,\s*[\w|]+,\s*)([01])\b",
-        lambda m: m[1] + str(1 - int(m[2])),
+        lambda m: m[1] + literal(m[2]),
         source,
     )
     # SelectMatchingCard(sel_player,filter,player,...) and SpecialSummon(targets,sumtype,sumplayer,target_player,...): who chooses and whose cards both flip (Nori, Discord 2026-11-21: the
@@ -1031,6 +1071,7 @@ def multiplayer_script(run: Run, side):
             "GetPlayersCount": (1,),
             "TagSwap": (1,),
         },
+        literal,
     )
     source = _keep_computed_players(
         source,
@@ -1038,17 +1079,17 @@ def multiplayer_script(run: Run, side):
             name: (index if isinstance(index, tuple) else (index,))
             for name, index in positions.items()
         },
+        keep,
     )
     # What is left is flipped when the script runs: Duel is wrapped so the listed player arguments that equal 0 or 1 swap.
     wrappers = [
-        "do local originalDuel=Duel local Duel=setmetatable({}, {__index=originalDuel})"
+        "local originalDuel=Duel local Duel=setmetatable({}, {__index=originalDuel})"
     ]
     for name, index in positions.items():
         flips = " ".join(
-            f"if a[{i}]==0 or a[{i}]==1 then a[{i}]=1-a[{i}] end"
-            for i in (index if isinstance(index, tuple) else (index,))
+            flip.format(i=i) for i in (index if isinstance(index, tuple) else (index,))
         )
         wrappers.append(
             f"Duel.{name}=function(...) local a=table.pack(...) {flips} return originalDuel.{name}(table.unpack(a,1,a.n)) end"
         )
-    return "\n".join(wrappers + [source, "end"])
+    return wrappers, source

@@ -67,17 +67,20 @@ export function rollOrder(rolling, roll = die, log = []) {
     );
 }
 
+// Relics a three-player duel cannot play yet: Parasite Infestation reaches both opponents at the start, and the other
+// two set an opening hand.
+export const EXCLUDED_RELICS = ["parasite_infestation", "eye", "rulebook"];
+
 // Room fields for a new three-seat room from the host request. Throws what the host is told.
 export function onslaughtHost(v, protocol, loop) {
   if (v.net !== 3 || protocol < ONSLAUGHT_PROTOCOL || !loop)
     throw Error("Draft Onslaught needs a newer game. Update or refresh.");
-  if (v.noRelics !== true || v.starterRelics === true)
-    throw Error(
-      "Draft Onslaught is played without relics for now. Turn on No relics.",
-    );
+  if (v.starterRelics === true)
+    throw Error("Draft Onslaught is played without starter relics.");
   return {
     size: PLAYERS,
-    noRelics: true,
+    ...(v.noRelics === true ? { noRelics: true } : {}),
+    relicOffer: PACK_OFFER,
     packOffer: PACK_OFFER,
     score: createMatch().points,
     onslaught: {
