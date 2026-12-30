@@ -24,6 +24,8 @@ import {
 } from "../../android/web/src/collector/collector-rules.js";
 import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 import { TURN_TIME } from "./hub.mjs";
+import { restartHexes, scoreHexes, startHexes } from "./onslaught-hex.mjs";
+import { createHex } from "../../android/web/src/onslaught/onslaught-hex.js";
 
 // Draft protocol a client needs to host or join.
 export const ONSLAUGHT_PROTOCOL = 10;
@@ -96,6 +98,7 @@ export function onslaughtHost(v, protocol, loop) {
       // Banned and limited cards (onslaught-lists.js); only the shop adds any.
       lists: [],
       match: createMatch(),
+      ...(v.hex === true ? { hex: createHex() } : {}),
     },
   };
 }
@@ -113,6 +116,7 @@ export function seatDuel(room) {
     order = rollOrder(present, die, dice);
   if (forfeit !== null) order.push(forfeit);
   Object.assign(room.onslaught, { order, dice, forfeit });
+  startHexes(room);
 }
 
 // A started match with no duel running: the next one waits for offline players and goes on without missing ones.
@@ -175,6 +179,7 @@ export function scoreDuel(room, result) {
   state.match = recordGame(state.match, scored);
   state.places = scored.places;
   room.score = [...state.match.points];
+  scoreHexes(room);
   return state.match.winners.length > 0;
 }
 
@@ -192,6 +197,7 @@ export function nextPickOrder(state) {
 export function restartMatch(room) {
   room.onslaught.match = playOn(room.onslaught.match);
   room.score = [...room.onslaught.match.points];
+  restartHexes(room);
 }
 
 const randomShare = () =>

@@ -16,6 +16,7 @@ export const ONSLAUGHT_HOST_SETTINGS = Object.freeze({
   onslaughtTime: DEFAULT_TURN_TIME,
   onslaughtPickTime: DEFAULT_PICK_TIME,
   onslaughtBetween: "picks",
+  onslaughtHex: false,
 });
 
 // [key, label, options], as draft-ui.js HOST_ROWS. The turn limits are multiples of 6.
@@ -47,6 +48,14 @@ export const ONSLAUGHT_HOST_ROWS = [
     ],
   ],
   [
+    "onslaughtHex",
+    "Hex a rival",
+    [
+      [false, "Off"],
+      [true, "On"],
+    ],
+  ],
+  [
     "onslaughtPickTime",
     "Pick timer",
     [
@@ -58,7 +67,19 @@ export const ONSLAUGHT_HOST_ROWS = [
   ],
 ];
 
-export const ONSLAUGHT_HOST_NOTE = `<p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match.</p>`;
+const ORDER_NOTES = {
+  pairs:
+    "Pairs: you always attack whoever just played. Waits between your turns are uneven.",
+  circle:
+    "Circle: always 2 turns of waiting. You always attack the same player and are attacked by the other.",
+};
+
+const HEX_NOTE =
+  '<p class="draft-host-note">Hex a rival: once per match, last place curses a rival for one duel (not after duel 2).</p>';
+
+// The notes under the Host window's rows: the chosen turn order and the mode.
+export const onslaughtHostNote = ({ onslaughtOrder, onslaughtHex }) =>
+  `<p class="draft-host-note">${ORDER_NOTES[onslaughtOrder]}</p><p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match.</p>${onslaughtHex ? HEX_NOTE : ""}`;
 
 // The host request's fields for a three-player room.
 export const onslaughtHostBody = (settings) => ({
@@ -69,16 +90,17 @@ export const onslaughtHostBody = (settings) => ({
   turnTime: settings.onslaughtTime,
   pickTime: settings.onslaughtPickTime,
   between: settings.onslaughtBetween,
+  hex: settings.onslaughtHex,
 });
 
 const ORDER_NAMES = { pairs: "Pairs", circle: "Circle" };
 
 // The room's rules in one line.
 export function onslaughtRulesLine(
-  { turnOrder, turnLimit, turnTime, between },
+  { turnOrder, turnLimit, turnTime, between, hex },
   noRelics,
 ) {
-  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${noRelics ? "No relics" : "Relics"}`;
+  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${hex ? "Hex a rival · " : ""}${noRelics ? "No relics" : "Relics"}`;
 }
 
 // " (P2)" when another player has the same character (and so, by default, the same name), otherwise nothing.

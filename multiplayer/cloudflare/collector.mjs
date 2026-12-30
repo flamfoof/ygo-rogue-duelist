@@ -80,6 +80,7 @@ import {
   SHOP_TIME_GRACE,
 } from "./onslaught-shop.mjs";
 import { listedName, settleLists } from "./onslaught-bans.mjs";
+import { castHex } from "./onslaught-hex.mjs";
 import {
   listErrors,
   withinLists,
@@ -1237,6 +1238,7 @@ export class CollectorRegistry {
           "emote",
           "pick",
           "continue",
+          "hex",
           ...SHOP_OPS,
         ].includes(op)
       ) {
@@ -2478,6 +2480,10 @@ export class DraftRegistry extends CollectorRegistry {
     }
     if (SHOP_OPS.includes(op)) {
       this.shopOp(op, body, room, seat, player);
+      return;
+    }
+    if (op === "hex") {
+      castHex(room, seat, body);
       return;
     }
     if (op === "pick") {
