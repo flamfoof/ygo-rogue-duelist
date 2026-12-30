@@ -82,27 +82,64 @@ export function onslaughtRulesLine({
   return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}No relics`;
 }
 
-// A player's name, with the seat when another player has the same character (and so, by default, the same name).
-export function seatName(room, seat) {
-  const { character, name = "" } = room.players[seat] || {};
+// " (P2)" when another player has the same character (and so, by default, the same name), otherwise nothing.
+export function seatMark(room, seat) {
+  const { character } = room.players[seat] || {};
   const twin = room.players.some(
     (other, i) => i !== seat && other?.character === character,
   );
-  return twin ? `${name} (P${seat + 1})` : name;
+  return twin ? ` (P${seat + 1})` : "";
 }
 
-// The three seats of the lobby. `state(seat)` is the Ready / Building deck line.
+export const seatName = (room, seat) =>
+  (room.players[seat]?.name || "") + seatMark(room, seat);
+
+// Who is not there between duels (room.offline, room.missing) and what happens to the next duel, or nothing.
+export function onslaughtAwayMarkup(room) {
+  const { offline = [], missing = [] } = room,
+    names = (seats) =>
+      seats.map((seat) => esc(seatName(room, seat))).join(" and "),
+    waiting = offline.filter((seat) => !missing.includes(seat));
+  const lines = [];
+  if (missing.length > 1)
+    lines.push(
+      `${names(missing)} are missing. No duel can start until one of them is back.`,
+    );
+  else if (missing.length)
+    lines.push(
+      `${names(missing)} is missing and forfeits the next duel.${room.phase === "shopping" ? "" : " Their draft picks are skipped."}`,
+    );
+  if (waiting.length)
+    lines.push(
+      `${names(waiting)} ${waiting.length > 1 ? "are" : "is"} offline. The next duel waits until their offline time is used up.`,
+    );
+  return lines
+    .map((line) => `<p class="onslaught-away" role="status">${line}</p>`)
+    .join("");
+}
+
+export const matchesWonText = (won) =>
+  won ? ` · ${won} ${won === 1 ? "match" : "matches"} won` : "";
+
 export function onslaughtSeats(room, content, state) {
   const { points, matchesWon } = room.onslaught.match;
+  return threeSeats(
+    room,
+    content,
+    state,
+    (seat) => `${points[seat]} points${matchesWonText(matchesWon[seat])}`,
+  );
+}
+
+// The three seats of a lobby. `state(seat)` is the Ready / Building deck line, `record(seat)` how they stand once
+// duels have been played.
+export function threeSeats(room, content, state, record) {
   const seats = SEATS.map((seat) => {
     const player = room.players[seat],
       character = player && content.characters[player.character];
     if (!player)
       return `<div class="tag-player-portrait onslaught-seat tag-empty"><strong>Waiting for a player</strong><small></small></div>`;
-    const won = matchesWon[seat]
-      ? ` · ${matchesWon[seat]} ${matchesWon[seat] === 1 ? "match" : "matches"} won`
-      : "";
-    return `<div class="tag-player-portrait onslaught-seat p${seat + 1}"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(seatName(room, seat))}</strong>${state(seat)}${room.game > 0 ? `<small>${points[seat]} points${won}</small>` : ""}</div>`;
+    return `<div class="tag-player-portrait onslaught-seat p${seat + 1}"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(seatName(room, seat))}</strong>${state(seat)}${room.game > 0 ? `<small>${record(seat)}</small>` : ""}</div>`;
   }).join("");
   return `<div class="tag-room-players onslaught-seats">${seats}</div>`;
 }
@@ -115,24 +152,39 @@ export function onslaughtStanding(room, me) {
     ordinal = ["", "1st", "2nd", "3rd"];
   const rows = SEATS.toSorted((a, b) => points[b] - points[a]).map(
     (seat) =>
-      `<li class="onslaught-player p${seat + 1}${seat === me ? " mine" : ""}"><b>${esc(seatName(room, seat))}</b><span>${points[seat]} / ${MATCH_TARGET}</span>${place(seat) ? `<small>${ordinal[place(seat)]} last duel</small>` : ""}</li>`,
+      `<li class="onslaught-player p${seat + 1}${seat === me ? " mine" : ""}"><b>${esc(seatName(room, seat))}</b><span>${points[seat]} / ${MATCH_TARGET}</span>${place(seat) ? `<small>${room.onslaught.forfeit === seat ? "Forfeited" : ordinal[place(seat)]} last duel</small>` : ""}</li>`,
   );
   return `<ol class="onslaught-standing">${rows.join("")}</ol>`;
 }
 
 export function onslaughtDecidedMarkup(room, me, standing, button, connected) {
   const { winners } = room.onslaught.match,
-    won = winners.includes(me),
-    votes = room.continueVotes || [],
+    names = winners.map((seat) => esc(seatName(room, seat))).join(" and ");
+  return decidedMarkup(room, me, {
+    won: winners.includes(me),
+    standing,
+    button,
+    connected,
+    how: `${names} reached ${MATCH_TARGET} points.`,
+    playOn: "If all three agree, points go back to 0 and the drafts go on.",
+  });
+}
+
+// The screen after a three-player match is won: `how` it was won and what `playOn` does.
+export function decidedMarkup(
+  room,
+  me,
+  { won, standing, button, connected, how, playOn },
+) {
+  const votes = room.continueVotes || [],
     voted = votes[me] === true,
     waiting = SEATS.filter(
       (seat) => seat !== me && votes[seat] !== true,
-    ).length,
-    names = winners.map((seat) => esc(seatName(room, seat))).join(" and ");
+    ).length;
   const status = voted
     ? `You want to play on. Waiting for ${waiting} more…`
     : votes.some((vote) => vote === true)
       ? "Someone wants to play on!"
       : "";
-  return `<section class="collector-result draft-decided ${won ? "triumph" : ""}"><h2>${won ? "Match won!" : "Match lost"}</h2>${standing}<p>${names} reached ${MATCH_TARGET} points.</p><p>Play on? If all three agree, points go back to 0 and the drafts go on.</p><p role="status">${status}</p>${button(voted ? "Waiting…" : "Play on", "continue-match", `class="start-run" ${voted || !connected ? "disabled" : ""}`)}${button("End match", "end-match")}</section>`;
+  return `<section class="collector-result draft-decided ${won ? "triumph" : ""}"><h2>${won ? "Match won!" : "Match lost"}</h2>${standing}<p>${how}</p><p>Play on? ${playOn}</p><p role="status">${status}</p>${button(voted ? "Waiting…" : "Play on", "continue-match", `class="start-run" ${voted || !connected ? "disabled" : ""}`)}${button("End match", "end-match")}</section>`;
 }

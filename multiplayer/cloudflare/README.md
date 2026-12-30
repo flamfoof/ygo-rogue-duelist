@@ -42,7 +42,7 @@ A normal Draft host option since 2026-11-26 ("2v2 (4 players)"). A Draft host wi
 
 ## Draft Onslaught rooms
 
-Three players, server side only so far: no released client hosts one (design: `docs/online-ideas/draft-onslaught.md` on the `online-ideas` branch). A Draft host with draft protocol 10 asks for `size: 3` with `noRelics: true`; relics are refused for now. Optional settings: `turnOrder` (`pairs` or `circle`), `turnLimit`, `turnTime`. The room rules are in `onslaught-room.mjs`, scoring and turn order in `android/web/src/onslaught/`.
+Three players, server side only so far: no released client hosts one (design: `docs/online-ideas/draft-onslaught.md` on the `online-ideas` branch). A Draft host with draft protocol 10 asks for `size: 3` with `noRelics: true`; relics are refused for now. Optional settings: `turnOrder` (`pairs` or `circle`), `turnLimit`, `turnTime`. Boosters in these rooms can hold the Hourfae cards (`assets/data/hourfae-cards.json`), which no other room deals or accepts. The room rules are in `onslaught-room.mjs`, scoring and turn order in `android/web/src/onslaught/`.
 
 As elsewhere the Worker runs no engine, so a modified client could see hidden cards. All seat numbers on the wire are room seats; `room.onslaught.order` lists them in dice order, which is the duel's seat order.
 
@@ -54,6 +54,18 @@ What differs on the match hub:
 - Once the first duel has started nobody is forfeited for being away. When a player's offline time is used up, the two others may each send `{t:'absent', seat, drop}`; once both chose to drop, that player is out of the current duel only (`presence.dropVotes` shows who has chosen). Between duels the match waits for them.
 
 Test: `draft-onslaught.test.mjs`.
+
+## Rotating 1v1v1 rooms
+
+Three players share a Draft room and play ordinary 1v1 duels in turn while the third watches (design: `docs/online-ideas/other-modes.md` on the `online-ideas` branch). A Draft host with draft protocol 11 asks for `size: 3` with `rotating: true`; relics and the other Draft settings work as in 1v1, without `wins` and `timeoutDuel`. Who duels whom and the scoring are in `android/web/src/draft/rotating-rules.js`, the room rules in `rotating-room.mjs`, the hub's in `rotating-hub.mjs`.
+
+- Seat numbers on the wire are room seats, but `room.first`, a `result` vote's `winner` and `room.games[].winner` are places in the duel's pair (0 or 1, 2 = draw).
+- Between the duels of a cycle there is no other phase: `game` goes up and `phase` stays `duel`. After a cycle nobody won, all three draft.
+- Only the two duelists act and vote. Running out of turn time or reconnect time, or being away when the duel starts, loses that duel only.
+- When a player's reconnect time runs out between duels, the hub reports `{type: 'absent', seats}` and the registry picks and readies for them (`room.absent`) until they are back.
+- Leaving a started match closes the room with no winner. Outsiders cannot spectate.
+
+Test: `draft-rotating.test.mjs`.
 
 ## Room tool route
 

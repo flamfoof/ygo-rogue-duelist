@@ -4,6 +4,7 @@
 import { secureRandom } from "./draft-pool.mjs";
 import { LIST_PRICES } from "../../android/web/src/onslaught/onslaught-lists.js";
 import cards from "./collector-cards.json" with { type: "json" };
+import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 
 const OFFERS = 3;
 // Chance that one of the offers takes a listed card off its list, if there is one that may go.
@@ -14,7 +15,12 @@ const REROLL_PRICES = [10, 20, 40];
 // Coins for a player whose Deck held a card someone else banned.
 export const OWNER_COINS = 30;
 
-const cardsById = new Map(cards.map((card) => [card.id, card]));
+// The Hourfae can be banned like any card. They are never limited: a Deck holds 1 copy of each anyway.
+const cardNames = new Map(
+  [...cards, ...hourfae.cards].map(({ id, name }) => [id, name]),
+);
+// The name the lists know a card by. Random Pack cards, which only the clients know, have none and stay off the lists.
+export const listedName = (id) => cardNames.get(id);
 
 function shuffled(items) {
   return items
@@ -31,7 +37,7 @@ function mostCopies(decks) {
   for (const deck of decks) {
     const copies = new Map();
     for (const id of deckIds(deck)) {
-      const name = cardsById.get(id)?.name;
+      const name = listedName(id);
       if (!name) continue;
       const count = (copies.get(name) || 0) + 1;
       copies.set(name, count);

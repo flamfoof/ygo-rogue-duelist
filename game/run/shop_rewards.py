@@ -1045,18 +1045,18 @@ def normalize_run(run: Run) -> None:
 
 
 def tag_featured(cards, rewards, rng: Rng, boost=None):
-    """Tag shop: 5 featured cards for the team's two categories. Three A offers, then two B offers; reserve scarce matches before overlaps. `boost` is the Decks' card weighting
+    """Tag shop: 5 featured cards for the team's categories, split by TAG_SHELF_SPLIT; reserve scarce matches before overlaps. `boost` is the Decks' card weighting
     ({card id: multiplier}); broad categories use it on their deck-weighted slots (deck_weighted_slots).
     """
     pools = [
         [card for card in cards if matches(card, reward["key"])] for reward in rewards
     ]
-    # Five shelf slots: slots 0-2 draw from the first category's pool, slots 3-4 from the second's.
-    slots = [pools[0]] * 3 + [pools[1]] * 2
-    keys = [rewards[0]["key"]] * 3 + [rewards[1]["key"]] * 2
-    weighted = [i < deck_weighted_slots(keys[0], 3) for i in range(3)] + [
-        i < deck_weighted_slots(keys[1], 2) for i in range(2)
-    ]
+    # Five shelf slots, each drawing from its category's pool.
+    slots, keys, weighted = [], [], []
+    for pool, reward, size in zip(pools, rewards, TAG_SHELF_SPLIT[len(rewards)]):
+        slots += [pool] * size
+        keys += [reward["key"]] * size
+        weighted += [i < deck_weighted_slots(reward["key"], size) for i in range(size)]
     boost = boost or {}
     # Fill the slot with the fewest candidates first, so a scarce category is not left with nothing (backtracking below).
     order = sorted(range(5), key=lambda i: len(slots[i]))
@@ -2627,6 +2627,19 @@ def category_relics(key: str):
     return frozenset(CATEGORY_RELICS.get(RETIRED_THEMES.get(key, key), ()))
 
 
+# Tag's featured shelf (five cards): how many each chosen category gets, by the number of players.
+TAG_SHELF_SPLIT = {2: (3, 2), 3: (2, 2, 1)}
+
+
+def tag_shelf_slots(rewards):
+    """The featured slots of each Tag category, in the order of `rewards`; [] for a shop that is not a Tag team's."""
+    slots = iter(range(5))
+    return [
+        [next(slots) for _ in range(size)]
+        for size in TAG_SHELF_SPLIT.get(len(rewards), ())
+    ]
+
+
 def category_tiers(*keys):
     """{relic: tier} for one or more categories (Tag's two shop categories); a relic in several takes its strongest tier."""
     out = {}
@@ -2873,7 +2886,7 @@ def route_relics(keys, weighted, runs, rng: Rng):
     # Tag: the teammate's run weighs in, as in the shared shop (user, 2026-12-07: these rolled from the host's alone).
     import relic_affinity
 
-    with relic_affinity.partnered(runs[1] if len(runs) > 1 else None):
+    with relic_affinity.partnered(runs[1:]):
         return _route_relics(keys, weighted, runs, rng)
 
 

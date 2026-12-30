@@ -1,5 +1,5 @@
 // The rewards screen between the games of a three-player room (src/onslaught/onslaught-rewards.js), and the seat colors
-// and dark panels its shop shares (_55-onslaught-shop.scss).
+// and dark panels its shop shares (_56-onslaught-shop.scss).
 
 $seat-colors: (
   1: #6fc3ff,
@@ -164,9 +164,14 @@ $seat-colors: (
   &.is-done .seat-portrait {
     filter: grayscale(0.7);
   }
-  &.is-done small::before {
+  &.is-done:not(.is-skipped) small::before {
     content: "✓ ";
   }
+}
+
+.reward-status .onslaught-away {
+  margin: 4px 0 0;
+  font-size: 13px;
 }
 
 .last-result {
@@ -559,7 +564,6 @@ $seat-colors: (
 // Phones held sideways: relics and packs beside each other, so the pictures stay large.
 @media (max-height: 520px) and (min-width: 701px) {
   .onslaught-rewards {
-    grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 5px;
   }
   .last-result {

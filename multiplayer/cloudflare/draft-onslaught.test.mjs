@@ -3,178 +3,37 @@
 // client's engine, as the hub never runs one.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FakeContext } from "../../android/net_test_harness.mjs";
-import { DraftRegistry } from "./collector.mjs";
-import { MatchHub, TURN_TIME, DROP_GRACE, HANDOFF_GRACE } from "./hub.mjs";
-import { rollOrder } from "./onslaught-room.mjs";
+import { TURN_TIME, DROP_GRACE, HANDOFF_GRACE } from "./hub.mjs";
+import { addHourfae, rollOrder } from "./onslaught-room.mjs";
+import {
+  buildDecks,
+  clientsOf,
+  deckOf,
+  openRoom,
+  pickAll,
+  world,
+} from "./three-seat-world.mjs";
 import {
   createGame,
   eliminate,
   endTurn,
 } from "../../android/web/src/onslaught/onslaught-turns.js";
 import { ACTIONS } from "../../android/web/src/onslaught/onslaught-coins.js";
-import { SHOP_TIME, SHOP_TIME_GRACE } from "./onslaught-shop.mjs";
-import cards from "./collector-cards.json" with { type: "json" };
+import { listErrors } from "../../android/web/src/onslaught/onslaught-lists.js";
+import {
+  buyItems,
+  openShop,
+  SHOP_TIME,
+  SHOP_TIME_GRACE,
+} from "./onslaught-shop.mjs";
+import { listedName } from "./onslaught-bans.mjs";
+import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 
-const byId = new Map(cards.map((card) => [card.id, card]));
 const LP = [8000, 8000, 8000];
-
-function deckOf(pool, size) {
-  const counts = new Map(),
-    main = [];
-  for (const id of pool) {
-    const card = byId.get(id);
-    if (card.data.type & 64) continue;
-    const copies = counts.get(card.name) || 0;
-    if (copies < 3 && main.length < size) {
-      counts.set(card.name, copies + 1);
-      main.push(id);
-    }
-  }
-  assert.equal(main.length, size);
-  return { main, side: [], extra: [] };
-}
-
-const storageOf = () => {
-  const values = new Map(),
-    storage = {
-      list: async () => values,
-      put: async (key, value) => values.set(key, value),
-      delete: async (key) => values.delete(key),
-      setAlarm: async () => {},
-    };
-  storage.transaction = (job) => job(storage);
-  return storage;
-};
-
-// A registry and its hubs, calling each other as the Workers do.
-async function world() {
-  const hubs = new Map();
-  let ready, registry;
-  const env = {
-    DRAFT: {
-      idFromName: (name) => name,
-      get: () => ({
-        fetch: (url, init) => registry.fetch(new Request(url, init)),
-      }),
-    },
-    MATCH_HUB: {
-      idFromName: (name) => name,
-      get: (name) => {
-        if (!hubs.has(name))
-          hubs.set(name, new MatchHub(new FakeContext(), env));
-        const hub = hubs.get(name);
-        return {
-          fetch: (request, init) =>
-            hub.fetch(
-              typeof request === "string"
-                ? new Request(request, init)
-                : request,
-            ),
-        };
-      },
-    },
-  };
-  registry = new DraftRegistry(
-    {
-      storage: storageOf(),
-      blockConcurrencyWhile: (job) => {
-        ready = job();
-      },
-    },
-    env,
-  );
-  await ready;
-
-  const call = async (i, op, body = {}, status = 200) => {
-    const response = await registry.fetch(
-      new Request("https://test/v2/draft/" + op, {
-        method: "POST",
-        body: JSON.stringify({
-          id: "p" + i,
-          token: "token-" + i + "-".repeat(40),
-          net: 3,
-          draft: 10,
-          version: "0.2.72",
-          ...body,
-        }),
-      }),
-    );
-    const data = await response.json();
-    assert.equal(
-      response.status,
-      status,
-      op + " " + JSON.stringify(data).slice(0, 300),
-    );
-    return data;
-  };
-
-  // Opens seat i's socket on the room hub.
-  const connect = async (i) => {
-    const response = await registry.fetch(
-      new Request("https://test/v3/draft/hub", {
-        headers: {
-          Upgrade: "websocket",
-          "Sec-WebSocket-Protocol": `id.p${i}, auth.token-${i}${"-".repeat(40)}`,
-        },
-      }),
-    );
-    assert.equal(response.status, 101);
-    const socket = response.webSocket,
-      server = socket.server,
-      inbox = [],
-      hub = [...hubs.values()].find((h) => h.ctx.sockets.includes(server));
-    socket.fake = {
-      fromServer: (text) => inbox.push(JSON.parse(text)),
-      closedByServer() {},
-    };
-    return {
-      hub,
-      inbox,
-      say: (frame) => hub.webSocketMessage(server, JSON.stringify(frame)),
-      last: (type) => inbox.findLast((message) => message.t === type),
-      async leave() {
-        server.readyState = 3;
-        await hub.webSocketClose(server);
-      },
-    };
-  };
-  return { registry, hubs, call, connect };
-}
 
 const HOST = { size: 3, noRelics: true };
 
-async function lobby(w, settings = {}) {
-  for (let i = 0; i < 3; i++)
-    await w.call(i, "register", {
-      duelist: { id: "p" + i, name: "Player " + i, character: [0, 2, 3][i] },
-    });
-  const host = await w.call(0, "host", { ...HOST, ...settings });
-  for (let i = 1; i < 3; i++) await w.call(i, "join", { code: host.room.code });
-  const room = w.registry.data.rooms[host.room.code];
-  for (let i = 0; i < 3; i++) await w.call(i, "open-ready");
-  return room;
-}
-
-async function buildDecks(w, room) {
-  for (let i = 0; i < 3; i++) {
-    await w.call(i, "deck", {
-      deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
-    });
-    await w.call(i, "ready");
-  }
-}
-
-async function pickAll(w, room) {
-  for (const [pack, seat] of room.pickOrder.entries())
-    await w.call(seat, "pick", { pack });
-}
-
-const clientsOf = async (w) => {
-  const clients = [];
-  for (let i = 0; i < 3; i++) clients.push(await w.connect(i));
-  return clients;
-};
+const lobby = (w, settings = {}) => openRoom(w, { ...HOST, ...settings });
 
 // One duel as the three clients see it: the shared turn state, with `game` seats mapped to room seats by the dice.
 function duelOf(room, clients) {
@@ -292,6 +151,45 @@ test("a three-seat room seats three, needs protocol 10, and refuses relics with 
   assert.equal(room.phase, "drafting");
   assert.deepEqual(room.relics, [[], [], []]);
   assert.deepEqual(room.onslaught.match.points, [0, 0, 0]);
+});
+
+test("Hourfae cards come in three-seat boosters only, 1 copy of each and 3 that reverse per Deck", async () => {
+  const ids = hourfae.cards.map((card) => card.id);
+  const [reverser, ...others] = hourfae.cards
+    .filter((card) => card.reverses)
+    .map((card) => card.id);
+  const owned = (pool) => pool.filter((id) => ids.includes(id));
+  // Every booster takes one the player lacks; an empty Random Pack stays empty.
+  assert.deepEqual(
+    addHourfae([[1, 2], [], [3, 4]], ids.slice(2), () => 0),
+    [[1, ids[0]], [], [3, ids[1]]],
+  );
+
+  const w = await world();
+  const room = await lobby(w);
+  const player = w.registry.data.players.p0;
+  assert.deepEqual(
+    player.pool.slice(-player.packs.flat().length),
+    player.packs.flat(),
+  );
+  const { main } = deckOf(player.pool, room.minDeck);
+  player.pool = [...player.pool, reverser, reverser, ...others];
+  const errors = (extra, where = room) =>
+    w.registry.deckErrors(
+      { main: [...main, ...extra], side: [], extra: [] },
+      player,
+      where,
+    );
+  assert.deepEqual(errors([reverser, ...others.slice(0, 2)]), []);
+  assert.equal(errors([reverser, reverser]).length, 1);
+  assert.equal(errors([reverser, ...others.slice(0, 3)]).length, 1);
+  assert.ok(errors([reverser], { ...room, onslaught: null }).length > 0);
+
+  // A player who enters another room leaves them behind.
+  await w.call(0, "leave");
+  await w.call(0, "host", {});
+  assert.deepEqual(owned(player.pool), []);
+  assert.deepEqual(owned(player.packs.flat()), []);
 });
 
 test("the registry takes no result or choice for a three-seat duel outside its hub", async () => {
@@ -646,7 +544,7 @@ test("a match with the shop: a ban and a limit apply to every Deck from the next
 
   // Seats 0 and 1 both hold a card seat 2 bans; seat 0 also wants it banned, after seat 2.
   const shared = 44519536,
-    name = byId.get(shared).name;
+    name = listedName(shared);
   for (const i of [0, 1])
     wallet(i).deck.main.splice(0, 3, shared, shared, shared);
   const offer = { id: shared, name, limits: [0] };
@@ -682,7 +580,7 @@ test("a match with the shop: a ban and a limit apply to every Deck from the next
   wallet(0).pool.push(shared);
   const legal = (i) => ({
     deck: deckOf(
-      wallet(i).pool.filter((id) => byId.get(id).name !== name),
+      wallet(i).pool.filter((id) => listedName(id) !== name),
       room.minDeck,
     ),
   });
@@ -713,4 +611,238 @@ test("a match with the shop: a ban and a limit apply to every Deck from the next
   assert.deepEqual(room.onslaught.listNews, [
     { id: shared, name, limit: 0, lift: true },
   ]);
+});
+
+test("the shop and the Hourfae: boosters bring cards the player lacks, and their cards can be banned but not limited", () => {
+  const ids = hourfae.cards.map(({ id }) => id),
+    context = {
+      relics: null,
+      version: "0.2.72",
+      lists: [],
+      round: 2,
+      decks: [{ main: ids.slice(0, 2), extra: [] }],
+    },
+    player = { character: 0, variant: 0, gold: 1000, pool: ids.slice(0, 5) };
+  openShop(player, context);
+  const { stock, stockId, lists } = player.shop;
+  assert.ok(!stock.some(({ id }) => ids.includes(id)));
+  assert.deepEqual(
+    lists.ban.offers.map(({ id }) => id).sort(),
+    ids.slice(0, 2).sort(),
+  );
+  assert.deepEqual(lists.limit.offers, []);
+  const packs = [...stock.keys()].filter((i) => stock[i].kind === "pack");
+  buyItems(player, { stockId, items: packs }, () => {});
+  const owned = player.pool.filter((id) => ids.includes(id));
+  assert.equal(new Set(owned).size, owned.length);
+  const [{ id, name }] = hourfae.cards,
+    deck = { main: [id], side: [], extra: [] },
+    banned = [{ id, name, limit: 0, price: 120, round: 2 }];
+  assert.deepEqual(listErrors(deck, banned, listedName), [
+    `${name} is banned.`,
+  ]);
+});
+
+test("the shop goes on without a player who is missing, and pays them nothing for the forfeited game", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t, { between: "shop" }),
+    gone = 2,
+    gold = w.registry.data.players["p" + gone].gold;
+  assert.equal(room.phase, "shopping");
+  await w.call(0, "shop-done");
+  await w.call(1, "shop-done");
+  assert.equal(room.phase, "shopping");
+  await goAway(t, hub, clients, gone, DROP_GRACE + 400000);
+  assert.equal(room.phase, "drafting");
+  await playToDuel(w, room, [gone]);
+  assertForfeit(room, clients, hub, gone);
+  await finishForfeited(room, clients, gone);
+  assert.equal(room.phase, "shopping");
+  assert.equal(w.registry.data.players["p" + gone].gold, gold);
+});
+
+// A started match between duels (the Draft Screen open), with three connected clients.
+async function betweenDuels(t, settings) {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const w = await world(),
+    room = await lobby(w, settings);
+  await buildDecks(w, room);
+  const clients = await clientsOf(w),
+    hub = clients[0].hub;
+  const duel = duelOf(room, clients);
+  duel.knockOut(duel.order[2]);
+  duel.knockOut(duel.order[1]);
+  await duel.finish(places(...duel.order));
+  assert.equal(room.phase, settings ? "shopping" : "picking");
+  return { w, room, clients, hub };
+}
+
+// Time passes while the clients that are still connected keep pinging.
+async function later(t, hub, clients, ms) {
+  t.mock.timers.tick(ms);
+  for (const client of clients) client.ping();
+  await hub.alarm();
+}
+
+// The player's connection goes and, unless `ms` says otherwise, their offline time runs out.
+async function goAway(t, hub, clients, seat, ms = DROP_GRACE + 400000) {
+  await clients[seat].leave();
+  await hub.alarm();
+  await later(t, hub, clients, ms);
+}
+
+// Back again: the page reload asks the registry for the room, then reconnects.
+async function comeBack(w, clients, seat) {
+  await w.call(seat, "status");
+  clients[seat] = await w.connect(seat);
+}
+
+// Every present player takes their pick (skipped ones have none to take) and readies.
+async function playToDuel(w, room, away) {
+  let pack = 0;
+  while (room.phase === "picking") {
+    const seat = room.pickOrder.find((s) => !room.picks[s]);
+    assert.ok(!away.includes(seat), "an absent player is not waited for");
+    await w.call(seat, "pick", { pack: pack++ });
+  }
+  for (const i of [0, 1, 2].filter((seat) => !away.includes(seat))) {
+    await w.call(i, "deck", {
+      deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
+    });
+    await w.call(i, "ready");
+  }
+}
+
+// The forfeited duel starts with its seat already out; the two present players are the first fight.
+function assertForfeit(room, clients, hub, gone) {
+  const present = [0, 1, 2].filter((seat) => seat !== gone);
+  assert.equal(room.phase, "duel");
+  assert.equal(room.onslaught.forfeit, gone);
+  assert.equal(room.onslaught.order[2], gone);
+  assert.deepEqual([...hub.meta.board].sort(), present);
+  assert.ok(present.includes(hub.meta.actor));
+  assert.deepEqual(hub.meta.out, [gone]);
+  return present;
+}
+
+// Every connected client reports; a player who came back computes the same result as the others.
+async function finishForfeited(room, clients, gone, online) {
+  const present = [0, 1, 2].filter((seat) => seat !== gone),
+    duel = duelOf(room, clients);
+  duel.seatsOnline = online ?? present;
+  // The log already holds the forfeit.
+  duel.n = 1;
+  await duel.finish(places(present[0], present[1], gone));
+}
+
+test("missing through the picks: they are skipped, the duel starts without them and scores 0", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t),
+    gone = room.pickOrder[0],
+    present = [0, 1, 2].filter((seat) => seat !== gone),
+    poolBefore = w.registry.data.players["p" + gone].pool.length,
+    before = [...room.score];
+  await goAway(t, hub, clients, gone);
+  assert.deepEqual(room.missing, [gone]);
+  await playToDuel(w, room, [gone]);
+  assert.deepEqual(room.picks[gone], { skipped: true });
+  assert.equal(w.registry.data.players["p" + gone].pool.length, poolBefore);
+  assertForfeit(room, clients, hub, gone);
+  clients[present[0]].say({ t: "hello", game: room.game, after: 0 });
+  await finishForfeited(room, clients, gone);
+  assert.equal(room.phase, "picking");
+  assert.deepEqual(
+    room.score.map((total, seat) => total - before[seat]),
+    [0, 1, 2].map((seat) => (seat === gone ? 0 : seat === present[0] ? 3 : 2)),
+  );
+});
+
+test("missing at Ready: the others wait until the offline time is used up", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t);
+  await pickAll(w, room);
+  const gone = 2;
+  await clients[gone].leave();
+  await hub.alarm();
+  for (const i of [0, 1]) {
+    await w.call(i, "deck", {
+      deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
+    });
+    await w.call(i, "ready");
+  }
+  assert.equal(room.phase, "drafting", "no vote and no early start");
+  await later(t, hub, clients, DROP_GRACE + 400000);
+  assertForfeit(room, clients, hub, gone);
+});
+
+test("ready and then gone: the duel still waits for them, and forfeits them", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t);
+  await pickAll(w, room);
+  await w.call(2, "deck", {
+    deck: deckOf(w.registry.data.players.p2.pool, room.minDeck),
+  });
+  await w.call(2, "ready");
+  await clients[2].leave();
+  await hub.alarm();
+  for (const i of [0, 1]) {
+    await w.call(i, "deck", {
+      deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
+    });
+    await w.call(i, "ready");
+  }
+  assert.equal(room.phase, "drafting");
+  await later(t, hub, clients, DROP_GRACE + 400000);
+  assertForfeit(room, clients, hub, 2);
+});
+
+test("back during the forfeited duel: they watch it and play the next one", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t),
+    gone = 1;
+  await goAway(t, hub, clients, gone);
+  await playToDuel(w, room, [gone]);
+  assertForfeit(room, clients, hub, gone);
+  await comeBack(w, clients, gone);
+  await clients[gone].say({ t: "hello", game: room.game, after: 0 });
+  assert.equal(clients[gone].last("sync").events[0].eliminate, gone);
+  assert.equal(room.phase, "duel");
+  await finishForfeited(room, clients, gone, [0, 1, 2]);
+  assert.equal(room.phase, "picking");
+  await playToDuel(w, room, []);
+  assert.equal(room.phase, "duel");
+  assert.equal(room.onslaught.forfeit, null);
+  assert.deepEqual(hub.meta.out, []);
+});
+
+test("missing two duels in a row: the second starts without a new wait", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t),
+    gone = 0;
+  await goAway(t, hub, clients, gone);
+  await playToDuel(w, room, [gone]);
+  assertForfeit(room, clients, hub, gone);
+  await finishForfeited(room, clients, gone);
+  await hub.alarm();
+  await playToDuel(w, room, [gone]);
+  assertForfeit(room, clients, hub, gone);
+});
+
+test("a player at 8 points who stays away gains nothing", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t),
+    gone = 2;
+  room.onslaught.match.points = [0, 0, 8];
+  room.score = [0, 0, 8];
+  await goAway(t, hub, clients, gone);
+  await playToDuel(w, room, [gone]);
+  await finishForfeited(room, clients, gone);
+  assert.equal(room.phase, "picking");
+  assert.deepEqual(room.score, [3, 2, 8]);
+});
+
+test("two players missing: no duel starts", async (t) => {
+  const { w, room, clients, hub } = await betweenDuels(t);
+  await pickAll(w, room);
+  await goAway(t, hub, clients, 1);
+  await goAway(t, hub, clients, 2);
+  await w.call(0, "deck", {
+    deck: deckOf(w.registry.data.players.p0.pool, room.minDeck),
+  });
+  await w.call(0, "ready");
+  assert.equal(room.phase, "drafting");
+  assert.deepEqual([...room.missing].sort(), [1, 2]);
 });

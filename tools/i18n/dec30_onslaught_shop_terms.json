@@ -57,7 +57,8 @@
   "{0} is banned.": "{0} ist verboten.",
   "{0} is limited to {1}.": "{0} ist auf {1} limitiert.",
   "Between games": "Zwischen den Spielen",
-  "Done shopping": "Einkauf beenden"
+  "Done shopping": "Einkauf beenden",
+  "Skipped": "Übersprungen"
  },
  "es": {
   "Up next": "Siguiente",
@@ -117,7 +118,8 @@
   "{0} is banned.": "{0} está prohibida.",
   "{0} is limited to {1}.": "{0} está limitada a {1}.",
   "Between games": "Entre partidas",
-  "Done shopping": "Terminar compra"
+  "Done shopping": "Terminar compra",
+  "Skipped": "Omitido"
  },
  "fr": {
   "Up next": "Ensuite",
@@ -177,7 +179,8 @@
   "{0} is banned.": "{0} est interdite.",
   "{0} is limited to {1}.": "{0} est limitée à {1}.",
   "Between games": "Entre les parties",
-  "Done shopping": "Terminer les achats"
+  "Done shopping": "Terminer les achats",
+  "Skipped": "Passé"
  },
  "id": {
   "Up next": "Berikutnya",
@@ -237,7 +240,8 @@
   "{0} is banned.": "{0} dilarang.",
   "{0} is limited to {1}.": "{0} dibatasi {1}.",
   "Between games": "Di antara permainan",
-  "Done shopping": "Selesai belanja"
+  "Done shopping": "Selesai belanja",
+  "Skipped": "Dilewati"
  },
  "it": {
   "Up next": "Prossimo",
@@ -297,7 +301,8 @@
   "{0} is banned.": "{0} è proibita.",
   "{0} is limited to {1}.": "{0} è limitata a {1}.",
   "Between games": "Tra le partite",
-  "Done shopping": "Fine acquisti"
+  "Done shopping": "Fine acquisti",
+  "Skipped": "Saltato"
  },
  "pt": {
   "Up next": "A seguir",
@@ -357,7 +362,8 @@
   "{0} is banned.": "{0} está banida.",
   "{0} is limited to {1}.": "{0} está limitada a {1}.",
   "Between games": "Entre os jogos",
-  "Done shopping": "Encerrar compras"
+  "Done shopping": "Encerrar compras",
+  "Skipped": "Pulado"
  },
  "tr": {
   "Up next": "Sıradaki",
@@ -417,7 +423,8 @@
   "{0} is banned.": "{0} yasaklı.",
   "{0} is limited to {1}.": "{0} {1} kopyayla sınırlı.",
   "Between games": "Oyunlar arasında",
-  "Done shopping": "Alışverişi bitir"
+  "Done shopping": "Alışverişi bitir",
+  "Skipped": "Atlandı"
  },
  "ja": {
   "Up next": "次の番",
@@ -477,7 +484,8 @@
   "{0} is banned.": "{0}は禁止されています。",
   "{0} is limited to {1}.": "{0}は{1}枚に制限されています。",
   "Between games": "ゲームの合間",
-  "Done shopping": "買い物を終える"
+  "Done shopping": "買い物を終える",
+  "Skipped": "スキップ"
  },
  "ko": {
   "Up next": "다음 차례",
@@ -537,7 +545,8 @@
   "{0} is banned.": "{0}: 금지된 카드입니다.",
   "{0} is limited to {1}.": "{0}: {1}장으로 제한되어 있습니다.",
   "Between games": "게임 사이",
-  "Done shopping": "쇼핑 끝내기"
+  "Done shopping": "쇼핑 끝내기",
+  "Skipped": "건너뜀"
  },
  "zh": {
   "Up next": "下一位",
@@ -597,7 +606,8 @@
   "{0} is banned.": "{0}已被禁止。",
   "{0} is limited to {1}.": "{0}限制为{1}张。",
   "Between games": "两局之间",
-  "Done shopping": "结束购物"
+  "Done shopping": "结束购物",
+  "Skipped": "已跳过"
  },
  "zh-tw": {
   "Up next": "下一位",
@@ -657,7 +667,8 @@
   "{0} is banned.": "{0}已被禁止。",
   "{0} is limited to {1}.": "{0}限制為{1}張。",
   "Between games": "兩局之間",
-  "Done shopping": "結束購物"
+  "Done shopping": "結束購物",
+  "Skipped": "已跳過"
  },
  "ar": {
   "Up next": "التالي",
@@ -717,6 +728,7 @@
   "{0} is banned.": "{0} محظورة.",
   "{0} is limited to {1}.": "{0} محددة بعدد {1}.",
   "Between games": "بين الألعاب",
-  "Done shopping": "إنهاء التسوق"
+  "Done shopping": "إنهاء التسوق",
+  "Skipped": "تم التخطي"
  }
 }

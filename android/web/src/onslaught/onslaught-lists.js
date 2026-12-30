@@ -9,12 +9,13 @@ export const LIST_PRICES = { 0: 120, 1: 80, 2: 50 };
 export const copyLimit = (lists, name) =>
   lists?.find((entry) => entry.name === name)?.limit ?? MAX_COPIES;
 
-// `items` without the copies over the lists' limits; `nameOf(item)` is the item's card name.
+// `items` without the copies over the lists' limits; `nameOf(item)` is the item's card name. Items without one stay.
 export function withinLists(items, lists, nameOf) {
   if (!lists?.length) return items;
   const copies = new Map();
   return items.filter((item) => {
     const name = nameOf(item);
+    if (!name) return true;
     const count = (copies.get(name) || 0) + 1;
     if (count > copyLimit(lists, name)) return false;
     copies.set(name, count);

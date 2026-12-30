@@ -62,8 +62,7 @@ def team_eligible(run: Run, key: str):
         return True
     import relic_affinity
 
-    other = relic_affinity.tag_partner(run)
-    return other is not None and ar.eligible(other, key)
+    return any(ar.eligible(other, key) for other in relic_affinity.tag_partners(run))
 
 
 def create_offer(run: Run, rng: Rng = random) -> None:

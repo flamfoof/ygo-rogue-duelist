@@ -58,8 +58,8 @@ export function actionCoins(counts) {
   return Math.min(ACTION_COINS_LIMIT, coins);
 }
 
-// What a finished game pays each seat: [{ place, actions }] in coins.
-export function gameCoins({ places, actions }) {
+// What a finished game pays each seat: [{ place, actions }] in coins. A forfeited game pays nothing.
+export function gameCoins({ places, actions, forfeit = null }) {
   const coins = [];
   let position = 0;
   for (const group of places) {
@@ -70,5 +70,6 @@ export function gameCoins({ places, actions }) {
         actions: actions ? actionCoins(actions[seat]) : 0,
       };
   }
+  if (forfeit !== null) coins[forfeit] = { place: 0, actions: 0 };
   return coins;
 }

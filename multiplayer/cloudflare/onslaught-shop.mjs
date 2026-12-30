@@ -15,7 +15,13 @@ import {
   secureRandom,
   SET_PACKS,
 } from "./draft-pool.mjs";
-import { chosenChanges, createListRows, rerollRow } from "./onslaught-bans.mjs";
+import {
+  chosenChanges,
+  createListRows,
+  listedName,
+  rerollRow,
+} from "./onslaught-bans.mjs";
+import { addHourfae } from "./onslaught-room.mjs";
 import {
   copyLimit,
   withinLists,
@@ -146,7 +152,7 @@ function drawStock(player, { relics, version, lists }) {
 
 // The largest Main Deck a player can build under the lists. A ban must not leave anyone without a legal Deck.
 export function largestDeck({ pool, randomBoosters = [] }, lists) {
-  const allowed = withinLists(pool, lists, (id) => cardsById.get(id)?.name);
+  const allowed = withinLists(pool, lists, listedName);
   return buildable(allowed) + BOOSTER_SIZE * randomBoosters.length;
 }
 
@@ -194,8 +200,8 @@ function chosenItems({ stock, stockId }, body) {
   return items.map((index) => stock[index]);
 }
 
-// Buys everything in `body.items` (positions in the stock), body.ban and body.limit, or nothing. player.packs holds the boosters of this
-// purchase, for the opening screen; `addRelic(key)` gives the player a relic.
+// Buys everything in `body.items` (positions in the stock), body.ban and body.limit, or nothing. player.packs holds the
+// boosters of this purchase, for the opening screen; `addRelic(key)` gives the player a relic.
 export function buyItems(player, body, addRelic) {
   const { shop } = player;
   const items = chosenItems(shop, body);
@@ -213,7 +219,10 @@ export function buyItems(player, body, addRelic) {
   const cardsBefore = player.pool.length;
   ids("relic").forEach(addRelic);
   player.packIds = ids("pack");
-  player.packs = player.packIds.map((id) => openBooster(id));
+  player.packs = addHourfae(
+    player.packIds.map((id) => openBooster(id)),
+    player.pool,
+  );
   player.pool.push(...ids("card"), ...player.packs.flat());
   // The last cards of the pool are the new ones (draft-ui.js deckRun).
   shop.gained += player.pool.length - cardsBefore;

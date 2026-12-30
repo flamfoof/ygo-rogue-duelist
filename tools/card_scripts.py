@@ -111,6 +111,7 @@ def bundle():
 
     game_path.install()
     import custom_cards
+    import hourfae_cards
 
     combined = sources()
     scripts = {}
@@ -138,7 +139,8 @@ def bundle():
         assert Path(row["script"]).stem[1:] not in text, row["script"]
         scripts[f"c{card}.lua"] = text
     # The game's own cards (custom_cards.py) keep their scripts in card-scripts/custom/.
-    for card in custom_cards.CARDS:
+    # So do Draft Onslaught's Hourfae cards and their Token.
+    for card in custom_cards.CARDS + hourfae_cards.ALL:
         scripts[f"c{card['id']}.lua"] = _text(OURS / f"custom/c{card['id']}.lua")
     return scripts
 

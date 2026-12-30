@@ -11,13 +11,27 @@ import {
   createMatch,
   playOn,
   recordGame,
+  withForfeit,
 } from "../../android/web/src/onslaught/onslaught-scoring.js";
+import {
+  onslaughtDeckErrors,
+  usablePool,
+  withoutOwnCards,
+} from "../../android/web/src/onslaught/onslaught-cards.js";
+import {
+  autoDraftDeck,
+  validateDraftDeck,
+} from "../../android/web/src/collector/collector-rules.js";
+import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 import { TURN_TIME } from "./hub.mjs";
 
 // Draft protocol a client needs to host or join.
 export const ONSLAUGHT_PROTOCOL = 10;
 // Packs on each Draft Screen, as in 2v2.
 const PACK_OFFER = 5;
+// How often a booster holds one of the mode's own cards, and the cards.
+const HOURFAE_CHANCE = 1 / 3;
+const HOURFAE = hourfae.cards;
 const TURN_ORDERS = ["pairs", "circle"];
 // What happens between games: draft picks, or the shop (onslaught-shop.mjs).
 const BETWEEN_GAMES = ["picks", "shop"];
@@ -87,13 +101,62 @@ export function dropUnusedSettings(room) {
   for (const setting of UNUSED_SETTINGS) delete room[setting];
 }
 
-// Rolls the dice for a new duel.
+// Rolls the dice for a new duel. A missing player forfeits it: they take the last seat, which sits out the first
+// turns, so turn 1 is between the two present players.
 export function seatDuel(room) {
-  const dice = [];
-  Object.assign(room.onslaught, {
-    order: rollOrder(seats(), die, dice),
-    dice,
-  });
+  const dice = [],
+    forfeit = room.missing?.length === 1 ? room.missing[0] : null,
+    present = seats().filter((seat) => seat !== forfeit),
+    order = rollOrder(present, die, dice);
+  if (forfeit !== null) order.push(forfeit);
+  Object.assign(room.onslaught, { order, dice, forfeit });
+}
+
+// A started match with no duel running: the next one waits for offline players and goes on without missing ones.
+export const betweenDuels = (room) =>
+  room.game > 0 && ["picking", "shopping", "drafting"].includes(room.phase);
+
+// room.offline: seats the hub lost; room.missing: those whose offline time is used up. Only a request the hub's report
+// predates proves a player is away.
+export function markAway(room, { offline, gone, at }) {
+  const away = (seat) => !(room.seen[seat] > at);
+  room.offline = offline.filter(away);
+  room.missing = gone.filter(away);
+}
+
+// The player is back. True if they were marked away.
+export function markBack(room, seat) {
+  const marked = !!(
+    room.offline?.includes(seat) || room.missing?.includes(seat)
+  );
+  if (marked) {
+    room.offline = room.offline.filter((other) => other !== seat);
+    room.missing = room.missing.filter((other) => other !== seat);
+  }
+  return marked;
+}
+
+// Draft picks nobody is there to take are skipped, not made. With two players missing nothing is skipped: no duel can
+// start, so the picks wait with it.
+export function skipMissingPicks(room) {
+  if (room.missing?.length !== 1) return;
+  for (;;) {
+    const seat = room.pickOrder.find((other) => !room.picks[other]);
+    if (seat === undefined || seat !== room.missing[0]) return;
+    room.picks[seat] = { skipped: true };
+  }
+}
+
+// Whether the next duel can start: every player is ready or missing, nobody is offline with time left, and at least two
+// are there to play it.
+export function readyToDuel(room) {
+  const missing = room.missing ?? [];
+  return (
+    room.players.length === PLAYERS &&
+    missing.length < 2 &&
+    seats().every((seat) => room.ready?.[seat] || missing.includes(seat)) &&
+    (room.offline ?? []).every((seat) => missing.includes(seat))
+  );
 }
 
 // The room seats of the duel's first turn: [turn player, opponent].
@@ -104,8 +167,10 @@ export function firstFight({ order, turnOrder }) {
 // Adds a finished duel to the room's match. True when the match is decided.
 export function scoreDuel(room, result) {
   const state = room.onslaught;
-  state.match = recordGame(state.match, result);
-  state.places = result.places;
+  const scored =
+    state.forfeit == null ? result : withForfeit(result, state.forfeit);
+  state.match = recordGame(state.match, scored);
+  state.places = scored.places;
   room.score = [...state.match.points];
   return state.match.winners.length > 0;
 }
@@ -125,3 +190,51 @@ export function restartMatch(room) {
   room.onslaught.match = playOn(room.onslaught.match);
   room.score = [...room.onslaught.match.points];
 }
+
+const randomShare = () =>
+  crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+// The boosters with, in some of them, the last common swapped for a Hourfae card the player does not have yet (more
+// than 1 copy cannot be played). Random Packs, which the clients build, are empty here and stay as they are.
+export function addHourfae(boosters, pool, random = randomShare) {
+  const missing = HOURFAE.map((card) => card.id).filter(
+    (id) => !pool.includes(id),
+  );
+  return boosters.map((booster) => {
+    if (!booster.length || !missing.length || random() >= HOURFAE_CHANCE)
+      return booster;
+    const [id] = missing.splice(Math.floor(random() * missing.length), 1);
+    return [...booster.slice(0, -1), id];
+  });
+}
+
+// The first boosters were dealt before the player chose a room: puts Hourfae cards in them as the draft starts.
+export function startHourfaeDraft(player) {
+  const signatures = player.pool.slice(
+    0,
+    player.pool.length - player.packs.flat().length,
+  );
+  player.packs = addHourfae(player.packs, player.pool);
+  player.pool = [...signatures, ...player.packs.flat()];
+}
+
+// Before entering another room: the cards of an earlier three-seat draft stay behind.
+export function leaveHourfaeBehind(player) {
+  player.pool = withoutOwnCards(player.pool, HOURFAE);
+  player.packs = player.packs?.map((pack) => withoutOwnCards(pack, HOURFAE));
+}
+
+// Problems with a Deck in a three-seat room; the arguments are validateDraftDeck's.
+export const onslaughtDeckProblems = (deck, pool, cards, ...rules) => [
+  ...validateDraftDeck(deck, pool, [...cards, ...HOURFAE], ...rules),
+  ...onslaughtDeckErrors(deck, HOURFAE),
+];
+
+// autoDraftDeck for a three-seat room.
+export const autoOnslaughtDeck = (deck, pool, cards, ...rules) =>
+  autoDraftDeck(
+    deck,
+    usablePool(deck, pool, HOURFAE),
+    [...cards, ...HOURFAE],
+    ...rules,
+  );

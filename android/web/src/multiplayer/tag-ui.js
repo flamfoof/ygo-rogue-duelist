@@ -151,6 +151,18 @@ import {
 import { pendingRelicChoice } from "../relics/choice-relics-ui.js";
 
 import { TagSession } from "./tag-session.js";
+import { TRIO_PLAYERS } from "./tag-peer.js";
+import {
+  coinSplit,
+  isTrio,
+  lockPips,
+  playerName,
+  seatBadge,
+  teammates,
+  trioLobby,
+  trioPickLine,
+  trioShopLine,
+} from "./tag-team-ui.js";
 import {
   FinaleClock,
   clockMarkup,
@@ -495,8 +507,28 @@ export class TagUI {
           rtt: stats.rtt,
           route: stats.route,
           partner: this.view?.duel?.mode === "pvp" ? "Opponent" : "Teammate",
+          ...this.crewStatus(),
         }
       : null;
+  }
+  // With three players: the names of those who are missing and not replaced by the CPU.
+  crewStatus() {
+    const { crew, seat } = this.session;
+    if (!crew || !isTrio(this.view)) return {};
+    const missing = teammates(this.view).filter(
+      (other) =>
+        !crew.shared.online.includes(other) && !crew.playsForCpu(other),
+    );
+    return seat === 0 || missing.length
+      ? {
+          partnerOnline: !missing.length,
+          partner: missing
+            .map((other) =>
+              playerName(this.content, this.view.characters, other),
+            )
+            .join(", "),
+        }
+      : {};
   }
   // Shows an error as the status line and reports it to mobile.js; a server-trouble reason replaces it once known.
   error(error) {
@@ -841,9 +873,9 @@ export class TagUI {
       const loopable =
           view.phase === "complete" && finale.status === "finished",
         loopVoted = !!view.loopVotes?.[view.seat],
-        loopOther = !!view.loopVotes?.[1 - view.seat];
+        loopOther = teammates(view).some((seat) => view.loopVotes?.[seat]);
       const loopOffer = loopable
-        ? `<div class="tag-finale-offer tag-loop-offer"><h2>Start loop ${(view.loop || 0) + 2}?</h2><p>Keep your decks, relics and coins and face nine new duels. Both players must agree.</p><p>${loopVoted ? "You are ready. Waiting for your partner…" : loopOther ? "Your partner wants to keep going!" : "Or exit to end the run here."}</p><div>${button(loopVoted ? "Cancel readiness" : "Start next loop", "loop-vote", `class="primary" ${this.working || waiting ? "disabled" : ""}`)}</div></div>`
+        ? `<div class="tag-finale-offer tag-loop-offer"><h2>Start loop ${(view.loop || 0) + 2}?</h2><p>Keep your decks, relics and coins and face nine new duels. ${isTrio(view) ? "All players must agree." : "Both players must agree."}</p><p>${loopVoted ? "You are ready. Waiting for your partner…" : loopOther ? "Your partner wants to keep going!" : "Or exit to end the run here."}</p><div>${button(loopVoted ? "Cancel readiness" : "Start next loop", "loop-vote", `class="primary" ${this.working || waiting ? "disabled" : ""}`)}</div></div>`
         : "";
 
       if (finaleInSetup(view) && !inFinale) {
@@ -860,7 +892,7 @@ export class TagUI {
           ? '<p class="tag-loop-key">The final 1v1 was skipped, so the run ends here.</p>'
           : "";
       const result =
-        finale.status === "finished"
+        finale.status === "finished" && !isTrio(view)
           ? `<h2>${finale.winner === null ? "Final duel: Draw" : finale.winner === view.seat ? "You won the final duel" : "Your opponent won the final duel"}</h2><p>Your shared campaign victory is saved.</p>`
           : "";
 
@@ -894,7 +926,14 @@ export class TagUI {
     const lockedCount = view.ready.filter(Boolean).length;
 
     // Both players see one opponent list. The swords lock a player in at once; the teammate's pick is marked and closed.
-    const partner = this.content.characters[view.characters?.[1 - view.seat]],
+    // With three players both teammates' picks are closed, in their owners' colors.
+    const trio = isTrio(view),
+      takenBy = new Map(
+        teammates(view)
+          .filter((seat) => view.ready[seat])
+          .map((seat) => [view.opponents[seat], seat]),
+      ),
+      partner = this.content.characters[view.characters?.[1 - view.seat]],
       partnerName = esc(partner?.name || "Your teammate"),
       mine = locked ? view.opponents[view.seat] : null,
       theirs = view.ready[1 - view.seat] ? view.opponents[1 - view.seat] : null,
@@ -904,7 +943,7 @@ export class TagUI {
     const ready =
       this.tab === "deck"
         ? `<button class="tag-choose-opponent deck-count-arrow" data-tag="opponents" ${!validSize && !inShop && !inFinale ? "disabled" : ""} aria-label="${mainCount}/${minimum}+ main deck cards — ${inShop ? "Back to shop" : inFinale ? "Back" : "Next duel"}"><span><span class="tag-next-label"><strong>${mainCount}/${minimum}+</strong></span></span></button>`
-        : `<footer class="tag-lock-in">${chatSlot("portrait")}${characterInfo.copycat ? "" : button(fixed ? "View deck" : "Edit deck", "deck", 'class="tag-edit-deck"')}<span role="status" aria-live="polite">${lockedCount}/2 players locked in</span>${mine !== null ? button("Unlock", "unready", `class="primary" ${waiting || this.working ? "disabled" : ""}`) : ""}<small>${waiting ? "Waiting for connection to your teammate." : !validSize && mine === null ? `${mainCount} main cards; you need ${minimum}–60. Edit your deck first.` : mine !== null ? (theirs !== null ? "Both players are locked in." : `Locked in · waiting for ${partnerName}. Editing your deck unlocks your pick.`) : `Press ${swordsIcon("inline-swords")} on ${boss ? "a boss" : "an opponent"} to lock in your deck and pick.`}</small></footer>`;
+        : `<footer class="tag-lock-in">${chatSlot("portrait")}${characterInfo.copycat ? "" : button(fixed ? "View deck" : "Edit deck", "deck", 'class="tag-edit-deck"')}<span role="status" aria-live="polite">${lockedCount}/${view.ready.length} players locked in</span>${mine !== null ? button("Unlock", "unready", `class="primary" ${waiting || this.working ? "disabled" : ""}`) : ""}<small>${waiting ? "Waiting for connection to your teammate." : !validSize && mine === null ? `${mainCount} main cards; you need ${minimum}–60. Edit your deck first.` : mine !== null && trio ? "Editing your deck unlocks your pick." : mine !== null ? (theirs !== null ? "Both players are locked in." : `Locked in · waiting for ${partnerName}. Editing your deck unlocks your pick.`) : `Press ${swordsIcon("inline-swords")} on ${boss ? "a boss" : "an opponent"} to lock in your deck and pick.`}</small></footer>`;
 
     const tools = `<span>${esc(characterInfo.name)} · ${run.lp.toLocaleString()} LP</span>`;
 
@@ -960,25 +999,28 @@ export class TagUI {
           pack = this.content.packs.find(
             (candidate) => candidate.id === reward?.pack,
           ),
-          taken = theirs === i,
+          taken = takenBy.has(i),
           picked = mine === i,
+          owner = picked ? view.seat : takenBy.get(i),
           name = known(i) ? esc(opponent?.name || "opponent") : "this opponent";
-        const badges =
-          picked || taken
-            ? `<div class="tag-pick-badges">${picked ? '<span class="tag-pick you">You · locked in</span>' : ""}${taken ? `<span class="tag-pick partner"><img src="assets/${esc(partner?.sprite || "")}" alt="">${partnerName} · locked in</span>` : ""}</div>`
-            : "";
+        const badges = !(picked || taken)
+          ? ""
+          : trio
+            ? `<div class="tag-pick-badges">${seatBadge(this.content, view, owner)}</div>`
+            : `<div class="tag-pick-badges">${picked ? '<span class="tag-pick you">You · locked in</span>' : ""}${taken ? `<span class="tag-pick partner"><img src="assets/${esc(partner?.sprite || "")}" alt="">${partnerName} · locked in</span>` : ""}</div>`;
         // Either player rerolls either boss, one at a time, while nobody is locked in on it.
         const reroll = boss
           ? `<button class="tag-boss-reroll" data-tag="boss-reroll" data-id="${i}" ${waiting || this.working || picked || taken || run.gold < bossCost ? "disabled" : ""} aria-label="Reroll ${name} for ${bossCost} coins"><span class="boss-reroll-label"><span aria-hidden="true">↻</span> REROLL</span><span class="boss-reroll-price"><img src="assets/ui/coins.png" alt="Coins"><strong>${bossCost}</strong></span></button>`
           : "";
         const swords = `<button class="primary tag-swords ${picked ? "locked" : ""}" data-tag="lock-opponent" data-id="${i}" aria-pressed="${picked}" aria-label="${picked ? "Unlock " + name : taken ? partnerName + " is locked in on " + name : "Lock in " + name}" ${waiting || this.working || taken ? "disabled" : ""}>${swordsIcon("start-swords")}<span class="start-label">${picked ? "Locked in ✓" : taken ? "Teammate’s pick" : "Lock in"}</span></button>`;
-        return `<section data-encounter="${i}" class="opponent tag-opponent ${picked ? "selected" : ""} ${taken ? "teammate-pick" : ""}">${this.opponentPortrait(i)}${badges}<small>${run.challenge_level >= 1 ? "Challenge LVL " + run.challenge_level + " · 8,000 LP" : run.round === 0 ? "Practice duel · 3,000 LP" : "Duel " + (run.round + 1)}</small><div class="reward shop-category${reward?.relic ? " has-relic-chip" : ""}"${shopCategoryAttrs(reward)}><img class="boost-icon" src="${rewardIcon(reward?.key)}" alt=""><span>SHOP BOOST<br><b>${esc(reward?.label || "")}</b>${shopCategoryHint(reward)}</span>${routeRelicChip(this.content, reward)}</div>${pack ? `<div class="reward"><img data-tag="pack" data-pack="${pack.id}" src="assets/packs/${pack.id}.jpg" alt="${esc(pack.name)}"><span>GUARANTEED PACK<br>${esc(pack.name)}${isFavouritePack(pack.id) ? ' <span class="pack-fav-mark" title="Favourite pack" aria-label="Favourite pack">★</span>' : ""}${packStarMark(this.content.packs, run, pack.id)}</span></div>` : ""}${curseIcons(this.content, run.route_curses?.[i] || [], true)}${known(i) ? button("View deck", "peek-deck", `data-id="${i}"`) : ""}${reroll}${swords}</section>`;
+        return `<section data-encounter="${i}" class="opponent tag-opponent ${picked ? "selected" : ""} ${taken ? "teammate-pick" : ""}${trio && badges ? ` picked-by-${owner + 1}` : ""}">${this.opponentPortrait(i)}${badges}<small>${run.challenge_level >= 1 ? "Challenge LVL " + run.challenge_level + (trio ? " · 12,000 LP" : " · 8,000 LP") : run.round === 0 ? (trio ? "Practice duel · 4,500 LP" : "Practice duel · 3,000 LP") : "Duel " + (run.round + 1)}</small><div class="reward shop-category${reward?.relic ? " has-relic-chip" : ""}"${shopCategoryAttrs(reward)}><img class="boost-icon" src="${rewardIcon(reward?.key)}" alt=""><span>SHOP BOOST<br><b>${esc(reward?.label || "")}</b>${shopCategoryHint(reward)}</span>${routeRelicChip(this.content, reward)}</div>${pack ? `<div class="reward"><img data-tag="pack" data-pack="${pack.id}" src="assets/packs/${pack.id}.jpg" alt="${esc(pack.name)}"><span>GUARANTEED PACK<br>${esc(pack.name)}${isFavouritePack(pack.id) ? ' <span class="pack-fav-mark" title="Favourite pack" aria-label="Favourite pack">★</span>' : ""}${packStarMark(this.content.packs, run, pack.id)}</span></div>` : ""}${curseIcons(this.content, run.route_curses?.[i] || [], true)}${known(i) ? button("View deck", "peek-deck", `data-id="${i}"`) : ""}${reroll}${swords}</section>`;
       })
       .join("");
     // Every opponent pick shows the team's coins, not only the boss pick: Reveal costs coins (Discord 2026-11-29, Nori).
     const coins = `<span class="tag-coins" aria-label="${coinLabel(run.gold)} coins"><img src="assets/ui/coins.png" alt=""><b>${coinLabel(run.gold)}</b></span>`;
-    const pickLine =
-      mine !== null && theirs !== null
+    const pickLine = trio
+      ? trioPickLine(this.content, view, boss)
+      : mine !== null && theirs !== null
         ? "Both players are locked in"
         : mine !== null
           ? `Locked in · waiting for ${partnerName}`
@@ -1038,7 +1080,9 @@ export class TagUI {
               'class="navigation-icon-button" aria-label="Relics" title="Relics"',
             )
           : ""),
-      "tag-offline-draft" + (boss && this.tab !== "deck" ? " boss" : ""),
+      "tag-offline-draft" +
+        (boss && this.tab !== "deck" ? " boss" : "") +
+        (trio ? " tag-trio" : ""),
     );
     if (this.tab !== "deck") {
       const page = this.root.querySelector(".tag-page");
@@ -1400,9 +1444,18 @@ export class TagUI {
             : `<div class="tag-player-portrait tag-empty"><span>Waiting for player ${i + 1}…</span></div>`,
         )
         .join("");
+      const trio =
+        this.session.crew &&
+        trioLobby({
+          content: this.content,
+          crew: this.session.crew.shared,
+          seat,
+          character: this.character,
+          resuming,
+        });
 
       this.root.innerHTML = this.header(
-        `<section class="tag-room"><div class="tag-room-heading"><div><small>ROOM CODE</small>${roomCodeControl(this.session.code || this.session.peer?.code, this.started())}</div><h2>${joined ? 2 : 1} / 2 players</h2></div><div class="tag-room-players">${slots}</div>${resuming && !this.view ? `<p>Resuming the run in save slot ${this.session.resumeSlot}. Whoever joins plays Player 2${resuming.characters?.[1] != null ? ` (${esc(this.content.characters[resuming.characters[1]]?.name || "")})` : ""}.</p>` : seat === 0 ? button("Start run", "start", joined && !this.working ? "" : "disabled") : "<p>Waiting for the host to start…</p>"}</section>`,
+        `<section class="tag-room"><div class="tag-room-heading"><div><small>ROOM CODE</small>${roomCodeControl(this.session.code || this.session.peer?.code, this.started())}</div><h2>${trio ? `${trio.count} / 3` : `${joined ? 2 : 1} / 2`} players</h2></div>${trio?.seats ?? `<div class="tag-room-players">${slots}</div>`}${trio && resuming && !this.view ? `<p>Resuming the run in save slot ${this.session.resumeSlot}. The first player to join plays Player 2, the next one Player 3.</p>` : resuming && !this.view ? `<p>Resuming the run in save slot ${this.session.resumeSlot}. Whoever joins plays Player 2${resuming.characters?.[1] != null ? ` (${esc(this.content.characters[resuming.characters[1]]?.name || "")})` : ""}.</p>` : seat === 0 ? button("Start run", "start", joined && !this.working ? "" : "disabled") : "<p>Waiting for the host to start…</p>"}</section>`,
       );
       return;
     }
@@ -1521,7 +1574,13 @@ export class TagUI {
         locks: [null, null],
         choosing: [false, false],
       },
-      partnerCart = new Set(shopping.carts?.[1 - seat] || []),
+      trio = isTrio(view),
+      cartOwner = new Map(
+        teammates(view).flatMap((other) =>
+          (shopping.carts?.[other] || []).map((i) => [i, other]),
+        ),
+      ),
+      partnerCart = new Set(cartOwner.keys()),
       myLock = shopping.locks?.[seat] ?? null,
       theirLock = shopping.locks?.[1 - seat] ?? null;
     // Banish requests waiting for an answer (2026-12-10): index -> the seat that asked. Those relics can't be picked.
@@ -1532,7 +1591,11 @@ export class TagUI {
             run.shop[banish.index]?.id === banish.id &&
             !run.shop[banish.index].sold,
         )
-        .map((banish) => [banish.index, banish.seat]),
+        // A request this player already agreed to waits for the third player, like their own.
+        .map((banish) => [
+          banish.index,
+          banish.agreed?.includes(seat) ? seat : banish.seat,
+        ]),
     );
 
     for (const i of this.selection)
@@ -1574,7 +1637,18 @@ export class TagUI {
                   : this.content.packs.find(
                       (candidate) => candidate.id === item.id,
                     )?.name,
-        theirs = partnerCart.has(i);
+        theirs = partnerCart.has(i),
+        owner = this.selection.has(i) ? seat : cartOwner.get(i),
+        picker =
+          trio && owner !== undefined
+            ? esc(playerName(this.content, view.characters, owner))
+            : partnerName,
+        badge =
+          trio && owner !== undefined
+            ? seatBadge(this.content, view, owner)
+            : theirs
+              ? `<span class="tag-cart-badge" title="${partnerName} picked this">${partnerArt}</span>`
+              : "";
 
       const art =
         item.kind === "single"
@@ -1585,7 +1659,7 @@ export class TagUI {
               ? `assets/decks/${item.art}.jpg`
               : `assets/packs/${item.id}.jpg`;
 
-      return `<div class="shop-product ${item.sold ? "sold" : ""} ${!item.sold && item.price > run.gold ? "fx-cant-afford" : ""} ${this.selection.has(i) ? "chosen" : ""} ${theirs ? "teammate-pick" : ""} ${isShopUltra(item, this.content.cards) ? "shop-ultra" : ""}${item.kind === "pack" && isFavouritePack(item.id) ? " favourite-pack" : ""}${item.kind === "deck" ? " shop-deck" : ""}${relicLockClass(run, item)}${this.banishArmed?.index === i && this.banishArmed.id === item.id && item.kind === "artifact" && !item.sold && !asked.has(i) ? " banish-armed" : ""}${asked.has(i) ? " banish-asked" : ""}">${item.kind === "pack" ? packStar(item.id, name, "shop-pack-fav") : ""}<div class="product-art" data-shop-item="${i}">${relicLockButton(run, item, i, 'data-tag="relic-lock"')}${asked.has(i) ? relicBanishRequest(i, asked.get(i) === seat, `<span>${relicBanishPrice(run)}</span><img class="price-coin" src="assets/ui/coins.png" alt="gold">`, run.gold >= relicBanishPrice(run), partnerArt) : relicBanishButton(item, i, this.banishArmed?.index === i && this.banishArmed.id === item.id, `<span>${relicBanishPrice(run)}</span><img class="price-coin" src="assets/ui/coins.png" alt="gold">`, run.gold >= relicBanishPrice(run), "data-tag", "Ask to banish")}${item.kind === "artifact" ? relicArtwork(art, `data-tag="item" data-index="${i}"`) : `<img data-tag="item" data-index="${i}" src="${art}" alt="${esc(name)}">`}<span class="price-badge">${item.sold ? "SOLD" : `<span>${item.price}</span><img class="price-coin" src="assets/ui/coins.png" alt="gold">`}</span>${item.kind === "single" && owned.get(item.id) ? ownedBadge(owned.get(item.id), copyLimit) : ""}${theirs ? `<span class="tag-cart-badge" title="${partnerName} picked this">${partnerArt}</span>` : ""}<button class="purchase-check" role="checkbox" aria-checked="${this.selection.has(i)}" aria-label="${theirs ? partnerName + " picked " + esc(name) : "Select " + esc(name)}" data-tag="select" data-index="${i}" ${!canAct || item.sold || theirs || asked.has(i) || (fixed && item.kind !== "artifact") ? "disabled" : ""}><span class="purchase-tick" aria-hidden="true"></span></button></div>${item.kind === "artifact" ? `<small>${esc(name)}</small>` : ""}</div>`;
+      return `<div class="shop-product ${item.sold ? "sold" : ""} ${!item.sold && item.price > run.gold ? "fx-cant-afford" : ""} ${this.selection.has(i) ? "chosen" : ""} ${theirs ? "teammate-pick" : ""} ${trio && owner !== undefined ? `picked-by-${owner + 1}` : ""} ${isShopUltra(item, this.content.cards) ? "shop-ultra" : ""}${item.kind === "pack" && isFavouritePack(item.id) ? " favourite-pack" : ""}${item.kind === "deck" ? " shop-deck" : ""}${relicLockClass(run, item)}${this.banishArmed?.index === i && this.banishArmed.id === item.id && item.kind === "artifact" && !item.sold && !asked.has(i) ? " banish-armed" : ""}${asked.has(i) ? " banish-asked" : ""}">${item.kind === "pack" ? packStar(item.id, name, "shop-pack-fav") : ""}<div class="product-art" data-shop-item="${i}">${relicLockButton(run, item, i, 'data-tag="relic-lock"')}${asked.has(i) ? relicBanishRequest(i, asked.get(i) === seat, `<span>${relicBanishPrice(run)}</span><img class="price-coin" src="assets/ui/coins.png" alt="gold">`, run.gold >= relicBanishPrice(run), trio ? seatBadge(this.content, view, asked.get(i)) : partnerArt) : relicBanishButton(item, i, this.banishArmed?.index === i && this.banishArmed.id === item.id, `<span>${relicBanishPrice(run)}</span><img class="price-coin" src="assets/ui/coins.png" alt="gold">`, run.gold >= relicBanishPrice(run), "data-tag", "Ask to banish")}${item.kind === "artifact" ? relicArtwork(art, `data-tag="item" data-index="${i}"`) : `<img data-tag="item" data-index="${i}" src="${art}" alt="${esc(name)}">`}<span class="price-badge">${item.sold ? "SOLD" : `<span>${item.price}</span><img class="price-coin" src="assets/ui/coins.png" alt="gold">`}</span>${item.kind === "single" && owned.get(item.id) ? ownedBadge(owned.get(item.id), copyLimit) : ""}${badge}<button class="purchase-check" role="checkbox" aria-checked="${this.selection.has(i)}" aria-label="${theirs ? picker + " picked " + esc(name) : "Select " + esc(name)}" data-tag="select" data-index="${i}" ${!canAct || item.sold || theirs || asked.has(i) || (fixed && item.kind !== "artifact") ? "disabled" : ""}><span class="purchase-tick" aria-hidden="true"></span></button></div>${item.kind === "artifact" ? `<small>${esc(name)}</small>` : ""}</div>`;
     };
 
     // A lock-in button: pressing it again cancels. Locked, it greys out and says who it waits for.
@@ -1599,8 +1673,13 @@ export class TagUI {
       note = true,
     ) => {
       const active = myLock === intent,
-        ready = theirLock === intent;
-      return `<button class="${className} tag-lock ${active ? "tag-locked" : ""} ${ready ? "tag-partner-locked" : ""}" data-tag="shop-lock" data-intent="${intent}" aria-pressed="${active}" aria-label="${active ? "Cancel: " + label + ", waiting for " + partnerName : label + (ready ? ", " + partnerName + " is ready" : "")}" ${!canAct || this.working || (blocked && !active) ? "disabled" : ""}>${inner}${note && (active || ready) ? `<small class="tag-lock-note">${active ? "Waiting…" : "1/2 ✓"}</small>` : ""}</button>`;
+        ready = teammates(view).some(
+          (other) => shopping.locks?.[other] === intent,
+        ),
+        pressed = trio
+          ? lockPips(view, intent)
+          : `<small class="tag-lock-note">${active ? "Waiting…" : "1/2 ✓"}</small>`;
+      return `<button class="${className} tag-lock ${active ? "tag-locked" : ""} ${ready ? "tag-partner-locked" : ""}" data-tag="shop-lock" data-intent="${intent}" aria-pressed="${active}" aria-label="${active ? "Cancel: " + label + (trio ? "" : ", waiting for " + partnerName) : label + (ready && !trio ? ", " + partnerName + " is ready" : "")}" ${!canAct || this.working || (blocked && !active) ? "disabled" : ""}>${inner}${(note || trio) && (active || ready) ? pressed : ""}</button>`;
     };
 
     const singles = run.shop
@@ -1608,7 +1687,10 @@ export class TagUI {
       .filter(({ x: item }) => item.kind === "single");
     // LVL -1 has no relics, so a stock is empty only when neither player can buy cards (Blue, Discord Dec 27: the
     // Dueling Engine's player could not agree to a reroll for their teammate).
-    const partnerFixed = partner?.copycat || partner?.engine_deck,
+    const partnerFixed = teammates(view).every((other) => {
+        const mate = this.content.characters[view.characters[other]];
+        return mate?.copycat || mate?.engine_deck;
+      }),
       nothingToReroll = fixed && partnerFixed && run.challenge_level === -1;
     const rerollButton = (className) =>
       lock(
@@ -1622,7 +1704,9 @@ export class TagUI {
       "buy",
       "primary shop-buy",
       `<b>BUY</b><span>${coins}<strong>${total}</strong></span>`,
-      `Buy both players' picks for ${total} coins`,
+      trio
+        ? `Buy all players' picks for ${total} coins`
+        : `Buy both players' picks for ${total} coins`,
       !(this.selection.size || partnerCart.size) || total > run.gold,
     );
     const hourglass =
@@ -1671,7 +1755,33 @@ export class TagUI {
             : shopping.choosing?.[1 - seat]
               ? "Choosing"
               : "Together";
-    const turn = `<span class="tag-shop-turn ${(theirLock && theirLock !== myLock) || (!theirLock && !myLock && theirAsk !== undefined) ? "your-turn" : "teammate-turn"}" role="status" aria-live="polite" title="Buy, Reroll and Next duel happen when both players press them">${partnerArt}<b class="tag-turn-long">${doing}</b><b class="tag-turn-short" aria-hidden="true">${short}</b></span>`;
+    const line = trio && trioShopLine(this.content, view);
+    if (line && theirAsk !== undefined && !line.yours && !myLock) {
+      const asker = playerName(
+        this.content,
+        view.characters,
+        asked.get(theirAsk),
+      );
+      Object.assign(line, {
+        long: `${esc(asker)} asks to banish ${askName}`,
+        short: "Banish?",
+        yours: true,
+      });
+    }
+    const turn = line
+      ? `<span class="tag-shop-turn ${line.yours ? "your-turn" : "teammate-turn"}" role="status" aria-live="polite" title="Buy, Reroll and Next duel happen when all players press them"><b class="tag-turn-long">${line.long}</b><b class="tag-turn-short" aria-hidden="true">${line.short}</b></span>`
+      : `<span class="tag-shop-turn ${(theirLock && theirLock !== myLock) || (!theirLock && !myLock && theirAsk !== undefined) ? "your-turn" : "teammate-turn"}" role="status" aria-live="polite" title="Buy, Reroll and Next duel happen when both players press them">${partnerArt}<b class="tag-turn-long">${doing}</b><b class="tag-turn-short" aria-hidden="true">${short}</b></span>`;
+    const split = trio
+      ? coinSplit(
+          view,
+          view.characters.map((_, player) =>
+            (player === seat
+              ? [...this.selection]
+              : shopping.carts[player]
+            ).reduce((sum, i) => sum + price(i), 0),
+          ),
+        )
+      : "";
     this.root.innerHTML = this.header(
       `<div class="shop-layout">${
         fixed
@@ -1694,10 +1804,11 @@ export class TagUI {
             )
               .map(({ x: item, i }) => product(item, i))
               .join("")}</div></div>`
-      }<aside><div class="shop-counter"><button class="keeper secret-shopkeeper" data-tag="poke" aria-label="Shopkeeper"><img src="assets/shopkeeper.png" alt="Shopkeeper"><span class="keeper-hit" data-tag="poke" aria-hidden="true"></span></button><div class="shop-balance" aria-label="${coinLabel(run.gold)} gold"><img src="assets/ui/coins.png" alt=""><strong>${coinLabel(run.gold)}</strong></div>${buyButton}${rerollButton("shop-reroll-counter")}${fixedDeck(run, characterInfo) ? button("View deck", characterInfo.copycat ? "view-deck" : "deck", 'class="shop-edit-deck"') : button("Edit deck", "deck", 'class="shop-edit-deck"')}${nextButton}</div>${run.challenge_level === -1 ? "" : `<h3>Relics${fixed ? " — relics only" : ""}</h3><div class="relics">${run.shop.map((item, i) => (item.kind === "artifact" ? product(item, i) : "")).join("")}</div>`}<div class="shop-reference-buttons">${chatSlot("landscape")}${button("Coin scorecard", "scorecard")}${button("Relics", "relics")}${rerollButton("shop-reroll-landscape")}</div></aside></div>`,
+      }<aside><div class="shop-counter"><button class="keeper secret-shopkeeper" data-tag="poke" aria-label="Shopkeeper"><img src="assets/shopkeeper.png" alt="Shopkeeper"><span class="keeper-hit" data-tag="poke" aria-hidden="true"></span></button><div class="shop-balance" aria-label="${coinLabel(run.gold)} gold"><img src="assets/ui/coins.png" alt=""><strong>${coinLabel(run.gold)}</strong></div>${split}${buyButton}${rerollButton("shop-reroll-counter")}${fixedDeck(run, characterInfo) ? button("View deck", characterInfo.copycat ? "view-deck" : "deck", 'class="shop-edit-deck"') : button("Edit deck", "deck", 'class="shop-edit-deck"')}${nextButton}</div>${run.challenge_level === -1 ? "" : `<h3>Relics${fixed ? " — relics only" : ""}</h3><div class="relics">${run.shop.map((item, i) => (item.kind === "artifact" ? product(item, i) : "")).join("")}</div>`}<div class="shop-reference-buttons">${chatSlot("landscape")}${button("Coin scorecard", "scorecard")}${button("Relics", "relics")}${rerollButton("shop-reroll-landscape")}</div></aside></div>`,
       turn +
         `<span class="shop-header-lp">${run.lp.toLocaleString()} LP</span>`,
       "shop shop-compact tag-shop" +
+        (trio ? " tag-trio" : "") +
         (fixed ? " relic-only-shop" : "") +
         (fixed && !characterInfo.copycat ? " deck-editing-shop" : "") +
         (run.challenge_level === -1 ? " relicless-shop" : ""),
@@ -1808,10 +1919,7 @@ export class TagUI {
       return;
     }
     if (event.kind !== "buy") return;
-    const boughtIndexes = [
-      ...(event.items?.[0] || []),
-      ...(event.items?.[1] || []),
-    ];
+    const boughtIndexes = (event.items || []).flat();
     purchaseCoins();
     requestAnimationFrame(() =>
       juice.buy(
@@ -2613,6 +2721,15 @@ export class TagUI {
       await this.chooseLevel(el.dataset.level);
       return;
     }
+    if (action === "player-name") {
+      this.toast?.(el.dataset.name);
+      return;
+    }
+    if (action === "host-players") {
+      this.host.players = Number(el.dataset.players);
+      this.showHostWindow();
+      return;
+    }
     if (action === "host-listed") {
       setListed(el.dataset.listed);
       this.showHostWindow();
@@ -2638,6 +2755,7 @@ export class TagUI {
       this.hostSlot = resumed ? null : slot;
       this.resumeSlot = resumed ? slot : null;
       this.resumeRun = resumed || null;
+      this.hostPlayers = resumed ? run.characters.length : this.host.players;
       await this.action("host", el);
       return;
     }
@@ -2749,9 +2867,13 @@ export class TagUI {
           listEasy = resumed ? resumed.easy : !!this.easy,
           listLevel = resumed ? resumed.challenge_level : this.level;
         const listing =
-          action === "host" && !this.quickHosting
-            ? listingBody(this.content.characters[listCharacter]?.name)
-            : {};
+            action === "host" && !this.quickHosting
+              ? listingBody(this.content.characters[listCharacter]?.name)
+              : {},
+          size =
+            !this.quickHosting && this.hostPlayers === TRIO_PLAYERS
+              ? { players: TRIO_PLAYERS }
+              : {};
         const room = await this.session[action === "host" ? "host" : "join"](
           ...(action === "join-room" || action === "rejoin"
             ? [code]
@@ -2763,8 +2885,9 @@ export class TagUI {
                       character: listCharacter,
                       level: listEasy ? 0 : listLevel,
                       ...(listEasy ? { easy: true } : {}),
+                      ...size,
                     }
-                  : {},
+                  : size,
               ]),
         );
         localStorage.setItem("tag-last-code", room.code);
@@ -2905,7 +3028,9 @@ export class TagUI {
     if (action === "select") {
       const view = this.view,
         stock = view.run.shop[index],
-        theirs = view.shopping?.carts?.[1 - view.seat] || [];
+        theirs = teammates(view).flatMap(
+          (seat) => view.shopping?.carts?.[seat] || [],
+        );
       if (
         !stock ||
         stock.sold ||
@@ -2932,7 +3057,11 @@ export class TagUI {
           view.run.gold
         ) {
           playUISound("count-coins");
-          throw Error("Not enough gold for both carts");
+          throw Error(
+            isTrio(view)
+              ? "Not enough gold for all three carts"
+              : "Not enough gold for both carts",
+          );
         }
         this.selection.add(index);
       }
@@ -3335,14 +3464,16 @@ export class TagUI {
       // The host's cart wins, except while this player's own taps are still on their way.
       if (!this.cartDirty)
         this.selection = new Set(view.shopping?.carts?.[view.seat] || []);
-      const theirs = view.shopping?.carts?.[1 - view.seat] || [],
+      const cartsOf = (shopping) =>
+          JSON.stringify(
+            teammates(view).map((seat) => shopping?.carts?.[seat] || []),
+          ),
         locks = view.shopping?.locks || [];
       if (
         lastShop?.locks?.[view.seat] === "buy" &&
         !locks[view.seat] &&
         lastShop.event?.id === view.shopping?.event?.id &&
-        JSON.stringify(lastShop.carts?.[1 - view.seat]) !==
-          JSON.stringify(theirs)
+        cartsOf(lastShop) !== cartsOf(view.shopping)
       )
         this.status = "Your teammate changed their picks. Press Buy again.";
     } else if (before === "shop" || !view.phase) {

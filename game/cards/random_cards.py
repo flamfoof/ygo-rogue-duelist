@@ -69,8 +69,12 @@ def team_allowed(run: Run):
         return True
     import relic_affinity
 
-    other, profile = relic_affinity.tag_partner(run), relic_affinity.TAG_PARTNER_PROFILE
-    return other is not None and profile is not None and allowed(other, profile)
+    return any(
+        allowed(other, profile)
+        for other, profile in zip(
+            relic_affinity.tag_partners(run), relic_affinity.TAG_PARTNER_PROFILES
+        )
+    )
 
 
 _cards = {}  # id -> randomizer card dict for the run in memory
@@ -495,7 +499,7 @@ def tag_pack(run: Run, rng: Rng = random):
 
 
 def install_tag(runs) -> None:
-    """Registers every Random Pack card of a Tag campaign's two runs (after a restore or a reload)."""
+    """Registers every Random Pack card of a Tag campaign's runs (after a restore or a reload)."""
     for seat, run in enumerate(runs):
         for booster, seed in enumerate(run.get("random_boosters") or ()):
             _register_shared(draft_booster(seed, draft_first(seat, booster)))

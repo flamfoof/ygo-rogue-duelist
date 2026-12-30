@@ -4,6 +4,8 @@
 // admin.test.mjs) use it directly. collector.mjs imports the helpers (cleanRoomName, LIST_LIMIT, parsePlace, estimatePing, ROOM_AWAY_HIDE).
 // A room is {tokens:[hostToken, guestToken|null], generation, queues:[[],[]], seq, touched, started, relay, listing?, created?, watch?,
 // hostAway?, joinedAt, joinId}; the saved form (see save()) is what the Durable Object stores as 'room:<CODE>', so keep field names.
+// A three-player room (create {players: 3}) has a third token and keeps the third seat's joinedAt/joinId in `third`; its
+// size is tokens.length. Its players never link directly, so it takes no signals.
 // Request bodies and answers by action (errors are thrown Errors that worker.mjs turns into 400 {error}):
 //   create {listed?, name?, version?, character?, level?, easy?}  -> {code, token, seat:0, protocol:1, generation, started, iceServers}
 //   join   {code, resumeToken?, joinId?, watch?}  -> same shape with seat 1 (or {spectate:true, watch} for a spectator)
@@ -58,6 +60,11 @@ export const EMPTY_ROOM_MS = 3600000,
 // the moment between the join answer and the player's hub connect).
 export const SEAT_GRACE = 30000;
 export const SEAT_TAKEN = "Room already has two players.";
+export const TRIO_FULL = "Room already has three players.";
+// A client that cannot play three-player rooms sends no `players` with its join.
+export const TRIO_UPDATE =
+  "This is a three-player room. Update your game to join it.";
+const TRIO = 3;
 // Room list (user, 2026-11-26; built 2026-11-27 for the release after v0.2.47). A host may list a lobby under a name; the
 // list shows listed rooms that have not started and still have a free seat, on the asker's game version only. Private
 // rooms (the default) stay code-only, as before. Listing reads memory only, so it costs one request and no storage.
@@ -165,6 +172,11 @@ export const ROOM_AWAY_HIDE = 90000,
   HOST_AWAY_HIDE = ROOM_AWAY_HIDE;
 export const SEAT_IN_RUN =
   "Player 2's seat in this run belongs to the device that joined it. Rejoin from that device, or ask the host to open a new room.";
+// The empty signal queues of a room, one per seat.
+const emptyQueues = (room) => room.tokens.map(() => []);
+// Where a guest seat keeps its joinedAt and joinId: seat 1 on the room itself (the stored format), seat 2 in `third`.
+const joinRecord = (room, seat) => (seat === 1 ? room : (room.third ??= {}));
+const isFull = (room) => room.tokens.every(Boolean);
 // Rooms in memory (this.rooms: code -> room); save() persists through the injected callback.
 export class Registry {
   constructor({
@@ -221,6 +233,29 @@ export class Registry {
     }
     return { code, spectate: true, watch: room.watch, started: !!room.started };
   }
+  // The guest seat this join id already holds, or 0 (never a guest seat).
+  seatOfJoin(room, joinId) {
+    if (!joinId) return 0;
+    const seat = room.tokens.findIndex(
+      (secret, i) => i && secret && joinRecord(room, i).joinId === joinId,
+    );
+    return Math.max(0, seat);
+  }
+  // A guest seat for a new joiner, or 0: an empty one, else in the lobby one whose player has been off the hub past
+  // SEAT_GRACE.
+  async openSeat(code, room, now) {
+    const guests = room.tokens.map((_, seat) => seat).slice(1),
+      empty = guests.find((seat) => !room.tokens[seat]);
+    if (empty) return empty;
+    if (room.started) return 0;
+    for (const seat of guests)
+      if (
+        now - (joinRecord(room, seat).joinedAt || 0) >= SEAT_GRACE &&
+        !(await this.seatOnline(code, seat).catch(() => true))
+      )
+        return seat;
+    return 0;
+  }
   // Writes every room in its saved form (the field names are the stored format) through the injected saveState.
   async save() {
     const data = {};
@@ -231,6 +266,7 @@ export class Registry {
           : {}),
         ...(room.watch ? { watch: room.watch } : {}),
         ...(room.hostAway ? { hostAway: room.hostAway } : {}),
+        ...(room.third ? { third: room.third } : {}),
         tokens: room.tokens,
         joinedAt: room.joinedAt || 0,
         joinId: room.joinId || null,
@@ -304,7 +340,7 @@ export class Registry {
         const listing = room.listing;
         if (!listing || listing.version !== version) continue;
         if (room.hostAway && now - room.hostAway >= ROOM_AWAY_HIDE) continue;
-        const full = !!room.tokens[1];
+        const full = isFull(room);
         if (full ? !spectating : room.started) continue;
         rooms.push({
           code,
@@ -313,6 +349,7 @@ export class Registry {
           level: listing.level,
           ...(listing.easy ? { easy: true } : {}),
           ...(full ? { watch: true } : {}),
+          ...(room.tokens.length === TRIO ? { players: TRIO } : {}),
           ping: estimatePing(here, parsePlace(listing.place)),
           at: room.created || 0,
         });
@@ -332,13 +369,14 @@ export class Registry {
         code = random(ROOM_CODE_LENGTH);
       } while (this.rooms.has(code));
       const secret = token();
-      const listing = tagListing(body, place);
+      const listing = tagListing(body, place),
+        guests = body.players === TRIO ? [null, null] : [null];
       this.rooms.set(code, {
         ...(listing ? { listing, created: now } : {}),
         hostAway: now,
-        tokens: [secret, null],
+        tokens: [secret, ...guests],
         generation: 0,
-        queues: [[], []],
+        queues: [[], ...guests.map(() => [])],
         seq: 0,
         touched: now,
         started: false,
@@ -351,6 +389,7 @@ export class Registry {
         protocol: 1,
         generation: 0,
         started: false,
+        ...(guests.length === 2 ? { players: TRIO } : {}),
         iceServers,
       };
     }
@@ -363,6 +402,8 @@ export class Registry {
         secret,
         resumed = false,
         again = false;
+      const trio = room.tokens.length === TRIO;
+      if (trio && !(body.players >= TRIO)) throw Error(TRIO_UPDATE);
       const joinId =
         typeof body.joinId === "string" && body.joinId.length <= JOIN_ID_MAX
           ? body.joinId
@@ -375,39 +416,31 @@ export class Registry {
         resumed = true;
       }
       // A retry of a join whose answer never arrived (the client gives up after 10 s) gets the same seat back.
-      else if (room.tokens[1] && joinId && room.joinId === joinId) {
-        seat = 1;
-        secret = room.tokens[1];
+      else if (this.seatOfJoin(room, joinId)) {
+        seat = this.seatOfJoin(room, joinId);
+        secret = room.tokens[seat];
         again = true;
       } else {
         // Player 2's seat token lives only on the device that joined. A player who lost it (Exit while offline, a lost
         // join answer, another device) was told "two players" for good (bug report, 2026-11-23). In the lobby nothing is
         // lost yet, so a seat whose player is off the hub passes to the new joiner; a started run keeps its seat.
-        if (room.tokens[1]) {
-          if (room.started) {
-            if (body.watch === true) return this.watchTicket(code, room);
-            throw Error(SEAT_IN_RUN);
-          }
-          if (
-            now - (room.joinedAt || 0) < SEAT_GRACE ||
-            (await this.seatOnline(code, 1).catch(() => true))
-          ) {
-            if (body.watch === true) return this.watchTicket(code, room);
-            throw Error(SEAT_TAKEN);
-          }
+        seat = await this.openSeat(code, room, now);
+        if (!seat) {
+          if (body.watch === true) return this.watchTicket(code, room);
+          throw Error(
+            room.started ? SEAT_IN_RUN : trio ? TRIO_FULL : SEAT_TAKEN,
+          );
         }
-        seat = 1;
         secret = token();
       }
       const iceServers = await this.ice();
-      if (resumed || again || room.tokens[1]) {
-        room.queues = [[], []];
+      if (resumed || again || room.tokens[seat]) {
+        room.queues = emptyQueues(room);
         room.generation++;
       }
       if (!resumed && !again) {
-        room.tokens[1] = secret;
-        room.joinedAt = now;
-        room.joinId = joinId;
+        room.tokens[seat] = secret;
+        Object.assign(joinRecord(room, seat), { joinedAt: now, joinId });
       }
       room.touched = now;
       await this.save();
@@ -420,6 +453,7 @@ export class Registry {
         started: room.started,
         relay: !!room.relay,
         resumed,
+        ...(trio ? { players: TRIO } : {}),
         iceServers,
       };
     }
@@ -437,7 +471,7 @@ export class Registry {
       if (!room.relay) {
         room.relay = true;
         room.generation++;
-        room.queues = [[], []];
+        room.queues = emptyQueues(room);
         await this.save();
       }
       return { ok: true };
@@ -452,12 +486,14 @@ export class Registry {
       if (now - this.lastSave >= POLL_SAVE_EVERY) await this.save();
       return {
         messages: room.queues[seat],
-        joined: !!room.tokens[1],
+        joined: isFull(room),
         generation: room.generation,
         relay: !!room.relay,
       };
     }
     if (action === "signal") {
+      if (room.tokens.length === TRIO)
+        throw Error("Three-player rooms have no direct route.");
       if (body.generation !== room.generation)
         throw Error("Connection was replaced. Reconnect this peer.");
       if (
@@ -477,8 +513,8 @@ export class Registry {
     if (action === "leave") {
       if (seat === 0) this.rooms.delete(code);
       else {
-        room.tokens[1] = null;
-        room.queues = [[], []];
+        room.tokens[seat] = null;
+        room.queues = emptyQueues(room);
         room.generation++;
       }
       await this.save();

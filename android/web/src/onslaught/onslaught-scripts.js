@@ -3,7 +3,7 @@
 // Set by the driver before each turn to the turns a counting card needs if it is used now.
 export const COUNTDOWN_GLOBAL = "ONSLAUGHT_COUNTDOWN";
 
-// Which seat is on each engine side, per turn. A side changes hands as the three rotate, so a script that remembers
+// Which seat is on each engine side, per turn, and which one is the turn player (actor). A side changes hands as the three rotate, so a script that remembers
 // something about a player past the turn must file it under the seat.
 export const SEATS_GLOBAL = "ONSLAUGHT_SEATS";
 // The flag a card carries to name the seat it was used on (a number no card code reaches).
@@ -11,6 +11,13 @@ const USED_ON_FLAG = 902000000;
 export const seatRules = `
 ${SEATS_GLOBAL}={}
 function Auxiliary.OnslaughtSeat(p) return ${SEATS_GLOBAL}[Duel.GetTurnCount()][p+1] end
+-- The seat's last turn as turn player before this one, 0 for none.
+function Auxiliary.OnslaughtPreviousTurn(seat)
+	for turn=Duel.GetTurnCount()-1,1,-1 do
+		if ${SEATS_GLOBAL}[turn].actor==seat then return turn end
+	end
+	return 0
+end
 function Auxiliary.OnslaughtUseOn(c,p)
 	c:RegisterFlagEffect(${USED_ON_FLAG},RESET_EVENT|RESETS_STANDARD,0,1,Auxiliary.OnslaughtSeat(p))
 end

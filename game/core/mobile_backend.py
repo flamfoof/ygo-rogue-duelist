@@ -366,8 +366,9 @@ def dispatch(raw):
             checkpoint()
             result = tag_session.view(0)
         elif action == "tag-resume":
-            # Hosting "Resume" (user, 2026-11-29): the saved run moves to the new room, and whoever joined plays seat 2. Both
-            # profiles are the players' current ones, so the joiner never receives the previous partner's profile.
+            # Hosting "Resume" (user, 2026-11-29): the saved run moves to the new room, and whoever joined plays seat 2 (and
+            # 3, in the order they joined). The profiles are the players' current ones, so a joiner never receives the
+            # previous partner's profile.
             slot = slot_of(value)
             data = storage.tag_slot_data(slot)
             if not data:
@@ -375,10 +376,9 @@ def dispatch(raw):
             tag_session = TagCampaign.restore(data)
             tag_session.save_slot = slot
             tag_session.room_code = value["code"]
-            if (
-                all(isinstance(p, dict) for p in value.get("profiles") or [])
-                and len(value["profiles"]) == 2
-            ):
+            if all(isinstance(p, dict) for p in value.get("profiles") or []) and len(
+                value["profiles"]
+            ) == len(tag_session.players):
                 tag_session.profiles = [dict(p) for p in value["profiles"]]
             tag_session.paused = False
             tag_session.revision += 1
@@ -415,6 +415,9 @@ def dispatch(raw):
             result = tag_session.receipt(value["seat"], value["id"])
         elif action == "tag-pause":
             tag_session.paused = bool(value)
+            checkpoint()
+        elif action == "tag-cpu":
+            tag_session.set_cpu(value)
             checkpoint()
         elif action == "tag-journal":
             tag_session.journal(value)

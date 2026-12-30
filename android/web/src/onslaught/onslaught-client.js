@@ -7,6 +7,7 @@ import { loadDuelResources } from "../engine/engine.js";
 import { decode } from "../multiplayer/tag-session.js";
 import { showAdminText } from "../multiplayer/room-admin.js";
 import { OnslaughtView } from "./onslaught-view.js";
+import { onslaughtCardList } from "./onslaught-cards.js";
 import { createOnslaughtCore } from "./onslaught-engine-core.js";
 import { drawOnslaughtHud } from "./onslaught-hud.js";
 
@@ -16,6 +17,7 @@ const OUT_REASONS = {
   time: "ran out of turn time and is out of this game.",
   surrender: "surrendered this game.",
   left: "is away. The game continues without them.",
+  missing: "was not there when the duel started and forfeits it.",
 };
 
 const gameSeat = (room, roomSeat) => room.onslaught.order.indexOf(roomSeat);
@@ -43,9 +45,16 @@ export async function rollForSeats(ui, room) {
         .join(" · ");
       await new Promise((resolve) => setTimeout(resolve, DICE_RESULT_MS));
     }
+    const { order, forfeit } = room.onslaught;
     overlay.textContent =
       "Turn order: " +
-      room.onslaught.order.map((s) => playerName(ui, room, s)).join(", ");
+      order
+        .filter((s) => s !== forfeit)
+        .map((s) => playerName(ui, room, s))
+        .join(", ") +
+      (forfeit == null
+        ? ""
+        : `. ${playerName(ui, room, forfeit)}: missing, forfeits this duel.`);
     await new Promise((resolve) => setTimeout(resolve, DICE_RESULT_MS));
   } finally {
     overlay.remove();
@@ -60,6 +69,7 @@ async function createView(ui, room) {
   const view = new OnslaughtView([
     ...ui.content.cards,
     ...ui.content.tokenCards,
+    ...onslaughtCardList(ui.content),
   ]).initOnslaught(core, resources);
   const { order, turnOrder, turnLimit } = room.onslaught;
   view.startOnslaught({

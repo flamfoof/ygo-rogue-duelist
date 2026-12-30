@@ -1,6 +1,6 @@
 // The shop between the games of a three-player room (src/onslaught/onslaught-shop.js): goods on the left, coins and
 // buttons on the right; on upright phones the coins are at the top and the buttons at the bottom.
-@use "54-onslaught-rewards" as *;
+@use "55-onslaught-rewards" as *;
 
 .gold-action {
   @include main-action;
@@ -283,8 +283,16 @@
     .shop-earned {
       display: none;
     }
-    .shop-left {
+    .shop-basket {
+      display: none;
+    }
+    .shop-left,
+    .onslaught-away {
       font-size: 12px;
+    }
+    // The message says who is missing; there is no room for both.
+    .onslaught-away ~ .shop-players {
+      display: none;
     }
   }
   .shop-coins {
@@ -373,7 +381,8 @@
   .shop-players {
     display: none;
   }
-  .shop-left {
+  .shop-left,
+  .onslaught-away {
     order: 2;
   }
   .shop-tools {

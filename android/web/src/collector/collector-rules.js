@@ -1,4 +1,5 @@
 // April 19, 2004 TCG: no forbidden cards; restrictions apply across all decks.
+import { currentPair } from "../draft/rotating-rules.js";
 import { isExtraDeckCard } from "../engine/extra-deck.js";
 export const LIMITS = Object.freeze({
   72989439: 1,
@@ -112,7 +113,7 @@ export const randomBooster = (id, seat) => {
 // open slot and the host drags players between slots. Seats never move, because a hub socket that gets replaced stops
 // for good; room.teams (seat -> team) follows the slots. room.first, room.winner and room.score count teams. A 1v1
 // room is the same with team = seat.
-// Draft Onslaught rooms (room.size 3, docs/online-ideas/draft-onslaught.md) have no teams: team = seat.
+// Draft Onslaught and Rotating 1v1v1 rooms (room.size 3, docs/online-ideas/) have no teams: team = seat.
 export const roomSize = (room) =>
   room?.size === 4 || room?.size === 3 ? room.size : 2;
 export const teamOf = (room, seat) =>
@@ -144,20 +145,38 @@ export function draftClockTurns(room, seats, key = "cursed_ominous_clock") {
   });
   const first = Math.min(Infinity, ...from);
   return Number.isFinite(first)
-    ? (room.games || [])
-        .slice(first)
-        .reduce(
-          (total, game) => total + Math.max(0, Number(game?.turns) || 0),
-          0,
-        )
+    ? (room.rotating
+        ? // Rotating 1v1v1: the Draft Screen of round k opens after cycle k, and a player sits out a duel of each cycle.
+          (room.games || []).filter(
+            (game) => game.cycle > first && game.pair.includes(seats[0]),
+          )
+        : (room.games || []).slice(first)
+      ).reduce(
+        (total, game) => total + Math.max(0, Number(game?.turns) || 0),
+        0,
+      )
     : 0;
 }
 // Room seats and engine duelists. A 1v1 room's engine player is seat ^ first. A 2v2 Draft room (room.size 4) plays
-// EDOPro's tag duel: duelist slot = engine team x 2 + partner, in duelOrder.
+// EDOPro's tag duel: duelist slot = engine team x 2 + partner, in duelOrder. A Rotating 1v1v1 room plays an ordinary
+// 1v1 duel between two of its three seats, with room.first a place in that pair; the watching seat's slot is -1.
+// order: the room seats on each engine side.
 export function duelMap(room) {
+  if (room?.rotating) {
+    const pair = currentPair(room.rotating),
+      seatOf = (slot) => pair[slot ^ room.first];
+    return {
+      team: false,
+      order: [[seatOf(0)], [seatOf(1)]],
+      slot: (seat) =>
+        pair.includes(seat) ? pair.indexOf(seat) ^ room.first : -1,
+      seat: seatOf,
+    };
+  }
   if (room?.size !== 4)
     return {
       team: false,
+      order: [[room.first], [1 - room.first]],
       slot: (seat) => seat ^ room.first,
       seat: (slot) => slot ^ room.first,
     };
@@ -174,6 +193,11 @@ export function duelMap(room) {
     seat: (slot) => order[slot >> 1]?.[slot & 1],
   };
 }
+// The seats a running duel waits for: everyone but the watching player of a Rotating 1v1v1 room.
+export const duelSeats = (room) =>
+  room?.rotating && room.phase === "duel"
+    ? currentPair(room.rotating)
+    : Array.from({ length: roomSize(room) }, (_, seat) => seat);
 export const teamsFromSlots = (slots) => {
   const teams = [0, 1, 0, 1];
   slots.forEach((seat, slot) => {

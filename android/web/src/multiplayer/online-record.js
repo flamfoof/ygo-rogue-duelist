@@ -63,13 +63,16 @@ export function roomResults(draft, result) {
     team = teamOf(room, seat),
     games = Array.isArray(room.games) ? room.games : [],
     out = [];
-  for (const game of games)
-    if (game && (game.winner === 0 || game.winner === 1))
+  for (const game of games) {
+    // A Rotating 1v1v1 duel names its two seats, and its winner by place in that pair; the watching player has none.
+    const side = game?.pair ? game.pair.indexOf(seat) : team;
+    if (side >= 0 && (game?.winner === 0 || game?.winner === 1))
       out.push({
         mode,
         key: `${mode}:${room.code}:${game.game}:${game.at || 0}`,
-        won: game.winner === team,
+        won: game.winner === side,
       });
+  }
   if (
     room.phase === "complete" &&
     (room.winner === 0 || room.winner === 1) &&

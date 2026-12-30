@@ -46762,5 +46762,11 @@
   "en": "Done shopping",
   "kind": "exact",
   "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Skipped",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
  }
 ]

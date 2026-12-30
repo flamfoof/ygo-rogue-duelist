@@ -30,6 +30,7 @@ const DIRECT_FIRST_RETRY = 15000; // ms, doubled after each failure (15 s, 30 s,
 const DIRECT_SLOW_RETRY = 600000; // 10 minutes
 const RESEND_RTT_FACTOR = 3; // frames are resent after RESEND_AFTER or 3 round trips, whichever is longer
 const MAX_FRAME = 1048000; // characters of one encoded frame
+export const TRIO_PLAYERS = 3; // the largest Tag room, sent with a join so the room knows this game can play it
 // Wire format between the two players (JSON text, over the hub or the data channel):
 //   {s: sender sid, t: target sid, q: sequence number, a: highest sequence received, d: payload}  a data frame
 //   {l: sid, to: partner sid}  link announcement (resets numbering when the partner's sid changed)
@@ -110,7 +111,11 @@ export class TagPeer {
     if (saved)
       try {
         return await this.open(
-          await this.request("join", { code: room, resumeToken: saved }),
+          await this.request("join", {
+            code: room,
+            resumeToken: saved,
+            players: TRIO_PLAYERS,
+          }),
         );
       } catch (error) {
         if (error.status !== 400 || !/cannot resume/i.test(error.message))
@@ -124,7 +129,12 @@ export class TagPeer {
     // watch:true (user, 2026-12-07): a full room answers with a spectator ticket instead of an error (spectate-ui.js).
     let session;
     try {
-      session = await this.request("join", { code: room, joinId, watch: true });
+      session = await this.request("join", {
+        code: room,
+        joinId,
+        watch: true,
+        players: TRIO_PLAYERS,
+      });
     } catch (error) {
       if (error.status && error.status < 500) localStorage.removeItem(idKey);
       throw error;
@@ -181,7 +191,11 @@ export class TagPeer {
       return;
     this.onState("signaling-error", "Reconnecting to the room");
     try {
-      await this.request("join", { code: this.code, resumeToken: this.token });
+      await this.request("join", {
+        code: this.code,
+        resumeToken: this.token,
+        players: TRIO_PLAYERS,
+      });
     } catch (error) {
       if ([400, 426].includes(error.status)) {
         this.suspend();

@@ -1,6 +1,13 @@
 import { ALLOWANCES } from "../../android/web/src/collector/collector-rules.js";
 import { hasSlur } from "../../android/web/src/multiplayer/chat-filter.js";
 import { cleanResult } from "../../android/web/src/onslaught/onslaught-scoring.js";
+import {
+  NEXT_DUEL_GRACE,
+  absenceDeadlines,
+  duelistsOf,
+  rotatingReport,
+  rotatingStarted,
+} from "./rotating-hub.mjs";
 // Per-room WebSocket hubs. One socket per player replaces signalling polls and Draft/Collector polls: a connect is
 // one Worker request, idle sockets hibernate, and the runtime answers "ping" without waking the object.
 // JSON answer for the internal requests the registry makes (not for players).
@@ -212,6 +219,17 @@ function chatLine(frame) {
   return text && !hasSlur(text) ? { id, seq, text } : null;
 }
 
+// Three-player Tag rooms are a star: every guest talks to the host, who passes on what the others need. The host's
+// frames name their seat first ({"to":2,...}), which the hub takes off; a guest's frames get "from" put last, so it
+// overrules one the guest wrote.
+const TAG_SEATS = [0, 1, 2];
+const TRIO = TAG_SEATS.length;
+const TO_SEAT = /^\{"to":([12]),/;
+const CHECK_SEAT = /^check(?::([12]))?$/;
+// The seats this seat's frames can go to. `players` comes from the registry (X-Players), 2 when it is missing.
+const linkedSeats = ({ seat, players }) =>
+  players !== TRIO ? [1 - seat] : seat === 0 ? [1, 2] : [0];
+
 // Tag rooms: forwards frames between seats, including WebRTC signalling. Traffic is never stored: the sender keeps
 // unacknowledged frames and resends them when the partner returns.
 export class TagHub extends Hub {
@@ -223,7 +241,7 @@ export class TagHub extends Hub {
     // quiet background tab still holds its seat; only a closed socket, or one silent for PRESENCE_SILENCE, counts as gone.
     if (new URL(request.url).pathname === "/seat") {
       const seat = Number((await request.json().catch(() => ({}))).seat);
-      if (seat !== 0 && seat !== 1)
+      if (!TAG_SEATS.includes(seat))
         return reply(400, { error: "Invalid seat." });
       this.stale(seat, Date.now(), PRESENCE_SILENCE);
       return reply(200, { online: this.online(seat) });
@@ -235,9 +253,8 @@ export class TagHub extends Hub {
     // nobody has been connected for EMPTY_FOR: the first empty answer starts the count and any connect clears it.
     if (new URL(request.url).pathname === "/presence") {
       const now = Date.now();
-      this.stale(0, now, PRESENCE_SILENCE);
-      this.stale(1, now, PRESENCE_SILENCE);
-      if (this.online(0) || this.online(1)) {
+      for (const seat of TAG_SEATS) this.stale(seat, now, PRESENCE_SILENCE);
+      if (TAG_SEATS.some((seat) => this.online(seat))) {
         await this.ctx.storage.delete("emptySince");
         return reply(200, { occupied: true });
       }
@@ -272,11 +289,19 @@ export class TagHub extends Hub {
       }
       return response;
     }
-    const seat = Number(request.headers.get("X-Seat"));
-    if (seat !== 0 && seat !== 1) return reply(403, { error: "Invalid seat." });
+    const seat = Number(request.headers.get("X-Seat")),
+      players = Number(request.headers.get("X-Players")) === TRIO ? TRIO : 2;
+    if (!TAG_SEATS.slice(0, players).includes(seat))
+      return reply(403, { error: "Invalid seat." });
     await this.ctx.storage.delete("emptySince");
     this.replace(seat);
     const { server, response } = this.accept(seat);
+    if (players === TRIO)
+      server.serializeAttachment({
+        ...server.deserializeAttachment(),
+        players,
+      });
+    const linked = linkedSeats({ seat, players });
     // The registry names the room (X-Room), so the host's socket can report leaving (webSocketClose, Discord Dec 10).
     const room = request.headers.get("X-Room");
     if (seat === 0 && /^[A-Z2-9]{5}$/.test(room || ""))
@@ -290,7 +315,9 @@ export class TagHub extends Hub {
       JSON.stringify({
         hub: "welcome",
         seat,
-        peer: this.online(1 - seat),
+        ...(linked.length > 1
+          ? { peers: linked.filter((other) => this.online(other)) }
+          : { peer: this.online(linked[0]) }),
         ...(seat === 0 && watching ? { watchers: watching } : {}),
         chat: 1,
         ...(spectatorLines.length ? { chatLog: spectatorLines } : {}),
@@ -298,8 +325,17 @@ export class TagHub extends Hub {
     );
     if (seat === 0 && watching)
       this.tellWatchers({ hub: "host", online: true });
-    this.tell(1 - seat, { hub: "peer", online: true });
+    this.tellLinked({ seat, players }, true);
     return response;
+  }
+  // Tells the linked seats that this one came or went; in a three-player room the host also hears which guest it was.
+  tellLinked(attachment, online) {
+    for (const other of linkedSeats(attachment))
+      this.tell(other, {
+        hub: "peer",
+        online,
+        ...(attachment.players === TRIO ? { seat: attachment.seat } : {}),
+      });
   }
   // Sends a JSON frame to every live socket of one seat.
   tell(seat, data) {
@@ -345,10 +381,17 @@ export class TagHub extends Hub {
       this.chat(ws, attachment, message);
       return;
     }
-    const other = 1 - attachment.seat;
-    if (message === "check") {
-      if (this.stale(other))
-        this.tell(attachment.seat, { hub: "peer", online: false });
+    const trio = attachment.players === TRIO,
+      linked = linkedSeats(attachment);
+    const check = CHECK_SEAT.exec(message);
+    if (check) {
+      const seat = Number(check[1] ?? linked[0]);
+      if (linked.includes(seat) && this.stale(seat))
+        this.tell(attachment.seat, {
+          hub: "peer",
+          online: false,
+          ...(trio ? { seat } : {}),
+        });
       return;
     }
     // The host's answer to the room tool: the run's state and the last action it applied. Kept for the tool, never forwarded.
@@ -374,6 +417,14 @@ export class TagHub extends Hub {
       if (frame && typeof frame === "object" && Object.hasOwn(frame, "hub"))
         return;
     }
+    let other = linked[0];
+    if (trio && attachment.seat === 0) {
+      const addressed = TO_SEAT.exec(message);
+      if (!addressed) return;
+      other = Number(addressed[1]);
+      message = "{" + message.slice(addressed[0].length);
+    } else if (trio)
+      message = message.slice(0, -1) + `,"from":${attachment.seat}}`;
     for (const peer of this.sockets(other))
       try {
         peer.send(message);
@@ -392,7 +443,7 @@ export class TagHub extends Hub {
     )
       return;
     const seat = attachment.seat;
-    if (!watch && seat !== 0 && seat !== 1) return;
+    if (!watch && !TAG_SEATS.includes(seat)) return;
     const now = Date.now();
     if (!this.chatTake(watch ? "w" + number : "s" + seat, now)) return;
     const outgoing = {
@@ -402,23 +453,22 @@ export class TagHub extends Hub {
       at: now,
     };
     this.remember(outgoing);
-    if (watch) {
-      this.tell(0, outgoing);
-      this.tell(1, outgoing);
-    }
+    if (watch) for (const player of TAG_SEATS) this.tell(player, outgoing);
     this.tellWatchers(outgoing);
   }
   // Room tool actions go to both seats: each shows text and emotes itself, and the host alone applies duel and run
   // changes, which then reach the guest through the duel log or the next view, so the two devices never disagree.
   async admin(action) {
-    const online = [this.online(0), this.online(1)];
+    // Seat 2 is listed only while someone holds it, so a two-player room answers as before.
+    const seats = TAG_SEATS.filter((seat) => seat < 2 || this.online(seat)),
+      online = seats.map((seat) => this.online(seat));
     if (action.kind !== "info") {
-      if (!online[0] && !online[1])
+      if (!online.some(Boolean))
         return reply(409, {
           error: "Neither player is connected to the room.",
           online,
         });
-      for (const seat of [0, 1]) this.tell(seat, { hub: "admin", action });
+      for (const seat of seats) this.tell(seat, { hub: "admin", action });
     } else this.tell(0, { hub: "admin", action });
     return reply(200, {
       online,
@@ -441,7 +491,7 @@ export class TagHub extends Hub {
       return;
     }
     if (attachment?.replaced) return;
-    this.tell(1 - attachment.seat, { hub: "peer", online: false });
+    this.tellLinked(attachment, false);
     if (attachment.seat === 0 && !this.online(0)) {
       this.tellWatchers({ hub: "host", online: false });
       // Discord Dec 10 (JP): finished Tag runs stayed in the room list and spectators only saw "Waiting for the host to
@@ -590,6 +640,7 @@ export class MatchHub extends Hub {
   needed(seat) {
     const meta = this.meta;
     if (meta.phase === "duel" && meta.out?.includes(seat)) return false;
+    if (duelistsOf(meta)) return duelistsOf(meta).includes(seat);
     return (
       !meta.onslaught ||
       meta.phase !== "duel" ||
@@ -606,22 +657,25 @@ export class MatchHub extends Hub {
   // A three-seat session that has started is never forfeited for being away (the others wait) or out of turn time
   // (that costs the current duel only).
   keepsSeats() {
-    return !!this.meta?.onslaught && this.meta.game > 0;
+    return (
+      (!!this.meta?.onslaught && this.meta.game > 0) ||
+      rotatingStarted(this.meta)
+    );
   }
   // An actor is a seat index or null (nobody).
   validActor(actor) {
     return (
       actor === null ||
-      (Number.isInteger(actor) && actor >= 0 && actor < this.size())
+      (duelistsOf(this.meta) || seatList(this.size())).includes(actor)
     );
   }
-  // Clock and result votes: both seats in a two-seat room; in a 2v2 room every seat online now, and at least two.
+  // Clock and result votes: both duelists of a two-player duel; in a 2v2 room every seat online now, and at least two.
   // Answers 'yes' (all agree), 'no' (they differ) or null (a vote is missing).
   agreed(votes, same) {
-    const seatCount = this.size();
-    if (seatCount === 2) {
-      const hostVote = votes[0],
-        guestVote = votes[1];
+    const seatCount = this.size(),
+      duelists = seatCount === 2 ? [0, 1] : duelistsOf(this.meta);
+    if (duelists) {
+      const [hostVote, guestVote] = duelists.map((seat) => votes[seat]);
       return hostVote !== undefined && guestVote !== undefined
         ? same(hostVote, guestVote)
           ? "yes"
@@ -679,6 +733,9 @@ export class MatchHub extends Hub {
       meta.offlineAt[seat] = null;
       meta.chargedAt[seat] = null;
       if (meta.dropVotes) delete meta.dropVotes[seat];
+      if (meta.excused)
+        meta.excused = meta.excused.filter((other) => other !== seat);
+      if (back) delete meta.told;
       if (back) await this.save();
       await this.arm();
       this.presence();
@@ -735,6 +792,8 @@ export class MatchHub extends Hub {
         ? summary.turnLimit
         : undefined;
     meta.timeoutDuel = summary.timeoutDuel === true || undefined;
+    // Rotating 1v1v1: the two seats of the current duel.
+    meta.rotating = summary.rotating;
     // New teams (a lobby move) cost one row, so team lines never follow an old lineup after the hub sleeps.
     const newTeams =
       meta.size === 4 &&
@@ -777,7 +836,8 @@ export class MatchHub extends Hub {
       meta.pause.from = null;
       meta.pause.ask = null;
     }
-    if (summary.phase === "duel" && summary.game !== meta.game) {
+    const newDuel = summary.phase === "duel" && summary.game !== meta.game;
+    if (newDuel) {
       await this.clearEvents(meta.game);
       meta.game = summary.game;
       meta.count = 0;
@@ -793,16 +853,28 @@ export class MatchHub extends Hub {
         meta.out = [];
         meta.dropVotes = {};
       }
-      meta.clockAt = now + HANDOFF_GRACE;
+      meta.startedAt = now;
+      meta.clockAt =
+        now +
+        (meta.rotating && meta.game > 1 ? NEXT_DUEL_GRACE : HANDOFF_GRACE);
       meta.votes = {};
       meta.clockVotes = {};
       meta.reported = false;
     } else meta.game = summary.game;
+    const forfeit = newDuel ? summary.onslaught?.forfeit : undefined;
+    // A player missing when the duel starts is out of it from the first step, like one who leaves midway.
+    const chunks = {};
+    let start = null;
+    if (forfeit !== undefined) {
+      meta.out.push(forfeit);
+      const event = { seat: -1, eliminate: forfeit, reason: "missing" };
+      start = { n: this.append(event, chunks), ...event };
+    }
     // A player who never reached the hub is offline, or nothing would ever charge them.
     for (let seat = 0; seat < meta.players; seat++)
       if (!this.online(seat) && meta.offlineAt[seat] === null)
         meta.offlineAt[seat] = now;
-    await this.save();
+    await this.save(chunks);
     await this.arm();
     this.broadcast({
       t: "room",
@@ -810,6 +882,7 @@ export class MatchHub extends Hub {
       game: summary.game,
       ...draftPick(summary.pick),
     });
+    if (start) this.broadcast({ t: "ev", game: meta.game, ...start });
   }
   // Deletes a game's stored events, both the legacy one-per-row `e:` keys and the `c:` chunks, CLEAR_BATCH keys per call.
   async clearEvents(game) {
@@ -985,12 +1058,49 @@ export class MatchHub extends Hub {
       ? m.phase === "duel"
       : r.phase === m.phase && r.game === m.game;
   }
+  // Draft Onslaught between duels: the seats that are offline now, and those of them whose offline time is used up.
+  away(now = Date.now()) {
+    const meta = this.meta,
+      offline = seatList(this.size()).filter(
+        (seat) => meta.offlineAt[seat] !== null,
+      ),
+      gone = offline.filter(
+        (seat) =>
+          meta.disconnectLeft[seat] <= 0 &&
+          now >= meta.offlineAt[seat] + DROP_GRACE,
+      );
+    return { offline, gone };
+  }
+  // What the registry was last told, to report only changes.
+  awayKey({ offline, gone }) {
+    return JSON.stringify([this.meta.phase, this.meta.game, offline, gone]);
+  }
+  // The registry holds the next duel while a player is offline and goes on without one who is missing.
+  async tellAway() {
+    const meta = this.meta,
+      away = this.away(),
+      key = this.awayKey(away);
+    if (!away.offline.length || meta.told === key) return;
+    meta.told = key;
+    await this.save();
+    if (await this.post({ type: "presence", ...away, at: Date.now() })) return;
+    if (!this.meta) return;
+    this.meta.told = null;
+    await this.save();
+    await this.wake(Date.now() + REPORT_RETRY);
+  }
+  async wake(at) {
+    this.meta.alarmAt = at;
+    await this.ctx.storage.setAlarm(at);
+  }
   // Reports a forfeit, a lost duel (Collector timeout) or a double loss when someone's disconnect allowance or turn clock ran out.
   async enforce() {
     const meta = this.meta;
     if (!meta || meta.players < this.size() || this.sent()) return;
+    if (rotatingStarted(meta)) return this.enforceRotating();
     if (this.keepsSeats()) {
-      if (meta.phase === "duel" && meta.turnLeft[meta.actor] <= 0)
+      if (meta.phase !== "duel") await this.tellAway();
+      else if (meta.turnLeft[meta.actor] <= 0)
         await this.eliminate(meta.actor, "time");
       return;
     }
@@ -1018,12 +1128,33 @@ export class MatchHub extends Hub {
       };
     if (report) await this.report(report);
   }
+  // Rotating 1v1v1 (rotating-hub.mjs): a lost duel, or players the registry picks and builds for until they are back.
+  async enforceRotating() {
+    const report = rotatingReport(this.meta);
+    if (!report) return;
+    const taken = await this.report(report);
+    if (report.type !== "absent" || !taken || !this.meta) return;
+    this.meta.excused = [...(this.meta.excused || []), ...report.seats];
+    this.meta.reported = false;
+    await this.save();
+  }
   // Posts a result to the registry (POST /hub-report with header X-Hub-Report: 1, only hubs may call it); retries after REPORT_RETRY on failure.
+  // True when the registry took it.
   async report(data) {
     const meta = this.meta;
     meta.reported = { phase: meta.phase, game: meta.game };
     await this.save();
-    const kind = meta.kind,
+    if (await this.post(data)) return true;
+    if (!this.meta) return false;
+    this.meta.reported = false;
+    await this.save();
+    await this.wake(Date.now() + REPORT_RETRY);
+    return false;
+  }
+  // Sends this room's report to its registry. False when it did not get there.
+  async post(data) {
+    const meta = this.meta,
+      kind = meta.kind,
       name = kind === "draft" ? "draft-v1" : "collectors-v1",
       binding = kind === "draft" ? this.env.DRAFT : this.env.COLLECTOR;
     try {
@@ -1039,14 +1170,9 @@ export class MatchHub extends Hub {
             turns: meta.turn,
           }),
         });
-      if (!response.ok) throw Error("Report refused.");
+      return response.ok;
     } catch {
-      if (this.meta) {
-        this.meta.reported = false;
-        await this.save();
-        await this.ctx.storage.setAlarm(Date.now() + REPORT_RETRY);
-        this.meta.alarmAt = Date.now() + REPORT_RETRY;
-      }
+      return false;
     }
   }
   // Alarms write to storage, so one is set only when it would fire earlier than the one already waiting. A deadline
@@ -1054,7 +1180,7 @@ export class MatchHub extends Hub {
   deadline(now = Date.now()) {
     const meta = this.meta;
     if (!meta || meta.players < this.size() || this.sent()) return null;
-    const times = [];
+    const times = rotatingStarted(meta) ? absenceDeadlines(meta) : [];
     for (let seat = 0; seat < this.size(); seat++)
       if (meta.offlineAt[seat] !== null && !this.keepsSeats())
         times.push(
@@ -1064,6 +1190,18 @@ export class MatchHub extends Hub {
             meta.pause?.until || 0,
           ) + Math.max(0, meta.disconnectLeft[seat]),
         );
+    // Only Draft Onslaught tells the registry who is away; a rotating room's deadlines are above.
+    if (meta.onslaught && this.keepsSeats() && meta.phase !== "duel") {
+      const away = this.away(now);
+      if (away.offline.length && meta.told !== this.awayKey(away))
+        times.push(now);
+      for (const seat of away.offline)
+        if (!away.gone.includes(seat))
+          times.push(
+            Math.max(now, meta.offlineAt[seat] + DROP_GRACE) +
+              Math.max(0, meta.disconnectLeft[seat]),
+          );
+    }
     if (
       meta.phase === "duel" &&
       meta.actor !== null &&
@@ -1246,6 +1384,8 @@ export class MatchHub extends Hub {
         ws.send(JSON.stringify({ t: "presence", ...this.presenceData() }));
       return;
     }
+    // The third player of a rotating duel only watches.
+    if (duelistsOf(meta) && !this.needed(seat)) return;
     // Emotes: only during a duel, only these three, at most one per EMOTE_EVERY per seat.
     if (frame.t === "emote") {
       if (

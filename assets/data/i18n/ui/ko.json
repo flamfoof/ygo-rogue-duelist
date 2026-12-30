@@ -8191,5 +8191,6 @@
  "{0} is banned.": "{0}: 금지된 카드입니다.",
  "{0} is limited to {1}.": "{0}: {1}장으로 제한되어 있습니다.",
  "Between games": "게임 사이",
- "Done shopping": "쇼핑 끝내기"
+ "Done shopping": "쇼핑 끝내기",
+ "Skipped": "건너뜀"
 }

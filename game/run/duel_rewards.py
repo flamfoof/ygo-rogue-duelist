@@ -9,6 +9,7 @@ from collections import Counter
 
 import game_path
 from game_types import Run
+from tag_team import slow_turns
 
 # One row per coin bonus: (metric name, threshold the metric must reach, label shown to the player, coins).
 # EDOPro card type bits (a card's data['type']).
@@ -496,7 +497,9 @@ def progress(run: Run, events, by_id, victory: bool = False):
     mod_feats.add(
         out, counts, run, events, victory
     )  # mods' own duel feats (feats.json, 2026-12-09)
-    slow = -pace_penalty(counts["turns"], run.get("first_player") == 1)
+    slow = -pace_penalty(
+        counts["turns"] - slow_turns(run), run.get("first_player") == 1
+    )
     if slow:
         out["Slow duel"] = slow
     if victory and sum(out.values()) < 0:
@@ -522,7 +525,9 @@ def score(run: Run, events: list, by_id):
     mod_feats.add(
         tally, counts, run, events
     )  # mods' own duel feats (feats.json, 2026-12-09)
-    slow = -pace_penalty(counts["turns"], run.get("first_player") == 1)
+    slow = -pace_penalty(
+        counts["turns"] - slow_turns(run), run.get("first_player") == 1
+    )
     if slow:
         tally["Slow duel"] = slow
     # Pace can remove milestone earnings, never the base victory award.
