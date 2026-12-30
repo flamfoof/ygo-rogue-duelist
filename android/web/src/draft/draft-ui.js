@@ -1332,7 +1332,7 @@ export class DraftUI extends CollectorUI {
     const artifacts = { ...this.content.artifacts, [key]: [name, price, text] };
     this.dialog(
       "",
-      `<div class="onslaught-changed" title="${CHANGED_HINT}">${relicCard({ ...this.content, artifacts }, key)}</div>`,
+      `<div class="onslaught-changed" title="${CHANGED_HINT}">${relicCard({ ...this.content, artifacts }, key, { whole: true })}</div>`,
     );
   }
   // Opens details of a relic or pack offer.

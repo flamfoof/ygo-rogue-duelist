@@ -42,7 +42,7 @@ function relicScripts(relics, clean) {
     "import glob,json,os,sys",
     "sys.path[:0]=[d for d in glob.glob('game/*') if os.path.isdir(d)]+['game']",
     "import draft_relics",
-    "print(json.dumps(draft_relics.onslaught_setup(json.loads(sys.argv[1]))['scripts']))",
+    "print(json.dumps(draft_relics.onslaught_setup(json.loads(sys.argv[1]))))",
   ].join("\n");
   const value = {
     relics,
@@ -59,6 +59,15 @@ function relicScripts(relics, clean) {
   );
 }
 
+// The duel options those relics give: their scripts, and a card fewer in hand where a relic says so.
+function setupOptions(relics, clean) {
+  const { scripts, fewer } = relicScripts(relics, clean);
+  return {
+    relicScripts: scripts,
+    curses: fewer.map((seat) => ({ seat, curse: "short_handed" })),
+  };
+}
+
 // A duel with `relics` per seat and a Mystical Elf face-up on every seat's field.
 function duel(relics, { elves = true, clean } = {}) {
   return duelWith(
@@ -67,7 +76,7 @@ function duel(relics, { elves = true, clean } = {}) {
       for (const side of [0, 1, BENCH])
         d.addCard(side, CARDS.mysticalElf, L.MZONE, 0, P.FACEUP_ATTACK);
     },
-    { relicScripts: relicScripts(relics, clean) },
+    setupOptions(relics, clean),
   );
 }
 
@@ -157,6 +166,20 @@ describe.skipIf(!engine)("relics in a three-player duel", () => {
       expect(d.errors).toEqual([]);
     },
   );
+
+  it("take a card from the opening hand for Premature Triumph and Set It Up", () => {
+    const d = duel([["cursed_set_it_up"], ["cursed_premature_triumph"], []], {
+      elves: true,
+    });
+    const plain = duel([[], [], []]);
+    passUntil(d, 3);
+    passUntil(plain, 3);
+    expect([0, 1, 2].map((s) => handSize(plain, s) - handSize(d, s))).toEqual([
+      1, 1, 0,
+    ]);
+    expect(atk(d, 0)).toBe(ELF_ATK + (d.sideOf(0) === BENCH ? 0 : 200));
+    expect(d.errors).toEqual([]);
+  });
 
   it("aim at whoever the owner is facing", () => {
     const d = duel([["flame"], [], []], { elves: false });

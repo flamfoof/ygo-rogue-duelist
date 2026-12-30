@@ -61,9 +61,10 @@ export async function rollForSeats(ui, room) {
   }
 }
 
-// The duel's relic scripts by game seat, built the same way on all three clients from the room.
-async function relicScripts(ui, room) {
-  if (!room.relics?.some((relics) => relics.length)) return [];
+// The duel's relic scripts and opening-card costs by game seat, built the same way on all three clients from the room.
+async function relicSetup(ui, room) {
+  if (!room.relics?.some((relics) => relics.length))
+    return { scripts: [], fewer: [] };
   const { order } = room.onslaught;
   const setup = await ui.python("draft-duel-setup", {
     relics: order.map((seat) => room.relics[seat] || []),
@@ -72,7 +73,7 @@ async function relicScripts(ui, room) {
     clean: order.map((seat) => room.onslaught.clean?.[seat] || []),
     seed: room.seed,
   });
-  return setup.scripts;
+  return setup;
 }
 
 async function createView(ui, room) {
@@ -86,18 +87,23 @@ async function createView(ui, room) {
     ...onslaughtCardList(ui.content),
   ]).initOnslaught(core, resources);
   const { order, turnOrder, turnLimit } = room.onslaught;
+  const relics = await relicSetup(ui, room);
   view.startOnslaught({
-    relicScripts: await relicScripts(ui, room),
+    relicScripts: relics.scripts,
     decks: order.map((seat) => room.decks[seat]),
     names: order.map((seat) => characterName(ui, room, seat)),
     seed: room.seed,
     order: turnOrder,
     turnLimit,
     startingLP: room.lp || undefined,
-    curses: (room.onslaught.hex?.active ?? []).map(({ target, curse }) => ({
-      seat: gameSeat(room, target),
-      curse,
-    })),
+    // Relics that cost an opening card do it as the Thin Ranks hex does.
+    curses: [
+      ...relics.fewer.map((seat) => ({ seat, curse: "short_handed" })),
+      ...(room.onslaught.hex?.active ?? []).map(({ target, curse }) => ({
+        seat: gameSeat(room, target),
+        curse,
+      })),
+    ],
   });
   return view;
 }
