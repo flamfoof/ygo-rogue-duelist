@@ -3,6 +3,8 @@
 // are sent. The Worker draws the stock, sets the prices and does the buying. collector.mjs DraftRegistry keeps the
 // room: room.onslaught.shop = { until, done } while a shop is open.
 import {
+  BOOSTER_SIZE,
+  buildable,
   DRAFT_PACKS,
   DRAFT_RELIC_WEIGHTS,
   drawWeighted,
@@ -13,6 +15,11 @@ import {
   secureRandom,
   SET_PACKS,
 } from "./draft-pool.mjs";
+import { chosenChanges, createListRows, rerollRow } from "./onslaught-bans.mjs";
+import {
+  copyLimit,
+  withinLists,
+} from "../../android/web/src/onslaught/onslaught-lists.js";
 import cards from "./collector-cards.json" with { type: "json" };
 import prices from "./shop-prices.json" with { type: "json" };
 
@@ -25,7 +32,6 @@ const FEATURED_SINGLES = 5;
 const GENERAL_SINGLES = 4;
 const SET_PACK_COUNT = 2;
 const RELIC_COUNT = 3;
-const MAX_COPIES = 3;
 const DEFAULT_TIER = 2;
 const REROLL_PRICES = [10, 20, 40, 60, 100, 150];
 const REROLL_PRICE_STEP = 50;
@@ -58,12 +64,14 @@ function ownedCopies(pool) {
   return copies;
 }
 
-// `count` cards from `draw()`, skipping names in `used` and names the player already holds three of.
-function drawSingles(count, group, draw, used, owned) {
+// `count` cards from `draw()`, skipping names in `used` and names the player already holds every allowed copy of.
+function drawSingles(count, group, draw, { used, owned, lists }) {
   const singles = [];
   const mayStock = (id) => {
     const name = cardsById.get(id)?.name;
-    return name && !used.has(name) && (owned.get(name) || 0) < MAX_COPIES;
+    return (
+      name && !used.has(name) && (owned.get(name) || 0) < copyLimit(lists, name)
+    );
   };
   for (let i = 0; i < count; i++) {
     const id = draw(mayStock);
@@ -102,10 +110,10 @@ function drawRelics(owned, version) {
   return relics;
 }
 
-// `relics`: the player's relics, or null in rooms without relics.
-function drawStock(player, relics, version) {
-  const used = new Set();
-  const owned = ownedCopies(player.pool);
+// `context` in this file: { relics, version, lists, round, decks } for one player: their relics (null in rooms
+// without relics), the room's version, ban and limit lists and round, and the other players' Decks.
+function drawStock(player, { relics, version, lists }) {
+  const skip = { used: new Set(), owned: ownedCopies(player.pool), lists };
   const featured = packCards(duelistPack(player));
   const packs = [randomOf(DRAFT_PACKS)];
   while (packs.length <= SET_PACK_COUNT)
@@ -115,28 +123,31 @@ function drawStock(player, relics, version) {
       FEATURED_SINGLES,
       "featured",
       (mayStock) => drawFrom(featured, mayStock),
-      used,
-      owned,
+      skip,
     ),
     ...drawSingles(
       1,
       "general",
       (mayStock) => drawFrom(prices.backrowRemoval, mayStock),
-      used,
-      owned,
+      skip,
     ),
     ...drawSingles(
       GENERAL_SINGLES,
       "general",
       (mayStock) =>
         drawFrom(packCards(randomOf([...SET_PACKS, ...DRAFT_PACKS])), mayStock),
-      used,
-      owned,
+      skip,
     ),
     ...packs.map((id) => ({ kind: "pack", id, price: packPrice(id) })),
     ...(relics ? drawRelics(relics, version) : []),
   ];
   return stock.map((item) => ({ ...item, sold: false }));
+}
+
+// The largest Main Deck a player can build under the lists. A ban must not leave anyone without a legal Deck.
+export function largestDeck({ pool, randomBoosters = [] }, lists) {
+  const allowed = withinLists(pool, lists, (id) => cardsById.get(id)?.name);
+  return buildable(allowed) + BOOSTER_SIZE * randomBoosters.length;
 }
 
 const setStock = (shop, stock) =>
@@ -148,11 +159,11 @@ const setStock = (shop, stock) =>
   });
 
 // Stocks a player's shop for a new round.
-export function openShop(player, relics, version) {
+export function openShop(player, context) {
   player.packs = [];
   player.packIds = [];
-  player.shop = { rerolls: 0, gained: 0 };
-  setStock(player.shop, drawStock(player, relics, version));
+  player.shop = { rerolls: 0, gained: 0, lists: createListRows(context) };
+  setStock(player.shop, drawStock(player, context));
 }
 
 function pay(player, price) {
@@ -160,11 +171,18 @@ function pay(player, price) {
   player.gold -= price;
 }
 
-export function rerollStock(player, relics, version) {
+// Rerolls the stock, or with `row` "ban" or "limit" only that row's offers.
+export function reroll(player, row, context) {
   const { shop } = player;
+  if (row === "ban" || row === "limit") {
+    const price = shop.lists[row].rerollPrice;
+    if (price <= player.gold) rerollRow(shop.lists, row, context);
+    pay(player, price);
+    return;
+  }
   pay(player, shop.rerollPrice);
   shop.rerolls++;
-  setStock(shop, drawStock(player, relics, version));
+  setStock(shop, drawStock(player, context));
 }
 
 // The items a purchase names, as [{ kind, id, price, sold }].
@@ -176,16 +194,20 @@ function chosenItems({ stock, stockId }, body) {
   return items.map((index) => stock[index]);
 }
 
-// Buys everything in `body.items` (positions in the stock) or nothing. player.packs holds the boosters of this
+// Buys everything in `body.items` (positions in the stock), body.ban and body.limit, or nothing. player.packs holds the boosters of this
 // purchase, for the opening screen; `addRelic(key)` gives the player a relic.
 export function buyItems(player, body, addRelic) {
   const { shop } = player;
   const items = chosenItems(shop, body);
-  if (!items.length) throw Error("Choose something to buy.");
+  const changes = chosenChanges(shop.lists, body);
+  if (!items.length && !changes.length) throw Error("Choose something to buy.");
+  const bought = [...items, ...changes.map(({ change }) => change)];
   pay(
     player,
-    items.reduce((total, { price }) => total + price, 0),
+    bought.reduce((total, { price }) => total + price, 0),
   );
+  for (const { row, change } of changes)
+    shop.lists[row].bought = { ...change, at: Date.now() };
   const ids = (wanted) =>
     items.filter(({ kind }) => kind === wanted).map(({ id }) => id);
   const cardsBefore = player.pool.length;

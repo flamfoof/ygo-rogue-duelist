@@ -10,7 +10,7 @@ import { isExtraDeckCard } from "../../android/web/src/engine/extra-deck.js";
 // Number of 32-bit values (2^32): divides a random Uint32 into [0, 1).
 const UINT32_RANGE = 4294967296;
 // Cards in one booster, all of different names.
-const BOOSTER_SIZE = 9;
+export const BOOSTER_SIZE = 9;
 // Normal Monsters dealt into every booster after its rare slot.
 const BOOSTER_NORMAL_MONSTERS = 3;
 // EDOPro card type bits: TYPE_NORMAL (Normal Monster) and TYPE_FUSION.

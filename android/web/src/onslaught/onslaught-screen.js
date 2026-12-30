@@ -12,6 +12,9 @@ const LOW_TIME = 10000;
 export const seatBadge = (seat) =>
   `<span class="seat-badge p${seat + 1}">P${seat + 1}</span>`;
 
+export const coins = (amount) =>
+  `<img class="price-coin" src="assets/ui/coins.png" alt=""><strong>${amount}</strong>`;
+
 // Name, description and picture markup of a card, relic or pack on offer.
 export function offerDetails(ui, kind, value) {
   const { content } = ui;

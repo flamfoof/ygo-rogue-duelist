@@ -1,0 +1,371 @@
+// The Ban list tab of the shop between three-player games (src/onslaught/onslaught-bans.js), and the round marks on
+// banned and limited cards there and in the deck editor.
+@use "54-onslaught-rewards" as *;
+
+// A red ring with a bar, or the number of copies.
+.limit-mark {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 4px solid #e0202b;
+  border-radius: 50%;
+  background: #fff;
+  color: #14181b;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 4px #000a;
+  pointer-events: none;
+}
+.limit-mark-0::before {
+  content: "";
+  width: 100%;
+  height: 4px;
+  background: #e0202b;
+  transform: rotate(-45deg);
+}
+
+.shop-tabs {
+  grid-column: 1;
+  display: flex;
+  gap: 6px;
+  border-bottom: 2px solid rgb(188 223 246 / 40%);
+
+  button {
+    position: relative;
+    min-width: 150px;
+    min-height: 44px;
+    border-bottom: 0;
+    border-radius: 0 10px 0 0;
+    background: #0d1f2a;
+    color: #b9cdd6;
+    font-size: 16px;
+    font-weight: 700;
+
+    &[aria-selected="true"] {
+      border-color: #bcdff6;
+      background: linear-gradient(#cfe9fa, #9fcbe6);
+      color: #07141c;
+    }
+  }
+}
+.tab-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: #ffd66e;
+  box-shadow: 0 0 6px #ffd66e;
+}
+
+.shop-lists {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  min-height: 0;
+}
+
+.list-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgb(188 223 246 / 28%);
+  }
+  h3 {
+    margin: 0;
+    font-size: 18px;
+  }
+  header p {
+    grid-row: 2;
+    margin: 0;
+    font-size: 13px;
+    color: #cfdde4;
+  }
+}
+.list-reroll {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  min-height: 44px;
+}
+.list-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffdc75;
+}
+
+.list-offers {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-height: 0;
+}
+
+.list-offer {
+  @include panel;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 6px;
+
+  &.selected {
+    border-color: #ffd66e;
+    box-shadow:
+      inset 0 0 0 2px #ffd66e,
+      0 0 14px rgb(255 206 97 / 55%);
+  }
+}
+.list-card {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+
+  .offer-art,
+  .offer-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    pointer-events: none;
+  }
+}
+.lift-ribbon {
+  position: absolute;
+  bottom: 12%;
+  left: 0;
+  width: 100%;
+  padding: 3px 0;
+  background: #0f5f49e8;
+  color: #e6fff6;
+  font-size: 13px;
+  font-weight: 700;
+}
+.list-choices {
+  display: grid;
+  gap: 5px;
+}
+.list-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 9px;
+  font-weight: 700;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .limit-mark {
+    position: static;
+    width: 22px;
+    height: 22px;
+    border-width: 3px;
+    font-size: 12px;
+    box-shadow: none;
+  }
+  &.selected {
+    @include main-action;
+
+    .list-price {
+      color: inherit;
+    }
+  }
+  &.too-dear .list-price {
+    color: #ff9c9c;
+  }
+}
+
+.list-bought {
+  @include panel($edge: #ffd66e);
+
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 0;
+  padding: 12px;
+
+  .offer-art {
+    position: relative;
+    height: 100%;
+    max-height: 260px;
+  }
+  .offer-art img {
+    height: 100%;
+    object-fit: contain;
+  }
+  p {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+  }
+  b {
+    font-size: 18px;
+  }
+}
+
+.list-empty {
+  margin: 0;
+  color: #b9cdd6;
+}
+
+.list-now {
+  grid-column: 1 / -1;
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+  }
+  ul {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    overflow: auto hidden;
+    list-style: none;
+  }
+  button {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  img {
+    display: block;
+    height: 104px;
+    pointer-events: none;
+  }
+}
+
+.shop-basket {
+  overflow: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.list-news {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  img {
+    height: 92px;
+  }
+  .limit-mark {
+    right: auto;
+    left: 44px;
+  }
+  span {
+    display: grid;
+  }
+}
+
+// Phones held sideways.
+@media (max-height: 520px) and (min-width: 701px) {
+  .shop-tabs button {
+    min-width: 110px;
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 14px;
+  }
+  .shop-lists {
+    gap: 4px 10px;
+  }
+  .list-row {
+    gap: 4px;
+
+    h3 {
+      font-size: 14px;
+    }
+    header p {
+      display: none;
+    }
+  }
+  .list-choice {
+    min-height: 40px;
+    padding: 3px 6px;
+    font-size: 12px;
+  }
+  .list-now img {
+    height: 44px;
+  }
+  .limit-mark {
+    width: 20px;
+    height: 20px;
+    border-width: 3px;
+    font-size: 11px;
+  }
+}
+
+// Upright phones.
+@media (max-width: 700px) {
+  .shop-tabs {
+    order: 1;
+
+    button {
+      flex: 1;
+    }
+  }
+  .shop-lists {
+    flex: 1;
+    order: 1;
+    display: block;
+    overflow: hidden auto;
+  }
+  .list-row {
+    margin-bottom: 14px;
+  }
+  .list-offers {
+    flex: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 42%;
+    grid-template-columns: none;
+    height: 300px;
+    overflow: auto hidden;
+    scrollbar-width: thin;
+  }
+  .list-bought {
+    height: 170px;
+  }
+  .shop-basket {
+    display: none;
+  }
+}

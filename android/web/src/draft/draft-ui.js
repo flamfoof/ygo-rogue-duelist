@@ -39,6 +39,17 @@ import {
 } from "../onslaught/onslaught-rewards.js";
 import { drawScreenClock, keepScroll } from "../onslaught/onslaught-screen.js";
 import {
+  cardLimitMark,
+  listNewsMarkup,
+  roomLists,
+} from "../onslaught/onslaught-bans.js";
+import {
+  copyLimit,
+  listErrors,
+  withinLists,
+} from "../onslaught/onslaught-lists.js";
+import {
+  markChange,
   purchase,
   shopMarkup,
   toggleMark,
@@ -333,8 +344,10 @@ export class DraftUI extends CollectorUI {
       window.addEventListener("resize", this.onResize, { passive: true });
     }
     // The Main Deck minimum grows 20 → 30 → 40 with each draft (draft-pool.mjs minDeckFor).
-    this.validateDeck = (deck, pool, cards) =>
-      validateDraftDeck(deck, pool, cards, this.minDeck(), this.randomOk());
+    this.validateDeck = (deck, pool, cards) => [
+      ...validateDraftDeck(deck, pool, cards, this.minDeck(), this.randomOk()),
+      ...listErrors(deck, roomLists(this), (id) => this.cardById(id)?.name),
+    ];
     this.backend = async (action, payload) => {
       if (action === "collector-draft") {
         this.duelist.draftDeck = structuredClone(payload.deck);
@@ -451,9 +464,14 @@ export class DraftUI extends CollectorUI {
       return;
     this.closePacks?.();
     this.closePacks = null;
+    this.picked = this.pickedFromDeck();
     const deck = autoDraftDeck(
-      this.duelist.draftDeck || this.duelist.deck,
-      this.duelist.pool,
+      this.deckFromPicked(),
+      withinLists(
+        this.duelist.pool,
+        roomLists(this),
+        (id) => this.cardById(id)?.name,
+      ),
       this.content.cards,
       this.minDeck(),
       this.randomOk(),
@@ -1055,9 +1073,10 @@ export class DraftUI extends CollectorUI {
         if (
           this.duelist.packsFinishedRoom === this.packsKey() ||
           !this.duelist.packs?.length
-        )
+        ) {
           await this.action("edit");
-        else await this.action("packs");
+          this.showListNews();
+        } else await this.action("packs");
       }
       return;
     }
@@ -1737,7 +1756,11 @@ export class DraftUI extends CollectorUI {
         picked.push(index);
       }
     }
-    return picked;
+    return withinLists(
+      picked,
+      roomLists(this),
+      (index) => this.cardById(this.duelist.pool[index])?.name,
+    );
   }
   // Converts this.picked into a deck object. Fusion Monsters (TYPE_FUSION) go to the Extra Deck.
   deckFromPicked() {
@@ -1813,6 +1836,7 @@ export class DraftUI extends CollectorUI {
         image: this.image,
         selected: inDeck.has(i),
         attrs: 'data-collector="toggle"',
+        extra: cardLimitMark(this, lookup(pool[i])?.name),
       });
     const scroller = this.root.querySelector(".draft-online-scroll"),
       keep = scroller ? saveDeckScroll(scroller) : null;
@@ -1843,14 +1867,21 @@ export class DraftUI extends CollectorUI {
     if (at >= 0) this.picked.splice(at, 1);
     else {
       const ids = this.picked.map((index) => lookup(pool[index])),
-        fusion = isExtraDeckCard(card);
+        fusion = isExtraDeckCard(card),
+        limit = copyLimit(roomLists(this), card.name);
       if (
         !isRandomId(card.id) &&
         ids.filter(
           (other) => other?.name === card.name && !isRandomId(other.id),
-        ).length >= 3
+        ).length >= limit
       )
-        throw Error(`Maximum three copies of ${card.name}.`);
+        throw Error(
+          limit === 3
+            ? `Maximum three copies of ${card.name}.`
+            : limit
+              ? `${card.name} is limited to ${limit}.`
+              : `${card.name} is banned.`,
+        );
       if (fusion && ids.filter((other) => isExtraDeckCard(other)).length >= 15)
         throw Error("Extra Deck may contain 0–15 cards.");
       if (
@@ -1868,6 +1899,13 @@ export class DraftUI extends CollectorUI {
     this.duelist.draftDeck = structuredClone(this.draft);
     this.save();
   }
+  // Which cards the shop's bans and limits changed, once per shop.
+  showListNews() {
+    if (!this.room.onslaught || this.newsRound === this.room.round) return;
+    this.newsRound = this.room.round;
+    const news = listNewsMarkup(this);
+    if (news) this.dialog("Changes to the ban list", news);
+  }
   // The boosters a purchase in the shop brought. If the shop closed meanwhile, the deck editor comes next.
   openBoughtPacks() {
     const packs = this.duelist.packs.map((cards, i) => ({
@@ -1881,7 +1919,10 @@ export class DraftUI extends CollectorUI {
         () => {
           this.closePacks = null;
           if (this.alive && this.room?.phase === "drafting")
-            this.enqueue(() => this.action("edit"));
+            this.enqueue(async () => {
+              await this.action("edit");
+              this.showListNews();
+            });
         },
         ownedBefore(this.duelist.pool, packs),
       ),
@@ -2274,8 +2315,24 @@ export class DraftUI extends CollectorUI {
       this.schedule();
       return;
     }
+    if (action === "shop-tab") {
+      this.shopTab = el.dataset.tab;
+      this.render();
+      return;
+    }
+    if (action === "shop-list-mark") {
+      markChange(this, el.dataset);
+      this.render();
+      return;
+    }
+    // A card on the Ban list tab: its details (its buttons choose it).
+    if (action === "shop-list-card") {
+      if (Date.now() - (this.heldAt || 0) >= 700)
+        this.inspectOffer("card", el.dataset.id);
+      return;
+    }
     if (action === "shop-reroll") {
-      await this.accept(await this.api("shop-reroll"));
+      await this.accept(await this.api("shop-reroll", { row: el.dataset.row }));
       this.schedule();
       return;
     }

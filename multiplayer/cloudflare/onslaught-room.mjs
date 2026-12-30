@@ -76,6 +76,8 @@ export function onslaughtHost(v, protocol, loop) {
           : DEFAULT_TURN_LIMIT,
       turnTime: TURN_TIMES.includes(v.turnTime) ? v.turnTime : TURN_TIME,
       between: BETWEEN_GAMES.includes(v.between) ? v.between : BETWEEN_GAMES[0],
+      // Banned and limited cards (onslaught-lists.js); only the shop adds any.
+      lists: [],
       match: createMatch(),
     },
   };

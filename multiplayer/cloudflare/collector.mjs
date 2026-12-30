@@ -73,11 +73,17 @@ import {
 import { DROP_GRACE, QUICK_ALLOWANCE, roomAllowance } from "./hub.mjs";
 import {
   buyItems,
+  largestDeck,
   openShop,
-  rerollStock,
+  reroll,
   SHOP_TIME,
   SHOP_TIME_GRACE,
 } from "./onslaught-shop.mjs";
+import { settleLists } from "./onslaught-bans.mjs";
+import {
+  listErrors,
+  withinLists,
+} from "../../android/web/src/onslaught/onslaught-lists.js";
 import { gameCoins } from "../../android/web/src/onslaught/onslaught-coins.js";
 import {
   ONSLAUGHT_PROTOCOL,
@@ -93,6 +99,8 @@ import {
   MATCH_TARGET,
   cleanResult,
 } from "../../android/web/src/onslaught/onslaught-scoring.js";
+const cardNames = new Map(cards.map(({ id, name }) => [id, name]));
+const cardName = (id) => cardNames.get(id);
 // Requests of the shop between Draft Onslaught games (DraftRegistry shopOp).
 const SHOP_OPS = ["shop-buy", "shop-reroll", "shop-done"];
 // Ultimate Collector requests refused between seasons (collector-roster.js COLLECTOR_SEASON_OPEN).
@@ -1749,7 +1757,7 @@ export class DraftRegistry extends CollectorRegistry {
   // Random Pack cards are checked against the seat's booster blocks (collector-rules.js randomAllowance).
   deckErrors(deck, player, room) {
     const seat = room ? room.players.indexOf(player.id) : -1;
-    return validateDraftDeck(
+    const errors = validateDraftDeck(
       deck,
       player.pool,
       cards,
@@ -1758,6 +1766,7 @@ export class DraftRegistry extends CollectorRegistry {
         ? randomAllowance(seat, (player.randomBoosters || []).length)
         : null,
     );
+    return [...errors, ...listErrors(deck, room?.onslaught?.lists, cardName)];
   }
   // Adds the Draft loop's own lobby fields (round, picks, continue votes, target, 2v2 slots) to the nudge check.
   hubState(room) {
@@ -1991,9 +2000,11 @@ export class DraftRegistry extends CollectorRegistry {
       if (room.ready[seat]) continue;
       const p = this.data.players[room.players[seat]];
       if (!p) continue;
+      const allowed = (ids) =>
+        withinLists(ids || [], room.onslaught?.lists, cardName);
       const deck = autoDraftDeck(
-        p.deck,
-        p.pool,
+        { main: allowed(p.deck?.main), extra: allowed(p.deck?.extra) },
+        allowed(p.pool),
         cards,
         room.loop ? room.minDeck : 40,
         randomAllowance(seat, (p.randomBoosters || []).length),
@@ -2159,15 +2170,19 @@ export class DraftRegistry extends CollectorRegistry {
       done: Array(roomSize(room)).fill(false),
     };
     for (const [seat, id] of room.players.entries())
-      openShop(
-        this.data.players[id],
-        this.shopRelics(room, seat),
-        room.version,
-      );
+      openShop(this.data.players[id], this.shopContext(room, seat));
   }
-  // The relics a seat holds, or null in a room without relics.
-  shopRelics(room, seat) {
-    return room.noRelics ? null : room.relics[seat];
+  // What a seat's offers depend on (onslaught-shop.mjs).
+  shopContext(room, seat) {
+    return {
+      relics: room.noRelics ? null : room.relics[seat],
+      version: room.version,
+      lists: room.onslaught.lists,
+      round: room.round,
+      decks: room.players
+        .filter((_, other) => other !== seat)
+        .map((id) => this.data.players[id].deck),
+    };
   }
   shopTimeUp(room, now = Date.now()) {
     if (
@@ -2178,11 +2193,18 @@ export class DraftRegistry extends CollectorRegistry {
     this.closeOnslaughtShop(room);
     return true;
   }
-  // Everyone is done: the Decks are edited before the next game.
+  // Everyone is done: all bans and limits take effect together, then the Decks are edited before the next game.
   closeOnslaughtShop(room) {
-    delete room.onslaught.shop;
+    const state = room.onslaught;
+    const players = room.players.map((id) => this.data.players[id]);
+    delete state.shop;
+    state.listNews = settleLists(state.lists, players, room.round);
     // The boosters were opened in the shop.
-    for (const id of room.players) this.data.players[id].packs = [];
+    for (const player of players) player.packs = [];
+    room.minDeck = Math.min(
+      room.minDeck,
+      ...players.map((player) => largestDeck(player, state.lists)),
+    );
     room.phase = "drafting";
     this.deckClock(room);
   }
@@ -2197,7 +2219,7 @@ export class DraftRegistry extends CollectorRegistry {
     }
     if (done[seat]) throw Error("You are done shopping.");
     if (op === "shop-reroll")
-      rerollStock(player, this.shopRelics(room, seat), room.version);
+      reroll(player, body.row, this.shopContext(room, seat));
     if (op === "shop-buy")
       buyItems(player, body, (relic) => {
         room.relics[seat].push(relic);

@@ -625,3 +625,92 @@ test("the shop setting: coins by place and actions, own stocks, buying, rerolls 
   await buildDecks(w, room);
   assert.equal(room.phase, "duel");
 });
+
+test("a match with the shop: a ban and a limit apply to every Deck from the next game and can be lifted later", async () => {
+  const w = await world(),
+    room = await lobby(w, { between: "shop" }),
+    wallet = (i) => w.registry.data.players["p" + i],
+    shopAll = async (requests = {}) => {
+      for (let i = 0; i < 3; i++) {
+        if (requests[i])
+          await w.call(i, "shop-buy", {
+            stockId: wallet(i).shop.stockId,
+            ...requests[i],
+          });
+        await w.call(i, "shop-done");
+      }
+    };
+  await buildDecks(w, room);
+  let clients = await clientsOf(w);
+  await duelOf(room, clients).finish(places(0, 1, 2));
+
+  // Seats 0 and 1 both hold a card seat 2 bans; seat 0 also wants it banned, after seat 2.
+  const shared = 44519536,
+    name = byId.get(shared).name;
+  for (const i of [0, 1])
+    wallet(i).deck.main.splice(0, 3, shared, shared, shared);
+  const offer = { id: shared, name, limits: [0] };
+  for (const i of [2, 0]) wallet(i).shop.lists.ban.offers = [offer];
+  wallet(1).shop.lists.limit.offers = [{ ...offer, limits: [2, 1] }];
+  await w.call(
+    1,
+    "shop-buy",
+    {
+      stockId: wallet(1).shop.stockId,
+      ban: { id: 1, limit: 0 },
+    },
+    400,
+  );
+  const [first, second, third] = [0, 1, 2].map((i) => wallet(i).gold);
+  const ban = { ban: { id: shared, limit: 0 } };
+  await w.call(2, "shop-reroll", { row: "limit" });
+  await w.call(2, "shop-buy", { stockId: wallet(2).shop.stockId, ...ban });
+  await w.call(2, "shop-buy", { stockId: wallet(2).shop.stockId, ...ban }, 400);
+  assert.deepEqual(room.onslaught.lists, [], "nothing applies in the shop");
+  await new Promise((resolve) => setTimeout(resolve, 2));
+  await shopAll({ 0: ban, 1: { limit: { id: shared, limit: 1 } } });
+  assert.equal(room.phase, "drafting");
+  assert.deepEqual(
+    room.onslaught.lists.map(({ id, limit }) => ({ id, limit })),
+    [{ id: shared, limit: 0 }],
+  );
+  assert.equal(wallet(0).gold, first + 30, "paid back, and owner's coins");
+  assert.equal(wallet(1).gold, second + 30);
+  assert.equal(wallet(2).gold, third - 120 - 10);
+
+  // The old Deck is refused; one without the card is fine.
+  wallet(0).pool.push(shared);
+  const legal = (i) => ({
+    deck: deckOf(
+      wallet(i).pool.filter((id) => byId.get(id).name !== name),
+      room.minDeck,
+    ),
+  });
+  const illegal = legal(0);
+  illegal.deck.main[0] = shared;
+  assert.match((await w.call(0, "deck", illegal, 400)).error, /is banned/);
+  const play = async (...order) => {
+    for (let i = 0; i < 3; i++) {
+      await w.call(i, "deck", legal(i));
+      await w.call(i, "ready");
+    }
+    clients = await clientsOf(w);
+    await duelOf(room, clients).finish(places(...order));
+  };
+  // Not removable in the next shop, but in the one after it; lists outlast the match.
+  await play(0, 1, 2);
+  for (const i of [0, 1, 2])
+    assert.ok(!wallet(i).shop.lists.ban.offers.some(({ lift }) => lift));
+  await shopAll();
+  await play(0, 1, 2);
+  assert.equal(room.phase, "decided");
+  for (let i = 0; i < 3; i++) await w.call(i, "continue", { value: true });
+  assert.equal(room.phase, "shopping");
+  assert.equal(room.onslaught.lists.length, 1);
+  wallet(1).shop.lists.ban.offers = [{ ...offer, lift: true }];
+  await shopAll({ 1: ban });
+  assert.deepEqual(room.onslaught.lists, []);
+  assert.deepEqual(room.onslaught.listNews, [
+    { id: shared, name, limit: 0, lift: true },
+  ]);
+});
