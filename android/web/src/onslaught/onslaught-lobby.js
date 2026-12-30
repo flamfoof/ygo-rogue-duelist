@@ -57,7 +57,16 @@ export const ONSLAUGHT_HOST_ROWS = [
   ],
 ];
 
-export const ONSLAUGHT_HOST_NOTE = `<p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match. Relics are off in this version.</p>`;
+const ORDER_NOTES = {
+  pairs:
+    "Pairs: you always attack whoever just played. Waits between your turns are uneven.",
+  circle:
+    "Circle: always 2 turns of waiting. You always attack the same player and are attacked by the other.",
+};
+
+// The notes under the Host window's rows: the chosen turn order and the mode.
+export const onslaughtHostNote = ({ onslaughtOrder }) =>
+  `<p class="draft-host-note">${ORDER_NOTES[onslaughtOrder]}</p><p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match. Relics are off in this version.</p>`;
 
 // The host request's fields for a three-player room.
 export const onslaughtHostBody = (settings) => ({

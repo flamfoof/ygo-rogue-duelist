@@ -47278,6 +47278,11 @@ img.card-loading {
 #onslaught-turns .next {
   opacity: 0.7;
 }
+#onslaught-turns .onslaught-up {
+  flex-basis: 100%;
+  color: #ffd76a;
+  font-weight: 700;
+}
 #onslaught-turns.reordered .next {
   animation: onslaught-reorder 0.9s ease-out;
 }

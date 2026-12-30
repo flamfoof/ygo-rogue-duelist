@@ -204,7 +204,12 @@ export class OnslaughtView extends TagDuel {
   // Everything about the three players that the screen shows beside the board.
   table(seat) {
     const { game, lifePoints, sides } = this.duel;
-    const ahead = game.result ? [] : upcomingFights(game, TURNS_AHEAD);
+    // The turns after this one: upcomingFights starts with the current turn.
+    const ahead = game.result
+      ? []
+      : upcomingFights(game, TURNS_AHEAD + 1).slice(1);
+    // How many turns until this seat takes one, 0 if none is in sight.
+    const upIn = ahead.findIndex(([actor]) => actor === seat) + 1;
     return {
       seat,
       names: this.seatNames,
@@ -217,6 +222,7 @@ export class OnslaughtView extends TagDuel {
       current: [...game.fight],
       next: game.result ? null : nextFight(game),
       ahead,
+      upIn,
       // Nobody sits out once a player is gone.
       sittingOut:
         SEATS.find((s) => game.alive[s] && !game.fight.includes(s)) ?? null,

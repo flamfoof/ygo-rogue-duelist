@@ -21,7 +21,7 @@ import {
   updateOnslaughtDuel,
 } from "../onslaught/onslaught-client.js";
 import {
-  ONSLAUGHT_HOST_NOTE,
+  onslaughtHostNote,
   ONSLAUGHT_HOST_ROWS,
   ONSLAUGHT_HOST_SETTINGS,
   onslaughtDecidedMarkup,
@@ -562,7 +562,7 @@ export class DraftUI extends CollectorUI {
     // A three-player room has its own settings; relics, tournament rules and advanced settings are not offered.
     if (s.size === 3) {
       const rows = [HOST_ROWS[0], ...ONSLAUGHT_HOST_ROWS];
-      return `<div class="draft-host-window"><div class="draft-host-group">${rows.map(row).join("")}<div class="draft-host-row"><span>Room list</span><div class="draft-host-choices">${listingFields()}</div></div></div>${ONSLAUGHT_HOST_NOTE}<div class="draft-host-actions">${button("Reset to Quick Match", "host-reset")}${button("Host room", "host-confirm", 'class="primary"')}</div></div>`;
+      return `<div class="draft-host-window"><div class="draft-host-group">${rows.map(row).join("")}<div class="draft-host-row"><span>Room list</span><div class="draft-host-choices">${listingFields()}</div></div></div>${onslaughtHostNote(s)}<div class="draft-host-actions">${button("Reset to Quick Match", "host-reset")}${button("Host room", "host-confirm", 'class="primary"')}</div></div>`;
     }
     const rotating = s.size === ROTATING,
       offered = (rows) =>

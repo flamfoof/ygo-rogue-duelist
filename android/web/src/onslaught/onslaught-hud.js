@@ -70,12 +70,20 @@ function absentPrompts(ui, table, room) {
     .join("");
 }
 
+// For the player sitting out: when their own turn comes.
+function upLine({ seat, sittingOut, upIn, turn, turnLimit }) {
+  if (seat !== sittingOut || !upIn || turn + upIn > turnLimit) return "";
+  const when = upIn === 1 ? "next turn" : `in ${upIn} turns`;
+  return `<span class="onslaught-up">You're up ${when}</span>`;
+}
+
 function turnsMarkup(ui, table, room) {
   const next = table.next ? fightLine(table, room, table.next) : "Last turn";
   return `<button type="button" class="onslaught-now" aria-expanded="${!!ui.showTurns}">
       <span>Turn ${table.turn}/${table.turnLimit}</span>
       <span>Current: ${fightLine(table, room, table.current)}</span>
       <span class="next">Next: ${next}</span>
+      ${upLine(table)}
     </button>
     ${ui.showTurns ? `<ol class="onslaught-ahead">${table.ahead.map((fight, i) => `<li>Turn ${table.turn + i + 1}: ${fightLine(table, room, fight)}</li>`).join("")}</ol>` : ""}`;
 }
