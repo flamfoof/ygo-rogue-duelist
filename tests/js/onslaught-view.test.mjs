@@ -1,0 +1,141 @@
+// The screen's view of a three-player duel: what each seat is shown, and that two clients stay together through
+// turns, answers and players leaving. Skipped when the engine has not been built.
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import createCore from "../../android/web/vendor/package/dist/index.js";
+import { OnslaughtView } from "../../android/web/src/onslaught/onslaught-view.js";
+import {
+  ENGINE_WASM,
+  engineBuilt,
+  randomAnswer,
+  randomSource,
+  shuffled,
+} from "./onslaught-engine.mjs";
+
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
+const json = (file) =>
+  JSON.parse(
+    fs.readFileSync(path.join(ROOT, file), "utf8").replace(/^\uFEFF/, ""),
+  );
+const SEATS = [0, 1, 2];
+const DUELS = 12;
+const MAX_STEPS = 600;
+const LEAVE_CHANCE = 0.005;
+const DECK_SIZE = 40;
+
+const content = engineBuilt() ? json("android/web/public/content.json") : null;
+const data = () => [
+  json("android/web/public/engine-data.json"),
+  json("android/web/public/scripts.json"),
+];
+
+async function clientsFor(seed, order) {
+  const clients = [];
+  for (let i = 0; i < 2; i++) {
+    const core = await createCore({
+      sync: true,
+      wasmBinary: fs.readFileSync(ENGINE_WASM),
+    });
+    const view = new OnslaughtView([
+      ...content.cards,
+      ...content.tokenCards,
+    ]).initOnslaught(core, data());
+    const random = randomSource(seed);
+    const pool = content.cards
+      .filter((card) => !(card.data.type & 64))
+      .map((card) => card.id);
+    view.startOnslaught({
+      decks: SEATS.map(() => ({
+        main: shuffled(pool, random).slice(0, DECK_SIZE),
+        extra: [],
+      })),
+      names: ["Yugi", "Kaiba", "Joey"],
+      seed,
+      order,
+    });
+    clients.push(view);
+  }
+  return clients;
+}
+
+const codes = (cards) => cards.filter(Boolean).map((card) => card.code);
+
+// What a seat sitting out or knocked out may never be sent.
+function expectNothingHidden(state) {
+  expect(state.pending).toBeNull();
+  for (const side of state.players) {
+    expect(codes(side.hand).filter(Boolean)).toEqual([]);
+    for (const card of [...side.monsters, ...side.spells, ...side.banished])
+      if (card && !(card.position & 5)) expect(card.code || 0).toBe(0);
+    expect(side.deckCards).toBeUndefined();
+    expect(side.extraCards).toBeUndefined();
+  }
+}
+
+function checkViews(view) {
+  const { game } = view.duel;
+  for (const seat of SEATS) {
+    const state = view.snapshotFor(seat);
+    const table = state.tag.onslaught;
+    expect(table.seat).toBe(seat);
+    if (view.boardSide(seat) === null) expectNothingHidden(state);
+    else {
+      // Their own side is player 0.
+      expect(state.tag.names[0]).toEqual([table.names[seat]]);
+      expect(state.lp[0]).toBe(
+        game.result ? state.lp[0] : table.lifePoints[seat],
+      );
+      expect(!!state.pending).toBe(view.actorSeat === seat);
+    }
+  }
+}
+
+describe.skipIf(!content)("the three-player duel view", () => {
+  it("shows each seat its own side and two clients the same duel", async () => {
+    let turns = 0;
+    let left = 0;
+    for (let seed = 1; seed <= DUELS; seed++) {
+      const clients = await clientsFor(seed, seed % 2 ? "pairs" : "circle");
+      const [view, other] = clients;
+      const random = randomSource(seed * 101);
+      for (let step = 0; step < MAX_STEPS && !view.finished; step++) {
+        expect(view.checksum()).toBe(other.checksum());
+        checkViews(view);
+        if (random() < LEAVE_CHANCE) {
+          const alive = SEATS.filter((s) => view.duel.game.alive[s]);
+          const seat = alive[Math.floor(random() * alive.length)];
+          clients.forEach((client) => client.leave(seat));
+          left++;
+          continue;
+        }
+        const seat = view.actorSeat;
+        expect(seat).not.toBeNull();
+        expect(view.duel.game.alive[seat]).toBe(true);
+        // Answered in the asker's own view, as a client sends it.
+        const asked = view.snapshotFor(seat).pending;
+        const answer = randomAnswer(asked, random, view.data);
+        const before = view.responseNumber;
+        const replies = clients.map((client) => {
+          try {
+            client.respondFor(seat, before, answer);
+            return "taken";
+          } catch (error) {
+            return error.message;
+          }
+        });
+        expect(replies[1]).toBe(replies[0]);
+      }
+      turns += view.duel.game.turn;
+      expect(view.duel.errors.filter((e) => !e.includes("c50122883"))).toEqual(
+        [],
+      );
+    }
+    expect(turns).toBeGreaterThan(DUELS * 5);
+    expect(left).toBeGreaterThan(0);
+  }, 600000);
+});

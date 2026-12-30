@@ -286,6 +286,37 @@ export class DuelEngine {
     this.phase = 0;
     this.player = 0;
     this.pending = null;
+    this.openDuel({
+      deck,
+      enemy,
+      lp,
+      enemyLP,
+      draw,
+      seed,
+      extra,
+      enemyExtra,
+      passives,
+      enemyDraw,
+      tagTeams,
+      rules,
+    });
+    return this.advance();
+  }
+  // Creates the core duel for start(): adds the cards, starts it and loads the rule scripts.
+  openDuel({
+    deck,
+    enemy,
+    lp,
+    enemyLP,
+    draw,
+    seed,
+    extra,
+    enemyExtra,
+    passives,
+    enemyDraw,
+    tagTeams,
+    rules,
+  }) {
     this.coreStep = "creating the duel";
     this.h = this.core.createDuel({
       flags: rules === 2 ? D.MODE_MR2 : (D.MODE_MR1 ?? D.MODE_GOAT),
@@ -360,7 +391,6 @@ export class DuelEngine {
     }
     this.coreStep = "loading shadow-stat-cap.lua";
     this.core.loadScript(this.h, "shadow-stat-cap.lua", statCapRules);
-    return this.advance();
   }
   // Adds a line to the text log. A randomized card shares its name with a real card, so a line that names one also keeps
   // its code (logCodes): the Duel log window shows that card's picture (Discord, Dec 25).
@@ -421,12 +451,16 @@ export class DuelEngine {
   }
   // Runs the core until it needs an answer (up to MAX_STEPS steps), processing each message into LP, turn, phase, log and
   // pending. An unanswerable optional chain is declined automatically. Returns the new snapshot.
+  // One run of the core: its status and the messages it produced.
+  step() {
+    const status = this.core.duelProcess(this.h);
+    return { status, messages: this.core.duelGetMessage(this.h) };
+  }
   advance() {
     this.pending = null;
     this.coreStep = "running the duel";
     for (let step = 0; step < 1000; step++) {
-      const status = this.core.duelProcess(this.h);
-      const messages = this.core.duelGetMessage(this.h);
+      const { status, messages } = this.step();
       for (const m of messages) {
         this.last = m;
         if (m.type === M.REVERSE_DECK) {

@@ -452,30 +452,31 @@ export class TagDuel extends MobileDuel {
   // cards") keeps the humans' hands face up: in a Tag duel the partners' hand (side 0; the CPU's stays hidden), in Tag's
   // final 1v1 both partners' hands. The spectator's own engine replays every card already, so nothing more is sent and
   // the players' views are unchanged. Draft, Ultimate Collector and 2v2 never pass it: a human opponent could be told.
-  spectatorSnapshot({ hands = false } = {}) {
+  // side: the engine side a PvP spectator sits on (a three-player watcher takes the seat they had).
+  spectatorSnapshot({ hands = false, side = 0 } = {}) {
     const state = this.team
       ? this.teamSnapshot(0)
       : this.pvp
-        ? this.pvpSnapshot(0, false)
+        ? this.pvpSnapshot(side, false)
         : this.snapshotFor(0);
     const hidden = (card) => card && !(card.position & POS_FACEUP),
       shown = hands && !this.team ? this.humanSeats || [0] : [],
       reveals = {};
-    for (const [player, side] of state.players.entries()) {
+    for (const [player, zones] of state.players.entries()) {
       // Side 1's hand shows through revealedHands, the way the duel screen draws a revealed opponent card.
       if (shown.includes(player)) {
-        side.hand = this.query(player, L.HAND).map(
+        zones.hand = this.query(player, L.HAND).map(
           (card) => card && { ...card },
         );
         if (player === 1)
-          for (const card of side.hand)
+          for (const card of zones.hand)
             if (card?.code) reveals["1:" + card.sequence] = card.code;
       } else
-        side.hand = (side.hand || []).map((card) =>
+        zones.hand = (zones.hand || []).map((card) =>
           card ? { code: 0 } : card,
         );
       for (const zone of ["monsters", "spells"])
-        side[zone] = (side[zone] || []).map((card) =>
+        zones[zone] = (zones[zone] || []).map((card) =>
           hidden(card)
             ? {
                 controller: card.controller,
@@ -486,11 +487,11 @@ export class TagDuel extends MobileDuel {
               }
             : card,
         );
-      side.banished = (side.banished || []).map((card) =>
+      zones.banished = (zones.banished || []).map((card) =>
         hidden(card) ? { code: 0, position: card.position } : card,
       );
-      delete side.extraCards;
-      delete side.deckCards;
+      delete zones.extraCards;
+      delete zones.deckCards;
     }
     state.pending = null;
     delete state.tag.rewardEvents;

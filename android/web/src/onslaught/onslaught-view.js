@@ -1,0 +1,241 @@
+// What a three-player duel's screen is drawn from: a PvP duel view (tag-duel.js) on top of OnslaughtDuel, which runs
+// the engine and the turn rules. The two engine sides are the current fight, and the players on them change, so
+// screens ask by game seat (0-2, dice order): a player on the board sees the PvP view of their side; one sitting out
+// or knocked out watches from the side they last had, with both hands and every face-down card hidden.
+import { TagDuel, flipPerspective, seatLogs } from "../engine/tag-duel.js";
+import { FieldKnowledge } from "../ai/field-knowledge.js";
+import { M, L } from "../engine/duel.js";
+import { BENCH, OnslaughtDuel } from "./onslaught-duel.js";
+import {
+  canAttack,
+  countdownTarget,
+  nextFight,
+  upcomingFights,
+} from "./onslaught-turns.js";
+
+const SEATS = [0, 1, 2];
+// The core's process status for "run me again".
+const CONTINUE = 2;
+// Fights listed when the turn display is opened.
+const TURNS_AHEAD = 6;
+const OPENING_HAND = 5;
+
+export class OnslaughtView extends TagDuel {
+  // `core` = an engine built with the three-player patch; `resources` = [engine data, card scripts] as loaded, not
+  // patched (OnslaughtDuel patches what it needs).
+  initOnslaught(core, [data, scripts]) {
+    for (const card of Object.values(data))
+      if (typeof card.race !== "bigint") card.race = BigInt(card.race);
+    this.core = core;
+    this.data = data;
+    this.scripts = scripts;
+    return this;
+  }
+
+  // `decks` and `names` are by game seat; `order` is the turn order setting ("pairs" or "circle").
+  startOnslaught({ decks, names, seed, order, turnLimit, startingLP = 8000 }) {
+    this.seatNames = names;
+    this.options = { decks, seed, order, turnLimit, startingLP };
+    this.presentationKey = seed;
+    this.pvp = true;
+    this.team = false;
+    this.humanSeats = [0, 1];
+    this.activeSeats = [0, 0];
+    this.responseNumber = 0;
+    // The engine side each seat is on now or was last on: where they watch from.
+    this.watchSide = [0, 1, 0];
+    this.shownSides = [0, 1];
+    this.tagNames = [[names[0]], [names[1]]];
+    return this.start(
+      decks[0].main,
+      decks[1].main,
+      startingLP,
+      startingLP,
+      OPENING_HAND,
+      seed,
+    );
+  }
+
+  openDuel() {
+    this.duel = new OnslaughtDuel({
+      core: this.core,
+      cardData: this.data,
+      scripts: this.scripts,
+      ...this.options,
+      onWinSource: (won) => {
+        this.winSource = won;
+      },
+    });
+    this.h = this.duel.handle;
+    this.endsAtZeroLP = false;
+  }
+
+  // One engine batch, with the three-player rules applied: losses are the turn rules' business, and a player who
+  // left is answered for.
+  step() {
+    const { duel } = this;
+    if (duel.game.result) return { status: 0, messages: [] };
+    const { status, messages, retry } = duel.process();
+    const shown = messages.filter(
+      (message) => message.type !== M.WIN && message.type !== M.RETRY,
+    );
+    if (duel.game.result) {
+      this.finishGame();
+      return { status: 0, messages: shown };
+    }
+    if (status !== 1) return { status, messages: shown };
+    duel.waiting = { prompt: duel.prompt, retry };
+    const answer = duel.ownAnswer();
+    if (answer) {
+      duel.respond(answer);
+      return { status: CONTINUE, messages: shown };
+    }
+    // A refused answer from a player at the screen is theirs to hear about.
+    return { status, messages: retry ? messages : shown };
+  }
+
+  finishGame() {
+    this.finished = { type: M.WIN, player: 0, reason: 0 };
+    this.pending = null;
+  }
+
+  onMessage(message) {
+    if (message.type === M.NEW_TURN) this.seatSides();
+    super.onMessage(message);
+  }
+
+  // A new turn may have changed who is on each side: move names and LP, and forget what was known about the side
+  // whose player changed.
+  seatSides() {
+    const sides = [...this.duel.sides];
+    for (const side of [0, 1]) {
+      const seat = sides[side];
+      this.watchSide[seat] = side;
+      if (seat === this.shownSides[side]) continue;
+      this.tagNames[side] = [this.seatNames[seat]];
+      this.lp[side] = this.duel.turnStartLifePoints[seat];
+      this.forgetSide(side);
+    }
+    this.shownSides = sides;
+  }
+
+  forgetSide(side) {
+    this.fieldKnowledge = new FieldKnowledge();
+    this.revealedHands = [{}, {}];
+    this.revealedTop[side] = false;
+    this.ordealKnown = [[], []];
+    this.handSeen = null;
+    for (const memory of [this.declaredCards, this.cardTurnCounts])
+      for (const place of memory.keys())
+        if (place.startsWith(`${side}:`)) memory.delete(place);
+  }
+
+  // The duel log names players: "You" and "Opponent" would mean someone else after the sides change.
+  addLog(text, codes = []) {
+    const own = /^(Turn \d+ · )?You/.test(text);
+    const side = own ? 0 : 1;
+    const named = (own ? seatLogs([text], 1)[0] : text).replace(
+      /Opponent(’s)?/,
+      (_, possessive) => this.tagNames[side][0] + (possessive || ""),
+    );
+    super.addLog(named, codes);
+  }
+
+  // The game seat that must answer, or null. (respondingSeat stays the engine side, as in any PvP duel.)
+  get actorSeat() {
+    const side = this.respondingSeat;
+    return side === null || this.finished ? null : this.duel.sides[side];
+  }
+
+  respondFor(seat, number, response) {
+    if (this.actorSeat !== seat) throw Error("Wait for your turn.");
+    if (number !== this.responseNumber)
+      throw Error("That choice is stale. Refresh the duel state.");
+    const result = this.respond(
+      this.respondingSeat === 1 ? flipPerspective(response) : response,
+    );
+    this.responseNumber++;
+    return result;
+  }
+
+  // Takes `seat` out mid-duel (the hub's eliminate event), which counts as one step of the duel's history.
+  leave(seat) {
+    const { duel } = this;
+    duel.leave(seat);
+    this.responseNumber++;
+    if (duel.game.result) return this.finishGame();
+    if (!this.pending) return;
+    duel.waiting = { prompt: duel.prompt, retry: false };
+    const answer = duel.ownAnswer();
+    if (!answer) return;
+    duel.respond(answer);
+    this.advance();
+  }
+
+  // The engine side `seat` is playing from, or null while sitting out or knocked out.
+  boardSide(seat) {
+    const side = this.duel.sideOf(seat);
+    return side === BENCH || !this.duel.game.alive[seat] ? null : side;
+  }
+
+  snapshotFor(seat) {
+    const side = this.boardSide(seat);
+    const state =
+      side === null
+        ? this.spectatorSnapshot({ side: this.watchSide[seat] })
+        : this.pvpSnapshot(side);
+    // pvpSnapshot speaks of the side; the screen's "you" is the seat.
+    if (this.finished) {
+      const [winners] = this.duel.game.result.places;
+      state.finished = { ...this.finished, player: +!winners.includes(seat) };
+    }
+    state.tag.onslaught = this.table(seat);
+    return state;
+  }
+
+  // Everything about the three players that the screen shows beside the board.
+  table(seat) {
+    const { game, lifePoints, sides } = this.duel;
+    const ahead = game.result ? [] : upcomingFights(game, TURNS_AHEAD);
+    return {
+      seat,
+      names: this.seatNames,
+      sides: [...sides],
+      lifePoints: [...lifePoints],
+      alive: [...game.alive],
+      turn: game.turn,
+      turnLimit: game.turnLimit,
+      order: game.order,
+      current: [...game.fight],
+      next: game.result ? null : nextFight(game),
+      ahead,
+      // Nobody sits out once a player is gone.
+      sittingOut:
+        SEATS.find((s) => game.alive[s] && !game.fight.includes(s)) ?? null,
+      canAttack: canAttack(game),
+      suddenDeath: game.suddenDeath,
+      reversing: game.reversing,
+      countdownTarget: countdownTarget(game),
+      result: game.result,
+    };
+  }
+
+  cuesFor(seat, cues) {
+    const side = this.boardSide(seat);
+    if (side !== null) return super.cuesFor(side, cues);
+    return this.spectatorCues(super.cuesFor(this.watchSide[seat], cues));
+  }
+
+  // The shared state every client must agree on, the bench and all three players included.
+  checksum() {
+    let hash = super.checksum();
+    const mix = (value) => {
+      hash = Math.imul(hash ^ (value >>> 0), 16777619) >>> 0;
+    };
+    for (const value of [...this.duel.lifePoints, ...this.duel.sides])
+      mix(value);
+    for (const location of [L.DECK, L.HAND, L.GRAVE, L.REMOVED])
+      mix(this.core.duelQueryCount(this.h, BENCH, location));
+    return hash;
+  }
+}

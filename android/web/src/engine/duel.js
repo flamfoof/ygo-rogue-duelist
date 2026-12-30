@@ -430,6 +430,8 @@ export class MobileDuel extends DuelEngine {
   // Starts the duel (args as in DuelEngine.start). Resets all per-duel memory first. args[8] is the Lua text with the
   // CPU's tuning in a "-- SHADOW_RUN_AI {json}" line; args[5] seeds the CPU's reasoning (reasoningSeed).
   start(...args) {
+    // Off where 0 LP does not end the duel (three players, onslaught-view.js).
+    this.endsAtZeroLP = true;
     this.selfReturns = null;
     this.zeroAtkUsed = null;
     this.zeroBlows = null;
@@ -539,6 +541,7 @@ export class MobileDuel extends DuelEngine {
     for (
       let i = 0;
       i < 50 &&
+      this.endsAtZeroLP &&
       !this.finished &&
       this.pending &&
       this.lp?.[1 - this.pending.player] <= 0 &&

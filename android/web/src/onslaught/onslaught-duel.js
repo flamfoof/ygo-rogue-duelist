@@ -115,7 +115,9 @@ export class OnslaughtDuel {
       },
       // win-source.js reports the winning cards through this channel; those lines are not errors.
       errorHandler: (type, text) => {
-        if (!parseWinSource(text)) this.errors.push(String(text));
+        const won = parseWinSource(text);
+        if (won) options.onWinSource?.(won);
+        else this.errors.push(String(text));
       },
     });
     if (!this.handle) throw new Error("The engine could not create the duel");
@@ -228,6 +230,8 @@ export class OnslaughtDuel {
       this.benchLeft = false;
     }
     this.started = true;
+    // What the screen needs as this turn begins, before anything in it changes.
+    this.turnStartLifePoints = [...this.lifePoints];
     this.turnOver = false;
     this.pendingReward = null;
     this.plan();
@@ -308,21 +312,28 @@ export class OnslaughtDuel {
         if (!answer) return this.waiting;
         this.respond(answer);
       }
-      const status = this.core.duelProcess(this.handle);
-      const messages = this.core.duelGetMessage(this.handle);
-      let retry = false;
-      for (const message of messages) {
-        this.messages.push(message);
-        if (message.type === M.RETRY) retry = true;
-        else this.read(message);
-        if (this.game.result) return { result: this.game.result };
-      }
+      const { status, retry } = this.process();
+      if (this.game.result) return { result: this.game.result };
       if (status === OcgProcessResult.END) throw new Error("The duel ended");
       if (status !== OcgProcessResult.WAITING) continue;
-      if (!retry)
-        this.prompt = messages.findLast((message) => message.player < 2);
       this.waiting = { prompt: this.prompt, retry };
     }
+  }
+
+  // One run of the engine: reads its messages and keeps the prompt it stopped at. Stops reading once the game is over.
+  process() {
+    const status = this.core.duelProcess(this.handle);
+    const messages = this.core.duelGetMessage(this.handle);
+    let retry = false;
+    for (const message of messages) {
+      this.messages.push(message);
+      if (message.type === M.RETRY) retry = true;
+      else this.read(message);
+      if (this.game.result) break;
+    }
+    if (status === OcgProcessResult.WAITING && !retry)
+      this.prompt = messages.findLast((message) => message.player < 2);
+    return { status, messages, retry };
   }
 
   respond(response) {
