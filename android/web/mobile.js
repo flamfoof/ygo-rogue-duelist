@@ -4312,7 +4312,10 @@ function previewMarkup() {
   }
 
   if (!cardInfo)
-    return "<p>Tap a card to inspect it. Tap it again or choose an action to play.</p>";
+    // A three-player duel's sitter-out has no action to choose.
+    return snapshot?.tag?.onslaught && snapshot.tag.spectator
+      ? "<p>You are watching. Tap a card to inspect it.</p>"
+      : "<p>Tap a card to inspect it. Tap it again or choose an action to play.</p>";
   return `<img src="${image(cardInfo.id)}">${shinyFoil(cardInfo.id, inspectOwner())}${cardFactsMarkup(cardInfo, declaredCardLine())}`;
 }
 // A card's name, type line, Level, ATK/DEF and text, for the preview beside the field and the revealed cards.

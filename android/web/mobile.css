@@ -47248,69 +47248,110 @@ img.card-loading {
   color: #8be38b;
 }
 
-#onslaught-hud {
+#onslaught-turns,
+#onslaught-players {
   position: fixed;
   z-index: 60;
   display: grid;
-  justify-items: start;
   gap: 3px;
-  width: max-content;
-  max-width: min(15em, 46vw);
-  pointer-events: none;
-  font-size: clamp(9px, 1.5vmin, 13px);
+  box-sizing: border-box;
+  font-size: clamp(10px, 1.6vmin, 14px);
   color: #e8ecf4;
 }
-#onslaught-hud > * {
-  pointer-events: auto;
-  background: rgba(10, 14, 24, 0.88);
+#onslaught-turns > *,
+#onslaught-players > * {
+  background: rgba(10, 14, 24, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 8px;
 }
-#onslaught-hud .onslaught-turns {
-  display: grid;
-  gap: 1px;
+
+#onslaught-turns .onslaught-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 10px;
+  min-height: 0;
   padding: 3px 8px;
   color: inherit;
   font: inherit;
   text-align: left;
 }
-#onslaught-hud .next {
+#onslaught-turns .next {
   opacity: 0.7;
 }
-#onslaught-hud.reordered .next {
+#onslaught-turns.reordered .next {
   animation: onslaught-reorder 0.9s ease-out;
 }
-#onslaught-hud .onslaught-ahead {
+#onslaught-turns .onslaught-ahead {
   margin: 0;
-  padding: 4px 12px;
-  list-style: none;
-  text-align: left;
-}
-#onslaught-hud .onslaught-life {
-  display: grid;
-  gap: 1px;
-  margin: 0;
-  padding: 2px 8px;
+  padding: 4px 8px;
   list-style: none;
 }
-#onslaught-hud .onslaught-life .is-away {
+
+#onslaught-players .onslaught-life {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  margin: 0;
+  padding: 3px 8px;
+  list-style: none;
+}
+#onslaught-players .onslaught-life .is-away {
   opacity: 0.6;
 }
-#onslaught-hud .onslaught-absent {
+#onslaught-players .onslaught-absent {
   padding: 6px 10px;
   text-align: center;
 }
-#onslaught-hud .onslaught-absent p {
+#onslaught-players .onslaught-absent p {
   margin: 0 0 4px;
 }
-#onslaught-hud .onslaught-absent button + button {
+#onslaught-players .onslaught-absent button + button {
   margin-left: 8px;
+}
+
+body.onslaught-duel .duel .inspection {
+  margin-top: var(--onslaught-top, 0);
+  margin-bottom: var(--onslaught-foot, 0);
+}
+
+body.onslaught-watching .chain-control {
+  visibility: hidden;
+}
+
+body[data-onslaught-near="1"] .duel .lpbar .life:not(.enemy),
+body[data-onslaught-far="1"] .duel .lpbar .life.enemy {
+  border-color: #2f8fd8;
+  background: linear-gradient(#2f8fd8, #12456f);
+}
+body[data-onslaught-near="1"] .duel .lpbar .life:not(.enemy) > .life-meter,
+body[data-onslaught-far="1"] .duel .lpbar .life.enemy > .life-meter {
+  background: linear-gradient(#2f8fd8, #12456f);
+}
+
+body[data-onslaught-near="2"] .duel .lpbar .life:not(.enemy),
+body[data-onslaught-far="2"] .duel .lpbar .life.enemy {
+  border-color: #d88a2f;
+  background: linear-gradient(#d88a2f, #6f4212);
+}
+body[data-onslaught-near="2"] .duel .lpbar .life:not(.enemy) > .life-meter,
+body[data-onslaught-far="2"] .duel .lpbar .life.enemy > .life-meter {
+  background: linear-gradient(#d88a2f, #6f4212);
+}
+
+body[data-onslaught-near="3"] .duel .lpbar .life:not(.enemy),
+body[data-onslaught-far="3"] .duel .lpbar .life.enemy {
+  border-color: #43a84f;
+  background: linear-gradient(#43a84f, #1a5423);
+}
+body[data-onslaught-near="3"] .duel .lpbar .life:not(.enemy) > .life-meter,
+body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
+  background: linear-gradient(#43a84f, #1a5423);
 }
 
 @keyframes onslaught-reorder {
   from {
     background: rgba(255, 210, 80, 0.7);
-    transform: scale(1.12);
+    transform: scale(1.06);
   }
 }
 .onslaught-standing {

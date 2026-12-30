@@ -1,4 +1,6 @@
 // Three-player duels (Draft Onslaught): player colors, the strip over the duel, the lobby seats and the points strip.
+@use "sass:list";
+
 .onslaught-player.p1,
 .onslaught-seat.p1 strong {
   color: #6fc3ff;
@@ -12,27 +14,29 @@
   color: #8be38b;
 }
 
-#onslaught-hud {
+#onslaught-turns,
+#onslaught-players {
   position: fixed;
   z-index: 60;
   display: grid;
-  justify-items: start;
   gap: 3px;
-  width: max-content;
-  max-width: min(15em, 46vw);
-  pointer-events: none;
-  font-size: clamp(9px, 1.5vmin, 13px);
+  box-sizing: border-box;
+  font-size: clamp(10px, 1.6vmin, 14px);
   color: #e8ecf4;
 
   > * {
-    pointer-events: auto;
-    background: rgb(10 14 24 / 88%);
+    background: rgb(10 14 24 / 92%);
     border: 1px solid rgb(255 255 255 / 16%);
     border-radius: 8px;
   }
-  .onslaught-turns {
-    display: grid;
-    gap: 1px;
+}
+
+#onslaught-turns {
+  .onslaught-now {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 10px;
+    min-height: 0;
     padding: 3px 8px;
     color: inherit;
     font: inherit;
@@ -46,15 +50,18 @@
   }
   .onslaught-ahead {
     margin: 0;
-    padding: 4px 12px;
+    padding: 4px 8px;
     list-style: none;
-    text-align: left;
   }
+}
+
+#onslaught-players {
   .onslaught-life {
-    display: grid;
-    gap: 1px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 12px;
     margin: 0;
-    padding: 2px 8px;
+    padding: 3px 8px;
     list-style: none;
 
     .is-away {
@@ -74,10 +81,50 @@
   }
 }
 
+// The card text column gives up the room the two boxes take.
+body.onslaught-duel .duel .inspection {
+  margin-top: var(--onslaught-top, 0);
+  margin-bottom: var(--onslaught-foot, 0);
+}
+
+body.onslaught-watching .chain-control {
+  visibility: hidden;
+}
+
+// The life bars in the colors of the players on them, in place of the near and far blue and red.
+$seat-bars: (
+  1: (
+    #2f8fd8,
+    #12456f,
+  ),
+  2: (
+    #d88a2f,
+    #6f4212,
+  ),
+  3: (
+    #43a84f,
+    #1a5423,
+  ),
+);
+
+@each $seat, $colors in $seat-bars {
+  $fill: linear-gradient(list.nth($colors, 1), list.nth($colors, 2));
+
+  body[data-onslaught-near="#{$seat}"] .duel .lpbar .life:not(.enemy),
+  body[data-onslaught-far="#{$seat}"] .duel .lpbar .life.enemy {
+    border-color: list.nth($colors, 1);
+    background: $fill;
+
+    > .life-meter {
+      background: $fill;
+    }
+  }
+}
+
 @keyframes onslaught-reorder {
   from {
     background: rgb(255 210 80 / 70%);
-    transform: scale(1.12);
+    transform: scale(1.06);
   }
 }
 

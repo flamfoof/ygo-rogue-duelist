@@ -1,14 +1,18 @@
-// The strip over a three-player duel: who is fighting now and next, everyone's LP, who is sitting out, the coming
-// turns on request, and the choice to continue without a player whose offline time is used up.
+// What a three-player duel adds to the screen. At the top of the card text column: who is fighting now and next, with
+// the coming turns on request. At its foot: everyone's LP, who is sitting out, and the choice to continue without a
+// player whose offline time is used up. The column shrinks to make room (_53-onslaught.scss), so no text runs under.
 import { esc } from "../survey/survey-common.js";
 
-const HUD_ID = "onslaught-hud";
+const TURNS_ID = "onslaught-turns";
+const PLAYERS_ID = "onslaught-players";
 const GAP = 4;
-// Space over the LP bar, in pixels, from which the strip goes there (tall phones leave the card text panel above).
-const ROOM_ABOVE_BAR = 220;
 
 export function removeOnslaughtHud() {
-  document.getElementById(HUD_ID)?.remove();
+  document.getElementById(TURNS_ID)?.remove();
+  document.getElementById(PLAYERS_ID)?.remove();
+  delete document.body.dataset.onslaughtNear;
+  delete document.body.dataset.onslaughtFar;
+  document.body.classList.remove("onslaught-duel", "onslaught-watching");
 }
 
 const roomSeat = (room, seat) => room.onslaught.order[seat];
@@ -65,17 +69,18 @@ function absentPrompts(ui, table, room) {
     .join("");
 }
 
-function markup(ui, table, room) {
+function turnsMarkup(ui, table, room) {
   const next = table.next ? fightLine(table, room, table.next) : "Last turn";
-  return `<button type="button" class="onslaught-turns" aria-expanded="${!!ui.showTurns}">
+  return `<button type="button" class="onslaught-now" aria-expanded="${!!ui.showTurns}">
       <span>Turn ${table.turn}/${table.turnLimit}</span>
-      <span class="now">Current: ${fightLine(table, room, table.current)}</span>
+      <span>Current: ${fightLine(table, room, table.current)}</span>
       <span class="next">Next: ${next}</span>
     </button>
-    ${ui.showTurns ? `<ol class="onslaught-ahead">${table.ahead.map((fight, i) => `<li>Turn ${table.turn + i + 1}: ${fightLine(table, room, fight)}</li>`).join("")}</ol>` : ""}
-    <ul class="onslaught-life">${lifeLine(table, room)}</ul>
-    ${absentPrompts(ui, table, room)}`;
+    ${ui.showTurns ? `<ol class="onslaught-ahead">${table.ahead.map((fight, i) => `<li>Turn ${table.turn + i + 1}: ${fightLine(table, room, fight)}</li>`).join("")}</ol>` : ""}`;
 }
+
+const playersMarkup = (ui, table, room) =>
+  `<ul class="onslaught-life">${lifeLine(table, room)}</ul>${absentPrompts(ui, table, room)}`;
 
 function onClick(ui, event) {
   const absent = event.target.closest("[data-onslaught-absent]");
@@ -86,26 +91,67 @@ function onClick(ui, event) {
       seat: +absent.dataset.onslaughtAbsent,
       drop: !!absent.dataset.drop,
     });
-  else if (event.target.closest(".onslaught-turns")) {
+  else if (event.target.closest(".onslaught-now")) {
     ui.showTurns = !ui.showTurns;
     drawOnslaughtHud(ui);
   }
 }
 
-// Beside the field, at the foot of the card text panel, where the screen has one. Else at the field's left edge
-// against the game's own LP bar: above it where there is room, else under it.
-function place(hud) {
-  const bar = document.querySelector(".lpbar")?.getBoundingClientRect();
-  if (!bar) return;
-  const beside = bar.left >= hud.offsetWidth + 2 * GAP;
-  let top = bar.bottom + GAP;
-  if (beside) top = window.innerHeight - hud.offsetHeight - GAP;
-  else if (bar.top > ROOM_ABOVE_BAR) top = bar.top - hud.offsetHeight - GAP;
-  hud.style.top = top + "px";
-  hud.style.left = (beside ? GAP : bar.left + GAP) + "px";
+// One of the two boxes, created on first use.
+function box(ui, id) {
+  let element = document.getElementById(id);
+  if (element) return element;
+  element = document.createElement("aside");
+  element.id = id;
+  element.addEventListener("click", (event) => onClick(ui, event));
+  document.body.append(element);
+  return element;
 }
 
-// Draws the strip from the duel; safe to call every second (the markup is replaced only when it changes).
+// Replaces a box's content only when it changes, so a button is not swapped under a finger.
+function fill(element, html) {
+  if (element.shownMarkup === html) return false;
+  element.innerHTML = html;
+  element.shownMarkup = html;
+  return true;
+}
+
+// Fits the two boxes to the top and foot of the card text column and tells the column how much it gives up.
+function place(turns, players) {
+  const column = document.querySelector(".duel .inspection");
+  if (!column) return;
+  const { left, width, top } = column.getBoundingClientRect();
+  for (const element of [turns, players]) {
+    element.style.left = left + "px";
+    element.style.width = width + "px";
+  }
+  // Tall phones have the connection badge over the column: the turn line goes under it.
+  const badge = document.getElementById("net-status")?.getBoundingClientRect();
+  const columnTop = top - parseFloat(getComputedStyle(column).marginTop);
+  const under =
+    badge && badge.left < left + width && badge.right > left
+      ? Math.max(0, badge.bottom + GAP - columnTop)
+      : 0;
+  const style = document.documentElement.style;
+  style.setProperty("--onslaught-top", under + turns.offsetHeight + GAP + "px");
+  style.setProperty("--onslaught-foot", players.offsetHeight + GAP + "px");
+  const shrunk = column.getBoundingClientRect();
+  turns.style.top = shrunk.top - turns.offsetHeight - GAP + "px";
+  players.style.top = shrunk.bottom + GAP + "px";
+}
+
+// The life bars take their players' colors, and a player who is not in the turn loses the chain button.
+function markBody(table, room, view) {
+  const seat = table.seat,
+    side = view.boardSide(seat) ?? view.watchSide[seat],
+    { body } = document;
+  body.classList.add("onslaught-duel");
+  body.classList.toggle("onslaught-watching", view.boardSide(seat) === null);
+  body.dataset.onslaughtNear = roomSeat(room, table.sides[side]) + 1;
+  body.dataset.onslaughtFar = roomSeat(room, table.sides[1 - side]) + 1;
+}
+
+// Draws the boxes from the duel; safe to call every second.
 export function drawOnslaughtHud(ui) {
   const room = ui.room;
   if (
@@ -116,20 +162,13 @@ export function drawOnslaughtHud(ui) {
   )
     return removeOnslaughtHud();
   const table = ui.game.table(room.onslaught.order.indexOf(ui.seat));
-  let hud = document.getElementById(HUD_ID);
-  if (!hud) {
-    hud = document.createElement("aside");
-    hud.id = HUD_ID;
-    hud.addEventListener("click", (event) => onClick(ui, event));
-    document.body.append(hud);
-  }
-  const html = markup(ui, table, room);
-  if (hud.shownMarkup !== html) {
-    const reordered = hud.turnOrder !== table.order && hud.shownMarkup;
-    hud.innerHTML = html;
-    hud.shownMarkup = html;
-    hud.turnOrder = table.order;
-    hud.classList.toggle("reordered", !!reordered);
-  }
-  place(hud);
+  markBody(table, room, ui.game);
+  const turns = box(ui, TURNS_ID),
+    players = box(ui, PLAYERS_ID);
+  const reordered = turns.turnOrder && turns.turnOrder !== table.order;
+  turns.turnOrder = table.order;
+  if (fill(turns, turnsMarkup(ui, table, room)))
+    turns.classList.toggle("reordered", !!reordered);
+  fill(players, playersMarkup(ui, table, room));
+  place(turns, players);
 }

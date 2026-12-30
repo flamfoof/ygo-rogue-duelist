@@ -54,6 +54,15 @@ export function onslaughtRulesLine({ turnOrder, turnLimit, turnTime }) {
   return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · No relics`;
 }
 
+// A player's name, with the seat when another player has the same character (and so, by default, the same name).
+export function seatName(room, seat) {
+  const { character, name = "" } = room.players[seat] || {};
+  const twin = room.players.some(
+    (other, i) => i !== seat && other?.character === character,
+  );
+  return twin ? `${name} (P${seat + 1})` : name;
+}
+
 // The three seats of the lobby. `state(seat)` is the Ready / Building deck line.
 export function onslaughtSeats(room, content, state) {
   const { points, matchesWon } = room.onslaught.match;
@@ -65,7 +74,7 @@ export function onslaughtSeats(room, content, state) {
     const won = matchesWon[seat]
       ? ` · ${matchesWon[seat]} ${matchesWon[seat] === 1 ? "match" : "matches"} won`
       : "";
-    return `<div class="tag-player-portrait onslaught-seat p${seat + 1}"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(player.name)}</strong>${state(seat)}${room.game > 0 ? `<small>${points[seat]} points${won}</small>` : ""}</div>`;
+    return `<div class="tag-player-portrait onslaught-seat p${seat + 1}"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(seatName(room, seat))}</strong>${state(seat)}${room.game > 0 ? `<small>${points[seat]} points${won}</small>` : ""}</div>`;
   }).join("");
   return `<div class="tag-room-players onslaught-seats">${seats}</div>`;
 }
@@ -78,7 +87,7 @@ export function onslaughtStanding(room, me) {
     ordinal = ["", "1st", "2nd", "3rd"];
   const rows = SEATS.toSorted((a, b) => points[b] - points[a]).map(
     (seat) =>
-      `<li class="onslaught-player p${seat + 1}${seat === me ? " mine" : ""}"><b>${esc(room.players[seat]?.name || "")}</b><span>${points[seat]} / ${MATCH_TARGET}</span>${place(seat) ? `<small>${ordinal[place(seat)]} last duel</small>` : ""}</li>`,
+      `<li class="onslaught-player p${seat + 1}${seat === me ? " mine" : ""}"><b>${esc(seatName(room, seat))}</b><span>${points[seat]} / ${MATCH_TARGET}</span>${place(seat) ? `<small>${ordinal[place(seat)]} last duel</small>` : ""}</li>`,
   );
   return `<ol class="onslaught-standing">${rows.join("")}</ol>`;
 }
@@ -91,7 +100,7 @@ export function onslaughtDecidedMarkup(room, me, standing, button, connected) {
     waiting = SEATS.filter(
       (seat) => seat !== me && votes[seat] !== true,
     ).length,
-    names = winners.map((seat) => esc(room.players[seat].name)).join(" and ");
+    names = winners.map((seat) => esc(seatName(room, seat))).join(" and ");
   const status = voted
     ? `You want to play on. Waiting for ${waiting} more…`
     : votes.some((vote) => vote === true)

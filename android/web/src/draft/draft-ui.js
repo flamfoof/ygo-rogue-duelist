@@ -29,6 +29,7 @@ import {
   onslaughtRulesLine,
   onslaughtSeats,
   onslaughtStanding,
+  seatName,
 } from "../onslaught/onslaught-lobby.js";
 import {
   drawOnslaughtHud,
@@ -722,7 +723,7 @@ export class DraftUI extends CollectorUI {
   // Who `seat` is.
   who(seat, room = this.room) {
     if (seat === this.seat) return "You";
-    if (room?.onslaught) return room.players[seat]?.name || "A player";
+    if (room?.onslaught) return seatName(room, seat);
     if (room?.size !== 4) return "Your opponent";
     return (
       (teamOf(room, seat) === this.myTeam(room)
@@ -1398,11 +1399,13 @@ export class DraftUI extends CollectorUI {
         ? ""
         : seat === me
           ? "Your pick"
-          : room.size === 4
-            ? teamOf(room, seat) === this.myTeam(room)
-              ? "Partner’s pick"
-              : `${room.players[seat]?.name || "Opponent"}’s pick`
-            : "Opponent’s pick";
+          : room.onslaught
+            ? `${seatName(room, seat)}’s pick`
+            : room.size === 4
+              ? teamOf(room, seat) === this.myTeam(room)
+                ? "Partner’s pick"
+                : `${room.players[seat]?.name || "Opponent"}’s pick`
+              : "Opponent’s pick";
     // One offer tile (relic or pack) with its pick label; data-draft-inspect lets a hold inspect it.
     const tile = (kind, i, value, art, name, tip) => {
       const pickedBy = owner(kind, i),
@@ -1443,13 +1446,17 @@ export class DraftUI extends CollectorUI {
               ? "Everyone has picked"
               : `${this.who(turn)} is picking…`
           : picks[me]
-            ? "Waiting for your opponent…"
+            ? room.onslaught
+              ? "Waiting for the others…"
+              : "Waiting for your opponent…"
             : mine
               ? "Confirm"
-              : "Opponent is picking…",
+              : room.onslaught
+                ? `${this.who(turn)} is picking…`
+                : "Opponent is picking…",
       // No relics in this room, or a Draft Screen past the room's relic rounds (advanced setting relicRounds).
       noRelics = !!room.noRelics || !offer.relics?.length;
-    return `<section class="draft-pick-screen"><div class="draft-pick-head"><h2>Draft ${room.round}</h2>${this.standing()}<span class="draft-min"><span>First to ${room.target} wins</span> · <span>Deck ${Math.min(FULL_DECK_MIN, 20 + 10 * room.round)}+</span>${noRelics ? " · <span>No relics</span>" : ""}${room.turnLimit ? ` · <span>Turn limit ${room.turnLimit}</span>` : ""}</span>${room.games?.at(-1)?.reason === "Turn limit" ? `<p class="draft-no-relics-note">Duel ${room.games.at(-1).game} reached the turn limit and ended on LP.</p>` : ""}${this.hasDeck() ? button("View cards", "view-deck", 'class="draft-view-deck"') : ""}</div><div class="draft-offers">${noRelics ? "" : `<div class="draft-offer-group"><h3>Relics</h3><div class="draft-offer-row" style="--cols:${offerColumns(offer.relics.length)}">${offer.relics.map(relic).join("")}</div></div>`}<div class="draft-offer-group"><h3>Character packs</h3><div class="draft-offer-row" style="--cols:${offerColumns(offer.packs.length)}">${offer.packs.map(pack).join("")}</div></div></div>${button(label, "confirm-pick", `class="draft-confirm start-run" ${!mine || (!noRelics && choice.relic === undefined) || choice.pack === undefined || !this.paired() ? "disabled" : ""}`)}</section>`;
+    return `<section class="draft-pick-screen"><div class="draft-pick-head"><h2>Draft ${room.round}</h2>${this.standing()}<span class="draft-min"><span>First to ${room.target} ${room.onslaught ? "points" : "wins"}</span> · <span>Deck ${Math.min(FULL_DECK_MIN, 20 + 10 * room.round)}+</span>${noRelics ? " · <span>No relics</span>" : ""}${room.turnLimit ? ` · <span>Turn limit ${room.turnLimit}</span>` : ""}</span>${room.games?.at(-1)?.reason === "Turn limit" ? `<p class="draft-no-relics-note">Duel ${room.games.at(-1).game} reached the turn limit and ended on LP.</p>` : ""}${this.hasDeck() ? button("View cards", "view-deck", 'class="draft-view-deck"') : ""}</div><div class="draft-offers">${noRelics ? "" : `<div class="draft-offer-group"><h3>Relics</h3><div class="draft-offer-row" style="--cols:${offerColumns(offer.relics.length)}">${offer.relics.map(relic).join("")}</div></div>`}<div class="draft-offer-group"><h3>Character packs</h3><div class="draft-offer-row" style="--cols:${offerColumns(offer.packs.length)}">${offer.packs.map(pack).join("")}</div></div></div>${button(label, "confirm-pick", `class="draft-confirm start-run" ${!mine || (!noRelics && choice.relic === undefined) || choice.pack === undefined || !this.paired() ? "disabled" : ""}`)}</section>`;
   }
   // The match is decided: shows who won and the continue vote (room.continueVotes).
   decidedMarkup() {
