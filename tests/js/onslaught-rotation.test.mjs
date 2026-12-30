@@ -130,6 +130,36 @@ describeEngine("rotating three players", () => {
     finish(duel);
   });
 
+  // A stolen monster whose owner sits out, with Remove Brainwashing turned face-up.
+  const brainwashed = () => {
+    const duel = duelWith(
+      board(
+        spell(A, CARDS.snatchSteal),
+        spell(B_SEAT, CARDS.removeBrainwashing),
+        monster(C),
+      ),
+    );
+    // Turn 4 is A against C: A takes C's monster. C sits out on turn 7, and B answers on turn 8.
+    activate(duel, passUntil(duel, 4), CARDS.snatchSteal, CARDS.geminiElf);
+    passUntil(duel, 7);
+    activate(duel, passUntil(duel, 8), CARDS.removeBrainwashing);
+    return duel;
+  };
+
+  // Found by a simulated match: the engine passed such a monster back and forth forever.
+  it("does not hand a monster back to an owner who is sitting out", () => {
+    const duel = brainwashed();
+    expect(find(duel, A, L.MZONE, CARDS.geminiElf)).toBeDefined();
+    finish(duel);
+  });
+
+  // Known gap: it stays with the thief. Turn 10 is the next one with both of them on the board.
+  it.fails("hands it back once the owner is on the board again", () => {
+    const duel = brainwashed();
+    passUntil(duel, 10);
+    expect(find(duel, C, L.MZONE, CARDS.geminiElf)).toBeDefined();
+  });
+
   it("cannot revive a monster from a Graveyard that is sitting out", () => {
     const duel = duelWith(
       board(
