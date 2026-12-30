@@ -430,6 +430,7 @@ import {
   duelFinish,
 } from "./src/duel/presentation-polish.js";
 import { cueRows, effectRows, showEffectList } from "./src/duel/effect-list.js";
+import { finalCountdownChips } from "./src/duel/final-countdown-chips.js";
 import { coinLabel } from "./src/shop/coin-label.js";
 import * as juice from "./src/duel/juice.js";
 import { installRerollTapLock } from "./src/shop/reroll-tap-lock.js";
@@ -8962,26 +8963,6 @@ function duelSettingsMarkup() {
 }
 // Character settings (character-settings.js): saved card marks per character, from the character select gear or the
 // duel's Character tab. The duel's character is the run's (in Tag, this player's own run).
-// Final Countdown's turns left, under the turn number (CITYDRIVER, Discord 2026-11-18). The activation turn counts as
-// turn 1 and the duel ends at the end of turn 20, so the last turn shows 1.
-// Discord Dec 9 (Nori): the chips sit in their own row below the turn pill (mobile.css .final-countdowns), not inside it.
-function finalCountdownChips() {
-  const list = engine?.finalCountdowns || [],
-    turn = engine?.turn || 0;
-  return list.length
-    ? `<div class="final-countdowns">${finalCountdownChipList(list, turn)}</div>`
-    : "";
-}
-// Chips for effects counting down to a final turn (20 turns after they started).
-function finalCountdownChipList(list, turn) {
-  return list
-    .map((x) => {
-      const left = Math.max(0, 20 - (turn - x.turn)),
-        mine = x.player === 0;
-      return `<span class="final-countdown ${mine ? "own" : "enemy"} ${left <= 3 ? "urgent" : ""}" title="Final Countdown (${mine ? "yours" : "opponent"}): ${left} turns left" aria-label="Final Countdown (${mine ? "yours" : "opponent"}): ${left} turns left"><i aria-hidden="true">⌛</i>${left}</span>`;
-    })
-    .join("");
-}
 // Index of the duelist whose run is on screen (Tag room's run when in Tag), or null.
 const duelCharacter = () => {
   const run = snapshot?.tag ? tagUI?.view?.run : state.run;
@@ -12339,7 +12320,7 @@ function renderDuel() {
   app.querySelectorAll(".hand-temp").forEach((node) => node.remove());
   renderDuelDOM(
     app,
-    `<div class="duel"><aside class="inspection">${/* Bounty List: the current Bounty above the card details (real birb on Discord, Dec 16; user, Dec 19) */ bountyBanner(run).replace('class="bounty-banner"', 'class="bounty-banner duel-bounty"')}${previewMarkup()}</aside><div class="portrait-relics">${duelRelicRail()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(board.lp[0])}</strong><span>${esc(own.name + (tagUI?.seatTag?.(0) ?? ""))}</span></div><div class="turn">TURN<b>${displayTurn}</b>${tagUI?.room?.turnLimit ? `<small class="turn-limit" title="Turn limit">/${tagUI.room.turnLimit}</small>` : ""}</div>${finalCountdownChips()}<div class="life enemy"><span>${run.encore_active && !angryGrandpa(run) ? "World Champion" : esc(opponent.name + (tagUI?.seatTag?.(1) ?? ""))}</span><strong>${lpText(board.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${board.players[1].hand.map((entry, i) => (engine.handRevealed?.(0, entry) ? `<button data-inspect="${entry.code}" data-preview="${entry.code}" data-location="1,${L.HAND},${i}" aria-label="Inspect revealed card"><img src="${image(entry.code)}" alt="${esc(engine.name(entry.code))}"></button>` : `<img src="${enemyBack}" alt="Hidden card">`)).join("")}</div><img class="field-character" src="assets/${opponent.sprite}">${run.fallen_routes?.[run.opponent] ? '<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>' : ""}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join("")}</div></div>${promptMarkup(pending)}<div class="hand"${handStyle}>${board.players[0].hand
+    `<div class="duel"><aside class="inspection">${/* Bounty List: the current Bounty above the card details (real birb on Discord, Dec 16; user, Dec 19) */ bountyBanner(run).replace('class="bounty-banner"', 'class="bounty-banner duel-bounty"')}${previewMarkup()}</aside><div class="portrait-relics">${duelRelicRail()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(board.lp[0])}</strong><span>${esc(own.name + (tagUI?.seatTag?.(0) ?? ""))}</span></div><div class="turn">TURN<b>${displayTurn}</b>${tagUI?.room?.turnLimit ? `<small class="turn-limit" title="Turn limit">/${tagUI.room.turnLimit}</small>` : ""}</div>${finalCountdownChips(engine?.finalCountdowns, engine?.turn || 0, engine?.countdownTurns)}<div class="life enemy"><span>${run.encore_active && !angryGrandpa(run) ? "World Champion" : esc(opponent.name + (tagUI?.seatTag?.(1) ?? ""))}</span><strong>${lpText(board.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${board.players[1].hand.map((entry, i) => (engine.handRevealed?.(0, entry) ? `<button data-inspect="${entry.code}" data-preview="${entry.code}" data-location="1,${L.HAND},${i}" aria-label="Inspect revealed card"><img src="${image(entry.code)}" alt="${esc(engine.name(entry.code))}"></button>` : `<img src="${enemyBack}" alt="Hidden card">`)).join("")}</div><img class="field-character" src="assets/${opponent.sprite}">${run.fallen_routes?.[run.opponent] ? '<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>' : ""}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join("")}</div></div>${promptMarkup(pending)}<div class="hand"${handStyle}>${board.players[0].hand
       .map((entry, i) => {
         if (!entry) return "";
         if (!entry.code)
@@ -20976,6 +20957,8 @@ async function drawTagDuel(board, cues, owner, card) {
   }
 
   engine.presentationDuel = board.tag.presentationDuel;
+  // Only a team of three sends its Final Countdowns (tag-duel.js); an earlier duel's must not stay.
+  engine.finalCountdowns = engine.countdownTurns = undefined;
   Object.assign(engine, board.tag.ui, {
     pending: board.pending,
     visuals: cues,
@@ -22022,6 +22005,7 @@ function relicLedgerMarkup(only = null, allowSell = true, pick = null) {
     counts: relicCopies,
     negated: relicNegated(),
     level: state.run ? (run.challenge_level ?? 0) : null,
+    trio: run.tag_players === 3,
     pick,
   });
 }

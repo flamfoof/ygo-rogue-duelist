@@ -15,6 +15,7 @@ import uuid
 from pathlib import Path
 
 import game_path
+import tag_team
 from game_types import Rng, Run
 
 ROOT = game_path.ROOT / "saves"
@@ -710,11 +711,12 @@ def tag_slot_path(slot):
 def tag_run_over(data):
     """True for a Tag save that cannot continue: empty, lost, or its final duel was played."""
     # A lost run (gameover) or a played final duel cannot continue. A won run ('complete') can still loop.
-    return (
-        not isinstance(data, dict)
-        or data.get("phase") == "gameover"
-        or (data.get("finale") or {}).get("status") == "finished"
-    )
+    if not isinstance(data, dict) or data.get("phase") == "gameover":
+        return True
+    # Three players have no final duel: their finale reads "finished" from the start (tag_campaign.new_finale).
+    if len(data.get("players") or ()) == tag_team.TRIO:
+        return False
+    return (data.get("finale") or {}).get("status") == "finished"
 
 
 def clear_tag_slot(slot) -> None:

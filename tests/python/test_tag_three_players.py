@@ -3,6 +3,7 @@
 import campaign as g
 import campaign_expansion  # noqa: F401  (adds new_run and the run rules to campaign)
 import pytest
+import challenge_levels
 import storage
 import tag_team
 from tag_campaign import TagCampaign
@@ -76,8 +77,9 @@ def test_a_run_of_nine_duels_with_three_bosses_each_time():
         assert tag.phase == "draft"
     assert tag.phase == "complete"
     assert len(tag.beaten()) == 27
-    # Up to 1, 2 and 3 curses from each of the three bosses; repeats of a curse that does not stack count once.
-    assert 1 < curses[0] <= 3 and 3 < curses[1] <= 6 and 5 < curses[2] <= 9
+    # Up to 1 and 2 curses from each of the three bosses, never more than 6 together; repeats of a curse that does not
+    # stack count once.
+    assert 1 < curses[0] <= 3 and 3 < curses[1] <= 6 and 3 < curses[2] <= 6
 
     for seat in tag.seats:
         send(tag, seat, "loop-vote", True)
@@ -119,3 +121,65 @@ def test_the_cpu_agrees_for_a_missing_player():
     tag.set_cpu([])
     lock_in(tag, [0, 1])
     assert tag.phase == "draft"
+
+
+def test_a_trio_run_stays_in_its_slot_and_a_duo_still_ends_with_its_final_duel():
+    tag = new_team()
+    lock_in(tag, tag.seats)
+    win(tag)
+    storage.write(storage.tag_slot_path(1), tag.checkpoint())
+    assert [entry["run"] is not None for entry in storage.tag_slots()] == [
+        True,
+        False,
+        False,
+    ]
+    assert storage.tag_slot_data(1)["phase"] == "shop"
+    # Two players: a played final duel still empties the slot.
+    duo = dict(tag.checkpoint(), players=tag.players[:2])
+    assert storage.tag_run_over(duo)
+    assert storage.tag_run_over(dict(tag.checkpoint(), phase="gameover"))
+
+
+@pytest.mark.parametrize("level", [0, 6])
+def test_three_bosses_show_and_apply_at_most_six_curses(level):
+    tag = new_team(level=level)
+    for duel in range(1, 10):
+        for curses in (tag.players[0].get("route_curses") or {}).values():
+            assert len(curses) <= tag_team.TRIO_BOSS_CURSES
+        lock_in(tag, tag.seats)
+        assert len(tag.shared["curses"]) <= tag_team.TRIO_CURSE_LIMIT, duel
+        win(tag)
+        if duel < 9:
+            for seat in tag.seats:
+                send(tag, seat, "shop-lock", dict(intent="next"))
+
+
+def test_two_players_keep_every_curse():
+    duo = dict(tag_players=None)
+    assert tag_team.active_curses(duo, list("123456789")) == list("123456789")
+    assert tag_team.boss_curses(duo, list("123")) == list("123")
+
+
+def test_challenge_level_rules_name_the_raised_life_points():
+    text = challenge_levels.level_description
+    assert "12000 LP" in text(dict(tag_players=3), 1)
+    assert "6000 LP" in text(dict(tag_players=3), 4)
+    assert "8000 LP" in text(dict(tag_players=None), 1)
+    assert "4000 LP" in text(dict(tag_players=None), 4)
+
+
+def test_the_lp_endless_adds_is_raised_for_three_too():
+    tag = new_team(level=4)
+    for duel in range(1, 10):
+        lock_in(tag, tag.seats)
+        win(tag)
+        if duel < 9:
+            for seat in tag.seats:
+                send(tag, seat, "shop-lock", dict(intent="next"))
+    for seat in tag.seats:
+        send(tag, seat, "loop-vote", True)
+    for seat in tag.seats:
+        send(tag, seat, "shop-lock", dict(intent="next"))
+    lock_in(tag, tag.seats)
+    # (8000 LP + 2000 for the loop) and half again.
+    assert tag.duel["enemyLP"] == 15000

@@ -1964,6 +1964,7 @@ export class TagUI {
         counts: copies,
         curses,
         level: run.challenge_level ?? 0,
+        trio: run.tag_players === 3,
         cards: (id) => {
           const [name, price = 0] = this.content.artifacts[id] || [id],
             coins = Math.floor(price / 2);

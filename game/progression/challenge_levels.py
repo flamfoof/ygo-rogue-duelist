@@ -7,6 +7,7 @@ campaign_expansion.py checks and awards levels, android/mobile_backend.py serves
 
 import storage
 from game_types import Profile, Run
+from tag_team import TRIO_COUNTDOWN_EXTRA, trio
 
 # Player-facing text of each level, indexed by level number.
 AMPLIFIED_LEVEL = 2  # Amplified Boss Curses: curses count twice from this level
@@ -35,6 +36,20 @@ DESCRIPTIONS = [
 def top():
     """The highest level there is (6, or more when a mod adds levels)."""
     return len(DESCRIPTIONS) - 1
+
+
+# The levels that name LP, as a team of three plays them (tag_team.life_points).
+TRIO_DESCRIPTIONS = {
+    1: "All enemies start with 12000 LP",
+    4: "Start with 6000 LP; between-duel healing capped at 6000 LP",
+}
+
+
+def level_description(run: Run, level: int) -> str:
+    """The rule Challenge Level `level` adds, in this run's numbers."""
+    if trio(run) and level in TRIO_DESCRIPTIONS:
+        return TRIO_DESCRIPTIONS[level]
+    return DESCRIPTIONS[level]
 
 
 def highest(profile: Profile, character):
@@ -129,10 +144,14 @@ def curse_opening_hand(run: Run, hand):
 def curse_description(run: Run, key: str, default):
     """Text of curse `key` for this run: the amplified wording from Level 2 up, else `default`."""
     if run.get("challenge_level", 0) < AMPLIFIED_LEVEL:
-        return default
+        return (
+            trio_time_limit(default, 20)
+            if key == "time_limit" and trio(run)
+            else default
+        )
     # Discord Dec 9 (Nori): amplified Time Limit reads "after 15 turns ... (counting that turn as the 1st turn)", not "20 turns
     # (counting that turn as the 6th turn)"; same count (approved_relic_effects.time_limit starts at 5 passed).
-    return {
+    text = {
         "blindfold": "Monsters your opponent controls are shown to you as face-down cards, until they declare an attack or activate their effects.",
         "frailty": "During this Duel, monsters you control lose 400 ATK.",
         "enemy_power": "Monsters your opponent controls gain 400 ATK.",
@@ -162,6 +181,14 @@ def curse_description(run: Run, key: str, default):
         "ashen_droll": "You cannot add cards to your hand, except by drawing them, and you cannot draw cards, except for your normal draw (1 card) in your Draw Phase.",
         "ojamagic": 'At the start of the Duel: Special Summon 2 "Ojama Tokens" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.',
     }.get(key, default)
+    return trio_time_limit(text, 15) if key == "time_limit" and trio(run) else text
+
+
+def trio_time_limit(text, turns):
+    """Time Limit's text for a team of three, whose countdown is 10 turns longer (long-countdown.js)."""
+    return text.replace(
+        f"after {turns} turns", f"after {turns + TRIO_COUNTDOWN_EXTRA} turns"
+    )
 
 
 def active_modifiers(run: Run):
@@ -199,7 +226,9 @@ def active_modifiers(run: Run):
     for level in range(1, min(top(), run.get("challenge_level", 0)) + 1):
         rows.append(
             dict(
-                kind="level", name="LVL " + str(level), description=DESCRIPTIONS[level]
+                kind="level",
+                name="LVL " + str(level),
+                description=level_description(run, level),
             )
         )
     from content import ARTIFACTS

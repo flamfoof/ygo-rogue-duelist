@@ -1104,7 +1104,11 @@ function duo(ctx, cardData, theme, x, y, w, h) {
   glow.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(x, y, w, h);
-  drawFigure(cardData.tag.portrait, x + w - 238, y + h - 92, 226, 290);
+  const [mate, second] = cardData.tag.mates;
+  // A third duelist stands furthest back, between the other two.
+  if (second)
+    drawFigure(second.portrait, x + (w - 200) / 2, y + h - 140, 200, 250);
+  drawFigure(mate.portrait, x + w - 238, y + h - 92, 226, 290);
   const shade = ctx.createLinearGradient(0, y + h - 210, 0, y + h);
   shade.addColorStop(0, "rgba(0,0,0,0)");
   shade.addColorStop(1, "rgba(0,0,0,.4)");
@@ -1143,7 +1147,10 @@ function tagIdentity(ctx, cardData, theme, x, y, w) {
     fit: w,
     min: 30,
   });
-  text(ctx, theme, `& ${tr(cardData.tag.name)}`, x, y + 100, {
+  const mates = cardData.tag.mates
+    .map((mate) => `& ${tr(mate.name)}`)
+    .join(" ");
+  text(ctx, theme, mates, x, y + 100, {
     upper: true,
     size: 36,
     family: DISPLAY,
@@ -1805,15 +1812,27 @@ export const tagPartner = (run) =>
   (run?.history_mode ?? run?.mode) === "tag"
     ? (run.partner ?? run.history_partner ?? null)
     : null;
+// Every teammate of a Tag run: one with two players, both with three (a history row's partners, the live run's
+// history_partners).
+export const tagPartners = (run) => {
+  const first = tagPartner(run);
+  if (first == null) return [];
+  return run.partners ?? run.history_partners ?? [first];
+};
+// "A and B", or "A, B and C" for a team of three.
+export const teamNames = (names) =>
+  names.length < 2
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 // File and share name of the card.
 export function runCardName(run, content) {
   const name = (id) => content.characters[id]?.name || "Unknown duelist",
-    mate = tagPartner(run),
+    mates = tagPartners(run),
     result =
       run.stage === "complete" || run.result === "complete" ? "Win" : "Loss";
-  return mate == null
-    ? `YGO Rogue Duelist - ${name(run.character)} - ${result}`
-    : `YGO Rogue Duelist - ${name(run.character)} and ${name(mate)} - Tag ${result}`;
+  return mates.length
+    ? `YGO Rogue Duelist - ${teamNames([run.character, ...mates].map(name))} - Tag ${result}`
+    : `YGO Rogue Duelist - ${name(run.character)} - ${result}`;
 }
 // One entry per duel of a loop from the run timeline, null where not reached. The card and the between-duel run progress
 // strip (run-progress.js) both draw from it. The loop defaults to the latest one recorded.
@@ -1975,14 +1994,18 @@ export function runCardData(
       },
     };
   if (mate != null) {
-    // Only this player's deck, shopping and opponents are saved on their device; the teammate is a character.
-    const other = content.characters[mate],
-      deckSize = (run.selected || []).filter(
-        (i) => run.pool?.[i] != null,
-      ).length;
+    // Only this player's deck, shopping and opponents are saved on their device; a teammate is a character.
+    const deckSize = (run.selected || []).filter(
+      (i) => run.pool?.[i] != null,
+    ).length;
     cardData.tag = {
-      name: other?.name || "Teammate",
-      portrait: other?.sprite ? assetURL(`assets/${other.sprite}`) : null,
+      mates: tagPartners(run).map((id) => {
+        const other = content.characters[id];
+        return {
+          name: other?.name || "Teammate",
+          portrait: other?.sprite ? assetURL(`assets/${other.sprite}`) : null,
+        };
+      }),
       own: [
         ["PACKS BOUGHT", count(runStats.packs_bought)],
         ["COINS SPENT", count(runStats.coins_spent)],
@@ -1990,6 +2013,9 @@ export function runCardData(
       ],
     };
   }
+  const team =
+    cardData.tag &&
+    teamNames([cardData.name, ...cardData.tag.mates.map((mate) => mate.name)]);
   // Card artwork is already cached by the startup preload, so the deck uses the same images as the rest of the game.
   const ids = (run.selected || [])
       .map((i) => run.pool?.[i])
@@ -2022,7 +2048,7 @@ export function runCardData(
             ? "RELICLESS RUN CLEARED"
             : `CHALLENGE LEVEL ${level} CLEARED`;
     cardData.deck = deck;
-    cardData.label = `${cardData.tag ? `${cardData.name} and ${cardData.tag.name} won the Tag run` : `${cardData.name} won the run`} ${run.easy ? "in Easy mode" : `at Challenge Level ${level}`} with ${cardData.victories} of ${runLength} victories: ${cardData.title.toLowerCase()}.`;
+    cardData.label = `${cardData.tag ? `${team} won the Tag run` : `${cardData.name} won the run`} ${run.easy ? "in Easy mode" : `at Challenge Level ${level}`} with ${cardData.victories} of ${runLength} victories: ${cardData.title.toLowerCase()}.`;
   } else {
     cardData.eyebrow = `${cardData.tag ? "TAG RUN" : "RUN"} LOST · DUEL ${lostDuel} OF ${runLength}`;
     cardData.title = "THE SHADOWS CLAIM THIS RUN";
@@ -2052,7 +2078,7 @@ export function runCardData(
       card: killer ? cardImage(killer.id) : "",
     };
     cardData.label =
-      `${cardData.tag ? `${cardData.name} and ${cardData.tag.name} lost the Tag run` : `${cardData.name} lost`} on duel ${lostDuel} of ${runLength} ${run.easy ? "in Easy mode" : `at Challenge Level ${level}`}. ${run.loss?.text || ""}`.trim();
+      `${cardData.tag ? `${team} lost the Tag run` : `${cardData.name} lost`} on duel ${lostDuel} of ${runLength} ${run.easy ? "in Easy mode" : `at Challenge Level ${level}`}. ${run.loss?.text || ""}`.trim();
   }
   return cardData;
 }
@@ -2109,7 +2135,12 @@ async function withImages(cardData) {
     );
   const tag = cardData.tag && {
     ...cardData.tag,
-    portrait: await load(cardData.tag.portrait),
+    mates: await Promise.all(
+      cardData.tag.mates.map(async (mate) => ({
+        ...mate,
+        portrait: await load(mate.portrait),
+      })),
+    ),
   };
   return {
     ...cardData,

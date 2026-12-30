@@ -47568,6 +47568,12 @@ body.team-duel .duel .inspection {
   margin-bottom: var(--onslaught-foot, 0);
 }
 
+/* A 30-turn Final Countdown (final-countdown-chips.js). */
+.lpbar .final-countdown.long {
+  color: #ff6b6b;
+  border-color: #ff6b6b;
+}
+
 .seat-badge {
   flex: none;
   padding: 1px 5px;
