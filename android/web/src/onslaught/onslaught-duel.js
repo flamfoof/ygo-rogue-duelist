@@ -21,6 +21,7 @@ import {
   onslaughtScript,
   seatRules,
 } from "./onslaught-scripts.js";
+import { curseRules } from "./onslaught-curses.js";
 import {
   reversalRequest,
   reversalRules,
@@ -134,7 +135,8 @@ export class OnslaughtDuel {
     this.load(decks, setup, options);
   }
 
-  load(decks, setup, { attackBanTurns = this.game.attackBanTurns }) {
+  load(decks, setup, options) {
+    const { attackBanTurns = this.game.attackBanTurns, curses = [] } = options;
     for (const name of ["constant.lua", "utility.lua"])
       this.core.loadScript(this.handle, name, this.scripts[name]);
     this.lua("Debug.EnableRotation()");
@@ -157,6 +159,7 @@ export class OnslaughtDuel {
       battleLockRules,
       statCapRules,
       reversalWatchers,
+      curseRules(curses),
     ])
       this.lua(script);
     if (attackBanTurns > 0) this.lua(attackBan(attackBanTurns));

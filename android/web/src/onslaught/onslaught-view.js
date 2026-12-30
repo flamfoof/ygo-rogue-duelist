@@ -9,9 +9,10 @@ import { countAction, createActions } from "./onslaught-actions.js";
 import { BENCH, OnslaughtDuel } from "./onslaught-duel.js";
 import {
   canAttack,
+  comingTurns,
   countdownTarget,
   nextFight,
-  upcomingFights,
+  turnsUntil,
 } from "./onslaught-turns.js";
 
 const SEATS = [0, 1, 2];
@@ -34,9 +35,17 @@ export class OnslaughtView extends TagDuel {
   }
 
   // `decks` and `names` are by game seat; `order` is the turn order setting ("pairs" or "circle").
-  startOnslaught({ decks, names, seed, order, turnLimit, startingLP = 8000 }) {
+  startOnslaught({
+    decks,
+    names,
+    seed,
+    order,
+    turnLimit,
+    startingLP = 8000,
+    curses = [],
+  }) {
     this.seatNames = names;
-    this.options = { decks, seed, order, turnLimit, startingLP };
+    this.options = { decks, seed, order, turnLimit, startingLP, curses };
     this.presentationKey = seed;
     this.pvp = true;
     this.team = false;
@@ -204,12 +213,7 @@ export class OnslaughtView extends TagDuel {
   // Everything about the three players that the screen shows beside the board.
   table(seat) {
     const { game, lifePoints, sides } = this.duel;
-    // The turns after this one: upcomingFights starts with the current turn.
-    const ahead = game.result
-      ? []
-      : upcomingFights(game, TURNS_AHEAD + 1).slice(1);
-    // How many turns until this seat takes one, 0 if none is in sight.
-    const upIn = ahead.findIndex(([actor]) => actor === seat) + 1;
+    const ahead = game.result ? [] : comingTurns(game, TURNS_AHEAD);
     return {
       seat,
       names: this.seatNames,
@@ -222,7 +226,7 @@ export class OnslaughtView extends TagDuel {
       current: [...game.fight],
       next: game.result ? null : nextFight(game),
       ahead,
-      upIn,
+      upIn: turnsUntil(game, seat),
       // Nobody sits out once a player is gone.
       sittingOut:
         SEATS.find((s) => game.alive[s] && !game.fight.includes(s)) ?? null,

@@ -271,13 +271,14 @@ export function maybeReverse(duel, random) {
 }
 
 // A duel between three of the game's Decks, chosen and shuffled from `seed`, and the random source that plays it.
-export function randomGame(engine, seed, order) {
+export function randomGame(engine, seed, order, options = {}) {
   const random = randomSource(seed * 7919);
   const chosen = shuffled(engine.deckPool, random).slice(0, 3);
   const duel = new OnslaughtDuel({
     ...engine,
     seed,
     order,
+    ...options,
     decks: chosen.map((deck) => ({
       main: shuffled(deck.main, random),
       extra: deck.extra,

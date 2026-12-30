@@ -2,6 +2,7 @@
 // one row of relics and one of packs, and a bar with your own choice. draft-ui.js draws it for rooms with
 // room.onslaught; 1v1 and 2v2 keep DraftUI.pickingMarkup. Offers and players come from the room, so other sizes work.
 import { esc } from "../survey/survey-common.js";
+import { hexMarkup } from "./onslaught-hex-panel.js";
 import { onslaughtAwayMarkup, seatName } from "./onslaught-lobby.js";
 import { MATCH_TARGET, gamePoints } from "./onslaught-scoring.js";
 import {
@@ -147,7 +148,7 @@ export function rewardsMarkup(ui) {
   const viewCards = ui.hasDeck()
     ? '<button data-collector="view-deck">View cards</button>'
     : "";
-  return `<section class="onslaught-rewards ${kinds.length === 1 ? "packs-only" : ""}"><div class="reward-head"><h2>Draft ${room.round}</h2>${orderMarkup(ui)}<span class="reward-minimum">Deck ${deckMinimum(room.round)}+</span>${viewCards}</div><div class="reward-status">${resultMarkup(ui)}${onslaughtAwayMarkup(room)}</div><div class="reward-rows">${kinds.map((kind) => rowMarkup(ui, kind)).join("")}</div>${barMarkup(ui, kinds)}</section>`;
+  return `<section class="onslaught-rewards ${kinds.length === 1 ? "packs-only" : ""}"><div class="reward-head"><h2>Draft ${room.round}</h2>${orderMarkup(ui)}<span class="reward-minimum">Deck ${deckMinimum(room.round)}+</span>${viewCards}</div><div class="reward-status">${resultMarkup(ui)}${onslaughtAwayMarkup(room)}${hexMarkup(ui)}</div><div class="reward-rows">${kinds.map((kind) => rowMarkup(ui, kind)).join("")}</div>${barMarkup(ui, kinds)}</section>`;
 }
 
 // Starts the bar's description with the offer chosen last. Call after each draw.

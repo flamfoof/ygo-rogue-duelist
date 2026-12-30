@@ -132,6 +132,21 @@ export function upcomingFights(game, count) {
   return fights;
 }
 
+// The turns after this one, in the order they come.
+export const comingTurns = (game, count) =>
+  upcomingFights(game, count + 1).slice(1);
+
+// Far enough ahead for any wait, several reversals included.
+const LONGEST_WAIT = 18;
+
+// How many turns until `seat` takes one; 0 if they are out or the turn limit comes first.
+export function turnsUntil(game, seat) {
+  if (game.result || !game.alive[seat]) return 0;
+  const left = game.suddenDeath ? LONGEST_WAIT : game.turnLimit - game.turn;
+  const coming = comingTurns(game, Math.min(left, LONGEST_WAIT));
+  return coming.findIndex(([actor]) => actor === seat) + 1;
+}
+
 // The turn number of the `count`th turn, from this one on, with `seat` on the board: when a counting card finishes.
 export function turnOfBoardTurn(game, seat, count) {
   if (!game.alive[seat]) throw new Error(`Seat ${seat} is out of the game`);

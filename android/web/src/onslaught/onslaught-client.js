@@ -79,6 +79,10 @@ async function createView(ui, room) {
     order: turnOrder,
     turnLimit,
     startingLP: room.lp || undefined,
+    curses: (room.onslaught.hex?.active ?? []).map(({ target, curse }) => ({
+      seat: gameSeat(room, target),
+      curse,
+    })),
   });
   return view;
 }

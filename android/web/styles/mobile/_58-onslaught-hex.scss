@@ -1,0 +1,83 @@
+// "Hex a rival" (src/onslaught/onslaught-hex-panel.js): the choice window and the lines on the screens between duels.
+@use "55-onslaught-rewards" as *;
+
+.hex-news {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.hex-open {
+  @include main-action;
+
+  padding: 4px 14px;
+}
+
+.onslaught-hex {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  overflow: auto;
+  padding: 10px;
+  background: rgb(3 8 12 / 72%);
+
+  > section {
+    @include panel($edge: rgb(214 122 255 / 55%));
+
+    display: grid;
+    gap: 10px;
+    width: min(720px, 100%);
+    margin: auto;
+    padding: 12px 16px;
+    text-align: center;
+  }
+
+  h2,
+  p {
+    margin: 0;
+  }
+}
+
+.hex-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hex-choice {
+  @include panel;
+
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 140px;
+  padding: 8px 12px;
+  color: inherit;
+
+  &[aria-pressed="true"] {
+    border-color: #ffd76a;
+    box-shadow: 0 0 12px rgb(255 206 97 / 55%);
+  }
+}
+
+.hex-curse {
+  flex: 1 1 180px;
+  max-width: 220px;
+
+  span {
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+
+.hex-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+
+  .hex-cast {
+    @include main-action;
+  }
+}

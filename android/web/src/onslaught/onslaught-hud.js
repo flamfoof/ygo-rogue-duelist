@@ -3,6 +3,7 @@
 // player whose offline time is used up. The column shrinks to make room (_53-onslaught.scss), so no text runs under.
 // Rotating 1v1v1 rooms fill the same two boxes with their own text (draft/rotating-hud.js).
 import { esc } from "../survey/survey-common.js";
+import { activeCurses } from "./onslaught-hex-panel.js";
 
 const TURNS_ID = "onslaught-turns";
 const PLAYERS_ID = "onslaught-players";
@@ -38,7 +39,10 @@ function lifeLine(table, room) {
         : seat === table.sittingOut
           ? "sitting out"
           : "";
-      return `<li class="${state ? "is-away" : ""}">${playerTag(table, room, seat)} <span>${table.alive[seat] ? table.lifePoints[seat] + " LP" : room.onslaught.forfeit === room.onslaught.order[seat] ? "Forfeited" : "Out"}</span>${state === "sitting out" ? " <em>Sitting out</em>" : ""}</li>`;
+      const curses = activeCurses(room, roomSeat(room, seat))
+        .map((name) => ` <em class="onslaught-curse">${esc(name)}</em>`)
+        .join("");
+      return `<li class="${state ? "is-away" : ""}">${playerTag(table, room, seat)} <span>${table.alive[seat] ? table.lifePoints[seat] + " LP" : room.onslaught.forfeit === room.onslaught.order[seat] ? "Forfeited" : "Out"}</span>${state === "sitting out" ? " <em>Sitting out</em>" : ""}${curses}</li>`;
     })
     .join("");
 }
@@ -71,8 +75,8 @@ function absentPrompts(ui, table, room) {
 }
 
 // For the player sitting out: when their own turn comes.
-function upLine({ seat, sittingOut, upIn, turn, turnLimit }) {
-  if (seat !== sittingOut || !upIn || turn + upIn > turnLimit) return "";
+function upLine({ seat, sittingOut, upIn }) {
+  if (seat !== sittingOut || !upIn) return "";
   const when = upIn === 1 ? "next turn" : `in ${upIn} turns`;
   return `<span class="onslaught-up">You're up ${when}</span>`;
 }

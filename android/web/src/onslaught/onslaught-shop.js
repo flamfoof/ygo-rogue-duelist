@@ -13,6 +13,7 @@ import {
   roomLists,
 } from "./onslaught-bans.js";
 import { copyLimit } from "./onslaught-lists.js";
+import { hexMarkup } from "./onslaught-hex-panel.js";
 import { onslaughtAwayMarkup, seatName } from "./onslaught-lobby.js";
 import {
   coins,
@@ -171,7 +172,7 @@ function counterMarkup(ui) {
     ui.shopTab === "bans"
       ? ""
       : `<button data-collector="shop-reroll" ${shop.rerollPrice > gold || done ? "disabled" : ""}><b>Reroll stock</b><span>${coins(shop.rerollPrice)}</span></button>`;
-  return `<aside class="shop-side"><div class="shop-wallet"><span class="shop-coins" role="img" aria-label="${gold} coins">${coins(gold)}</span><time data-screen-clock></time></div>${earnedMarkup(ui)}${basketMarkup(ui)}<p class="shop-left" role="status">${status}</p>${buy}${next}<div class="shop-tools">${reroll}<button data-collector="edit">Edit deck</button></div>${onslaughtAwayMarkup(ui.room)}${playersMarkup(ui)}</aside>`;
+  return `<aside class="shop-side"><div class="shop-wallet"><span class="shop-coins" role="img" aria-label="${gold} coins">${coins(gold)}</span><time data-screen-clock></time></div>${earnedMarkup(ui)}${basketMarkup(ui)}<p class="shop-left" role="status">${status}</p>${buy}${next}<div class="shop-tools">${reroll}<button data-collector="edit">Edit deck</button></div>${onslaughtAwayMarkup(ui.room)}${hexMarkup(ui)}${playersMarkup(ui)}</aside>`;
 }
 
 function tabsMarkup(ui, bans) {

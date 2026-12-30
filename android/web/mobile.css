@@ -47303,6 +47303,9 @@ img.card-loading {
 #onslaught-players .onslaught-life .is-away {
   opacity: 0.6;
 }
+#onslaught-players .onslaught-life .onslaught-curse {
+  color: #d9a2ff;
+}
 #onslaught-players .onslaught-absent {
   padding: 6px 10px;
   text-align: center;
@@ -48971,4 +48974,112 @@ body.team-duel .duel .inspection {
   .shop-basket {
     display: none;
   }
+}
+.hex-news {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.hex-open {
+  border: 1px solid #fff0b8;
+  border-radius: 0 10px 0 10px;
+  background: linear-gradient(#ffe49a, #e0a52e 55%, #c98a1c);
+  color: #1d1503;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 14px rgba(255, 206, 97, 0.45);
+}
+.hex-open:disabled {
+  border-color: rgba(188, 223, 246, 0.28);
+  background: #1a2f3b;
+  color: #a9bfca;
+  text-shadow: none;
+  box-shadow: none;
+  opacity: 1;
+}
+.hex-open {
+  padding: 4px 14px;
+}
+
+.onslaught-hex {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  overflow: auto;
+  padding: 10px;
+  background: rgba(3, 8, 12, 0.72);
+}
+.onslaught-hex > section {
+  border: 1px solid rgba(214, 122, 255, 0.55);
+  border-radius: 0 10px 0 10px;
+  background: linear-gradient(160deg, rgba(23, 48, 62, 0.9490196078), rgba(10, 23, 33, 0.9607843137));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  display: grid;
+  gap: 10px;
+  width: min(720px, 100%);
+  margin: auto;
+  padding: 12px 16px;
+  text-align: center;
+}
+.onslaught-hex h2,
+.onslaught-hex p {
+  margin: 0;
+}
+
+.hex-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hex-choice {
+  border: 1px solid rgba(188, 223, 246, 0.34);
+  border-radius: 0 10px 0 10px;
+  background: linear-gradient(160deg, rgba(23, 48, 62, 0.9490196078), rgba(10, 23, 33, 0.9607843137));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 140px;
+  padding: 8px 12px;
+  color: inherit;
+}
+.hex-choice[aria-pressed=true] {
+  border-color: #ffd76a;
+  box-shadow: 0 0 12px rgba(255, 206, 97, 0.55);
+}
+
+.hex-curse {
+  flex: 1 1 180px;
+  max-width: 220px;
+}
+.hex-curse span {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.hex-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.hex-buttons .hex-cast {
+  border: 1px solid #fff0b8;
+  border-radius: 0 10px 0 10px;
+  background: linear-gradient(#ffe49a, #e0a52e 55%, #c98a1c);
+  color: #1d1503;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 14px rgba(255, 206, 97, 0.45);
+}
+.hex-buttons .hex-cast:disabled {
+  border-color: rgba(188, 223, 246, 0.28);
+  background: #1a2f3b;
+  color: #a9bfca;
+  text-shadow: none;
+  box-shadow: none;
+  opacity: 1;
 }
