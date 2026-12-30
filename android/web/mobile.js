@@ -17470,7 +17470,9 @@ async function action(a, el = { dataset: {} }, silent = false) {
           : "Surrender the team’s run?",
         tagUI.isCollector
           ? surrenderMarkup(
-              "This concedes the current duel. Your opponent gains one win in the best-of-three match.",
+              tagUI.room?.onslaught
+                ? "This takes you out of the current duel. The other two play on."
+                : "This concedes the current duel. Your opponent gains one win in the best-of-three match.",
               "close",
             )
           : surrenderMarkup("This ends the current run.", "close"),
