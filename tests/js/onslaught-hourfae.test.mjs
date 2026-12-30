@@ -28,6 +28,8 @@ import {
   passUntil,
   summon,
 } from "./onslaught-script.mjs";
+import { randomAnswer, randomGame } from "./onslaught-engine.mjs";
+import { engines, firstDifference } from "./onslaught-lockstep.mjs";
 
 const HOURFAE = JSON.parse(
   fs.readFileSync(
@@ -59,6 +61,7 @@ const TIME_WIZARD = 71625222;
 const [A, B_SEAT, C] = [0, 1, 2];
 const BENCH_SIDE = 4;
 const MAX_ANSWERS = 3000;
+const LOCKSTEP_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const set = (duel, side, code, sequence = 0) =>
   duel.addCard(side, code, L.SZONE, sequence, P.FACEDOWN);
@@ -414,6 +417,28 @@ describeEngine("counters and other players' boards", () => {
       `if Duel.GetLP(${duel.sideOf(B_SEAT)})~=7050 then error("LP") end`,
     );
     done(duel);
+  });
+});
+
+describeEngine("lockstep", () => {
+  it("two clients agree on random duels full of Hourfae cards", () => {
+    const own = HOURFAE.cards.map((card) => card.id);
+    for (const seed of LOCKSTEP_SEEDS) {
+      const games = engines.map((copy) => {
+        const deckPool = copy.deckPool.map((deck) => ({
+          ...deck,
+          main: [...own, ...deck.main.slice(own.length)],
+        }));
+        return randomGame({ ...copy, deckPool }, seed, "pairs");
+      });
+      const difference = firstDifference(
+        games.map(({ duel }) => duel),
+        ({ prompt }, copy) =>
+          randomAnswer(prompt, games[copy].random, engines[copy].cardData),
+      );
+      expect(difference, `seed ${seed}`).toBeNull();
+      games.forEach(({ duel }) => done(duel));
+    }
   });
 });
 
