@@ -48172,8 +48172,18 @@ body.team-duel .duel .inspection {
     display: none;
   }
 }
-.onslaught-midpoint .onslaught-changed {
+.onslaught-changed,
+.onslaught-changed * {
   color: #ff7a7a;
+}
+
+.onslaught-changed-relic {
+  outline: 2px solid #ff7a7a;
+}
+
+.onslaught-hud-relics .draft-owned-relic {
+  width: 22px;
+  height: 22px;
 }
 
 .gold-action {
