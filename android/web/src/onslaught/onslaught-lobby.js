@@ -3,6 +3,7 @@
 import { esc } from "../survey/survey-common.js";
 import { MATCH_TARGET } from "./onslaught-scoring.js";
 import { DEFAULT_TURN_LIMIT } from "./onslaught-turns.js";
+import { saveControlsMarkup } from "./onslaught-save-controls.js";
 
 const SEATS = [0, 1, 2];
 const MINUTE_MS = 60000;
@@ -115,7 +116,8 @@ export function onslaughtAwayMarkup(room) {
     );
   return lines
     .map((line) => `<p class="onslaught-away" role="status">${line}</p>`)
-    .join("");
+    .join("")
+    .concat(saveControlsMarkup(room));
 }
 
 export const matchesWonText = (won) =>

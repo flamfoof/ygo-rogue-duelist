@@ -3,6 +3,7 @@
 // player whose offline time is used up. The column shrinks to make room (_53-onslaught.scss), so no text runs under.
 // Rotating 1v1v1 rooms fill the same two boxes with their own text (draft/rotating-hud.js).
 import { esc } from "../survey/survey-common.js";
+import { saveControlsMarkup } from "./onslaught-save-controls.js";
 
 const TURNS_ID = "onslaught-turns";
 const PLAYERS_ID = "onslaught-players";
@@ -81,7 +82,7 @@ function turnsMarkup(ui, table, room) {
 }
 
 const playersMarkup = (ui, table, room) =>
-  `<ul class="onslaught-life">${lifeLine(table, room)}</ul>${absentPrompts(ui, table, room)}`;
+  `<ul class="onslaught-life">${lifeLine(table, room)}</ul>${absentPrompts(ui, table, room)}${saveControlsMarkup(room)}`;
 
 function onClick(ui, event) {
   const absent = event.target.closest("[data-onslaught-absent]");

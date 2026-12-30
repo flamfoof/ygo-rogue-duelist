@@ -62,6 +62,14 @@ import {
   removeOnslaughtHud,
 } from "../onslaught/onslaught-hud.js";
 import {
+  acceptSave,
+  addSavedButton,
+  markViewer,
+  renderSaveScreen,
+  saveAction,
+  trackSaveState,
+} from "../onslaught/onslaught-save.js";
+import {
   onslaughtDeckErrors,
   usablePool,
 } from "../onslaught/onslaught-cards.js";
@@ -1025,7 +1033,7 @@ export class DraftUI extends CollectorUI {
       result.room.winner = winners.includes(result.seat)
         ? result.seat
         : winners[0];
-    if (!this.alive) return;
+    if (!this.alive || (await acceptSave(this, result))) return;
     if (
       !result.record?.room ||
       !result.room ||
@@ -1160,6 +1168,14 @@ export class DraftUI extends CollectorUI {
       return;
     }
     await super.accept(result);
+  }
+  hydrate(result) {
+    super.hydrate(result);
+    markViewer(this, result.room, result.seat);
+  }
+  hubClock(message) {
+    super.hubClock(message);
+    trackSaveState(this, message);
   }
   // Rotating 1v1v1: a new duel of the cycle starts, often straight after the last one. The duel screen is built anew.
   announceDuel({ room, seat }) {
@@ -1686,6 +1702,7 @@ export class DraftUI extends CollectorUI {
       .querySelectorAll(".duel-portrait-timer")
       .forEach((el) => el.remove());
     clearDuelEmotes();
+    if (renderSaveScreen(this)) return;
     if (this.mode === "characters") {
       this.selectedCharacter ??= this.content.playable[0];
       this.root.innerHTML = draftCharacterSelect(
@@ -1698,6 +1715,7 @@ export class DraftUI extends CollectorUI {
           unlocked: alternateUnlocked(this.profile, this.selectedCharacter),
         },
       );
+      addSavedButton(this);
       return;
     }
     if (this.mode === "picking") {
@@ -2090,6 +2108,7 @@ export class DraftUI extends CollectorUI {
   // editor actions, the host options, character select, Quick Match, host/join, packs, picking, match end and leaving.
   // Unknown actions go to CollectorUI.action().
   async action(action, el = { dataset: {} }) {
+    if (await saveAction(this, action, el)) return;
     if (action === "view-deck") {
       this.viewDeck();
       return;
