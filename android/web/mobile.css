@@ -47724,6 +47724,11 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
   grid-template-columns: auto minmax(120px, 250px) minmax(0, 1fr) auto;
 }
 
+.reward-head [data-collector=view-deck],
+.last-result button {
+  min-height: 42px;
+}
+
 .reward-bar-title {
   max-width: 7em;
   font-size: 18px;
@@ -47966,6 +47971,12 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
   .reward-bar-title {
     font-size: 14px;
   }
+  .onslaught-rewards:not(.packs-only) .reward-bar {
+    grid-template-columns: auto repeat(2, minmax(0, 1fr)) 200px;
+  }
+  .onslaught-rewards:not(.packs-only) .offer-detail {
+    display: none;
+  }
 }
 .gold-action {
   border: 1px solid #fff0b8;
@@ -47997,8 +48008,13 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
   margin: 0 auto;
 }
 .onslaught-shop .offer-detail {
-  min-height: 40px;
-  max-height: 40px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.8em;
+  max-height: 2.8em;
+  line-height: 1.4;
 }
 .onslaught-shop .price-coin {
   width: 1em;
@@ -48035,6 +48051,7 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
 .shop-tiles {
   flex: 1;
   display: grid;
+  grid-template-rows: fit-content(100%);
   grid-template-columns: repeat(var(--offers), minmax(0, 1fr));
   gap: 10px;
   min-height: 0;
@@ -48072,13 +48089,24 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
   object-fit: contain;
   pointer-events: none;
 }
+.shop-tile.is-card .offer-art {
+  flex: 0 1 auto;
+  aspect-ratio: 421/614;
+}
 .shop-tile > b {
   font-size: 13px;
   line-height: 1.2;
 }
 .shop-tile .price-badge {
+  position: static;
+  order: 1;
+  align-self: flex-end;
   padding: 4px 7px;
   font-size: 15px;
+}
+.shop-tile .limit-mark {
+  right: auto;
+  left: 4px;
 }
 .shop-tile:hover {
   border-color: #bcdff6;
@@ -48221,6 +48249,7 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
     padding: 3px;
   }
   .shop-tile .price-badge {
+    position: absolute;
     padding: 2px 4px;
     font-size: 12px;
   }
@@ -48270,15 +48299,24 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
 }
 @media (max-width: 700px) {
   .onslaught-shop {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+  .onslaught-shop > *,
+  .onslaught-shop .shop-side > * {
+    grid-row: auto;
+    grid-column: 1/-1;
   }
   .onslaught-shop .offer-detail {
     order: 2;
   }
+  .onslaught-shop .shop-side > .shop-finish,
+  .onslaught-shop .shop-side > .shop-buy-marked {
+    grid-column: auto;
+    min-height: 52px;
+  }
   .shop-goods {
-    flex: 1;
     order: 1;
     display: block;
     overflow: hidden auto;
@@ -48315,12 +48353,11 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
     order: 3;
     grid-template-columns: 1fr 1fr;
   }
-  .shop-buy-marked {
+  .shop-finish {
     order: 4;
   }
-  .shop-finish {
+  .shop-buy-marked {
     order: 5;
-    min-height: 48px;
   }
 }
 .limit-mark {
@@ -48373,6 +48410,10 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
   border-color: #bcdff6;
   background: linear-gradient(#cfe9fa, #9fcbe6);
   color: #07141c;
+}
+.shop-tabs button[aria-selected=true] .tab-dot {
+  background: #8a4b00;
+  box-shadow: none;
 }
 
 .tab-dot {
@@ -48434,6 +48475,7 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
 .list-offers {
   flex: 1;
   display: grid;
+  grid-template-rows: fit-content(100%);
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   min-height: 0;
@@ -48456,7 +48498,8 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
 }
 
 .list-card {
-  flex: 1;
+  flex: 0 1 auto;
+  aspect-ratio: 421/614;
   position: relative;
   min-height: 0;
   padding: 0;
@@ -48487,6 +48530,7 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
 
 .list-choices {
   display: grid;
+  margin-top: auto;
   gap: 5px;
 }
 
@@ -48503,6 +48547,9 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.list-choice em {
+  font-style: normal;
 }
 .list-choice .limit-mark {
   position: static;
@@ -48550,12 +48597,14 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
 }
 .list-bought .offer-art {
   position: relative;
+  flex: none;
   height: 100%;
   max-height: 260px;
 }
 .list-bought .offer-art img {
+  display: block;
+  width: auto;
   height: 100%;
-  object-fit: contain;
 }
 .list-bought p {
   display: grid;
@@ -48640,7 +48689,9 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
     font-size: 14px;
   }
   .shop-lists {
+    grid-template-rows: 100% auto;
     gap: 4px 10px;
+    overflow: hidden auto;
   }
   .list-row {
     gap: 4px;
@@ -48648,13 +48699,43 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
   .list-row h3 {
     font-size: 14px;
   }
+  .list-row header {
+    align-items: center;
+    padding-bottom: 3px;
+  }
   .list-row header p {
     display: none;
   }
+  .list-reroll {
+    grid-row: 1;
+    min-height: 34px;
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+  .list-offers {
+    gap: 6px;
+  }
+  .list-offer {
+    gap: 4px;
+    padding: 4px;
+  }
   .list-choice {
     min-height: 40px;
-    padding: 3px 6px;
+    padding: 3px 5px;
     font-size: 12px;
+  }
+  .is-lift .list-choice {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+  .list-choice .limit-mark + em {
+    display: none;
+  }
+  .is-bans .offer-detail {
+    min-height: 1.4em;
+    max-height: 1.4em;
+    -webkit-line-clamp: 1;
   }
   .list-now img {
     height: 44px;
@@ -48667,27 +48748,27 @@ body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {
   }
 }
 @media (max-width: 700px) {
-  .shop-tabs {
+  .onslaught-shop .shop-tabs {
+    grid-column: 1/-1;
     order: 1;
   }
-  .shop-tabs button {
+  .onslaught-shop .shop-tabs button {
     flex: 1;
   }
   .shop-lists {
-    flex: 1;
     order: 1;
     display: block;
     overflow: hidden auto;
   }
   .list-row {
-    margin-bottom: 14px;
+    margin-bottom: 10px;
   }
   .list-offers {
     flex: none;
     grid-auto-flow: column;
     grid-auto-columns: 42%;
     grid-template-columns: none;
-    height: 300px;
+    height: 262px;
     overflow: auto hidden;
     scrollbar-width: thin;
   }

@@ -52,6 +52,11 @@
       border-color: #bcdff6;
       background: linear-gradient(#cfe9fa, #9fcbe6);
       color: #07141c;
+
+      .tab-dot {
+        background: #8a4b00;
+        box-shadow: none;
+      }
     }
   }
 }
@@ -113,6 +118,7 @@
 .list-offers {
   flex: 1;
   display: grid;
+  grid-template-rows: fit-content(100%);
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   min-height: 0;
@@ -134,8 +140,10 @@
       0 0 14px rgb(255 206 97 / 55%);
   }
 }
+// As tall as a card, so that the mark sits on its corner.
 .list-card {
-  flex: 1;
+  flex: 0 1 auto;
+  aspect-ratio: 421 / 614;
   position: relative;
   min-height: 0;
   padding: 0;
@@ -165,6 +173,7 @@
 }
 .list-choices {
   display: grid;
+  margin-top: auto;
   gap: 5px;
 }
 .list-choice {
@@ -180,6 +189,9 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+  }
+  em {
+    font-style: normal;
   }
   .limit-mark {
     position: static;
@@ -213,12 +225,14 @@
 
   .offer-art {
     position: relative;
+    flex: none;
     height: 100%;
     max-height: 260px;
   }
   .offer-art img {
+    display: block;
+    width: auto;
     height: 100%;
-    object-fit: contain;
   }
   p {
     display: grid;
@@ -306,8 +320,11 @@
     padding: 4px 10px;
     font-size: 14px;
   }
+  // The two rows fill the screen; the current list is below them.
   .shop-lists {
+    grid-template-rows: 100% auto;
     gap: 4px 10px;
+    overflow: hidden auto;
   }
   .list-row {
     gap: 4px;
@@ -315,14 +332,46 @@
     h3 {
       font-size: 14px;
     }
+    header {
+      align-items: center;
+      padding-bottom: 3px;
+    }
     header p {
       display: none;
     }
   }
+  .list-reroll {
+    grid-row: 1;
+    min-height: 34px;
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+  .list-offers {
+    gap: 6px;
+  }
+  .list-offer {
+    gap: 4px;
+    padding: 4px;
+  }
   .list-choice {
     min-height: 40px;
-    padding: 3px 6px;
+    padding: 3px 5px;
     font-size: 12px;
+
+    .is-lift & {
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+    }
+    // The round mark already says how many copies.
+    .limit-mark + em {
+      display: none;
+    }
+  }
+  .is-bans .offer-detail {
+    min-height: 1.4em;
+    max-height: 1.4em;
+    -webkit-line-clamp: 1;
   }
   .list-now img {
     height: 44px;
@@ -337,7 +386,8 @@
 
 // Upright phones.
 @media (max-width: 700px) {
-  .shop-tabs {
+  .onslaught-shop .shop-tabs {
+    grid-column: 1 / -1;
     order: 1;
 
     button {
@@ -345,20 +395,19 @@
     }
   }
   .shop-lists {
-    flex: 1;
     order: 1;
     display: block;
     overflow: hidden auto;
   }
   .list-row {
-    margin-bottom: 14px;
+    margin-bottom: 10px;
   }
   .list-offers {
     flex: none;
     grid-auto-flow: column;
     grid-auto-columns: 42%;
     grid-template-columns: none;
-    height: 300px;
+    height: 262px;
     overflow: auto hidden;
     scrollbar-width: thin;
   }

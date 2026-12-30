@@ -46420,5 +46420,341 @@
   "en": "Targets",
   "kind": "exact",
   "ctx": "duel effect list"
+ },
+ {
+  "group": "ui",
+  "en": "Up next",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Last",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Picked",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Picking",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Pick order",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Last game",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Standings",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Matches won",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Choose one",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Choose one · 3 boosters",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Not chosen",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "You picked",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Marked for later",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Stock",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Ban list",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Something to buy",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Reroll stock",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Keep shopping",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Shopping",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "{0} coins left after this",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Last game:",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "for your place,",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "for actions",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Tap an item to choose it. Hold it to read more.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Ban a card",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "No Deck may hold it from the next game on, yours included.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "No card to ban this time.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Limit a card",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Every Deck may hold only this many copies from the next game on.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "No card to limit: nobody else plays 2 or more copies.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Ban",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Banned",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Limited to 1 copy",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Limited to 2 copies",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "1 copy",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "2 copies",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Lift ban",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Lift limit",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Ban: {0}",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Limited to 1 copy: {0}",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Limited to 2 copies: {0}",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Lift ban: {0}",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Lift limit: {0}",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "On the list",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "On the list now",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "No card is banned or limited yet.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Starts with the next game. This row opens again in the next shop.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Changes to the ban list",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Off the list",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "+{0} coins: a card of your Deck was banned.",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "+{0} coins back: someone else bought it too.",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Copies over the limit were taken out of your Deck. They stay in your collection.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "{0} is banned.",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "{0} is limited to {1}.",
+  "kind": "pattern",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Between games",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
  }
 ]

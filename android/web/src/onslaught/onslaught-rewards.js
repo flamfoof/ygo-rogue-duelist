@@ -48,7 +48,7 @@ function orderMarkup(ui) {
   const state = (seat) => {
     if (room.picks[seat]) return ["is-done", "Picked"];
     if (seat === now) return ["is-now", seat === me ? "Your turn" : "Picking"];
-    return ["", seat === next ? "Next" : "Last"];
+    return ["", seat === next ? "Up next" : "Last"];
   };
   const seats = room.pickOrder.map((seat) => {
     const [status, label] = state(seat);

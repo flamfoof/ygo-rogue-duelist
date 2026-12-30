@@ -21,7 +21,10 @@ import {
   wireOfferDetail,
 } from "./onslaught-screen.js";
 
-const DETAIL_HINT = "Tap an item to choose it. Hold it to read more.";
+const DETAIL_HINTS = {
+  stock: "Tap an item to choose it. Hold it to read more.",
+  bans: "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.",
+};
 const LIST_ROWS = ["ban", "limit"];
 const STOCK_ROWS = [
   ["featured", "Featured stock"],
@@ -172,7 +175,7 @@ export function shopMarkup(ui) {
   const bans = ui.shopTab === "bans";
   // Coins not yet spoken for by what is marked: tiles dearer than this cannot be marked.
   ui.shopCoinsLeft = ui.duelist.gold - totalPrice(ui);
-  return `<section class="onslaught-shop">${tabsMarkup(ui, bans)}${bans ? bansMarkup(ui, isDone(ui)) : stockMarkup(ui)}${counterMarkup(ui)}<p class="offer-detail" data-offer-detail>${DETAIL_HINT}</p></section>`;
+  return `<section class="onslaught-shop ${bans ? "is-bans" : ""}">${tabsMarkup(ui, bans)}${bans ? bansMarkup(ui, isDone(ui)) : stockMarkup(ui)}${counterMarkup(ui)}<p class="offer-detail" data-offer-detail>${DETAIL_HINTS[bans ? "bans" : "stock"]}</p></section>`;
 }
 
 // Starts the description with the item marked last. Call after each draw.

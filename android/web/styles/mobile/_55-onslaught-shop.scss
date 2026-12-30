@@ -18,8 +18,13 @@
   margin: 0 auto;
 
   .offer-detail {
-    min-height: 40px;
-    max-height: 40px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.8em;
+    max-height: 2.8em;
+    line-height: 1.4;
   }
   .price-coin {
     width: 1em;
@@ -58,6 +63,7 @@
 .shop-tiles {
   flex: 1;
   display: grid;
+  grid-template-rows: fit-content(100%);
   grid-template-columns: repeat(var(--offers), minmax(0, 1fr));
   gap: 10px;
   min-height: 0;
@@ -93,13 +99,26 @@
     object-fit: contain;
     pointer-events: none;
   }
+  &.is-card .offer-art {
+    flex: 0 1 auto;
+    aspect-ratio: 421 / 614;
+  }
   > b {
     font-size: 13px;
     line-height: 1.2;
   }
+  // Under the picture, so that it never covers a card's name; the copies owned stand beside it.
   .price-badge {
+    position: static;
+    order: 1;
+    align-self: flex-end;
     padding: 4px 7px;
     font-size: 15px;
+  }
+  // The other corner belongs to the tick.
+  .limit-mark {
+    right: auto;
+    left: 4px;
   }
   &:hover {
     border-color: #bcdff6;
@@ -249,6 +268,7 @@
     padding: 3px;
 
     .price-badge {
+      position: absolute;
       padding: 2px 4px;
       font-size: 12px;
     }
@@ -304,16 +324,25 @@
 // Upright phones.
 @media (max-width: 700px) {
   .onslaught-shop {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 8px;
 
+    > *,
+    .shop-side > * {
+      grid-row: auto;
+      grid-column: 1 / -1;
+    }
     .offer-detail {
       order: 2;
     }
+    .shop-side > .shop-finish,
+    .shop-side > .shop-buy-marked {
+      grid-column: auto;
+      min-height: 52px;
+    }
   }
   .shop-goods {
-    flex: 1;
     order: 1;
     display: block;
     overflow: hidden auto;
@@ -350,11 +379,10 @@
     order: 3;
     grid-template-columns: 1fr 1fr;
   }
-  .shop-buy-marked {
+  .shop-finish {
     order: 4;
   }
-  .shop-finish {
+  .shop-buy-marked {
     order: 5;
-    min-height: 48px;
   }
 }

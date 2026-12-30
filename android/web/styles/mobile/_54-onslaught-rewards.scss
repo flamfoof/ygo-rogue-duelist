@@ -367,6 +367,11 @@ $seat-colors: (
   grid-template-columns: auto minmax(120px, 250px) minmax(0, 1fr) auto;
 }
 
+.reward-head [data-collector="view-deck"],
+.last-result button {
+  min-height: 42px;
+}
+
 .reward-bar-title {
   max-width: 7em;
   font-size: 18px;
@@ -605,5 +610,14 @@ $seat-colors: (
   }
   .reward-bar-title {
     font-size: 14px;
+  }
+  // No room for the description beside two choices; holding a tile shows it.
+  .onslaught-rewards:not(.packs-only) {
+    .reward-bar {
+      grid-template-columns: auto repeat(2, minmax(0, 1fr)) 200px;
+    }
+    .offer-detail {
+      display: none;
+    }
   }
 }

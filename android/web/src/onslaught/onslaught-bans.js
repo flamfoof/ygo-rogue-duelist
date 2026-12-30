@@ -37,7 +37,7 @@ const cardArt = (ui, id) => offerDetails(ui, "card", id).art;
 
 // What buying this change does, in a few words.
 const changeLabel = ({ limit, lift }) => {
-  if (lift) return limit ? "Lift the limit" : "Lift the ban";
+  if (lift) return limit ? "Lift limit" : "Lift ban";
   return limit ? LIMIT_NAMES[limit] : "Ban";
 };
 
@@ -55,7 +55,7 @@ function choiceButton(ui, row, offer, limit, closed) {
       ? changeLabel({ limit, lift })
       : `${limit} ${limit === 1 ? "copy" : "copies"}`;
   const tooDear = !marked && price > ui.shopCoinsLeft + (mark?.price || 0);
-  return `<button class="list-choice ${marked ? "selected" : ""} ${tooDear ? "too-dear" : ""}" data-collector="shop-list-mark" data-row="${row}" data-id="${offer.id}" data-limit="${limit}" aria-pressed="${marked}" aria-label="${esc(`${label}, ${offer.name}, ${price} coins`)}" ${closed || tooDear ? "disabled" : ""}><span>${limits.length > 1 ? limitMark(limit) : ""}${label}</span><span class="list-price">${coins(price)}</span></button>`;
+  return `<button class="list-choice ${marked ? "selected" : ""} ${tooDear ? "too-dear" : ""}" data-collector="shop-list-mark" data-row="${row}" data-id="${offer.id}" data-limit="${limit}" aria-pressed="${marked}" aria-label="${esc(`${label}, ${offer.name}, ${price} coins`)}" ${closed || tooDear ? "disabled" : ""}><span>${row === "limit" && !lift ? limitMark(limit) : ""}<em>${label}</em></span><span class="list-price">${coins(price)}</span></button>`;
 }
 
 function offerTile(ui, row, offer, closed) {
@@ -110,7 +110,7 @@ export function markedChange(ui, row) {
   const mark = ui.shopMarks[row];
   const { offers, bought } = ui.duelist.shop.lists[row];
   const offer = !bought && offers.find(({ id }) => id === mark?.id);
-  if (!offer?.limits.includes(mark.limit)) return null;
+  if (!offer || !offer.limits.includes(mark.limit)) return null;
   const { id, name, lift = false } = offer;
   return { id, name, lift, limit: mark.limit, price: LIST_PRICES[mark.limit] };
 }
