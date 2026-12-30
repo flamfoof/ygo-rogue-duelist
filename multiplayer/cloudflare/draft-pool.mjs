@@ -361,6 +361,8 @@ export function draftOffer(
     relicCount = count,
     packCount = count,
     version,
+    // Relics this room never offers.
+    exclude = [],
   } = {},
 ) {
   const sample = (items, size, weight = () => 1) => {
@@ -381,7 +383,10 @@ export function draftOffer(
   return {
     relics: relics
       ? sample(
-          version === undefined ? DRAFT_RELICS : draftRelicsFor(version),
+          (version === undefined
+            ? DRAFT_RELICS
+            : draftRelicsFor(version)
+          ).filter((key) => !exclude.includes(key)),
           relicCount,
           (key) => DRAFT_RELIC_WEIGHTS[key],
         )

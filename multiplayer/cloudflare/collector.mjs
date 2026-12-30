@@ -96,6 +96,7 @@ import {
   nextPickOrder,
   onslaughtDeckProblems,
   onslaughtHost,
+  EXCLUDED_RELICS,
   restartMatch,
   scoreDuel,
   seatDuel,
@@ -1898,6 +1899,7 @@ export class DraftRegistry extends CollectorRegistry {
         relics: relicRound(room, round),
         randomPack: !!room.randomPack,
         relicCount: roomOffer(room, "relic"),
+        exclude: room.onslaught ? EXCLUDED_RELICS : [],
         packCount: roomOffer(room, "pack"),
         allRandom: room.players.every((id) => {
           const player = this.data.players[id];

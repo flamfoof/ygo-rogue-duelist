@@ -42,10 +42,19 @@ export class OnslaughtView extends TagDuel {
     order,
     turnLimit,
     startingLP = 8000,
+    relicScripts,
     curses = [],
   }) {
     this.seatNames = names;
-    this.options = { decks, seed, order, turnLimit, startingLP, curses };
+    this.options = {
+      decks,
+      seed,
+      order,
+      turnLimit,
+      startingLP,
+      relicScripts,
+      curses,
+    };
     this.presentationKey = seed;
     this.pvp = true;
     this.team = false;

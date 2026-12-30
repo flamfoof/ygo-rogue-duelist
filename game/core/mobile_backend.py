@@ -221,7 +221,12 @@ def dispatch(raw):
     if action == "draft-duel-setup":
         import draft_relics
 
-        return partial(draft_relics.duel_setup(value))
+        setup = (
+            draft_relics.onslaught_setup
+            if len(value["relics"]) == 3
+            else draft_relics.duel_setup
+        )
+        return partial(setup(value))
     # Sandbox duels (sandbox.py): relic scripts only. Nothing is read from or written to the run or profile.
     if action in ("sandbox-setup", "sandbox-relics"):
         import sandbox

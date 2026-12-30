@@ -131,6 +131,19 @@ describeEngine("hex curses in a duel", () => {
     finish(duel);
   });
 
+  it("applies on top of the seat's relics", () => {
+    // Stands in for a relic script (draft_relics.onslaught_setup): +100 ATK for the monsters of the seat on side 0.
+    const relic =
+      "local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_UPDATE_ATTACK) e:SetTargetRange(LOCATION_MZONE,0) e:SetValue(100) Duel.RegisterEffect(e,0)";
+    const duel = duelWith(board(elf(A)), {
+      relicScripts: [relic, "", ""],
+      curses: [{ seat: A, curse: "frailty" }],
+    });
+    passUntil(duel, 1);
+    expect(attackValue(duel, A)).toBe(ELF_ATTACK + 100 - 200);
+    finish(duel);
+  });
+
   it("is gone in a game without the hex", () => {
     const duel = duelWith(board(elf(A)));
     passUntil(duel, 2);

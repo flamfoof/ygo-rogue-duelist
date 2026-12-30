@@ -184,6 +184,35 @@ def offers():
     return [{"key": key, "weight": weight(key)} for key in eligible()]
 
 
+def onslaught_setup(value):
+    """value: relics, characters and decks per seat of a three-player duel (in its dice order), and the duel seed.
+    Returns each seat's script for the side it loads on: seats 0 and 1 on their own side, seat 2 on side 1.
+    """
+    scripts = []
+    for seat in range(3):
+        artifacts = [key for key in value["relics"][seat] if key in content.ART_INFO]
+        others = [
+            key for key in artifacts if key not in ("magic_mirror", "blank_relic")
+        ]
+        mirror = (
+            random.Random(f"{value['seed']}:{seat}").choice(others)
+            if "magic_mirror" in artifacts and others
+            else None
+        )
+        deck = value["decks"][seat]
+        cards = list(deck.get("main", [])) + list(deck.get("extra", []))
+        run = _base(value["characters"][seat])
+        run.update(
+            artifacts=artifacts,
+            mirror_copy=mirror,
+            pool=cards,
+            selected=list(range(len(cards))),
+        )
+        side = min(seat, 1)
+        scripts.append(passives.seat_script(run, side) if artifacts else "")
+    return {"scripts": scripts}
+
+
 def duel_setup(value):
     """value: relics, characters and decks ({main, extra}) per engine player (0 goes first), and the duel seed.
     Returns the passives script and both opening-hand sizes."""
