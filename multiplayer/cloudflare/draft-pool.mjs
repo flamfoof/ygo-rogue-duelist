@@ -32,18 +32,20 @@ const pick = (items, random) => items[Math.floor(random() * items.length)];
 // card_rarity.choose on the clients.
 const weightOf = (id, packWeights) =>
   (catalog.weights?.[id] ?? 1) * Number(packWeights?.[id] ?? 1);
-// Random id from ids, each weighted by weightOf.
-const weighted = (ids, random, packWeights) => {
-  let roll =
-    random() * ids.reduce((total, id) => total + weightOf(id, packWeights), 0);
+// Random id from ids, each weighted by `weigh`.
+export const drawWeighted = (ids, random, weigh = weightOf) => {
+  let roll = random() * ids.reduce((total, id) => total + weigh(id), 0);
   for (const id of ids) {
-    roll -= weightOf(id, packWeights);
+    roll -= weigh(id);
     if (roll < 0) return id;
   }
   return ids.at(-1);
 };
+// Random id from ids, each weighted by weightOf with a pack's own weights.
+const weighted = (ids, random, packWeights) =>
+  drawWeighted(ids, random, (id) => weightOf(id, packWeights));
 // Default random source: a uniform number in [0, 1) from the Workers crypto API.
-const secureRandom = () =>
+export const secureRandom = () =>
   crypto.getRandomValues(new Uint32Array(1))[0] / UINT32_RANGE;
 // Draft loop (2026-11-13): the minimum Main Deck grows 20 → 30 → 40 over the first two drafts, then stays at 40.
 // Minimum Main Deck size for the given draft round number.
@@ -56,6 +58,15 @@ export const minDeckFor = (round) =>
 export const DRAFT_PACKS = catalog.packs
   .filter((pack) => pack.id.startsWith("DRAFT-"))
   .map((pack) => pack.id);
+// Ids of the other boosters the shop between Draft Onslaught games sells.
+export const SET_PACKS = catalog.packs
+  .filter((pack) => !pack.id.startsWith("DRAFT-") && !pack.draft_only)
+  .map((pack) => pack.id);
+// Every card a booster can hold.
+export const packCards = (id) => {
+  const pack = catalog.packs.find((entry) => entry.id === id);
+  return [...pack.common, ...(pack.rare || [])];
+};
 // No shadow relics in Draft Duels (user, 2026-12-23): shadow relics (cursed_* ids, not curses) are never offered, picked,
 // added by the room tool or fused into. draft_relics.py leaves them out of the JSON already; this guard keeps a stale
 // JSON from bringing them back.

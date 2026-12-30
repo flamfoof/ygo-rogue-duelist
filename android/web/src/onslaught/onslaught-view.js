@@ -5,6 +5,7 @@
 import { TagDuel, flipPerspective, seatLogs } from "../engine/tag-duel.js";
 import { FieldKnowledge } from "../ai/field-knowledge.js";
 import { M, L } from "../engine/duel.js";
+import { countAction, createActions } from "./onslaught-actions.js";
 import { BENCH, OnslaughtDuel } from "./onslaught-duel.js";
 import {
   canAttack,
@@ -45,6 +46,7 @@ export class OnslaughtView extends TagDuel {
     // The engine side each seat is on now or was last on: where they watch from.
     this.watchSide = [0, 1, 0];
     this.shownSides = [0, 1];
+    this.actions = createActions(SEATS);
     this.tagNames = [[names[0]], [names[1]]];
     return this.start(
       decks[0].main,
@@ -101,6 +103,12 @@ export class OnslaughtView extends TagDuel {
 
   onMessage(message) {
     if (message.type === M.NEW_TURN) this.seatSides();
+    countAction(
+      this.actions,
+      message,
+      this.shownSides,
+      (code) => Number(this.data[code]?.type) || 0,
+    );
     super.onMessage(message);
   }
 

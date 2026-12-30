@@ -32,12 +32,18 @@ import {
   seatName,
 } from "../onslaught/onslaught-lobby.js";
 import {
-  drawRewardsClock,
   keepFreeChoices,
   rewardsMarkup,
   standingsMarkup,
   wireRewards,
 } from "../onslaught/onslaught-rewards.js";
+import { drawScreenClock, keepScroll } from "../onslaught/onslaught-screen.js";
+import {
+  purchase,
+  shopMarkup,
+  toggleMark,
+  wireShop,
+} from "../onslaught/onslaught-shop.js";
 import {
   drawOnslaughtHud,
   removeOnslaughtHud,
@@ -363,11 +369,18 @@ export class DraftUI extends CollectorUI {
             ? r.draftUntil
             : 0;
     let el = document.getElementById("draft-deck-clock");
+    if (this.alive && r?.phase === "shopping") {
+      const { until: closes } = r.onslaught.shop;
+      drawScreenClock(
+        this.root,
+        closes - (Date.now() + (this.serverOffset || 0)),
+      );
+    }
     if (picking !== undefined) {
       const left = until - (Date.now() + (this.serverOffset || 0));
       if (r.onslaught) {
         el?.remove();
-        drawRewardsClock(this.root, left);
+        drawScreenClock(this.root, left);
         return;
       }
       if (!el) {
@@ -983,13 +996,16 @@ export class DraftUI extends CollectorUI {
       this.render();
       return;
     }
-    if (phase === "picking" || phase === "decided") {
+    if (["picking", "shopping", "decided"].includes(phase)) {
       await this.sync(result);
       const round = result.room.round;
       this.room = result.room;
       this.seat = result.seat;
-      this.closePacks?.();
-      this.closePacks = null;
+      // Boosters bought in the shop are opened there.
+      if (phase !== "shopping") {
+        this.closePacks?.();
+        this.closePacks = null;
+      }
       this.game?.destroy();
       this.game = null;
       this.connectHub();
@@ -1001,13 +1017,18 @@ export class DraftUI extends CollectorUI {
       }
       if (phase === "picking" && this.room.onslaught)
         this.choice = keepFreeChoices(this.room, this.choice, this.seat);
+      if (phase === "shopping" && this.mode === "editor") return;
       this.mode = phase;
       this.view = { phase };
       this.onView(this.view);
       this.render();
       return;
     }
-    if (phase === "drafting" && this.mode === "editor") {
+    if (
+      phase === "drafting" &&
+      this.mode === "editor" &&
+      this.room?.phase !== "shopping"
+    ) {
       await this.sync(result);
       this.room = result.room;
       this.seat = result.seat;
@@ -1031,7 +1052,10 @@ export class DraftUI extends CollectorUI {
       this.render();
       await this.showFusions();
       if (!this.room.ready?.[this.seat] && !this.closePacks) {
-        if (this.duelist.packsFinishedRoom === this.packsKey())
+        if (
+          this.duelist.packsFinishedRoom === this.packsKey() ||
+          !this.duelist.packs?.length
+        )
           await this.action("edit");
         else await this.action("packs");
       }
@@ -1119,6 +1143,7 @@ export class DraftUI extends CollectorUI {
   // Opens details of a relic or pack offer.
   inspectOffer(kind, value) {
     if (kind === "relic") this.inspectRelic(value);
+    else if (kind === "card") this.inspect(Number(value));
     else if (this.inspectPack) this.inspectPack(value);
     else
       this.dialog(
@@ -1137,7 +1162,7 @@ export class DraftUI extends CollectorUI {
     // The offer tile under the pointer, only while this room is picking.
     const owner = () => root.draftOwner,
       target = (e) =>
-        owner()?.alive && owner().mode === "picking"
+        owner()?.alive && ["picking", "shopping"].includes(owner().mode)
           ? e.target?.closest?.("[data-draft-inspect]")
           : null;
     // Drops a pending hold (its timer) before it inspects anything.
@@ -1518,8 +1543,15 @@ export class DraftUI extends CollectorUI {
       return;
     }
     if (this.mode === "picking") {
-      this.page(this.pickingMarkup());
+      keepScroll(this.root, () => this.page(this.pickingMarkup()));
       if (this.room.onslaught) wireRewards(this);
+      this.drawDeckClock();
+      return;
+    }
+    if (this.mode === "shopping") {
+      keepScroll(this.root, () => this.page(shopMarkup(this)));
+      wireShop(this);
+      this.drawDeckClock();
       return;
     }
     if (this.mode === "editor" && this.duelist) {
@@ -1731,7 +1763,9 @@ export class DraftUI extends CollectorUI {
       room = this.room,
       fresh =
         room?.loop && room.round > 0
-          ? pool.length - (this.duelist.packs || []).flat().length
+          ? pool.length -
+            (this.duelist.shop?.gained ??
+              (this.duelist.packs || []).flat().length)
           : pool.length;
     return {
       pool,
@@ -1787,7 +1821,7 @@ export class DraftUI extends CollectorUI {
         .map((i) => lookup(pool[i]))
         .filter((c) => c && !isExtraDeckCard(c))
         .map((c) => Number(c.data.type)),
-    )} · ${extraDeckMarkup(extra)}${/* 50K survey, Dec 10: Attribute/Type counts as in solo */ deckTraitsLine(picked.map((i) => lookup(pool[i])).filter((card) => card && !isExtraDeckCard(card)))}</p><p class="draft-inspect-help">Tap to select · Hold to inspect</p>${this.room?.relics?.[this.seat]?.length ? `<div class="draft-editor-relics draft-relic-set">${this.relicIcons(this.seat)}</div>` : ""}</div><button class="tag-choose-opponent draft-next deck-count-arrow" data-collector="ready-draft" ${ok && this.paired() ? "" : "disabled"} aria-label="${main}/${min}+ main deck cards — Ready for Duel"><span><span class="tag-next-label"><strong>${main}/${min}+</strong></span></span></button></div>${deckToolbar(this, { searchKey: DECK_SEARCH, sorts: DRAFT_DECK_SORTS, idPrefix: "draft-online", action: (label, name, attrs) => button(label, name, attrs) })}${deckCardsArea(this, order, picked, cardMarkup, { run: { ...run, card_mods: undefined }, attr: "data-index", extra: 'data-collector="toggle"' })}</div></div>`;
+    )} · ${extraDeckMarkup(extra)}${/* 50K survey, Dec 10: Attribute/Type counts as in solo */ deckTraitsLine(picked.map((i) => lookup(pool[i])).filter((card) => card && !isExtraDeckCard(card)))}</p><p class="draft-inspect-help">Tap to select · Hold to inspect</p>${this.room?.relics?.[this.seat]?.length ? `<div class="draft-editor-relics draft-relic-set">${this.relicIcons(this.seat)}</div>` : ""}</div><button class="tag-choose-opponent draft-next deck-count-arrow" ${this.room?.phase === "shopping" ? `data-collector="home" aria-label="${main}/${min}+ main deck cards — Back to the shop"` : `data-collector="ready-draft" ${ok && this.paired() ? "" : "disabled"} aria-label="${main}/${min}+ main deck cards — Ready for Duel"`}><span><span class="tag-next-label"><strong>${main}/${min}+</strong></span></span></button></div>${deckToolbar(this, { searchKey: DECK_SEARCH, sorts: DRAFT_DECK_SORTS, idPrefix: "draft-online", action: (label, name, attrs) => button(label, name, attrs) })}${deckCardsArea(this, order, picked, cardMarkup, { run: { ...run, card_mods: undefined }, attr: "data-index", extra: 'data-collector="toggle"' })}</div></div>`;
     if (keep)
       restoreDeckScroll(this.root.querySelector(".draft-online-scroll"), keep);
     wireDeckToolbar(this.root, this, {
@@ -1834,6 +1868,25 @@ export class DraftUI extends CollectorUI {
     this.duelist.draftDeck = structuredClone(this.draft);
     this.save();
   }
+  // The boosters a purchase in the shop brought. If the shop closed meanwhile, the deck editor comes next.
+  openBoughtPacks() {
+    const packs = this.duelist.packs.map((cards, i) => ({
+      id: this.duelist.packIds[i],
+      cards,
+    }));
+    this.closePacks?.();
+    this.closePacks = this.packCloser(
+      this.openPacks(
+        packs,
+        () => {
+          this.closePacks = null;
+          if (this.alive && this.room?.phase === "drafting")
+            this.enqueue(() => this.action("edit"));
+        },
+        ownedBefore(this.duelist.pool, packs),
+      ),
+    );
+  }
   // Every data-collector button lands here. Guards first (both players must be connected, the draft must be running), then the
   // editor actions, the host options, character select, Quick Match, host/join, packs, picking, match end and leaving.
   // Unknown actions go to CollectorUI.action().
@@ -1874,12 +1927,13 @@ export class DraftUI extends CollectorUI {
         "deselect-all",
         "deselect-all-confirm",
       ].includes(action) &&
-      (this.room?.phase !== "drafting" ||
+      (!["drafting", "shopping"].includes(this.room?.phase) ||
         this.room.players.length !== roomSize(this.room))
     )
       throw Error("Wait until both players start the draft.");
     if (
       ["packs", "edit"].includes(action) &&
+      this.room?.phase !== "shopping" &&
       (this.room?.phase !== "drafting" || this.room.ready?.[this.seat])
     )
       throw Error("Wait until both players are ready to open boosters.");
@@ -2207,6 +2261,31 @@ export class DraftUI extends CollectorUI {
       this.render();
       return;
     }
+    if (action === "shop-mark") {
+      if (Date.now() - (this.heldAt || 0) < 700) return;
+      if (el.getAttribute?.("aria-disabled") === "true") return;
+      toggleMark(this, +el.dataset.index);
+      this.render();
+      return;
+    }
+    if (action === "shop-buy") {
+      await this.accept(await this.api("shop-buy", purchase(this)));
+      if (this.duelist.packs.length) this.openBoughtPacks();
+      this.schedule();
+      return;
+    }
+    if (action === "shop-reroll") {
+      await this.accept(await this.api("shop-reroll"));
+      this.schedule();
+      return;
+    }
+    if (action === "shop-done" || action === "shop-back") {
+      await this.accept(
+        await this.api("shop-done", { value: action === "shop-done" }),
+      );
+      this.schedule();
+      return;
+    }
     if (action === "standings") {
       this.dialog("Standings", standingsMarkup(this));
       return;
@@ -2321,7 +2400,7 @@ export class DraftUI extends CollectorUI {
     }
     if (action === "home" || action === "roster") {
       if (this.room) {
-        this.mode = ["picking", "decided"].includes(this.room.phase)
+        this.mode = ["picking", "shopping", "decided"].includes(this.room.phase)
           ? this.room.phase
           : "waiting";
         this.render();
@@ -2330,7 +2409,7 @@ export class DraftUI extends CollectorUI {
     }
     if (action === "back" || action === "exit") {
       if (this.mode === "editor") {
-        this.mode = "waiting";
+        this.mode = this.room?.phase === "shopping" ? "shopping" : "waiting";
         this.render();
         return;
       }

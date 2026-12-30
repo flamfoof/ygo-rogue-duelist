@@ -105,7 +105,7 @@ export function chatPlace(ui) {
     if (mode === "duel") return "duel";
     if (mode === "waiting" || mode === "paused" || mode === "reconnect")
       return "lobby";
-    if (mode === "picking") return "pick";
+    if (mode === "picking" || mode === "shopping") return "pick";
     if (mode === "editor" || (mode === "siding" && ui.draft)) return "deck";
     if (mode === "siding") return "lobby";
     if (["decided", "result", "victory", "prizes", "shadow"].includes(mode))

@@ -19,6 +19,8 @@ export const ONSLAUGHT_PROTOCOL = 10;
 // Packs on each Draft Screen, as in 2v2.
 const PACK_OFFER = 5;
 const TURN_ORDERS = ["pairs", "circle"];
+// What happens between games: draft picks, or the shop (onslaught-shop.mjs).
+const BETWEEN_GAMES = ["picks", "shop"];
 const MIN_TURN_LIMIT = 6,
   MAX_TURN_LIMIT = 600;
 const TURN_TIMES = [60000, 120000, TURN_TIME, 300000, 600000];
@@ -73,6 +75,7 @@ export function onslaughtHost(v, protocol, loop) {
           ? v.turnLimit
           : DEFAULT_TURN_LIMIT,
       turnTime: TURN_TIMES.includes(v.turnTime) ? v.turnTime : TURN_TIME,
+      between: BETWEEN_GAMES.includes(v.between) ? v.between : BETWEEN_GAMES[0],
       match: createMatch(),
     },
   };

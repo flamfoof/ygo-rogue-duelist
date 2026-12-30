@@ -14,6 +14,7 @@ export const ONSLAUGHT_HOST_SETTINGS = Object.freeze({
   onslaughtLimit: DEFAULT_TURN_LIMIT,
   onslaughtTime: DEFAULT_TURN_TIME,
   onslaughtPickTime: DEFAULT_PICK_TIME,
+  onslaughtBetween: "picks",
 });
 
 // [key, label, options], as draft-ui.js HOST_ROWS. The turn limits are multiples of 6.
@@ -37,6 +38,14 @@ export const ONSLAUGHT_HOST_ROWS = [
     [1, 2, 3, 5, 10].map((n) => [n * MINUTE_MS, `${n} min`]),
   ],
   [
+    "onslaughtBetween",
+    "Between games",
+    [
+      ["picks", "Draft picks"],
+      ["shop", "Shop"],
+    ],
+  ],
+  [
     "onslaughtPickTime",
     "Pick timer",
     [
@@ -58,13 +67,19 @@ export const onslaughtHostBody = (settings) => ({
   turnLimit: settings.onslaughtLimit,
   turnTime: settings.onslaughtTime,
   pickTime: settings.onslaughtPickTime,
+  between: settings.onslaughtBetween,
 });
 
 const ORDER_NAMES = { pairs: "Pairs", circle: "Circle" };
 
 // The room's rules in one line.
-export function onslaughtRulesLine({ turnOrder, turnLimit, turnTime }) {
-  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · No relics`;
+export function onslaughtRulesLine({
+  turnOrder,
+  turnLimit,
+  turnTime,
+  between,
+}) {
+  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}No relics`;
 }
 
 // A player's name, with the seat when another player has the same character (and so, by default, the same name).

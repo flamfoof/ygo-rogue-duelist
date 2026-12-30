@@ -72,6 +72,14 @@ import {
 } from "./registry.mjs";
 import { DROP_GRACE, QUICK_ALLOWANCE, roomAllowance } from "./hub.mjs";
 import {
+  buyItems,
+  openShop,
+  rerollStock,
+  SHOP_TIME,
+  SHOP_TIME_GRACE,
+} from "./onslaught-shop.mjs";
+import { gameCoins } from "../../android/web/src/onslaught/onslaught-coins.js";
+import {
   ONSLAUGHT_PROTOCOL,
   dropUnusedSettings,
   firstFight,
@@ -85,6 +93,8 @@ import {
   MATCH_TARGET,
   cleanResult,
 } from "../../android/web/src/onslaught/onslaught-scoring.js";
+// Requests of the shop between Draft Onslaught games (DraftRegistry shopOp).
+const SHOP_OPS = ["shop-buy", "shop-reroll", "shop-done"];
 // Ultimate Collector requests refused between seasons (collector-roster.js COLLECTOR_SEASON_OPEN).
 const SEASON_CLOSED_OPS = new Set(["register", "host", "join"]);
 const DRAFT_RELIC_KEYS = new Set(DRAFT_RELICS);
@@ -481,6 +491,9 @@ export class CollectorRegistry {
       ...open
         .filter((r) => r.phase === "picking" && r.pickUntil)
         .map((r) => r.pickUntil + PICK_TIME_GRACE),
+      ...open
+        .filter((r) => r.phase === "shopping")
+        .map((r) => r.onslaught.shop.until + SHOP_TIME_GRACE),
     );
     if (
       Number.isFinite(deckAt) &&
@@ -634,7 +647,8 @@ export class CollectorRegistry {
         this.draftMode &&
         (this.leftTimeUp(room, now) ||
           this.deckTimeUp(room, now) ||
-          this.pickTimeUp(room, now)) &&
+          this.pickTimeUp(room, now) ||
+          this.shopTimeUp(room, now)) &&
         room.hub
       )
         this.notifyHub(room);
@@ -1129,6 +1143,7 @@ export class CollectorRegistry {
           "emote",
           "pick",
           "continue",
+          ...SHOP_OPS,
         ].includes(op)
       ) {
         if (
@@ -2096,9 +2111,17 @@ export class DraftRegistry extends CollectorRegistry {
   }
   // A three-seat duel's finishing places, agreed by the clients (hub.mjs): points to 3/2/1, the match at MATCH_TARGET.
   finishOnslaughtDuel(room, report) {
-    const result = cleanResult(report);
-    if (!result) return;
+    const agreed = cleanResult(report);
+    if (!agreed) return;
+    const { actions, ...result } = agreed;
     room.turn = report.turns;
+    if (room.onslaught.between === "shop") {
+      result.coins = gameCoins(agreed);
+      for (const [seat, { place, actions: earned }] of result.coins.entries()) {
+        const player = this.data.players[room.players[seat]];
+        player.gold = (player.gold || 0) + place + earned;
+      }
+    }
     room.games ??= [];
     room.games.push({
       game: room.game,
@@ -2107,7 +2130,7 @@ export class DraftRegistry extends CollectorRegistry {
       at: Date.now(),
     });
     if (!scoreDuel(room, result)) {
-      this.openOnslaughtDraft(room);
+      this.openBetweenGames(room);
       return;
     }
     const { winners } = room.onslaught.match;
@@ -2117,12 +2140,70 @@ export class DraftRegistry extends CollectorRegistry {
     for (const seat of winners) this.data.players[room.players[seat]].wins++;
     this.record(room, (seat) => winners.includes(seat));
   }
-  openOnslaughtDraft(room) {
-    this.openDraftScreen(
-      room,
-      (room.round || 0) + 1,
-      nextPickOrder(room.onslaught),
-    );
+  // The draft picks or the shop before the next three-player game.
+  openBetweenGames(room) {
+    const round = (room.round || 0) + 1;
+    if (room.onslaught.between === "shop") this.openOnslaughtShop(room, round);
+    else this.openDraftScreen(room, round, nextPickOrder(room.onslaught));
+  }
+  openOnslaughtShop(room, round) {
+    Object.assign(room, {
+      phase: "shopping",
+      round,
+      minDeck: minDeckFor(round),
+      ready: Array(roomSize(room)).fill(false),
+      votes: {},
+    });
+    room.onslaught.shop = {
+      until: Date.now() + SHOP_TIME,
+      done: Array(roomSize(room)).fill(false),
+    };
+    for (const [seat, id] of room.players.entries())
+      openShop(
+        this.data.players[id],
+        this.shopRelics(room, seat),
+        room.version,
+      );
+  }
+  // The relics a seat holds, or null in a room without relics.
+  shopRelics(room, seat) {
+    return room.noRelics ? null : room.relics[seat];
+  }
+  shopTimeUp(room, now = Date.now()) {
+    if (
+      room.phase !== "shopping" ||
+      now < room.onslaught.shop.until + SHOP_TIME_GRACE
+    )
+      return false;
+    this.closeOnslaughtShop(room);
+    return true;
+  }
+  // Everyone is done: the Decks are edited before the next game.
+  closeOnslaughtShop(room) {
+    delete room.onslaught.shop;
+    // The boosters were opened in the shop.
+    for (const id of room.players) this.data.players[id].packs = [];
+    room.phase = "drafting";
+    this.deckClock(room);
+  }
+  // A player's own shop: 'shop-buy', 'shop-reroll' and 'shop-done' (ready to go on, or not after all).
+  shopOp(op, body, room, seat, player) {
+    if (room.phase !== "shopping") throw Error("The shop is closed.");
+    const { done } = room.onslaught.shop;
+    if (op === "shop-done") {
+      done[seat] = body.value !== false;
+      if (done.every(Boolean)) this.closeOnslaughtShop(room);
+      return;
+    }
+    if (done[seat]) throw Error("You are done shopping.");
+    if (op === "shop-reroll")
+      rerollStock(player, this.shopRelics(room, seat), room.version);
+    if (op === "shop-buy")
+      buyItems(player, body, (relic) => {
+        room.relics[seat].push(relic);
+        player.pool.push(...(RELIC_POOL_CARDS[relic] || []));
+        this.fuseRelics(room);
+      });
   }
   // Adds the decided match to each player's history (newest HISTORY_MATCHES matches kept, last HISTORY_GAMES games each).
   record(room, wonBy = (seat) => teamOf(room, seat) === room.winner) {
@@ -2145,6 +2226,10 @@ export class DraftRegistry extends CollectorRegistry {
   draftOp(op, body, room, seat, player) {
     if (op === "leave") {
       this.finish(room, teamOf(room, seat), "Left the match");
+      return;
+    }
+    if (SHOP_OPS.includes(op)) {
+      this.shopOp(op, body, room, seat, player);
       return;
     }
     if (op === "pick") {
@@ -2250,7 +2335,7 @@ export class DraftRegistry extends CollectorRegistry {
         room.reason = null;
         room.continueVotes = null;
         restartMatch(room);
-        this.openOnslaughtDraft(room);
+        this.openBetweenGames(room);
       } else if (room.continueVotes.every(Boolean)) {
         const last = room.games.at(-1)?.winner ?? room.winner;
         room.target += roomWins(room);

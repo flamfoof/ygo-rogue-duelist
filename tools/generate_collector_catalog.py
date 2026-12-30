@@ -1,9 +1,10 @@
 """Keep the service's legal card IDs in sync with the actual game catalog.
 
-Run by tools/build_android.py sync() (or python tools/generate_collector_catalog.py [--draft-relics]). Writes what the
-rooms Worker (multiplayer/cloudflare) bundles, so a change here needs a Worker deploy at release:
-draft-catalog.json (Draft characters, packs and card weights), draft-relics.json and collector-cards.json (every
-card's id, name, type and alias), and the card limits inside android/web/collector-rules.js.
+Run by tools/build_android.py sync() (or python tools/generate_collector_catalog.py [--draft-relics | --shop-prices]).
+Writes what the rooms Worker (multiplayer/cloudflare) bundles, so a change here needs a Worker deploy at release:
+draft-catalog.json (Draft characters, packs and card weights), draft-relics.json, shop-prices.json (the shop between
+Draft Onslaught games) and collector-cards.json (every card's id, name, type and alias), and the card limits inside
+android/web/collector-rules.js.
 """
 
 import json
@@ -52,6 +53,7 @@ def generate():
         json.dumps(draft, separators=(",", ":")), encoding="utf-8"
     )
     generate_draft_relics()
+    generate_shop_prices()
     cards = [
         {
             "id": card["id"],
@@ -171,8 +173,51 @@ def generate_draft_fusions(released):
     path.write_text(json.dumps(rows), encoding="utf-8")
 
 
+def generate_shop_prices():
+    """The solo and Tag shop's prices for the shop between Draft Onslaught games (onslaught-shop.mjs): coin ranges per
+    price tier (single_prices.py), pack prices (pack_prices.py), the Draft relics' prices, and the cards that remove
+    Spells and Traps, one of which is always for sale (shop_rewards.py)."""
+    import content
+    import draft_relics
+    import mod_shop
+    import pack_prices
+    import shop_rewards
+    import single_prices
+
+    cards = campaign.CARDS
+    data = json.loads(
+        (ROOT / "assets/data/card-price-tiers.json").read_text(encoding="utf8")
+    )
+    prices = {
+        "tierRanges": data["ranges"],
+        # Cards of the default tier are left out.
+        "cardTiers": {
+            str(card["id"]): single_prices.tier(card["id"])
+            for card in cards
+            if single_prices.tier(card["id"]) != 2
+        },
+        "packPrice": mod_shop.pack_price(None),
+        "weakPackPrice": list(pack_prices.WEAK_PACK_PRICE),
+        "weakPacks": [
+            pack["id"] for pack in content.PACKS if pack_prices.weak(pack["id"])
+        ],
+        "relics": {
+            relic["key"]: content.ARTIFACTS[relic["key"]][1]
+            for relic in draft_relics.offers()
+        },
+        "backrowRemoval": [
+            card["id"] for card in cards if card["name"] in shop_rewards.BACKROW_REMOVAL
+        ],
+    }
+    (ROOT / "multiplayer/cloudflare/shop-prices.json").write_text(
+        json.dumps(prices, separators=(",", ":")), encoding="utf-8"
+    )
+
+
 if __name__ == "__main__":
     if "--draft-relics" in sys.argv:
         generate_draft_relics()
+    elif "--shop-prices" in sys.argv:
+        generate_shop_prices()
     else:
         generate()
