@@ -12,6 +12,7 @@ the game. Games score 3, 2 and 1 points by finishing order, and the first player
 - [draft-onslaught.md](draft-onslaught.md): rules, the reasons behind them, weak points and open questions.
 - [card-ideas.md](card-ideas.md): ideas for monsters, Spells, Traps and relics made for Draft Onslaught.
 - [playtest.md](playtest.md): one-page rules and a results log for testing by hand with real decks.
+- [duel-screen.md](duel-screen.md): clearer card highlights and other duel screen changes for every mode.
 - [tag-3v3.md](tag-3v3.md): Tag Duels for three players against three AI duelists.
 - [other-modes.md](other-modes.md): rotating 1v1v1 Draft matches, and the effort of each mode compared.
 - [technical-notes.md](technical-notes.md): what the code allows, files involved, hosting and merging updates.
@@ -34,6 +35,11 @@ the game. Games score 3, 2 and 1 points by finishing order, and the first player
 - A shop with coins can replace the draft picks between games as a room setting. Build the default draft picks first.
 - Including cursed relics is also a room setting. Draft rooms had them until 2026-12-23, so
   their duel effects exist. Versions without the drawback and one-game curses on rivals are new work.
+
+## Rejected ideas
+
+Suggested and turned down, so do not propose them again: CPU players filling empty seats in Draft Onslaught, betting by
+eliminated players, room presets, and a "Handshake Deal" truce card.
 
 ## Next steps
 
