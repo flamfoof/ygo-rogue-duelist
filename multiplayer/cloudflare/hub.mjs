@@ -8,6 +8,13 @@ import {
   rotatingReport,
   rotatingStarted,
 } from "./rotating-hub.mjs";
+import {
+  applySaved,
+  isSaved,
+  reportAllBack,
+  savedAlarm,
+  saveVote,
+} from "./onslaught-save-hub.mjs";
 // Per-room WebSocket hubs. One socket per player replaces signalling polls and Draft/Collector polls: a connect is
 // one Worker request, idle sockets hibernate, and the runtime answers "ping" without waking the object.
 // JSON answer for the internal requests the registry makes (not for players).
@@ -739,6 +746,7 @@ export class MatchHub extends Hub {
       if (back) await this.save();
       await this.arm();
       this.presence();
+      reportAllBack(this);
     }
     return response;
   }
@@ -786,6 +794,11 @@ export class MatchHub extends Hub {
         openFrom: 0,
         openBytes: 0,
       });
+    const saved = await applySaved(this, summary, {
+      allowance: roomAllowance(summary),
+      grace: HANDOFF_GRACE,
+    });
+    if (saved) return;
     // Draft tournament rules (2026-12-19) ride in every summary; kept in memory, and saved with the next change of meta.
     meta.turnLimit =
       Number.isInteger(summary.turnLimit) && summary.turnLimit > 0
@@ -973,7 +986,9 @@ export class MatchHub extends Hub {
       ...this.clock(),
       ...(meta.kind === "collector" ? { pause: this.pauseView() } : {}),
       // Who has chosen to continue without which absent player (three-seat duels).
-      ...(meta.onslaught ? { dropVotes: meta.dropVotes } : {}),
+      ...(meta.onslaught
+        ? { dropVotes: meta.dropVotes, saveVotes: meta.saveVotes || [] }
+        : {}),
     };
   }
   // The Collector pause record in meta, made on first use: the running pause (until, by, from), a pending ask, and per
@@ -1017,7 +1032,7 @@ export class MatchHub extends Hub {
   // Time inside an accepted pause is marked as charged without costing allowance.
   settle(now = Date.now()) {
     const meta = this.meta;
-    if (!meta || meta.players < this.size()) return;
+    if (!meta || meta.players < this.size() || isSaved(meta)) return;
     const pausedUntil = Math.min(now, meta.pause?.until || 0);
     for (let seat = 0; seat < this.size(); seat++) {
       const since = meta.offlineAt[seat];
@@ -1096,7 +1111,8 @@ export class MatchHub extends Hub {
   // Reports a forfeit, a lost duel (Collector timeout) or a double loss when someone's disconnect allowance or turn clock ran out.
   async enforce() {
     const meta = this.meta;
-    if (!meta || meta.players < this.size() || this.sent()) return;
+    if (!meta || meta.players < this.size() || this.sent() || isSaved(meta))
+      return;
     if (rotatingStarted(meta)) return this.enforceRotating();
     if (this.keepsSeats()) {
       if (meta.phase !== "duel") await this.tellAway();
@@ -1179,7 +1195,8 @@ export class MatchHub extends Hub {
   // that moved later is re-armed when the older alarm fires.
   deadline(now = Date.now()) {
     const meta = this.meta;
-    if (!meta || meta.players < this.size() || this.sent()) return null;
+    if (!meta || meta.players < this.size() || this.sent() || isSaved(meta))
+      return null;
     const times = rotatingStarted(meta) ? absenceDeadlines(meta) : [];
     for (let seat = 0; seat < this.size(); seat++)
       if (meta.offlineAt[seat] !== null && !this.keepsSeats())
@@ -1222,6 +1239,7 @@ export class MatchHub extends Hub {
   // Alarm: drops silent sockets, charges clocks, enforces limits, re-arms.
   async alarm() {
     if (!this.meta) return;
+    if (isSaved(this.meta)) return savedAlarm(this);
     const meta = this.meta;
     meta.alarmAt = null;
     let gone = false;
@@ -1384,6 +1402,7 @@ export class MatchHub extends Hub {
         ws.send(JSON.stringify({ t: "presence", ...this.presenceData() }));
       return;
     }
+    if (frame.t === "save") return saveVote(this, seat, frame);
     // The third player of a rotating duel only watches.
     if (duelistsOf(meta) && !this.needed(seat)) return;
     // Emotes: only during a duel, only these three, at most one per EMOTE_EVERY per seat.

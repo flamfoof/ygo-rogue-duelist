@@ -1,0 +1,237 @@
+// Pausing and saving Draft Onslaught (docs/online-ideas/draft-onslaught.md). Three simulated clients talk to a real
+// DraftRegistry and its real MatchHub.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DROP_GRACE } from "./hub.mjs";
+import { buildDecks, clientsOf, openRoom, world } from "./three-seat-world.mjs";
+
+const DAY = 86400000;
+const UPDATED = "0.2.73";
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+// A match in its first duel, with three connected clients.
+async function duel() {
+  const w = await world(),
+    room = await openRoom(w, { size: 3, noRelics: true });
+  await buildDecks(w, room);
+  assert.equal(room.phase, "duel");
+  const clients = await clientsOf(w);
+  return { w, room, clients, hub: clients[0].hub };
+}
+
+const voteSave = (client, agree = true) => client.say({ t: "save", agree });
+
+async function saveBy(clients, room, seats = [0, 1, 2]) {
+  for (const seat of seats) await voteSave(clients[seat]);
+  assert.equal(room.phase, "saved");
+}
+
+const leaveAll = async (clients) => {
+  for (const client of clients) await client.leave();
+};
+
+// Presses Continue for each seat and connects it, as the client does.
+async function comeBack(w, seats = [0, 1, 2], body = {}) {
+  const clients = [];
+  for (const seat of seats) {
+    await w.call(seat, "resume", body);
+    clients[seat] = await w.connect(seat);
+  }
+  await settle();
+  return clients;
+}
+
+async function useUpOfflineTime(client, hub, seat) {
+  await client.leave();
+  hub.meta.offlineAt[seat] -= DROP_GRACE + 1;
+  hub.meta.disconnectLeft[seat] = 0;
+}
+
+// The turn player passes and every client reports the new clock.
+async function pass(room, clients) {
+  const [turnPlayer, opponent] = [
+    room.onslaught.order[0],
+    room.onslaught.order[1],
+  ];
+  await clients[turnPlayer].say({
+    t: "r",
+    game: room.game,
+    n: 0,
+    response: { type: 1 },
+    nextActor: opponent,
+    turn: 2,
+  });
+}
+
+// What a match is worth to its players.
+const belongings = (w, room) => ({
+  points: [...room.onslaught.match.points],
+  relics: structuredClone(room.relics),
+  players: room.players.map((id) => {
+    const { pool, deck, gold } = w.registry.data.players[id];
+    return structuredClone({ pool, deck, gold });
+  }),
+});
+
+function give(w, room) {
+  room.onslaught.match.points = [3, 2, 1];
+  room.relics[1].push("relic_of_the_test");
+  room.players.forEach(
+    (id, seat) => (w.registry.data.players[id].gold = 10 + seat),
+  );
+}
+
+test("saving needs everyone who is connected to agree", async () => {
+  const { room, clients } = await duel();
+  await voteSave(clients[0]);
+  await voteSave(clients[1]);
+  assert.equal(room.phase, "duel", "the third player has not agreed");
+  assert.deepEqual(clients[2].last("presence").saveVotes, [0, 1]);
+  await voteSave(clients[1], false);
+  await voteSave(clients[2]);
+  assert.equal(room.phase, "duel", "a vote can be taken back");
+  await voteSave(clients[1]);
+  assert.equal(room.phase, "saved");
+  assert.equal(room.saved.from, "duel");
+});
+
+test("a player who is offline is not asked, and one player alone cannot save while another may return", async () => {
+  const { room, clients } = await duel();
+  await clients[2].leave();
+  await voteSave(clients[0]);
+  assert.equal(room.phase, "duel");
+  await clients[1].leave();
+  await voteSave(clients[0]);
+  assert.equal(room.phase, "duel");
+});
+
+test("a saved match continues with the same points, cards, relics, coins and duel, once all three are back", async () => {
+  const { w, room, clients } = await duel();
+  give(w, room);
+  await pass(room, clients);
+  const before = belongings(w, room),
+    game = room.game;
+  await saveBy(clients, room);
+  await leaveAll(clients);
+
+  const two = await comeBack(w, [0, 1]);
+  assert.equal(room.phase, "saved", "one player is still away");
+  const third = await comeBack(w, [2]);
+  assert.equal(room.phase, "duel");
+  assert.equal(room.game, game);
+  assert.deepEqual(belongings(w, room), before);
+  assert.equal(third[2].hub.meta.count, 1, "the duel's log is kept");
+  assert.deepEqual(third[2].hub.meta.offlineAt, [null, null, null]);
+  assert.ok(two[0].last("room"));
+});
+
+test("after a player's offline time is used up: keep waiting", async () => {
+  const { room, clients, hub } = await duel();
+  await useUpOfflineTime(clients[2], hub, 2);
+  await clients[0].say({ t: "absent", game: room.game, seat: 2, drop: false });
+  await clients[1].say({ t: "absent", game: room.game, seat: 2, drop: true });
+  assert.equal(room.phase, "duel");
+  assert.deepEqual(hub.meta.out, []);
+});
+
+test("after a player's offline time is used up: save and close", async () => {
+  const { room, clients, hub } = await duel();
+  await useUpOfflineTime(clients[2], hub, 2);
+  await saveBy(clients, room, [0, 1]);
+});
+
+test("after a player's offline time is used up: continue without them", async () => {
+  const { room, clients, hub } = await duel();
+  await useUpOfflineTime(clients[2], hub, 2);
+  for (const seat of [0, 1])
+    await clients[seat].say({
+      t: "absent",
+      game: room.game,
+      seat: 2,
+      drop: true,
+    });
+  assert.equal(room.phase, "duel");
+  assert.deepEqual(hub.meta.out, [2]);
+});
+
+test("a player who joins with the room code takes an empty seat once the two others agree", async () => {
+  const { w, room, clients } = await duel();
+  give(w, room);
+  const before = belongings(w, room);
+  await saveBy(clients, room);
+  await leaveAll(clients);
+  await comeBack(w, [0, 1]);
+
+  await w.call(3, "register", {
+    duelist: { id: "p3", name: "Player 3", character: 4 },
+  });
+  const asked = await w.call(3, "join", { code: room.code });
+  assert.deepEqual(asked.claim, { code: room.code });
+  await w.call(0, "seat-vote", { seat: 2, agree: true });
+  assert.equal(room.players[2], "p2", "one of the two is not enough");
+  await w.call(1, "seat-vote", { seat: 2, agree: true });
+  assert.equal(room.players[2], "p3");
+  assert.deepEqual(belongings(w, room), before);
+  assert.equal((await w.call(2, "resume")).room, null);
+
+  assert.equal((await w.call(3, "poll")).seat, 2);
+  await w.connect(3);
+  await settle();
+  assert.equal(room.phase, "duel");
+});
+
+test("a request for a seat can be refused", async () => {
+  const { w, room, clients } = await duel();
+  await saveBy(clients, room);
+  await w.call(3, "register", {
+    duelist: { id: "p3", name: "Player 3", character: 4 },
+  });
+  await w.call(3, "join", { code: room.code });
+  await w.call(0, "seat-vote", { seat: 2, agree: false });
+  assert.equal(room.claim, undefined);
+  assert.equal((await w.call(3, "poll")).claim, undefined);
+});
+
+test("a save is kept for 30 days after the last activity", async () => {
+  const { w, room, clients } = await duel();
+  await saveBy(clients, room);
+  const saved = Date.now();
+  w.registry.prune(saved + 29 * DAY);
+  assert.ok(w.registry.data.rooms[room.code]);
+  assert.ok(w.registry.data.players.p0);
+  w.registry.prune(saved + 31 * DAY);
+  assert.equal(w.registry.data.rooms[room.code], undefined);
+});
+
+test("after a game update a half-played duel starts again from turn 1 with the same Decks", async () => {
+  const { w, room, clients } = await duel();
+  give(w, room);
+  await pass(room, clients);
+  const before = belongings(w, room),
+    decks = room.decks.map((deck) => [...deck.main].sort()),
+    game = room.game;
+  await saveBy(clients, room);
+  await leaveAll(clients);
+
+  const back = await comeBack(w, [0, 1, 2], { version: UPDATED });
+  assert.equal(room.phase, "duel");
+  assert.equal(room.version, UPDATED);
+  assert.equal(room.game, game + 1);
+  assert.deepEqual(
+    room.decks.map((deck) => [...deck.main].sort()),
+    decks,
+  );
+  assert.deepEqual(belongings(w, room), before);
+  assert.equal(back[0].hub.meta.count, 0);
+  assert.equal(back[0].hub.meta.turn, 1);
+});
+
+test("players on different game versions do not continue", async () => {
+  const { w, room, clients } = await duel();
+  await saveBy(clients, room);
+  await leaveAll(clients);
+  await comeBack(w, [0, 1], { version: UPDATED });
+  await comeBack(w, [2]);
+  assert.equal(room.phase, "saved");
+});
