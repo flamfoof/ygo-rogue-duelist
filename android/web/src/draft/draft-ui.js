@@ -10,13 +10,10 @@ import {
   draftCharacterOpen,
 } from "./draft-character-select.js";
 import { pickRandomCharacter } from "../multiplayer/random-character.js";
-import {
-  CollectorUI,
-  HUB_HANDOVER_WAIT,
-  wire,
-} from "../collector/collector-ui.js";
+import { CollectorUI, wire } from "../collector/collector-ui.js";
 import {
   answerOnslaughtDuel,
+  followOnslaughtDuel,
   rollForSeats,
   updateOnslaughtDuel,
 } from "../onslaught/onslaught-client.js";
@@ -1201,6 +1198,10 @@ export class DraftUI extends CollectorUI {
     super.hubClock(message);
     trackSaveState(this, message);
   }
+  hubMessage(text) {
+    super.hubMessage(text);
+    if (this.room?.onslaught) followOnslaughtDuel(this);
+  }
   // Rotating 1v1v1: a new duel of the cycle starts, often straight after the last one. The duel screen is built anew.
   announceDuel({ room, seat }) {
     const duel = `${room.code}:${room.game}`;
@@ -1223,15 +1224,8 @@ export class DraftUI extends CollectorUI {
       return super.request(action, value);
     if (action === "surrender")
       this.hubSend({ t: "surrender", game: this.room.game });
-    else if (action === "duel-response") {
-      const sent = answerOnslaughtDuel(this, value, wire);
-      if (sent === null) {
-        this.clockSent = null;
-        this.shown = -1;
-        await this.updateDuel(this.room);
-        throw Error(HUB_HANDOVER_WAIT);
-      }
-    } else return super.request(action, value);
+    else if (action === "duel-response") answerOnslaughtDuel(this, value, wire);
+    else return super.request(action, value);
   }
   async openingCeremony(room) {
     if (room.onslaught) return rollForSeats(this, room);

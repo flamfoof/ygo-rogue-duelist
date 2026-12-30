@@ -33,8 +33,6 @@ const reply = (status, data) =>
   });
 // A socket that stopped pinging this long ago is treated as gone. Hidden pages ping about once a minute.
 export const STALE_SOCKET = 75000;
-// A socket that has not pinged for this long is reported to the others as having trouble. Clients ping every 10 s.
-export const QUIET_SOCKET = 25000;
 // How long a Tag room must have had nobody connected before the registry may delete it (Registry.pruneEmpty).
 // An hour since 2026-11-27 (user: only close online rooms after 1h of no activity); was 10 minutes.
 export const EMPTY_FOR = 3600000;
@@ -144,28 +142,17 @@ class Hub {
       }),
     };
   }
-  // When a socket last pinged (or connected).
-  lastPing(ws, now) {
-    return (
-      this.ctx.getWebSocketAutoResponseTimestamp?.(ws)?.getTime() ||
-      ws.deserializeAttachment()?.at ||
-      now
-    );
-  }
-  // True when a seat is connected but none of its sockets has pinged lately.
-  quiet(seat, now = Date.now()) {
-    const sockets = this.sockets(seat);
-    return (
-      sockets.length > 0 &&
-      sockets.every((ws) => now - this.lastPing(ws, now) >= QUIET_SOCKET)
-    );
-  }
   // Half-open sockets never fire a close event, so the waiting player asks.
   // True when a seat had sockets that stopped answering pings and were closed (4003).
   stale(seat, now = Date.now(), limit = STALE_SOCKET) {
-    const silent = this.sockets(seat).filter(
-      (ws) => now - this.lastPing(ws, now) >= limit,
-    );
+    const silent = [];
+    for (const ws of this.sockets(seat)) {
+      const lastPing =
+        this.ctx.getWebSocketAutoResponseTimestamp?.(ws)?.getTime() ||
+        ws.deserializeAttachment()?.at ||
+        now;
+      if (now - lastPing >= limit) silent.push(ws);
+    }
     for (const ws of silent) {
       ws.serializeAttachment({ ...ws.deserializeAttachment(), replaced: true });
       try {
@@ -1413,15 +1400,7 @@ export class MatchHub extends Hub {
           await this.drop(other);
         }
       if (!gone)
-        ws.send(
-          JSON.stringify({
-            t: "presence",
-            ...this.presenceData(),
-            quiet: seatList(this.size()).filter(
-              (other) => other !== seat && this.quiet(other),
-            ),
-          }),
-        );
+        ws.send(JSON.stringify({ t: "presence", ...this.presenceData() }));
       return;
     }
     if (frame.t === "save") return saveVote(this, seat, frame);

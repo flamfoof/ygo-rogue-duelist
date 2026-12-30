@@ -13,6 +13,10 @@ import { drawOnslaughtHud } from "./onslaught-hud.js";
 
 const DICE_RESULT_MS = 2500;
 const NOTICE_SECONDS = 6;
+// Pauses before a clock vote is sent again; the last one repeats.
+const VOTE_RETRY_MS = [1000, 1500, 2500, 4000, 8000];
+// How long an answer may wait for the hub to hand the prompt over before the player is told why.
+const HELD_NOTICE_MS = 10000;
 const OUT_REASONS = {
   time: "ran out of turn time and is out of this game.",
   surrender: "surrendered this game.",
@@ -20,6 +24,7 @@ const OUT_REASONS = {
   missing: "was not there when the duel started and forfeits it.",
 };
 
+const duelKey = (room) => room.code + ":" + room.game;
 const gameSeat = (room, roomSeat) => room.onslaught.order.indexOf(roomSeat);
 const characterName = (ui, room, roomSeat) =>
   ui.content.characters[room.players[roomSeat].character].name;
@@ -148,7 +153,9 @@ function applyEvent(ui, room, event) {
   return true;
 }
 
-function sendClockVote(ui, room, key) {
+// Tells the hub whose prompt it is now. It moves on only when every player's vote is in, so a vote that got lost is sent
+// again, after growing pauses, until the hub agrees.
+function sendClockVote(ui, room, key, attempt = 0) {
   const view = ui.game,
     { order } = room.onslaught,
     actor = view.actorSeat === null ? null : order[view.actorSeat],
@@ -157,20 +164,89 @@ function sendClockVote(ui, room, key) {
     hub = ui.hubInfo,
     clockKey = key + ":" + ui.applied;
   if (
-    !view.finished &&
-    hub?.game === room.game &&
-    (hub.actor !== actor || hub.turn !== turn) &&
-    ui.clockSent !== clockKey &&
-    ui.hubSend({
-      t: "clock",
-      game: room.game,
-      number: ui.applied,
-      turn,
-      actor,
-      board,
-    })
+    view.finished ||
+    hub?.game !== room.game ||
+    (hub.actor === actor && hub.turn === turn) ||
+    (!attempt && ui.clockSent === clockKey)
   )
-    ui.clockSent = clockKey;
+    return;
+  ui.hubSend({
+    t: "clock",
+    game: room.game,
+    number: ui.applied,
+    turn,
+    actor,
+    board,
+  });
+  ui.clockSent = clockKey;
+  clearTimeout(ui.voteTimer);
+  ui.voteTimer = setTimeout(
+    () => {
+      if (ui.alive && ui.game === view && ui.clockSent === clockKey)
+        sendClockVote(ui, room, key, attempt + 1);
+    },
+    VOTE_RETRY_MS[Math.min(attempt, VOTE_RETRY_MS.length - 1)],
+  );
+}
+
+// Sends the answer that was given before the hub handed the prompt over, once it has.
+function sendHeldAnswer(ui, room, key) {
+  const held = ui.heldAnswer;
+  if (!held) return;
+  if (held.key === key && held.value.number === ui.applied) {
+    if (ui.hubInfo?.actor !== ui.seat) return;
+    answerOnslaughtDuel(ui, held.value, held.wire);
+  }
+  dropHeldAnswer(ui);
+}
+
+function dropHeldAnswer(ui) {
+  clearTimeout(ui.heldAnswer?.notice);
+  ui.heldAnswer = null;
+}
+
+function holdAnswer(ui, room, value, wire) {
+  dropHeldAnswer(ui);
+  const key = duelKey(room);
+  ui.heldAnswer = {
+    key,
+    value,
+    wire,
+    notice: setTimeout(() => {
+      if (ui.alive && ui.room?.phase === "duel" && duelKey(ui.room) === key)
+        showAdminText(
+          "Waiting for the other players’ games to catch up.",
+          NOTICE_SECONDS,
+        );
+    }, HELD_NOTICE_MS),
+  };
+  sendHeldAnswer(ui, room, key);
+}
+
+// Applies what the hub's log holds. False when the duel is being rebuilt or a step failed.
+function applyEvents(ui, room) {
+  while (ui.applied < room.events.length) {
+    try {
+      if (!applyEvent(ui, room, room.events[ui.applied])) return false;
+    } catch (error) {
+      console.warn("Duel step refused:", error.message);
+      ui.status = error.message;
+      return false;
+    }
+  }
+  return true;
+}
+
+// Follows the hub at once, also while the screen still animates an earlier step: a prompt changes hands only when every
+// player's vote is in, so a vote that waited for the animations kept the next player waiting too.
+export function followOnslaughtDuel(ui) {
+  const room = ui.room;
+  if (!ui.alive || room?.phase !== "duel" || !ui.game) return;
+  const key = duelKey(room);
+  if (ui.gameKey !== key || !applyEvents(ui, room)) return;
+  if (ui.duelLog.confirmed !== ui.applied) return;
+  sendClockVote(ui, room, key);
+  sendHeldAnswer(ui, room, key);
 }
 
 function sendResult(ui, room, key) {
@@ -194,7 +270,7 @@ function sendResult(ui, room, key) {
 // Brings the duel up to the confirmed log, draws it, and reports the clock and the result.
 export async function updateOnslaughtDuel(ui, room) {
   if (!ui.alive || room?.phase !== "duel" || room !== ui.room) return;
-  const key = room.code + ":" + room.game,
+  const key = duelKey(room),
     seat = gameSeat(room, ui.seat);
   let fresh = false;
   if (ui.gameKey !== key || !ui.game) {
@@ -208,16 +284,11 @@ export async function updateOnslaughtDuel(ui, room) {
     ui.shown = -1;
     fresh = true;
   }
-  while (ui.applied < room.events.length) {
-    try {
-      if (!applyEvent(ui, room, room.events[ui.applied])) return;
-    } catch (error) {
-      console.warn("Duel step refused:", error.message);
-      ui.status = error.message;
-      return;
-    }
-  }
+  if (!applyEvents(ui, room)) return;
+  followOnslaughtDuel(ui);
   if (fresh || ui.shown !== ui.applied) {
+    // The duel can move on while this step is being shown (followOnslaughtDuel).
+    const step = ui.applied;
     const visuals = ui.game.visuals.splice(0),
       cues =
         ui.restoring || (fresh && ui.applied)
@@ -225,16 +296,16 @@ export async function updateOnslaughtDuel(ui, room) {
           : ui.game.cuesFor(seat, visuals);
     await ui.onDuel(ui.game.snapshotFor(seat), cues);
     if (!ui.alive) return;
-    ui.shown = ui.applied;
+    ui.shown = step;
   }
   if (!ui.alive || ui.gameKey !== key || !ui.game) return;
   drawOnslaughtHud(ui);
   if (ui.duelLog.confirmed !== ui.applied) return;
-  sendClockVote(ui, room, key);
   sendResult(ui, room, key);
 }
 
-// Sends our answer to the pending prompt. Nothing is applied until the hub echoes it.
+// Sends our answer to the pending prompt, or holds it until the hub hands us the prompt. Nothing is applied until the
+// hub echoes it. False when there is nothing to answer.
 export function answerOnslaughtDuel(ui, value, wire) {
   const room = ui.room,
     log = ui.duelLog,
@@ -249,8 +320,11 @@ export function answerOnslaughtDuel(ui, value, wire) {
   )
     return false;
   const hub = ui.hubInfo;
-  // The clock vote that hands us the prompt has not landed yet: the hub would refuse the answer.
-  if (!hub || hub.game !== room.game || hub.actor !== ui.seat) return null;
+  // The clock votes that hand us the prompt are not all in yet: the hub would refuse the answer.
+  if (!hub || hub.game !== room.game || hub.actor !== ui.seat) {
+    holdAnswer(ui, room, value, wire);
+    return true;
+  }
   const packet = {
     t: "r",
     game: room.game,

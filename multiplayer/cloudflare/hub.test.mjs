@@ -9,7 +9,6 @@ const {
   DROP_GRACE,
   HANDOFF_GRACE,
   STALE_SOCKET,
-  QUIET_SOCKET,
 } = await import("./hub.mjs");
 
 const summary = (extra = {}) => ({
@@ -458,19 +457,6 @@ test("a silent socket is dropped when the waiting player checks", async () => {
   await a.say({ t: "check" });
   assert.notEqual(hub.meta.offlineAt[1], null);
   assert.equal(a.last("presence").online[1], false);
-});
-
-test("a player who stops answering is reported before being dropped", async () => {
-  const { hub, join } = setup(),
-    a = await join(0),
-    b = await join(1);
-  await a.say({ t: "check" });
-  assert.deepEqual(a.last("presence").quiet, []);
-  b.server.attachment.at = Date.now() - QUIET_SOCKET - 1;
-  await a.say({ t: "check" });
-  assert.deepEqual(a.last("presence").quiet, [1]);
-  assert.equal(a.last("presence").online[1], true);
-  assert.equal(hub.meta.offlineAt[1], null);
 });
 
 test("tag hub forwards frames, reports presence and keeps a lone socket open", async () => {

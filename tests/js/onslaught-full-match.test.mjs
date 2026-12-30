@@ -13,6 +13,7 @@ import createCore, {
 } from "../../android/web/vendor/package/dist/index.js";
 import {
   answerOnslaughtDuel,
+  followOnslaughtDuel,
   updateOnslaughtDuel,
 } from "../../android/web/src/onslaught/onslaught-client.js";
 import { actionCoins } from "../../android/web/src/onslaught/onslaught-coins.js";
@@ -87,6 +88,9 @@ const MISSING_SEAT = 1;
 const RETURN_STEP = 15;
 const TIMEOUT = 120_000;
 const NOT_OFFERED = 99;
+const EARLY_ANSWERS = 5;
+// A little more than the first pause of onslaught-client.js VOTE_RETRY_MS.
+const VOTE_RETRY = 1200;
 const SEED = Number(process.env.MATCH_SEED) || 1;
 
 // The duel's relic scripts, as the app gets them from Python (draft_relics.onslaught_setup).
@@ -220,6 +224,15 @@ async function pump(match) {
       if (fresh.length || client.sends.length) busy = true;
     }
   }
+}
+
+// Hands one app what has arrived, without waiting for its screen.
+async function deliver(client) {
+  const fresh = client.socket.inbox.slice(client.read);
+  client.read += fresh.length;
+  for (const message of fresh) client.receive(message);
+  followOnslaughtDuel(client);
+  await Promise.all(client.sends);
 }
 
 // What the engine of each app holds; all of it must be the same everywhere.
@@ -779,6 +792,67 @@ describe.skipIf(!content)(
           { interruptions: true },
         );
         expect(match.curses.size).toBeGreaterThan(0);
+      },
+      TIMEOUT,
+    );
+
+    it(
+      "an answer given before the turn is handed over goes through by itself",
+      async () => {
+        const match = await startMatch({ turnOrder: "pairs", turnLimit: 24 });
+        const { room } = match;
+        await readyUp(match, SEATS);
+        for (const client of match.clients) await client.connect();
+        await pump(match);
+        let early = 0;
+        for (let step = 0; early < EARLY_ANSWERS && step < MAX_STEPS; step++) {
+          const before = asked(match);
+          const number = before.applied;
+          const pick = (client) =>
+            randomAnswer(
+              client.game.snapshotFor(client.game.actorSeat).pending,
+              match.random,
+              resources()[0],
+            );
+          answerOnslaughtDuel(before, { number, response: pick(before) }, wire);
+          // Everyone but one player's app follows; that one still shows an animation.
+          const slow = match.clients.find((client) => client !== before);
+          const quick = match.clients.filter((client) => client !== slow);
+          for (let round = 0; round < 2; round++)
+            for (const client of quick) await deliver(client);
+          // The player asked next, as the apps that follow see it.
+          const nextSeat = room.onslaught.order[before.game.actorSeat];
+          const next = quick.find((client) => client.seat === nextSeat);
+          if (next && next !== before) {
+            expect(next.hubInfo.actor).not.toBe(next.seat);
+            const held = { number: next.applied, response: pick(next) };
+            expect(answerOnslaughtDuel(next, held, wire)).toBe(true);
+            expect(next.duelLog.outbox.size, "not sent yet").toBe(0);
+            // The slow app votes while its screen is still busy; the held answer needs nothing more.
+            // Its first vote gets lost once, and is sent again.
+            const { hubSend } = slow;
+            if (!early) slow.hubSend = () => true;
+            await deliver(slow);
+            slow.hubSend = hubSend;
+            if (!early) {
+              for (const client of match.clients) await deliver(client);
+              expect(next.applied, "still waiting").toBe(held.number);
+              await new Promise((resolve) => setTimeout(resolve, VOTE_RETRY));
+            }
+            for (let round = 0; round < 2; round++)
+              for (const client of match.clients) await deliver(client);
+            expect(next.applied).toBeGreaterThan(held.number);
+            expect(next.heldAnswer).toBe(null);
+            early++;
+          }
+          await pump(match);
+          expectSameDuel(match);
+          expect(match.clients.map((client) => client.rebuilds)).toEqual([
+            0, 0, 0,
+          ]);
+        }
+        expect(early).toBe(EARLY_ANSWERS);
+        for (const client of match.clients) client.forget();
       },
       TIMEOUT,
     );
