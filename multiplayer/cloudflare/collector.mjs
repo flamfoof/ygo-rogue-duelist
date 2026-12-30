@@ -112,6 +112,7 @@ import {
   openMidpoint,
   pickForMissing,
   pickMidpoint,
+  timeUpMidpoint,
 } from "./onslaught-midpoint.mjs";
 import {
   claimSeat,
@@ -541,7 +542,7 @@ export class CollectorRegistry {
       ...open.filter((r) => r.left).flatMap((r) => Object.values(r.left)),
       // Pick timer (advanced setting pickTime): wake when the pick's grace ends (DraftRegistry pickTimeUp).
       ...open
-        .filter((r) => r.phase === "picking" && r.pickUntil)
+        .filter((r) => r.pickUntil)
         .map((r) => r.pickUntil + PICK_TIME_GRACE),
       ...open
         .filter((r) => r.phase === "shopping")
@@ -1965,11 +1966,12 @@ export class DraftRegistry extends CollectorRegistry {
   // Pick timer (advanced setting pickTime, 2026-12-23): each pick on the Draft Screen ends at room.pickUntil. PICK_TIME_GRACE
   // later the Worker picks for the player whose turn it is (pickTimeUp): a random relic and pack still available.
   pickClock(room, now = Date.now()) {
-    if (
-      room.pickTime &&
-      room.phase === "picking" &&
-      room.pickOrder?.some((s) => !room.picks[s])
-    )
+    const picking =
+        room.phase === "picking" && room.pickOrder?.some((s) => !room.picks[s]),
+      midpoint =
+        room.phase === "midpoint" &&
+        room.onslaught.midpoint.picks.includes(null);
+    if (room.pickTime && (picking || midpoint))
       room.pickUntil = now + room.pickTime;
     else delete room.pickUntil;
   }
@@ -1979,11 +1981,18 @@ export class DraftRegistry extends CollectorRegistry {
     random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
   ) {
     if (
-      room.phase !== "picking" ||
+      !["picking", "midpoint"].includes(room.phase) ||
       !room.pickUntil ||
       now < room.pickUntil + PICK_TIME_GRACE
     )
       return false;
+    if (room.phase === "midpoint") {
+      timeUpMidpoint(room, random);
+      delete room.pickUntil;
+      this.openRewards(room);
+      this.advanceOnslaught(room);
+      return true;
+    }
     const seat = room.pickOrder.find((s) => !room.picks[s]);
     if (seat === undefined) return false;
     // Draft Onslaught: the timer picks for a slow player, never for one who is not there.
@@ -2364,10 +2373,13 @@ export class DraftRegistry extends CollectorRegistry {
   }
   // The draft picks or the shop before the next three-player game.
   openBetweenGames(room) {
-    if (midpointDue(room)) openMidpoint(room);
-    else this.openRewards(room);
+    if (midpointDue(room)) {
+      openMidpoint(room);
+      this.pickClock(room);
+    } else this.openRewards(room);
   }
   openRewards(room) {
+    delete room.pickUntil;
     const round = (room.round || 0) + 1;
     if (room.onslaught.between === "shop") this.openOnslaughtShop(room, round);
     else this.openDraftScreen(room, round, nextPickOrder(room.onslaught));

@@ -32,7 +32,7 @@ function playerTag(table, room, seat) {
 const fightLine = (table, room, fight) =>
   fight.map((seat) => playerTag(table, room, seat)).join(" vs ");
 
-function lifeLine(table, room) {
+function lifeLine(ui, table, room) {
   return table.names
     .map((_, seat) => {
       const state = !table.alive[seat]
@@ -43,7 +43,12 @@ function lifeLine(table, room) {
       const curses = activeCurses(room, roomSeat(room, seat))
         .map((name) => ` <em class="onslaught-curse">${esc(name)}</em>`)
         .join("");
-      return `<li class="${state ? "is-away" : ""}">${playerTag(table, room, seat)} <span>${table.alive[seat] ? table.lifePoints[seat] + " LP" : room.onslaught.forfeit === room.onslaught.order[seat] ? "Forfeited" : "Out"}</span>${state === "sitting out" ? " <em>Sitting out</em>" : ""}${curses}</li>`;
+      // The relics of the players on the board.
+      const relics =
+        !state && ui.relicIcons
+          ? ` <span class="onslaught-hud-relics draft-relic-set">${ui.relicIcons(roomSeat(room, seat))}</span>`
+          : "";
+      return `<li class="${state ? "is-away" : ""}">${playerTag(table, room, seat)} <span>${table.alive[seat] ? table.lifePoints[seat] + " LP" : room.onslaught.forfeit === room.onslaught.order[seat] ? "Forfeited" : "Out"}</span>${state === "sitting out" ? " <em>Sitting out</em>" : ""}${curses}${relics}</li>`;
     })
     .join("");
 }
@@ -94,9 +99,14 @@ function turnsMarkup(ui, table, room) {
 }
 
 const playersMarkup = (ui, table, room) =>
-  `<ul class="onslaught-life">${lifeLine(table, room)}</ul>${absentPrompts(ui, table, room)}${saveControlsMarkup(room)}`;
+  `<ul class="onslaught-life">${lifeLine(ui, table, room)}</ul>${absentPrompts(ui, table, room)}${saveControlsMarkup(room)}`;
 
 function onClick(ui, event) {
+  const relic = event.target.closest("[data-relic]");
+  if (relic) {
+    ui.inspectRelic(relic.dataset.relic, Number(relic.dataset.seat));
+    return;
+  }
   const absent = event.target.closest("[data-onslaught-absent]");
   if (absent)
     ui.hubSend({

@@ -49,8 +49,8 @@ export const curseById = (id) => HEX_CURSES.find((curse) => curse.id === id);
 
 // Curses to choose from.
 const CURSE_OFFER = 3;
-// Last place already gets the midpoint reward after this game, so it brings no hex.
-const NO_HEX_GAME = 2;
+// With shadow relics, last place gets the midpoint reward after this game, so it brings no hex.
+const REWARD_GAME = 2;
 const SEATS = [0, 1, 2];
 
 // `game`: duels scored in this match. `used`: seats that cast their hex. `offers`: seat -> curse ids to choose from.
@@ -72,14 +72,15 @@ export function drawCurses(random = Math.random) {
 }
 
 // A duel was scored: its hexes end, and whoever finished last may cast one (both losers of an instant win). Nobody
-// does for forfeiting, after game 2 or when the match is `decided`. `draw` gives one player's curses.
+// does for forfeiting, after game 2 of a match with a midpoint reward (`midpoint`) or when the match is `decided`. `draw` gives one player's curses.
 export function afterGame(
   hex,
-  { places, forfeit = null, decided = false },
+  { places, forfeit = null, decided = false, midpoint = false },
   draw = drawCurses,
 ) {
   const game = hex.game + 1;
-  const last = decided || game === NO_HEX_GAME ? [] : places.at(-1);
+  const last =
+    decided || (midpoint && game === REWARD_GAME) ? [] : places.at(-1);
   const offers = {};
   for (const seat of last)
     if (seat !== forfeit && !hex.used.includes(seat)) offers[seat] = draw();

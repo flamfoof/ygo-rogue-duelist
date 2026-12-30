@@ -52,6 +52,7 @@ export function scoreHexes(room) {
     places: state.places,
     forfeit: state.forfeit,
     decided: state.match.winners.length > 0,
+    midpoint: !!state.shadow,
   };
   state.hex = afterGame(state.hex, result, () => drawCurses(secureRandom));
 }

@@ -23,6 +23,7 @@ import {
   validateDraftDeck,
 } from "../../android/web/src/collector/collector-rules.js";
 import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
+import shadowRelics from "../../assets/data/onslaught-shadow-relics.json" with { type: "json" };
 import { TURN_TIME } from "./hub.mjs";
 import { restartHexes, scoreHexes, startHexes } from "./onslaught-hex.mjs";
 import { createHex } from "../../android/web/src/onslaught/onslaught-hex.js";
@@ -69,9 +70,15 @@ export function rollOrder(rolling, roll = die, log = []) {
     );
 }
 
-// Relics a three-player duel cannot play yet: Parasite Infestation reaches both opponents at the start, and the other
-// two set an opening hand.
-export const EXCLUDED_RELICS = ["parasite_infestation", "eye", "rulebook"];
+// The changed shadow relics' texts: as held, and without the drawback.
+const RELIC_TEXTS = Object.fromEntries(
+  Object.entries(shadowRelics)
+    .filter(([, { text, clean }]) => text || clean)
+    .map(([key, { text, clean }]) => [key, { text, clean }]),
+);
+
+// Relics a three-player duel cannot play yet: they set an opening hand.
+export const EXCLUDED_RELICS = ["eye", "rulebook"];
 
 // Room fields for a new three-seat room from the host request. Throws what the host is told.
 export function onslaughtHost(v, protocol, loop) {
@@ -87,6 +94,8 @@ export function onslaughtHost(v, protocol, loop) {
     score: createMatch().points,
     onslaught: {
       shadow: v.shadow === true && v.noRelics !== true,
+      // What the changed relics say (onslaught-relic-words.js).
+      relicTexts: RELIC_TEXTS,
       turnOrder: TURN_ORDERS.includes(v.turnOrder) ? v.turnOrder : "pairs",
       turnLimit:
         Number.isInteger(v.turnLimit) &&

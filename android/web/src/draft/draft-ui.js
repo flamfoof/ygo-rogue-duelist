@@ -35,6 +35,10 @@ import {
 } from "../onslaught/onslaught-lobby.js";
 import { midpointMarkup } from "../onslaught/onslaught-midpoint.js";
 import {
+  CHANGED_HINT,
+  relicWords,
+} from "../onslaught/onslaught-relic-words.js";
+import {
   keepFreeChoices,
   rewardsMarkup,
   standingsMarkup,
@@ -427,6 +431,14 @@ export class DraftUI extends CollectorUI {
             ? r.draftUntil
             : 0;
     let el = document.getElementById("draft-deck-clock");
+    if (this.alive && r?.phase === "midpoint" && r.pickUntil) {
+      el?.remove();
+      drawScreenClock(
+        this.root,
+        r.pickUntil - (Date.now() + (this.serverOffset || 0)),
+      );
+      return;
+    }
     if (this.alive && r?.phase === "shopping") {
       const { until: closes } = r.onslaught.shop;
       drawScreenClock(
@@ -1301,14 +1313,27 @@ export class DraftUI extends CollectorUI {
     this.root.innerHTML = `<div class="collector-page draft-pvp"><header><h1>Draft Duels</h1>${chatSlot()}${button("Back", "back")}</header><div class="collector-content">${this.status ? `<p role="status">${esc(this.status)}</p>` : ""}${body}</div></div>`;
   }
   // Draft Screen tiles show art and a name only, like the shop: hover for a tooltip, hold or right-click for details.
-  relicTip(key) {
-    const relic = this.content.artifacts[key];
-    return relic ? `${relic[0]}: ${relic[2] || ""}` : key;
+  relicTip(key, seat) {
+    const { name, text } = relicWords(this.content, this.room, key, seat);
+    return this.content.artifacts[key] ? `${name}: ${text}` : key;
   }
   // Opens the relic card window.
-  inspectRelic(key) {
-    if (this.content.artifacts[key])
-      this.dialog("", relicCard(this.content, key));
+  inspectRelic(key, seat) {
+    if (!this.content.artifacts[key]) return;
+    const { name, text, changed } = relicWords(
+      this.content,
+      this.room,
+      key,
+      seat,
+    );
+    if (!changed) return this.dialog("", relicCard(this.content, key));
+    // A changed relic's card says what it does here, in red.
+    const [, price] = this.content.artifacts[key];
+    const artifacts = { ...this.content.artifacts, [key]: [name, price, text] };
+    this.dialog(
+      "",
+      `<div class="onslaught-changed" title="${CHANGED_HINT}">${relicCard({ ...this.content, artifacts }, key)}</div>`,
+    );
   }
   // Opens details of a relic or pack offer.
   inspectOffer(kind, value) {
@@ -1384,11 +1409,11 @@ export class DraftUI extends CollectorUI {
     });
   }
   // Small relic button; tapping inspects it.
-  relicIcon(key) {
+  relicIcon(key, seat) {
     const relic = this.content.artifacts[key],
       info = this.content.artifactInfo[key];
     return relic
-      ? `<button class="draft-owned-relic" data-collector="inspect-relic" data-relic="${esc(key)}" title="${esc(this.relicTip(key))}" aria-label="${esc(relic[0])}">${relicArtwork(relicImage(info?.art))}</button>`
+      ? `<button class="draft-owned-relic ${relicWords(this.content, this.room, key, seat).changed ? "onslaught-changed-relic" : ""}" data-collector="inspect-relic" data-relic="${esc(key)}" data-seat="${seat ?? ""}" title="${esc(this.relicTip(key, seat))}" aria-label="${esc(relic[0])}">${relicArtwork(relicImage(info?.art))}</button>`
       : "";
   }
   // Relic fusion (2026-12-19): the rooms Worker fuses a player's complete sets (room.fusions); that player sees the same
@@ -1434,7 +1459,7 @@ export class DraftUI extends CollectorUI {
   // The relics a seat drafted so far.
   relicIcons(seat) {
     return (this.room.relics?.[seat] || [])
-      .map((key) => this.relicIcon(key))
+      .map((key) => this.relicIcon(key, seat))
       .join("");
   }
   // Starter relics rooms (2026-12-01): the relic a loadout brings (draft-starters.js), shown before the draft starts; then
@@ -1732,6 +1757,7 @@ export class DraftUI extends CollectorUI {
     }
     if (this.mode === "midpoint") {
       keepScroll(this.root, () => this.page(midpointMarkup(this)));
+      this.drawDeckClock();
       return;
     }
     if (this.mode === "shopping") {
@@ -2546,7 +2572,8 @@ export class DraftUI extends CollectorUI {
       return;
     }
     if (action === "inspect-relic") {
-      this.inspectRelic(el.dataset.relic);
+      const { relic, seat } = el.dataset;
+      this.inspectRelic(relic, seat ? Number(seat) : undefined);
       return;
     }
     if (action === "confirm-pick") {

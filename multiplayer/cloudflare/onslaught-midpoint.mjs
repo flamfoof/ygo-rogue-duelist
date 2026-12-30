@@ -49,20 +49,9 @@ export function openMidpoint(room) {
       OFFERED,
     ),
   );
-  // What the screen says where the relic's own text does not: changed relics and no-drawback versions.
-  const texts = offers.map((offer, seat) =>
-    offer.map((key) => {
-      const { text, clean } = SHADOW_RELICS[key];
-      return {
-        text: (last.includes(seat) ? clean : text) ?? null,
-        changed: !!text || last.includes(seat),
-      };
-    }),
-  );
   room.onslaught.clean ??= SEATS.map(() => []);
   room.onslaught.midpoint = {
     offers,
-    texts,
     last,
     picks: SEATS.map(() => null),
   };
@@ -86,11 +75,30 @@ export function pickMidpoint(room, seat, index) {
   return midpoint.picks.every((pick) => pick !== null);
 }
 
-// A player who is missing takes their first offer, so the match goes on. Returns whether everyone has chosen.
-export function pickForMissing(room) {
+const randomShare = () =>
+  crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+// What happens to a seat that does not choose: last place skips, the others get a random one of their offers.
+function chooseFor(room, seat, random) {
+  const { last, offers } = room.onslaught.midpoint;
+  const index = last.includes(seat)
+    ? SKIP
+    : Math.floor(random() * offers[seat].length);
+  return pickMidpoint(room, seat, index);
+}
+
+const stillChoosing = (room, seats) =>
+  seats.filter((seat) => room.onslaught.midpoint.picks[seat] === null);
+
+// Chooses for the players who are missing. Returns whether everyone has now chosen.
+export function pickForMissing(room, random = randomShare) {
   let done = false;
-  for (const seat of room.missing || [])
-    if (room.onslaught.midpoint.picks[seat] === null)
-      done = pickMidpoint(room, seat, 0);
+  for (const seat of stillChoosing(room, room.missing || []))
+    done = chooseFor(room, seat, random);
   return done;
+}
+
+// The pick timer ran out.
+export function timeUpMidpoint(room, random = randomShare) {
+  for (const seat of stillChoosing(room, SEATS)) chooseFor(room, seat, random);
 }

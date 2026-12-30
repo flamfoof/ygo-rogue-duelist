@@ -9,6 +9,10 @@ import {
   pickAll,
   world,
 } from "./three-seat-world.mjs";
+import {
+  afterGame,
+  createHex,
+} from "../../android/web/src/onslaught/onslaught-hex.js";
 import catalog from "./draft-catalog.json" with { type: "json" };
 
 const stinkers = catalog.packs.find(({ id }) => id === "CUSTOM-STINKERS");
@@ -34,7 +38,7 @@ async function nextDuel(w, room) {
 
 test("last place hexes a rival for one duel, once per match, and not after game 2", async () => {
   const w = await world();
-  const room = await openRoom(w, { size: 3, noRelics: true, hex: true });
+  const room = await openRoom(w, { size: 3, hex: true, shadow: true });
   await buildDecks(w, room);
   const clients = await clientsOf(w);
 
@@ -67,6 +71,8 @@ test("last place hexes a rival for one duel, once per match, and not after game 
   assert.deepEqual(room.onslaught.hex.active, []);
   assert.deepEqual(room.onslaught.hex.offers, {});
 
+  // The midpoint reward comes first.
+  for (const seat of [0, 1, 2]) await w.call(seat, "midpoint", { index: 0 });
   // Game 3: seat 2 has used theirs.
   await nextDuel(w, room);
   assert.equal(room.decks[0].main.length, room.startDecks[0].main.length);
@@ -83,3 +89,19 @@ test("a room without the setting has no hex", async () => {
   assert.equal(room.onslaught.hex, undefined);
   await w.call(2, "hex", { target: 0, curse: "tax" }, 400);
 });
+
+for (const [name, settings, hexes] of [
+  ["with shadow relics brings no hex", { shadow: true }, []],
+  ["without shadow relics brings a hex", {}, ["2"]],
+  ["without any relics brings a hex", { noRelics: true, shadow: true }, ["2"]],
+])
+  test(`game 2 ${name}`, () => {
+    const hex = afterGame(
+      { ...createHex(), game: 1 },
+      {
+        places: [[0], [1], [2]],
+        midpoint: !!settings.shadow && !settings.noRelics,
+      },
+    );
+    assert.deepEqual(Object.keys(hex.offers), hexes);
+  });

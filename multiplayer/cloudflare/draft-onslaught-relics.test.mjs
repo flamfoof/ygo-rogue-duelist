@@ -4,6 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EXCLUDED_RELICS } from "./onslaught-room.mjs";
 import { lastPlaces, SHADOW_RELICS } from "./onslaught-midpoint.mjs";
+import { takeSaveReport } from "./onslaught-save.mjs";
+import { PICK_TIME_GRACE } from "../../android/web/src/collector/collector-rules.js";
 import {
   buildDecks,
   clientsOf,
@@ -108,4 +110,69 @@ test("last place may skip", async () => {
   await w.call(1, "midpoint", { index: 0 });
   assert.equal(room.phase, "picking");
   assert.equal(room.relics[2].length, before);
+});
+
+const PICK_TIME = 30000;
+
+// Two games in a room whose pick timer is running on the midpoint screen.
+async function timedMidpoint() {
+  const w = await world(),
+    room = await openRoom(w, { size: 3, shadow: true });
+  room.pickTime = PICK_TIME;
+  await play(w, room, [0, 1, 2]);
+  await pickAll(w, room);
+  await play(w, room, [0, 1, 2]);
+  assert.equal(room.phase, "midpoint");
+  return { w, room };
+}
+
+test("when the midpoint timer runs out, last place skips and the others get one with its drawback", async () => {
+  const { w, room } = await timedMidpoint();
+  const { offers } = room.onslaught.midpoint;
+  const before = room.relics.map((list) => list.length);
+  assert.ok(room.pickUntil);
+  assert.equal(w.registry.pickTimeUp(room, room.pickUntil), false);
+  assert.ok(w.registry.pickTimeUp(room, room.pickUntil + PICK_TIME_GRACE));
+  assert.equal(room.phase, "picking");
+  assert.equal(room.relics[2].length, before[2]);
+  for (const seat of [0, 1])
+    assert.ok(offers[seat].includes(room.relics[seat].at(-1)));
+  assert.deepEqual(room.onslaught.clean, [[], [], []]);
+});
+
+test("a player missing on the midpoint screen is chosen for by the same rule", async () => {
+  const { w, room } = await timedMidpoint();
+  const before = room.relics[2].length;
+  room.missing = [2];
+  w.registry.advanceOnslaught(room);
+  await w.call(0, "midpoint", { index: 0 });
+  await w.call(1, "midpoint", { index: 0 });
+  assert.notEqual(room.phase, "midpoint");
+  assert.equal(room.relics[2].length, before);
+});
+
+test("a match saved on the midpoint screen goes on there, with the timer started again", async () => {
+  const { w, room } = await timedMidpoint();
+  const { midpoint } = room.onslaught;
+  await takeSaveReport(w.registry, room, { type: "save" });
+  assert.equal(room.phase, "saved");
+  assert.equal(room.pickUntil, undefined);
+  room.saved.back = [true, true, true];
+  room.saved.versions = Array(3).fill(room.version);
+  await takeSaveReport(w.registry, room, { type: "resume" });
+  assert.equal(room.phase, "midpoint");
+  assert.ok(room.pickUntil);
+  assert.deepEqual(room.onslaught.midpoint, midpoint);
+});
+
+test("a three-player room carries the texts of the changed relics", async () => {
+  const w = await world(),
+    room = await openRoom(w, { size: 3 });
+  const { cursed_hollow_chalice: chalice } = room.onslaught.relicTexts;
+  assert.match(chalice.text, /Gain 300 LP/);
+  assert.match(chalice.clean, /Gain 300 LP\.$/);
+});
+
+test("Parasite Infestation is offered again", () => {
+  assert.ok(!EXCLUDED_RELICS.includes("parasite_infestation"));
 });
