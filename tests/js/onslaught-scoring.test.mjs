@@ -5,6 +5,7 @@ import {
   gamePoints,
   playOn,
   recordGame,
+  withForfeit,
 } from "../../android/web/src/onslaught/onslaught-scoring.js";
 
 const finish = (places, reason = "last-standing") => ({ reason, places });
@@ -17,6 +18,23 @@ describe("points for one game", () => {
     ["an instant win", [[1], [0, 2]], [1, 3, 1]],
   ])("%s", (_, places, points) => {
     expect(gamePoints(finish(places))).toEqual(points);
+  });
+});
+
+describe("a forfeited game", () => {
+  const points = (places, reason = "last-standing") =>
+    gamePoints(withForfeit({ places, reason }, 2));
+
+  it("gives the absent seat nothing and the others 3 and 2", () => {
+    expect(points([[0], [1], [2]])).toEqual([3, 2, 0]);
+  });
+
+  it("keeps the loser of an instant win second", () => {
+    expect(points([[1], [0, 2]], "instant-win")).toEqual([2, 3, 0]);
+  });
+
+  it("shares second place between the two who tied at the turn limit", () => {
+    expect(points([[0, 1], [2]], "turn-limit")).toEqual([2, 2, 0]);
   });
 });
 

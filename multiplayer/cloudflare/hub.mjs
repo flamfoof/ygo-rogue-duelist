@@ -692,6 +692,7 @@ export class MatchHub extends Hub {
       if (meta.dropVotes) delete meta.dropVotes[seat];
       if (meta.excused)
         meta.excused = meta.excused.filter((other) => other !== seat);
+      if (back) delete meta.told;
       if (back) await this.save();
       await this.arm();
       this.presence();
@@ -792,7 +793,8 @@ export class MatchHub extends Hub {
       meta.pause.from = null;
       meta.pause.ask = null;
     }
-    if (summary.phase === "duel" && summary.game !== meta.game) {
+    const newDuel = summary.phase === "duel" && summary.game !== meta.game;
+    if (newDuel) {
       await this.clearEvents(meta.game);
       meta.game = summary.game;
       meta.count = 0;
@@ -816,11 +818,20 @@ export class MatchHub extends Hub {
       meta.clockVotes = {};
       meta.reported = false;
     } else meta.game = summary.game;
+    const forfeit = newDuel ? summary.onslaught?.forfeit : undefined;
+    // A player missing when the duel starts is out of it from the first step, like one who leaves midway.
+    const chunks = {};
+    let start = null;
+    if (forfeit !== undefined) {
+      meta.out.push(forfeit);
+      const event = { seat: -1, eliminate: forfeit, reason: "missing" };
+      start = { n: this.append(event, chunks), ...event };
+    }
     // A player who never reached the hub is offline, or nothing would ever charge them.
     for (let seat = 0; seat < meta.players; seat++)
       if (!this.online(seat) && meta.offlineAt[seat] === null)
         meta.offlineAt[seat] = now;
-    await this.save();
+    await this.save(chunks);
     await this.arm();
     this.broadcast({
       t: "room",
@@ -828,6 +839,7 @@ export class MatchHub extends Hub {
       game: summary.game,
       ...draftPick(summary.pick),
     });
+    if (start) this.broadcast({ t: "ev", game: meta.game, ...start });
   }
   // Deletes a game's stored events, both the legacy one-per-row `e:` keys and the `c:` chunks, CLEAR_BATCH keys per call.
   async clearEvents(game) {
@@ -1003,13 +1015,49 @@ export class MatchHub extends Hub {
       ? m.phase === "duel"
       : r.phase === m.phase && r.game === m.game;
   }
+  // Draft Onslaught between duels: the seats that are offline now, and those of them whose offline time is used up.
+  away(now = Date.now()) {
+    const meta = this.meta,
+      offline = seatList(this.size()).filter(
+        (seat) => meta.offlineAt[seat] !== null,
+      ),
+      gone = offline.filter(
+        (seat) =>
+          meta.disconnectLeft[seat] <= 0 &&
+          now >= meta.offlineAt[seat] + DROP_GRACE,
+      );
+    return { offline, gone };
+  }
+  // What the registry was last told, to report only changes.
+  awayKey({ offline, gone }) {
+    return JSON.stringify([this.meta.phase, this.meta.game, offline, gone]);
+  }
+  // The registry holds the next duel while a player is offline and goes on without one who is missing.
+  async tellAway() {
+    const meta = this.meta,
+      away = this.away(),
+      key = this.awayKey(away);
+    if (!away.offline.length || meta.told === key) return;
+    meta.told = key;
+    await this.save();
+    if (await this.post({ type: "presence", ...away, at: Date.now() })) return;
+    if (!this.meta) return;
+    this.meta.told = null;
+    await this.save();
+    await this.wake(Date.now() + REPORT_RETRY);
+  }
+  async wake(at) {
+    this.meta.alarmAt = at;
+    await this.ctx.storage.setAlarm(at);
+  }
   // Reports a forfeit, a lost duel (Collector timeout) or a double loss when someone's disconnect allowance or turn clock ran out.
   async enforce() {
     const meta = this.meta;
     if (!meta || meta.players < this.size() || this.sent()) return;
     if (rotatingStarted(meta)) return this.enforceRotating();
     if (this.keepsSeats()) {
-      if (meta.phase === "duel" && meta.turnLeft[meta.actor] <= 0)
+      if (meta.phase !== "duel") await this.tellAway();
+      else if (meta.turnLeft[meta.actor] <= 0)
         await this.eliminate(meta.actor, "time");
       return;
     }
@@ -1053,7 +1101,17 @@ export class MatchHub extends Hub {
     const meta = this.meta;
     meta.reported = { phase: meta.phase, game: meta.game };
     await this.save();
-    const kind = meta.kind,
+    if (await this.post(data)) return true;
+    if (!this.meta) return false;
+    this.meta.reported = false;
+    await this.save();
+    await this.wake(Date.now() + REPORT_RETRY);
+    return false;
+  }
+  // Sends this room's report to its registry. False when it did not get there.
+  async post(data) {
+    const meta = this.meta,
+      kind = meta.kind,
       name = kind === "draft" ? "draft-v1" : "collectors-v1",
       binding = kind === "draft" ? this.env.DRAFT : this.env.COLLECTOR;
     try {
@@ -1069,15 +1127,8 @@ export class MatchHub extends Hub {
             turns: meta.turn,
           }),
         });
-      if (!response.ok) throw Error("Report refused.");
-      return true;
+      return response.ok;
     } catch {
-      if (this.meta) {
-        this.meta.reported = false;
-        await this.save();
-        await this.ctx.storage.setAlarm(Date.now() + REPORT_RETRY);
-        this.meta.alarmAt = Date.now() + REPORT_RETRY;
-      }
       return false;
     }
   }
@@ -1096,6 +1147,18 @@ export class MatchHub extends Hub {
             meta.pause?.until || 0,
           ) + Math.max(0, meta.disconnectLeft[seat]),
         );
+    // Only Draft Onslaught tells the registry who is away; a rotating room's deadlines are above.
+    if (meta.onslaught && this.keepsSeats() && meta.phase !== "duel") {
+      const away = this.away(now);
+      if (away.offline.length && meta.told !== this.awayKey(away))
+        times.push(now);
+      for (const seat of away.offline)
+        if (!away.gone.includes(seat))
+          times.push(
+            Math.max(now, meta.offlineAt[seat] + DROP_GRACE) +
+              Math.max(0, meta.disconnectLeft[seat]),
+          );
+    }
     if (
       meta.phase === "duel" &&
       meta.actor !== null &&

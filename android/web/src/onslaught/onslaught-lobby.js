@@ -54,13 +54,40 @@ export function onslaughtRulesLine({ turnOrder, turnLimit, turnTime }) {
   return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · No relics`;
 }
 
-// A player's name, with the seat when another player has the same character (and so, by default, the same name).
-export function seatName(room, seat) {
-  const { character, name = "" } = room.players[seat] || {};
+// " (P2)" when another player has the same character (and so, by default, the same name), otherwise nothing.
+export function seatMark(room, seat) {
+  const { character } = room.players[seat] || {};
   const twin = room.players.some(
     (other, i) => i !== seat && other?.character === character,
   );
-  return twin ? `${name} (P${seat + 1})` : name;
+  return twin ? ` (P${seat + 1})` : "";
+}
+
+export const seatName = (room, seat) =>
+  (room.players[seat]?.name || "") + seatMark(room, seat);
+
+// Who is not there between duels (room.offline, room.missing) and what happens to the next duel, or nothing.
+export function onslaughtAwayMarkup(room) {
+  const { offline = [], missing = [] } = room,
+    names = (seats) =>
+      seats.map((seat) => esc(seatName(room, seat))).join(" and "),
+    waiting = offline.filter((seat) => !missing.includes(seat));
+  const lines = [];
+  if (missing.length > 1)
+    lines.push(
+      `${names(missing)} are missing. No duel can start until one of them is back.`,
+    );
+  else if (missing.length)
+    lines.push(
+      `${names(missing)} is missing and forfeits the next duel. Their draft picks are skipped.`,
+    );
+  if (waiting.length)
+    lines.push(
+      `${names(waiting)} ${waiting.length > 1 ? "are" : "is"} offline. The next duel waits until their offline time is used up.`,
+    );
+  return lines
+    .map((line) => `<p class="onslaught-away" role="status">${line}</p>`)
+    .join("");
 }
 
 export const matchesWonText = (won) =>
@@ -97,7 +124,7 @@ export function onslaughtStanding(room, me) {
     ordinal = ["", "1st", "2nd", "3rd"];
   const rows = SEATS.toSorted((a, b) => points[b] - points[a]).map(
     (seat) =>
-      `<li class="onslaught-player p${seat + 1}${seat === me ? " mine" : ""}"><b>${esc(seatName(room, seat))}</b><span>${points[seat]} / ${MATCH_TARGET}</span>${place(seat) ? `<small>${ordinal[place(seat)]} last duel</small>` : ""}</li>`,
+      `<li class="onslaught-player p${seat + 1}${seat === me ? " mine" : ""}"><b>${esc(seatName(room, seat))}</b><span>${points[seat]} / ${MATCH_TARGET}</span>${place(seat) ? `<small>${room.onslaught.forfeit === seat ? "Forfeited" : ordinal[place(seat)]} last duel</small>` : ""}</li>`,
   );
   return `<ol class="onslaught-standing">${rows.join("")}</ol>`;
 }

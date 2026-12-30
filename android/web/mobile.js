@@ -973,6 +973,7 @@ import {
   materialStatus,
 } from "./src/packs/experience-ui.js";
 
+import { onslaughtCardList } from "./src/onslaught/onslaught-cards.js";
 import { openPacks } from "./src/packs/pack-opening.js";
 
 import { isCardWin, playCardWin } from "./src/duel/exodia-finale.js";
@@ -12333,7 +12334,7 @@ function renderDuel() {
   app.querySelectorAll(".hand-temp").forEach((node) => node.remove());
   renderDuelDOM(
     app,
-    `<div class="duel"><aside class="inspection">${/* Bounty List: the current Bounty above the card details (real birb on Discord, Dec 16; user, Dec 19) */ bountyBanner(run).replace('class="bounty-banner"', 'class="bounty-banner duel-bounty"')}${previewMarkup()}</aside><div class="portrait-relics">${duelRelicRail()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(board.lp[0])}</strong><span>${esc(own.name)}</span></div><div class="turn">TURN<b>${displayTurn}</b>${tagUI?.room?.turnLimit ? `<small class="turn-limit" title="Turn limit">/${tagUI.room.turnLimit}</small>` : ""}</div>${finalCountdownChips()}<div class="life enemy"><span>${run.encore_active && !angryGrandpa(run) ? "World Champion" : esc(opponent.name)}</span><strong>${lpText(board.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${board.players[1].hand.map((entry, i) => (engine.handRevealed?.(0, entry) ? `<button data-inspect="${entry.code}" data-preview="${entry.code}" data-location="1,${L.HAND},${i}" aria-label="Inspect revealed card"><img src="${image(entry.code)}" alt="${esc(engine.name(entry.code))}"></button>` : `<img src="${enemyBack}" alt="Hidden card">`)).join("")}</div><img class="field-character" src="assets/${opponent.sprite}">${run.fallen_routes?.[run.opponent] ? '<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>' : ""}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join("")}</div></div>${promptMarkup(pending)}<div class="hand"${handStyle}>${board.players[0].hand
+    `<div class="duel"><aside class="inspection">${/* Bounty List: the current Bounty above the card details (real birb on Discord, Dec 16; user, Dec 19) */ bountyBanner(run).replace('class="bounty-banner"', 'class="bounty-banner duel-bounty"')}${previewMarkup()}</aside><div class="portrait-relics">${duelRelicRail()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(board.lp[0])}</strong><span>${esc(own.name + (tagUI?.seatTag?.(0) ?? ""))}</span></div><div class="turn">TURN<b>${displayTurn}</b>${tagUI?.room?.turnLimit ? `<small class="turn-limit" title="Turn limit">/${tagUI.room.turnLimit}</small>` : ""}</div>${finalCountdownChips()}<div class="life enemy"><span>${run.encore_active && !angryGrandpa(run) ? "World Champion" : esc(opponent.name + (tagUI?.seatTag?.(1) ?? ""))}</span><strong>${lpText(board.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${board.players[1].hand.map((entry, i) => (engine.handRevealed?.(0, entry) ? `<button data-inspect="${entry.code}" data-preview="${entry.code}" data-location="1,${L.HAND},${i}" aria-label="Inspect revealed card"><img src="${image(entry.code)}" alt="${esc(engine.name(entry.code))}"></button>` : `<img src="${enemyBack}" alt="Hidden card">`)).join("")}</div><img class="field-character" src="assets/${opponent.sprite}">${run.fallen_routes?.[run.opponent] ? '<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>' : ""}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join("")}</div></div>${promptMarkup(pending)}<div class="hand"${handStyle}>${board.players[0].hand
       .map((entry, i) => {
         if (!entry) return "";
         if (!entry.code)
@@ -17470,7 +17471,9 @@ async function action(a, el = { dataset: {} }, silent = false) {
           : "Surrender the team’s run?",
         tagUI.isCollector
           ? surrenderMarkup(
-              "This concedes the current duel. Your opponent gains one win in the best-of-three match.",
+              tagUI.room?.onslaught
+                ? "This takes you out of the current duel. The other two play on."
+                : "This concedes the current duel. Your opponent gains one win in the best-of-three match.",
               "close",
             )
           : surrenderMarkup("This ends the current run.", "close"),
@@ -20177,26 +20180,28 @@ async function boot() {
     content = meta;
     attachContent(content, displayCardText);
     juice.setDefeatVoices(content.loseVoices);
-    for (const cardInfo of [...content.cards, ...(content.tokenCards || [])])
+    const drawnCards = [
+      ...content.cards,
+      ...(content.tokenCards || []),
+      ...onslaughtCardList(content),
+    ];
+    for (const cardInfo of drawnCards)
       if (!cardsById.has(cardInfo.id)) cardsById.set(cardInfo.id, cardInfo);
     setupRandomCards({ content, cardsById, cardImages });
 
     await Promise.all([
-      preloadCards(
-        [...content.cards, ...(content.tokenCards || [])],
-        ({ loaded, total, failed, bytes }) => {
-          document.querySelector("#loading-count").textContent =
-            `${loaded.toLocaleString()} / ${total.toLocaleString()} cards${bytes ? ` · ${(bytes / 1048576).toFixed(1)} MB artwork read` : ""}`;
+      preloadCards(drawnCards, ({ loaded, total, failed, bytes }) => {
+        document.querySelector("#loading-count").textContent =
+          `${loaded.toLocaleString()} / ${total.toLocaleString()} cards${bytes ? ` · ${(bytes / 1048576).toFixed(1)} MB artwork read` : ""}`;
 
-          const bar = document.querySelector("#loading-progress");
-          bar.max = Math.max(1, total);
-          bar.value = loaded;
+        const bar = document.querySelector("#loading-progress");
+        bar.max = Math.max(1, total);
+        bar.value = loaded;
 
-          document.querySelector("#loading-status").textContent = failed
-            ? `${failed} images could not load; checking remaining cards…`
-            : "Step 2 of 6 · Loading card artwork…";
-        },
-      ),
+        document.querySelector("#loading-status").textContent = failed
+          ? `${failed} images could not load; checking remaining cards…`
+          : "Step 2 of 6 · Loading card artwork…";
+      }),
     ]);
 
     const preloadVisuals = SB_MODE
@@ -20927,10 +20932,11 @@ async function drawTagDuel(board, cues, owner, card) {
     engine = Object.create(MobileDuel.prototype);
     engine.tagFacade = true;
     engine.cards = new Map(
-      [...content.cards, ...content.tokenCards].map((cardInfo) => [
-        cardInfo.id,
-        cardInfo,
-      ]),
+      [
+        ...content.cards,
+        ...content.tokenCards,
+        ...onslaughtCardList(content),
+      ].map((cardInfo) => [cardInfo.id, cardInfo]),
     );
     const facade = engine,
       data = await loadEngineData();

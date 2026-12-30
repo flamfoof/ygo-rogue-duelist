@@ -78,11 +78,12 @@ test("three clients play a rotating match: a full cycle, drafts for all, an abse
   // B's reconnect time runs out at the Draft Screen: they are picked for, and the other two go on.
   assert.equal(room.pickOrder[0], 1, "fewest wins picks first");
   t.mock.timers.tick(DROP_GRACE + RECONNECT_TIME + 1000);
-  for (const socket of hub.ctx.sockets) socket.pongAt = Date.now();
+  for (const seat of [0, 2]) clients[seat].ping();
   await hub.alarm();
   await nextTick();
   assert.deepEqual(room.absent, [1]);
   assert.ok(room.picks[1].auto);
+  assert.equal(hub.deadline(), null, "nothing left to wake up for");
   for (const seat of room.pickOrder.slice(1)) {
     const pack = room.offer.packs.findIndex(
       (_, i) => !room.picks.some((pick) => pick?.pack === i),

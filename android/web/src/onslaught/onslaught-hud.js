@@ -38,7 +38,7 @@ function lifeLine(table, room) {
         : seat === table.sittingOut
           ? "sitting out"
           : "";
-      return `<li class="${state ? "is-away" : ""}">${playerTag(table, room, seat)} <span>${table.alive[seat] ? table.lifePoints[seat] + " LP" : "Out"}</span>${state === "sitting out" ? " <em>Sitting out</em>" : ""}</li>`;
+      return `<li class="${state ? "is-away" : ""}">${playerTag(table, room, seat)} <span>${table.alive[seat] ? table.lifePoints[seat] + " LP" : room.onslaught.forfeit === room.onslaught.order[seat] ? "Forfeited" : "Out"}</span>${state === "sitting out" ? " <em>Sitting out</em>" : ""}</li>`;
     })
     .join("");
 }

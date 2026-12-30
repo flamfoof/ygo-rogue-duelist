@@ -19,14 +19,24 @@ export function cleanResult({ places, reason }) {
   return { places: places.map((group) => [...group].sort()), reason };
 }
 
+// The result of a game that one seat forfeited (missing when it started): that seat is last on its own, whatever the
+// game said about it, and scores nothing.
+export function withForfeit({ places, ...result }, seat) {
+  const others = places
+    .map((group) => group.filter((other) => other !== seat))
+    .filter((group) => group.length);
+  return { ...result, places: [...others, [seat]], forfeit: seat };
+}
+
 // Points per seat. Players sharing a place get the points of the lowest position their group covers: two out at once
 // with three left both get 1, the last two out at once both get 2.
-export function gamePoints({ places }) {
+export function gamePoints({ places, forfeit = null }) {
   const points = [0, 0, 0];
   let position = 0;
   for (const group of places) {
     position += group.length;
-    for (const seat of group) points[seat] = PLACE_POINTS[position - 1];
+    for (const seat of group)
+      points[seat] = seat === forfeit ? 0 : PLACE_POINTS[position - 1];
   }
   return points;
 }

@@ -8,12 +8,13 @@ import cards from "./collector-cards.json" with { type: "json" };
 
 const byId = new Map(cards.map((card) => [card.id, card]));
 
-function deckOf(pool, size) {
+export function deckOf(pool, size) {
   const counts = new Map(),
     main = [];
   for (const id of pool) {
     const card = byId.get(id);
-    if (card.data.type & 64) continue;
+    // Hourfae cards (Draft Onslaught) are not in the card list and have rules of their own.
+    if (!card || card.data.type & 64) continue;
     const copies = counts.get(card.name) || 0;
     if (copies < 3 && main.length < size) {
       counts.set(card.name, copies + 1);
@@ -122,6 +123,10 @@ export async function world() {
       inbox,
       say: (frame) => hub.webSocketMessage(server, JSON.stringify(frame)),
       last: (type) => inbox.findLast((message) => message.t === type),
+      // The browser's keepalive: a silent socket is taken for gone.
+      ping() {
+        server.pongAt = Date.now();
+      },
       async leave() {
         server.readyState = 3;
         await hub.webSocketClose(server);
