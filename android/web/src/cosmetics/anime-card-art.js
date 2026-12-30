@@ -3,7 +3,7 @@
 // frame's own icon, without the symbol of their kind (user, 2026-12-27). A randomized card gets the
 // standard style's rainbow, a Token the Normal frame in grey (2026-12-27). The frames, stars and Attributes are MOMMOS's
 // (Discord, "Anime Style Card Art"), in assets/anime-card-frames: <kind>.webp at the drawn size and markers.webp.
-// Used by anime-cards.js, which caches the pictures; drawAnimeCard, animeFrameKind, frameFile and tokenFrame are the exports.
+// Used by card-styles.js, which caches the pictures; drawAnimeCard, animeFrameKind, frameFile and tokenFrame are the exports.
 import {
   ART_WASH,
   rainbowFrame,
@@ -99,7 +99,7 @@ export function animeFrameKind(card) {
 // The file a frame is loaded from; a Token's is made from the Normal one.
 export const frameFile = (kind) => (kind === "token" ? "normal" : kind);
 
-// The Token frame: the Normal Monster frame without its colour. Drawn once, then kept (anime-cards.js). Blend modes
+// The Token frame: the Normal Monster frame without its colour. Drawn once, then kept (card-styles.js). Blend modes
 // rather than ctx.filter, which the Linux app's WebKit lacks.
 export function tokenFrame(normalFrame) {
   const canvas = document.createElement("canvas");
@@ -163,15 +163,15 @@ function drawRandomLook(ctx) {
 
 // The scan's square art box, stretched over the frame's window.
 function drawArt(ctx, scan) {
-  const side = scan.naturalWidth * SCAN_ART_SIDE,
+  const side = scan.width * SCAN_ART_SIDE,
     x = WINDOW[0] * ANIME_WIDTH - ART_BLEED,
     y = WINDOW[1] * ANIME_HEIGHT - ART_BLEED,
     w = (WINDOW[2] - WINDOW[0]) * ANIME_WIDTH + 2 * ART_BLEED,
     h = (WINDOW[3] - WINDOW[1]) * ANIME_HEIGHT + 2 * ART_BLEED;
   ctx.drawImage(
     scan,
-    scan.naturalWidth * SCAN_ART_LEFT,
-    scan.naturalHeight * SCAN_ART_TOP,
+    scan.width * SCAN_ART_LEFT,
+    scan.height * SCAN_ART_TOP,
     side,
     side,
     x,

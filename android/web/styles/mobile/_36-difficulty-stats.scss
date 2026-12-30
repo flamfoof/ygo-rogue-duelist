@@ -365,6 +365,9 @@ dialog.sandbox-relic-picker {
   padding: 6px;
   background: #18343f;
   border: 1px solid #2f4f59;
+  /* 280 relics: only the ones on screen are laid out and painted, so the list scrolls smoothly on phones (itch, Dec 29). */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
 }
 .sandbox-relic[hidden] {
   display: none;

@@ -20,6 +20,7 @@ const REASON_DESTROY = 0x1,
   REASON_RELEASE = 0x2,
   REASON_SUMMON = 0x10,
   REASON_BATTLE = 0x20,
+  REASON_EFFECT = 0x40,
   REASON_DISCARD = 0x4000;
 // The core reports some card fields (race on the field) as BigInt; bit tests need plain numbers.
 // Tributes for one Summon that set tribute3.
@@ -96,6 +97,8 @@ export function sleeveMetrics(duel) {
     trapsActivated: 0,
     equipActivated: false,
     handLooks: 0,
+    // Breaker the Magical Warrior (user, 2026-12-29): the opponent's Spells and Traps your effects destroyed.
+    oppBackrowDestroyed: 0,
     // Hidden coin feats (user, 2026-11-20; duel_rewards.SECRET): the card whose attack dealt the winning damage, how far
     // past 0 the final hit went, the lowest LP the player fell to, and a win from full LP within one turn.
     finisher: 0,
@@ -399,6 +402,18 @@ export function observeSleeveMessage(duel, message) {
       if (from.controller === 1 && bits(from.position) & 10)
         stats.faceDownDestroyed++;
     }
+    // Only your own effects count: a card the rules or the opponent destroy (an Equip Spell that lost its monster) does not.
+    // Trap Monsters are in the Monster Zone and still Traps; the Field Zone counts too.
+    if (
+      reason & REASON_DESTROY &&
+      reason & REASON_EFFECT &&
+      from.controller === 1 &&
+      stats.link?.player === 0 &&
+      (from.location === L.SZONE ||
+        (from.location === L.MZONE &&
+          bits(data.type) & (TYPE_SPELL | TYPE_TRAP)))
+    )
+      stats.oppBackrowDestroyed++;
     if (reason & REASON_DESTROY && onField(from.location)) {
       if (from.controller === 1) {
         if (stats.link) {

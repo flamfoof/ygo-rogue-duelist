@@ -310,16 +310,17 @@ def _boss_round(run: Run):
     return boss_preview.boss_round(run, duel_round)
 
 
-def _remove_card(run: Run, cid: int) -> bool:
-    """Takes one copy of a card out of the card pool: a copy outside the deck first. The deck and the misprints keep
-    pointing at the same cards (they hold pool indexes)."""
+def _remove_card(run: Run, cid: int, deck_first: bool = False) -> bool:
+    """Takes one copy of a card out of the card pool: a copy outside the deck first, or the deck's own with deck_first.
+    The deck and the misprints keep pointing at the same cards (they hold pool indexes).
+    """
     pool = run.get("pool") or []
     copies = [index for index, card in enumerate(pool) if card == cid]
     if not copies:
         return False
     selected = set(run.get("selected") or [])
-    spare = [index for index in copies if index not in selected]
-    index = (spare or copies)[-1]
+    preferred = [index for index in copies if (index in selected) == deck_first]
+    index = (preferred or copies)[-1]
     pool.pop(index)
     run["selected"] = [j - (j > index) for j in run.get("selected") or [] if j != index]
     if run.get("card_mods"):

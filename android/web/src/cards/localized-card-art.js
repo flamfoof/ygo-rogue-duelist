@@ -3,7 +3,8 @@
 // and written again, the way randomized-card-art.js redraws a randomized card. Art, stars, Attribute, ATK/DEF stay.
 // Positions are fractions of the card (measured on the 288x420 game scans). Text is measured once at 100px and then
 // scaled, so finding the size that fits costs arithmetic instead of a measureText pass per try.
-// Used by localized-cards.js (which caches the pictures); drawLocalizedCard is the only export.
+// Used by localized-cards.js (which caches the pictures). The text helpers are exported for the RUSH Duel cards too
+// (cosmetics/rush-card-art.js).
 // Boxes are [x0, y0, x1, y1] fractions of the card unless noted.
 const NAME = [0.062, 0.043, 0.828, 0.1068];
 const NAME_RTL = [0.062, 0.043, 0.938, 0.1068]; // the Arabic name fills the whole name box, not only its left part
@@ -126,7 +127,14 @@ function softFill(ctx, W, H, [x0, y0, x1, y1]) {
   ctx.restore();
 }
 // Squeezed sideways when too long. stroke: a thin outline in the ink colour, so Spectral SemiBold reads as bold.
-function squeezed(ctx, text, x, y, max, { right = false, stroke = 0 } = {}) {
+export function squeezed(
+  ctx,
+  text,
+  x,
+  y,
+  max,
+  { right = false, stroke = 0 } = {},
+) {
   const textWidth = ctx.measureText(text).width,
     squeeze = textWidth > max ? max / textWidth : 1;
   ctx.save();
@@ -247,7 +255,7 @@ function drawLines(
 
 // Arabic name: right-aligned, and made smaller when it does not fit. Horizontal squeezing would
 // break the joining strokes, so the size is reduced instead.
-function drawRtlFitted(ctx, text, right, y, max, size, family, weight) {
+export function drawRtlFitted(ctx, text, right, y, max, size, family, weight) {
   let fontSize = size;
   for (; fontSize > size * RTL_MIN_SCALE; fontSize *= RTL_SHRINK) {
     ctx.font = `${weight} ${Math.round(fontSize)}px ${family}`;
@@ -258,7 +266,7 @@ function drawRtlFitted(ctx, text, right, y, max, size, family, weight) {
 }
 // "[type line]" with the brackets drawn in visual order (Arabic bidi would otherwise mirror them).
 // Returns the left edge of the opening bracket so a subtype icon can sit beside it.
-function drawRtlBracket(
+export function drawRtlBracket(
   ctx,
   text,
   right,
@@ -308,6 +316,32 @@ function drawRtlLines(ctx, lines, size, right, top, lineHeight) {
   });
 }
 
+// The font stacks a card's text in `lang` uses, and how that language is set: cjk, rtl (right to left), charWrap (breaks
+// between any two characters). large: the name's card face has loaded, which draws nameScale times smaller than the rest.
+export function cardFonts(
+  lang,
+  fallback = { name: "YGO Card Name", text: "YGO Card Text" },
+) {
+  const cjk = CJK_FONT[lang],
+    rtl = lang === "ar",
+    faces = rtl ? {} : CARD_FACES[lang] || (cjk ? {} : CARD_FACES.latin),
+    baseName = rtl ? ARABIC_FONT : cjk || `"${fallback.name}",sans-serif`,
+    baseText = rtl ? ARABIC_FONT : cjk || `"${fallback.text}",serif`;
+  return {
+    cjk: !!cjk,
+    rtl,
+    charWrap: ["ja", "zh", "zh-tw"].includes(lang),
+    name: stack(faces.name, baseName),
+    text: stack(faces.text, baseText),
+    type: stack(faces.type, baseName),
+    flavor: stack(faces.flavor, baseText),
+    large: !!faces.nameScale && faceLoaded(faces.name),
+    nameScale: faces.nameScale || 1,
+    weight: cjk || rtl ? 700 : 600,
+    typeStroke: faces.type ? 0 : 1, // the bold small caps need no outline to read as bold
+  };
+}
+
 // info: {name, desc, line, kind: 'monster'|'spell'|'trap', flavor, icon}; lang: 'fr', 'ja', ...
 // fonts: {name, text} CSS families for Latin scripts. Returns the canvas.
 // Draws the localized card into `canvas` from the English `scan` picture. `scale` multiplies the scan size.
@@ -330,21 +364,12 @@ export function drawLocalizedCard(
   if (locale && "lang" in ctx) ctx.lang = locale; // picks the right CJK glyph forms where the browser supports it
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(scan, 0, 0, W, H);
-  const cjk = CJK_FONT[lang],
-    charWrap = lang === "ja" || lang === "zh" || lang === "zh-tw",
-    isMon = info.kind === "monster",
-    rtl = lang === "ar";
-  const faces = rtl ? {} : CARD_FACES[lang] || (cjk ? {} : CARD_FACES.latin),
-    baseName = rtl ? ARABIC_FONT : cjk || `"${fonts.name}",sans-serif`,
-    baseText = rtl ? ARABIC_FONT : cjk || `"${fonts.text}",serif`;
-  const nameFont = stack(faces.name, baseName),
-    textFont = stack(faces.text, baseText),
-    typeFont = stack(faces.type, baseName),
-    flavorFont = stack(faces.flavor, baseText);
-  const nameScale =
-    faces.nameScale && faceLoaded(faces.name) ? faces.nameScale : 1;
-  const heavy = cjk || rtl ? 700 : 600,
-    typeStroke = faces.type ? 0 : 1; // the bold small caps need no outline to read as bold
+  const isMon = info.kind === "monster",
+    cardFont = cardFonts(lang, fonts),
+    { cjk, rtl, large, weight: heavy } = cardFont,
+    { name: nameFont, type: typeFont } = cardFont;
+  const nameScale = large ? cardFont.nameScale : 1,
+    typeStroke = cardFont.typeStroke;
   ctx.textBaseline = "alphabetic";
   ctx.direction = rtl ? "rtl" : "ltr";
   ctx.textAlign = rtl ? "right" : "left";
@@ -496,50 +521,60 @@ export function drawLocalizedCard(
       );
     top += H * 0.026;
   }
-  const width = (box[2] - box[0]) * W - W * 0.014,
-    room = box[3] * H - top - (rtl ? H * 0.003 : H * 0.004),
+  drawFittedText(ctx, info.desc, {
+    left,
+    right,
+    top,
+    room: box[3] * H - top - (rtl ? H * 0.003 : H * 0.004),
+    min: rtl ? H * 0.0065 : H * 0.008,
+    max: rtl ? H * 0.0225 : H * 0.0215,
+    flavor: info.flavor,
+    fonts: cardFont,
+  });
+  return canvas;
+}
+
+// Draws an effect at the largest size between min and max (px) that fits `room` below `top`, between left and right.
+// flavor: a Normal Monster's italic text. fonts: cardFonts() of the text's language.
+export function drawFittedText(
+  ctx,
+  text,
+  { left, right, top, room, min, max, flavor, fonts },
+) {
+  const { cjk, rtl, charWrap } = fonts,
+    width = (right - left) * 0.99,
     lineFactor = rtl ? 1.26 : cjk ? 1.18 : 1.12;
-  const italic = info.flavor && !cjk && !rtl,
+  const italic = flavor && !cjk && !rtl,
     style = `${italic ? "italic " : ""}500`,
-    bodyFont = italic ? flavorFont : textFont;
-  ctx.font = `${style} 100px ${bodyFont}`;
-  const measured = measure(ctx, info.desc || "", charWrap);
-  const fits = (size) =>
-    breakLines(measured, size / MEASURE_SIZE, width * 0.99, charWrap).length *
-      size *
-      lineFactor <=
-    room;
-  let lo = rtl ? H * 0.0065 : H * 0.008,
-    hi = rtl ? H * 0.0225 : H * 0.0215;
-  if (fits(hi)) lo = hi;
+    bodyFont = italic ? fonts.flavor : fonts.text;
+  ctx.font = `${style} ${MEASURE_SIZE}px ${bodyFont}`;
+  const measured = measure(ctx, text || "", charWrap);
+  const linesAt = (size) =>
+    breakLines(measured, size / MEASURE_SIZE, width, charWrap);
+  const fits = (size) => linesAt(size).length * size * lineFactor <= room;
+  let size = min,
+    tooBig = max;
+  if (fits(max)) size = max;
   else
     for (let i = 0; i < FIT_STEPS; i++) {
-      const mid = (lo + hi) / 2;
-      if (fits(mid)) lo = mid;
-      else hi = mid;
+      const mid = (size + tooBig) / 2;
+      if (fits(mid)) size = mid;
+      else tooBig = mid;
     }
-  const size = lo;
   ctx.font = `${style} ${size}px ${bodyFont}`;
-  if (rtl)
-    drawRtlLines(
-      ctx,
-      breakLines(measured, size / MEASURE_SIZE, width * 0.99, charWrap),
-      size,
-      right,
-      top + size,
-      size * lineFactor,
-    );
+  const lines = linesAt(size),
+    lineHeight = size * lineFactor;
+  if (rtl) drawRtlLines(ctx, lines, size, right, top + size, lineHeight);
   else
     drawLines(
       ctx,
-      breakLines(measured, size / MEASURE_SIZE, width * 0.99, charWrap),
+      lines,
       size / MEASURE_SIZE,
       left,
       top + size,
-      size * lineFactor,
-      width * 0.99,
+      lineHeight,
+      width,
       charWrap,
       measured.space,
     );
-  return canvas;
 }

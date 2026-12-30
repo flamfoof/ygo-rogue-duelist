@@ -6,6 +6,8 @@ CJK punctuation. To refresh them after translations add new characters, subset t
   YGO-Matrix-Book.woff2               Matrix Book                   effect text, ATK/DEF
   YGO-StoneSerif-SmallCapsBold.woff2  ITC Stone Serif SC Bold       type line, [Spell Card]/[Trap Card]
   YGO-StoneSerif-Italic.woff2         ITC Stone Serif LT Italic     Normal Monster flavor text
+  YGO-Rush-Numbers.ttf                Yugioh Rush Duel Numbers v4   ATK/DEF of the RUSH Duel cards, by 9558able
+                                      (DeviantArt, Rush Duel Template; their rules ask not to share it separately)
   YGO-DFLeisho-Name.woff2             DF Leisho 4                   Japanese card names
   YGO-Rodin-Text.woff2                FOT-Rodin Pro M               Japanese types and text
   YGO-Yeasoche-Name.woff2             Asia Yeasoche Bold            Korean card names

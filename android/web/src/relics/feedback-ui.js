@@ -54,6 +54,9 @@ export function unsealedArtifacts(run) {
   const sealed = new Set(sealPick(run));
   return (run?.artifacts || []).filter((_, i) => !sealed.has(i));
 }
+const TYPE_MONSTER = 0x1;
+const TYPE_TOON = 0x400000;
+const SET_TOON = 0x62; // the "Toon" archetype
 // Archetype ids chosen with Name Changer, one per copy owned
 export const nameChanges = (run) =>
   new Set(
@@ -402,7 +405,10 @@ export function deckStats(card, run, index, info) {
         (key === "magic_mirror" && run.mirror_copy === "sword_and_shield"),
     ).length;
   if ((swords + curses("mirror_stats")) % 2) [atk, def] = [def, atk];
-  const typeBits = shown.data.type,
+  // Name Changer's Toon pick also makes every monster a Toon monster, as in passives.py (GitHub PR 27).
+  const namedToon =
+    shown.data.type & TYPE_MONSTER && nameChanges(run).has(SET_TOON);
+  const typeBits = shown.data.type | (namedToon ? TYPE_TOON : 0),
     level = shown.level,
     cardAttributes = effectiveAttributes(card, run, index),
     inSet = (setcode) =>

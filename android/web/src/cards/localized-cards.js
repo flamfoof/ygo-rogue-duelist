@@ -174,8 +174,13 @@ async function step() {
 
 // What goes on the card: translated name and text, and the type line in the same language.
 function infoFor(card) {
-  const local = localCardText(card);
-  if (!local) return null;
+  const type = Number(card.data?.type) || 0;
+  // Tokens keep their scan.
+  return type & TYPE_TOKEN || !localCardText(card) ? null : printedText(card);
+}
+// What any card prints in the player's language, English included; also for the RUSH Duel cards (card-styles.js).
+export function printedText(card) {
+  const local = localCardText(card) || card;
   const type = Number(card.data?.type) || 0;
   if (card.type === "Spell Card" || card.type === "Trap Card")
     return {
@@ -185,7 +190,14 @@ function infoFor(card) {
       line: t(card.type),
       icon: card.race && card.race !== "Normal",
     };
-  if (type & TYPE_TOKEN || !(type & TYPE_MONSTER)) return null; // tokens and anything unexpected keep their scan
+  if (!(type & TYPE_MONSTER)) return null; // anything unexpected keeps its scan
+  if (type & TYPE_TOKEN)
+    return {
+      kind: "monster",
+      name: local.name,
+      desc: local.desc || "",
+      line: t("Token"),
+    };
   const parts = [t(card.race)];
   // a mod's own subtype (mod-merge.js cardSubtype) keeps its name
   const own = typeof card.subtype === "string" ? card.subtype.trim() : "";

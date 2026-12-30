@@ -286,3 +286,21 @@ test("table: every Draft loadout gets a duel relic; replacements are Draft relic
     STARTER_RANDOM_POOL.at(-1),
   );
 });
+
+test("a starter relic brings its card, before the round's boosters", async () => {
+  const reg = await registry(),
+    call = caller(reg),
+    r = await room(reg, call, {
+      players: [
+        [6, 1],
+        [0, 0],
+      ],
+      host: { starterRelics: true },
+    });
+  assert.deepEqual(r.relics[0], ["sealed_fate"]);
+  const destinyBoard = cards.find((card) => card.name === "Destiny Board").id;
+  const player = reg.data.players.p0,
+    dealt = (player.packs || []).flat().length;
+  assert.equal(player.pool.at(-dealt - 1), destinyBoard);
+  assert.deepEqual(player.pool.slice(-dealt), player.packs.flat());
+});

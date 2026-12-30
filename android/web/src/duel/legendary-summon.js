@@ -1,5 +1,7 @@
 // Full-screen "legendary summon" effect for big monsters (imported by mobile.js): the monster's art fades in over the field
-// with a colour glow, its name is spoken and a theme plays.
+// with a colour glow, its name is spoken and a theme plays. A monster with an official cut-out picture (cut-in-art.js)
+// bursts in over a slanted band of its colour instead of showing its card art (user, 2026-12-29).
+import { monsterCutOut } from "./cut-in-art.js";
 import { wallMs } from "./duel-motion.js";
 // Card id -> {name, color, hearts?}: the monsters that get the effect, their glow colour, and hearts floating up for Dark Magician Girl.
 export const legendarySummons = {
@@ -82,13 +84,132 @@ export const legendarySummons = {
   2504891: { name: "Skull Knight", color: "#b07aff" },
   99551425: { name: "Labyrinth Tank", color: "#7fa6d0" },
   41462083: { name: "Thousand Dragon", color: "#e5aa65" },
+  // They have an official Master Duel cut-out (user, 2026-12-29: every monster with one gets the cut-in).
+  9748752: { name: "Caius the Shadow Monarch", color: "#8b68f3" },
+  13756293: { name: "King Dragun", color: "#7fd6a0" },
 };
 // Each monster's name is spoken as its art fades in. Long names and their echo may outlast the window.
 // ms after the start when the monster's name is spoken
 const VOICE_AT = 500;
+// A small cut-out is drawn at most this many times its own size, so it does not turn blurry on a large screen.
+const MAX_UPSCALE = 2.2;
+// The cut-in's parts for a loaded cut-out picture: its band, and the picture sized for the screen.
+function cutInParts(cutOut) {
+  const band = document.createElement("div");
+  band.className = "legendary-summon-band";
+  const art = cutOut.cloneNode();
+  art.className = "legendary-summon-cutout";
+  art.style.maxWidth = cutOut.naturalWidth * MAX_UPSCALE + "px";
+  art.style.maxHeight = cutOut.naturalHeight * MAX_UPSCALE + "px";
+  return { band, art };
+}
+// The movement of the cut-in over `span` ms: the band slides across, the monster bursts in over it and leaves towards
+// the viewer, the name slams down. One picture and three flat layers, moved with transform and opacity only.
+function animateCutIn({ band, art, label, light }, span) {
+  const play = (element, frames) =>
+    element.animate(frames, {
+      duration: span,
+      fill: "both",
+    });
+  // Each part of the movement has its own curve. One curve for the whole span squeezed the entrance into the first moment
+  // and stretched the exit over two seconds (user, 2026-12-30).
+  const enter = "cubic-bezier(.1,.8,.2,1)",
+    leave = "cubic-bezier(.7,0,.9,.5)";
+  return [
+    play(light, [
+      { opacity: 0 },
+      { opacity: 1, offset: 0.08 },
+      { opacity: 1, offset: 0.88 },
+      { opacity: 0 },
+    ]),
+    play(band, [
+      { transform: "rotate(-8deg) translateX(-120%)", easing: enter },
+      { transform: "rotate(-8deg) translateX(0)", offset: 0.12 },
+      {
+        transform: "rotate(-8deg) translateX(3%)",
+        offset: 0.86,
+        easing: leave,
+      },
+      { transform: "rotate(-8deg) translateX(120%)" },
+    ]),
+    play(art, [
+      { opacity: 0, transform: "translateX(55%) scale(1.35)" },
+      {
+        opacity: 0,
+        transform: "translateX(55%) scale(1.35)",
+        offset: 0.06,
+        easing: enter,
+      },
+      { opacity: 1, transform: "translateX(0) scale(1.03)", offset: 0.2 },
+      {
+        opacity: 1,
+        transform: "translateX(-2.5%) scale(1)",
+        offset: 0.85,
+        easing: leave,
+      },
+      { opacity: 0, transform: "translateX(-14%) scale(1.4)" },
+    ]),
+    play(label, [
+      { opacity: 0, transform: "translateX(-60px) scale(1.6)" },
+      {
+        opacity: 0,
+        transform: "translateX(-60px) scale(1.6)",
+        offset: 0.14,
+        easing: enter,
+      },
+      { opacity: 1, transform: "none", offset: 0.24 },
+      {
+        opacity: 1,
+        transform: "translateX(12px)",
+        offset: 0.85,
+        easing: leave,
+      },
+      { opacity: 0, transform: "translateX(90px)" },
+    ]),
+  ];
+}
+// The movement without a cut-out: the card art fades in over a glow of the monster's colour.
+function animateCardArt({ art, label, light }, span, reduced) {
+  const timing = { duration: span, fill: "both" };
+  return [
+    light.animate(
+      [
+        { opacity: 0 },
+        { opacity: 0.75, offset: 0.16 },
+        { opacity: 0.4, offset: 0.7 },
+        { opacity: 0 },
+      ],
+      timing,
+    ),
+    art.animate(
+      [
+        { opacity: 0, transform: reduced ? "none" : "scale(.72)" },
+        { opacity: 0, offset: 0.16 },
+        { opacity: 1, transform: "scale(1)", offset: 0.32 },
+        {
+          opacity: 1,
+          transform: reduced ? "none" : "scale(1.035)",
+          offset: 0.78,
+        },
+        { opacity: 0, transform: reduced ? "none" : "scale(1.1)" },
+      ],
+      { ...timing, easing: "ease-out" },
+    ),
+    label.animate(
+      [
+        { opacity: 0 },
+        { opacity: 0, offset: 0.25 },
+        { opacity: 1, offset: 0.36 },
+        { opacity: 1, offset: 0.8 },
+        { opacity: 0 },
+      ],
+      timing,
+    ),
+  ];
+}
 // Plays the effect over `field` for 3 s of game time and resolves true; false when the card has none or the duel moved on.
 // sound/voice/music are callbacks from mobile.js; paused() stops the countdown; reduced skips the screen shake and zoom.
-// Everything is removed afterwards, even when it is interrupted (page hidden, duel left).
+// lite (Performance or Compatibility mode) and reduced keep the still card art. Everything is removed afterwards, even when it is interrupted (page hidden, duel left).
 export async function playLegendarySummon(
   code,
   {
@@ -100,14 +221,15 @@ export async function playLegendarySummon(
     active = () => true,
     paused = () => false,
     reduced = false,
+    lite = false,
     // A mod's summons.json look (mod-cosmetics-ui.js modSummonTheme) for a monster the game has none for.
     extra = () => null,
-    // True for an anime style picture (anime-cards.js): its art sits elsewhere on the card, so the crop differs.
-    isAnime = () => false,
   },
 ) {
   const theme = legendarySummons[code] || extra(code);
   if (!theme || !field || !active()) return false;
+  const cutOut = reduced || lite ? null : await monsterCutOut(code);
+  if (!active() || !field.isConnected) return false;
   const el = document.createElement("div");
   el.className = "legendary-summon";
   el.style.setProperty("--summon-color", theme.color);
@@ -115,14 +237,18 @@ export async function playLegendarySummon(
   el.setAttribute("aria-label", theme.name + " summoned");
   const light = document.createElement("div");
   light.className = "legendary-summon-light";
-  const art = document.createElement("div");
-  art.className = "legendary-summon-art";
-  const picture = image(code);
-  art.classList.toggle("anime-picture", isAnime(picture));
-  art.style.backgroundImage = `url("${picture}")`;
   const label = document.createElement("strong");
   label.textContent = theme.name;
-  el.append(light, art, label);
+  const cutIn = cutOut && cutInParts(cutOut);
+  const art = cutIn?.art || document.createElement("div");
+  if (cutIn) {
+    el.classList.add("cut-in");
+    el.append(light, cutIn.band, art, label);
+  } else {
+    art.className = "legendary-summon-art";
+    art.style.backgroundImage = `url("${image(code)}")`;
+    el.append(light, art, label);
+  }
   field.append(el);
   if (theme.hearts) {
     for (let i = 0; i < 12; i++) {
@@ -156,45 +282,10 @@ export async function playLegendarySummon(
           { duration: 480 },
         ),
       );
-    animations.push(
-      light.animate(
-        [
-          { opacity: 0 },
-          { opacity: 0.75, offset: 0.16 },
-          { opacity: 0.4, offset: 0.7 },
-          { opacity: 0 },
-        ],
-        { duration: span, fill: "both" },
-      ),
-    );
-    animations.push(
-      art.animate(
-        [
-          { opacity: 0, transform: reduced ? "none" : "scale(.72)" },
-          { opacity: 0, offset: 0.16 },
-          { opacity: 1, transform: "scale(1)", offset: 0.32 },
-          {
-            opacity: 1,
-            transform: reduced ? "none" : "scale(1.035)",
-            offset: 0.78,
-          },
-          { opacity: 0, transform: reduced ? "none" : "scale(1.1)" },
-        ],
-        { duration: span, fill: "both", easing: "ease-out" },
-      ),
-    );
-    animations.push(
-      label.animate(
-        [
-          { opacity: 0 },
-          { opacity: 0, offset: 0.25 },
-          { opacity: 1, offset: 0.36 },
-          { opacity: 1, offset: 0.8 },
-          { opacity: 0 },
-        ],
-        { duration: span, fill: "both" },
-      ),
-    );
+    if (cutIn)
+      animations.push(...animateCutIn({ ...cutIn, label, light }, span));
+    else
+      animations.push(...animateCardArt({ art, label, light }, span, reduced));
     await new Promise((resolve) => {
       let remaining = 3000,
         last = performance.now();

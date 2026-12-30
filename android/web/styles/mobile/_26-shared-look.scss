@@ -533,6 +533,13 @@
   font-style: italic;
   font-display: swap;
 }
+/* ATK/DEF of the RUSH Duel cards (Cosmetics › Card Style): 9558able's "Yugioh Rush Duel Numbers", from their template. */
+@font-face {
+  font-family: "YGO Rush Numbers";
+  src: url(assets/fonts/YGO-Rush-Numbers.ttf) format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
 @font-face {
   font-family: "YGO JA Name";
   src: url(assets/fonts/YGO-DFLeisho-Name.woff2) format("woff2");
@@ -1038,6 +1045,14 @@ body.reward-text-stage-on .floating-chain-control {
   text-align: center;
   color: #cfe0e6;
 }
+.duel-look.paused {
+  cursor: default;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.duel-look.paused small {
+  display: block;
+}
 .duel-look:has(input:checked) {
   border-color: var(--ui-accent);
 }
@@ -1235,9 +1250,9 @@ body.reward-text-stage-on .floating-chain-control {
   overflow: visible;
 }
 
-/* Card Style (2026-12-25, anime-cards.js): Standard and Anime as two upright cards, the preview card in each style. */
+/* Card Style (2026-12-25, card-styles.js): one upright card per style, the preview card in each. */
 .cosmetics .card-styles {
-  grid-template-columns: repeat(2, minmax(0, 130px));
+  grid-template-columns: repeat(3, minmax(0, 130px));
 }
 
 .set-card-style .card-style-credit {

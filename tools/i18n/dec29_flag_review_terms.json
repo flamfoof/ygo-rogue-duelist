@@ -1,0 +1,98 @@
+{
+ "ar": {
+  "Choose a card, or press ✕ to skip this relic.": "اختر بطاقة، أو اضغط ✕ لتخطي هذا الأثر.",
+  "Lock or banish a relic": "ثبّت أثرًا أو انفِه",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "يُبقي القفل الأثر هنا بعد تحديث المتجر وفي المتجر التالي. أما علامة ✕ فتنفيه: تدفع عملات ولا يُعرض مجددًا في هذه الجولة.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "مباراتك محفوظة. أعد فتح مبارزات الاختيار خلال {0} دقائق للمتابعة.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "غرفتك محفوظة. أعد فتح مبارزات الاختيار خلال {0} دقائق للمتابعة.",
+  "If you leave the match now, your opponent wins it.": "إذا غادرت المباراة الآن، يفوز بها خصمك."
+ },
+ "de": {
+  "Choose a card, or press ✕ to skip this relic.": "Wähle eine Karte oder drücke ✕, um dieses Relikt zu überspringen.",
+  "Lock or banish a relic": "Ein Relikt sperren oder verbannen",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "Das Schloss behält ein Relikt nach dem Aktualisieren und im nächsten Shop. Das Kreuz verbannt es: Du zahlst Münzen und es wird in diesem Run nie wieder angeboten.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "Dein Match ist gespeichert. Öffne Draft-Duelle innerhalb von {0} Minuten erneut, um weiterzuspielen.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "Dein Raum ist gespeichert. Öffne Draft-Duelle innerhalb von {0} Minuten erneut, um fortzufahren.",
+  "If you leave the match now, your opponent wins it.": "Wenn du das Match jetzt verlässt, gewinnt dein Gegner."
+ },
+ "es": {
+  "Choose a card, or press ✕ to skip this relic.": "Elige una carta o pulsa ✕ para omitir esta reliquia.",
+  "Lock or banish a relic": "Bloquea o destierra una reliquia",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "El candado conserva una reliquia al renovar la tienda y en la siguiente. La cruz la destierra: pagas monedas y no se vuelve a ofrecer en esta partida.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "Tu enfrentamiento está guardado. Vuelve a abrir Duelos de Draft en menos de {0} minutos para continuar.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "Tu sala está guardada. Vuelve a abrir Duelos de Draft en menos de {0} minutos para continuar.",
+  "If you leave the match now, your opponent wins it.": "Si abandonas el enfrentamiento ahora, lo gana tu adversario."
+ },
+ "fr": {
+  "Choose a card, or press ✕ to skip this relic.": "Choisissez une carte, ou appuyez sur ✕ pour passer cette relique.",
+  "Lock or banish a relic": "Verrouiller ou bannir une relique",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "Le cadenas garde une relique ici après un renouvellement et dans la boutique suivante. La croix la bannit : vous payez des pièces et elle n'est plus jamais proposée pendant cette partie.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "Votre match est sauvegardé. Rouvrez Duels Draft dans les {0} minutes pour continuer.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "Votre salon est enregistré. Rouvrez Duels Draft dans les {0} minutes pour continuer.",
+  "If you leave the match now, your opponent wins it.": "Si vous quittez le match maintenant, votre adversaire le gagne."
+ },
+ "id": {
+  "Choose a card, or press ✕ to skip this relic.": "Pilih kartu, atau tekan ✕ untuk melewati relik ini.",
+  "Lock or banish a relic": "Kunci atau banish relik",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "Gembok menyimpan relik di sini setelah reroll dan di toko berikutnya. Tanda silang mem-banish relik itu: kamu membayar koin dan relik itu tidak ditawarkan lagi di run ini.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "Match-mu tersimpan. Buka kembali Duel Draft dalam {0} menit untuk melanjutkan.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "Ruangmu tersimpan. Buka kembali Duel Draft dalam {0} menit untuk melanjutkan.",
+  "If you leave the match now, your opponent wins it.": "Jika kamu meninggalkan match sekarang, lawanmu menang."
+ },
+ "it": {
+  "Choose a card, or press ✕ to skip this relic.": "Scegli una carta, o premi ✕ per saltare questa reliquia.",
+  "Lock or banish a relic": "Blocca o bandisci una reliquia",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "Il lucchetto conserva una reliquia dopo i rinnovi e nel negozio successivo. La croce la bandisce: paghi monete e non viene più offerta in questa run.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "Il tuo match è salvato. Riapri Duelli Draft entro {0} minuti per continuare.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "La tua stanza è salvata. Riapri Duelli Draft entro {0} minuti per continuare.",
+  "If you leave the match now, your opponent wins it.": "Se abbandoni il match ora, lo vince il tuo avversario."
+ },
+ "ja": {
+  "Choose a card, or press ✕ to skip this relic.": "カードを選ぶか、✕を押してこのレリックをスキップしてください。",
+  "Lock or banish a relic": "レリックのロックと除外",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "南京錠を押すと、リロール後も次のショップでもレリックが残ります。✕を押すとコインを払って除外し、このランでは二度と出なくなります。",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "対戦は保存されています。{0}分以内にドラフトデュエルを開き直すと続けられます。",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "ルームは保存されています。{0}分以内にドラフトデュエルを開き直すと続行できます。",
+  "If you leave the match now, your opponent wins it.": "今対戦から退出すると、相手の勝利になります。"
+ },
+ "ko": {
+  "Choose a card, or press ✕ to skip this relic.": "카드를 고르거나, ✕를 눌러 이 유물을 건너뛰세요.",
+  "Lock or banish a relic": "유물 잠금 또는 제외",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "자물쇠를 누르면 리롤 후에도, 다음 상점에서도 유물이 남아 있습니다. ✕를 누르면 코인을 내고 제외하며, 이번 런에서는 다시 나오지 않습니다.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "매치가 저장되었습니다. {0}분 안에 드래프트 듀얼을 다시 열면 계속할 수 있습니다.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "방이 저장되었습니다. 계속하려면 {0}분 안에 드래프트 듀얼을 다시 여세요.",
+  "If you leave the match now, your opponent wins it.": "지금 매치에서 나가면 상대가 승리합니다."
+ },
+ "pt": {
+  "Choose a card, or press ✕ to skip this relic.": "Escolha um card ou toque em ✕ para pular esta relíquia.",
+  "Lock or banish a relic": "Trave ou bana uma relíquia",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "O cadeado mantém uma relíquia aqui depois de renovar a loja e na próxima loja. A cruz a bane: você paga moedas e ela não é mais oferecida nesta run.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "Sua partida está salva. Reabra Duelos de Draft em até {0} minutos para continuar.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "Sua sala está salva. Reabra Duelos de Draft em até {0} minutos para continuar.",
+  "If you leave the match now, your opponent wins it.": "Se você sair da partida agora, seu oponente vence."
+ },
+ "tr": {
+  "Choose a card, or press ✕ to skip this relic.": "Bir kart seç veya bu yadigârı atlamak için ✕ düğmesine bas.",
+  "Lock or banish a relic": "Bir yadigârı kilitle veya oyundan çıkar",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "Asma kilit, yadigârı yenilemelerden sonra ve sonraki dükkânda da burada tutar. Çarpı onu oyundan çıkarır: jeton ödersin ve bu koşuda bir daha sunulmaz.",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "Maçın kaydedildi. Devam etmek için {0} dakika içinde Draft Düelloları'nı yeniden aç.",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "Odan kaydedildi. Devam etmek için {0} dakika içinde Draft Düelloları'nı yeniden aç.",
+  "If you leave the match now, your opponent wins it.": "Maçtan şimdi ayrılırsan rakibin kazanır."
+ },
+ "zh": {
+  "Choose a card, or press ✕ to skip this relic.": "选择一张卡，或按 ✕ 跳过此遗物。",
+  "Lock or banish a relic": "锁定或除外遗物",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "挂锁会让遗物在刷新后和下一个商店中继续保留。叉号会将其除外：支付金币后，本次冒险中不再出现。",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "比赛已保存。在 {0} 分钟内重新打开轮抽决斗即可继续。",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "你的房间已保存。请在 {0} 分钟内重新打开轮抽决斗以继续。",
+  "If you leave the match now, your opponent wins it.": "如果现在离开比赛，对手将获胜。"
+ },
+ "zh-tw": {
+  "Choose a card, or press ✕ to skip this relic.": "選擇一張卡，或按 ✕ 跳過此遺物。",
+  "Lock or banish a relic": "鎖定或除外遺物",
+  "The padlock keeps a relic here after rerolls and in the next shop. The cross banishes it: you pay coins and it is never offered again this run.": "掛鎖會讓遺物在重新抽選後和下一個商店中繼續保留。叉號會將其除外：支付金幣後，本次冒險中不再出現。",
+  "Your match is saved. Reopen Draft Duels within {0} minutes to continue.": "比賽已儲存。在 {0} 分鐘內重新開啟輪抽決鬥即可繼續。",
+  "Your room is saved. Reopen Draft Duels within {0} minutes to continue.": "你的房間已儲存。請在 {0} 分鐘內重新開啟輪抽決鬥以繼續。",
+  "If you leave the match now, your opponent wins it.": "如果現在離開比賽，對手將獲勝。"
+ }
+}

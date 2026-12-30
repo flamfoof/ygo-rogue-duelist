@@ -41,6 +41,8 @@ import {
   humanTimingHold,
   trunadeHold,
   heartHold,
+  raigekiHold,
+  dusterOpensAttack,
 } from "./human-rules.js";
 // Shared vintage policy. Adapted decision principles from the supplied Classic2004SmartExecutor
 // and WindBot DefaultExecutor; see data/ai-source for attribution and the original source.
@@ -197,6 +199,7 @@ const SET_AGENT = 0x44;
 const SET_ARCHFIEND = 0x45;
 const SET_GADGET = 0x51;
 const SET_HARPIE = 0x64;
+const SET_DARK_MAGICIAN = 0x10a2;
 // Card id of Don Zaloog (a Dark Scorpion by text, not by set code).
 const DON_ZALOOG = 76922029;
 // cpu-decks forum review Dec 24 (g11): card names its rules share.
@@ -1883,6 +1886,10 @@ export function smartContext(e, p, L, prompt = null) {
       );
       if (index >= 0) return index;
     }
+    // Yu-Jo Friendship's handshake makes both LP the average of the two (option 0 accepts, option 1 declines): only for the
+    // side that is behind. The CPU shook hands 4000 LP ahead (Discord, Dec 29).
+    if (effectName === "Yu-Jo Friendship" && options.length === 2)
+      return e.lp[p] < e.lp[1 - p] ? 0 : 1;
     // Pending input 2026-12-27 item 34: Pyramid Energy had no chooser and always took +200 ATK. +500 DEF when it answers an
     // attack on our Defense Position monster; ATK otherwise (our attacks, or a battle in Attack Position).
     if (
@@ -3130,6 +3137,15 @@ export function smartContext(e, p, L, prompt = null) {
       !(data(target).type & TYPE_EFFECT) &&
       (!sourceCard || name(sourceCard) !== "Non-Spellcasting Area") &&
       activeLocks.some((x) => name(x) === "Non-Spellcasting Area")
+    )
+      return false;
+    // Flags 4677e7cc and 87632689 (Dec 29): Dark Core and Fissure were spent on a Celtic Guardian under Dust Barrier.
+    if (
+      sourceType & TYPE_SPELL &&
+      target.location === L.MZONE &&
+      face(target) &&
+      data(target).type & TYPE_NORMAL &&
+      notes.dustBarrierGuards()
     )
       return false;
     if (
@@ -5760,6 +5776,14 @@ export function smartContext(e, p, L, prompt = null) {
         gain >= 1600
       )
         return 115;
+      // Replays Dec 29: on a single one too when a strong attack follows.
+      if (
+        cardName === "Harpie's Feather Duster" &&
+        targets.some((x) => x.controller !== p) &&
+        gain > 0 &&
+        dusterOpensAttack(e, p, () => planDamage(freeSummon()))
+      )
+        return 115;
       return (gain >= 2300 &&
         (targets.length >= 2 ||
           lockUp ||
@@ -6044,6 +6068,16 @@ export function smartContext(e, p, L, prompt = null) {
         pool.reduce((sum, x) => sum + Math.max(0, x.value), 0) -
         ownLoss +
         (opened >= 1000 ? opened : 0);
+      // Replays Dec 29: monsters our attacks beat anyway do not need Raigeki.
+      const bestAttack = Math.max(0, ...own.filter(face).map(atk));
+      if (
+        cardName === "Raigeki" &&
+        raigekiHold(e, p, targets, {
+          beaten: (x) => face(x) && !battleProof(x) && bestAttack > power(x),
+          winsNow: () => planDamage(freeSummon(), targets) >= e.lp[1 - p],
+        })
+      )
+        return -1;
       // Raigeki (or Dark Hole with nothing of ours to lose) on their only monster in our Main Phase 1, when that opens
       // 1000+ direct damage: players spend it like a Fissure (replay review 2026-11-18: 30 such turns, ~1600 more damage;
       // 83c83eaa240c@5 Raigeki on Summoned Skull, then Master Kyonshee hit for 1750; the CPU Set a monster instead).
@@ -6994,6 +7028,7 @@ export function smartContext(e, p, L, prompt = null) {
       face(x) &&
       race(x) !== "Machine" &&
       !attackBlocked(x, 1 - p) &&
+      !notes.potionWasted(x) &&
       !equipBreaker(x) &&
       !e.spiritReturns?.(x) &&
       !reservedForRemoval(x) &&
@@ -16347,6 +16382,7 @@ export function smartContext(e, p, L, prompt = null) {
         combatPower(hitter, guard) > power(guard) &&
         Math.ceil(combatPower(hitter, guard) / 2) < power(guard)
       );
+      if (guard && !turns && notes.mirrorWallWasted(guard)) return -1;
       // cpu-decks forum review Dec 25 (w6, Neku): with no monster of ours, "danger" counts every monster of theirs, even those
       // our Gravity Bind stops; Mirror Wall went up on a lone 800 ATK Rock Ogre Grotto #1 and was then paid 2000 LP for it
       // (trace0 game 10, turns 14-15). It now waits for attacks this turn worth halving, unless our Spell & Trap Zones are
@@ -18972,6 +19008,12 @@ export function smartContext(e, p, L, prompt = null) {
         face(x) && !x.is_disabled && data(x).type & TYPE_FIELD && !same(x, c),
     );
     if (!replaced.length) return false;
+    // Flag 4d6cbc48 (Dec 29): Umi replaced the Umiiruka played just before it, with no monster to boost. Our own Field Spell
+    // stays unless the new one is worth more now; A Legendary Ocean also lowers Levels, so it may always replace.
+    const oursGoes =
+      notes.keepsOwnField() &&
+      replaced.some((x) => x.controller === p) &&
+      name(c) !== "A Legendary Ocean";
     const side = (list, fields) =>
         list
           .filter(face)
@@ -18986,7 +19028,8 @@ export function smartContext(e, p, L, prompt = null) {
             0,
           ),
       swing = (fields) => side(own, fields) - side(enemy, fields);
-    return swing([{ ...c, controller: p }]) < swing(replaced);
+    const gain = swing([{ ...c, controller: p }]) - swing(replaced);
+    return oursGoes ? gain <= 0 : gain < 0;
   }
   // fields: the Field Spells to count (default: the face-up ones); a list of one prices a single Field Spell (flag Dec 11).
   // Field Spell boosts as the card scripts apply them: +200/-200 per Type, +500 ATK / -400 DEF per Attribute, plus a few special cases. Relic amplification and the Almighty relic are applied at the end.
@@ -19068,6 +19111,16 @@ export function smartContext(e, p, L, prompt = null) {
             (Number(x) & 0xfff) === (set & 0xfff) &&
             (Number(x) & set & 0xf000) === (set & 0xf000),
         ))
+    );
+  }
+  // A "Dark Magician" monster by its printed name or by Name Changer, as the relics' Lua counts them.
+  function isDarkMagician(c) {
+    return name(c).includes("Dark Magician") || setMatch(c, SET_DARK_MAGICIAN);
+  }
+  // Whether Name Changer's Toon pick makes every monster of `side` a Toon monster.
+  function namedToon(side) {
+    return (e.aiModifiers?.nameChanges?.[side] || []).some(
+      (setcode) => Number(setcode) === TOON_SETCODE,
     );
   }
   // A set monster is flipped face-up before damage, so its controller's stat relics and Field
@@ -19427,9 +19480,9 @@ export function smartContext(e, p, L, prompt = null) {
     const monsters = (loc) =>
         q(side, loc).filter((x) => data(x).type & TYPE_MONSTER && face(x)),
       // Name Changer's "Toon" also makes them Toon monsters (Discord, Dec 27: Toon Kingdom's 500 ATK was missing from the list).
+      // A "Toon" name alone does not: Toon Alligator is a Normal Monster (GitHub PR 27).
       hasType = (mask) =>
-        !!(data(c).type & mask) ||
-        (mask === TYPE_TOON && setMatch(c, TOON_SETCODE)),
+        !!(data(c).type & mask) || (mask === TYPE_TOON && namedToon(side)),
       level = lvl(c);
     // A forecast for a card still in hand counts the hand it leaves behind.
     const handAfter = q(side, L.HAND).filter((x) => !same(x, c)).length;
@@ -19451,12 +19504,14 @@ export function smartContext(e, p, L, prompt = null) {
           case "atk":
           case "both":
             value = match ? amount : 0;
+            // Magician Staff: "Dark Magician" monsters of any Type gain both bonuses (passives.py).
             if (
               kind === "atk" &&
               statRelic.parameters?.dark_magician &&
-              name(c).includes("Dark Magician")
+              isDarkMagician(c)
             )
-              value += Number(statRelic.parameters.dark_magician) || 0;
+              value =
+                amount + (Number(statRelic.parameters.dark_magician) || 0);
             break;
           case "small":
             value = level <= 3 ? amount : 0;
@@ -19712,7 +19767,7 @@ export function smartContext(e, p, L, prompt = null) {
             value = field.length === 1 ? 1200 : 0;
             break;
           case "fused_immortal_dark_magic":
-            value = isRace(c, "Spellcaster") ? 600 : 0;
+            value = isRace(c, "Spellcaster") || isDarkMagician(c) ? 600 : 0;
             break;
           case "fused_my_pride_and_soul":
             value = isRace(c, "Dragon") ? 800 : 0;
@@ -20151,6 +20206,7 @@ export function smartContext(e, p, L, prompt = null) {
     if (forcedLoserFromHand(c)) return true;
     if (riryokuSummon(c)) return false;
     if (cpuDecksDec24FaceUp(c, cardName)) return false;
+    if (notes.outclassed(c)) return true;
     // cpu-decks forum review Dec 24 (g10, Xaddgx's notes). Invader of the Throne and Spear Cretin: "always set, never Normal
     // Summon" (their FLIP effects). The Gadgets: "always Normal Summon face-up, never set" (each searches the next one, and
     // Stronghold the Moving Fortress needs all three face-up).
@@ -22536,7 +22592,9 @@ export function smartContext(e, p, L, prompt = null) {
   // face-up Ameba.
   function flipStealPrey(source, x, needed) {
     return (
-      (!needed || (face(x) && isRace(x, needed))) &&
+      // Flag a9ef6b7c (Dec 29): Brain Jacker was flipped for a Set monster, which it cannot be equipped to.
+      face(x) &&
+      (!needed || isRace(x, needed)) &&
       !amebaBurns(x, p) &&
       targetValue(x) >= FLIP_STEAL_MIN_VALUE &&
       removalAffects(source, x, name(source), {
@@ -23432,7 +23490,9 @@ export function smartContext(e, p, L, prompt = null) {
       !attacker ||
       !target ||
       !face(target) ||
-      resilient(target, attacker)
+      resilient(target, attacker) ||
+      // Halved by their Mirror Wall, the attacker does not destroy it at all (flag e9cfd031).
+      (!trapNegated && notes.mirrorWallHalves())
     )
       return false;
     const back = battleDamage(combatPower(attacker, target) - power(target), p);
@@ -25024,7 +25084,22 @@ export function smartContext(e, p, L, prompt = null) {
       score += 10;
     // hidden info Dec 1 (Discord, Miles Parker): a Set monster's real DEF is not public. A piercing attacker read it here and
     // always picked the Set monster with the lowest DEF; it now uses the same guess as every other battle check.
-    if (pierce(attacker) && target && !(target.position & POS_FACEUP_ATTACK))
+    // Flag 6f302d4f (Dec 29): that guess made a blind attack worth more than the visible monsters the attacker beats.
+    const blind =
+      target &&
+      !face(target) &&
+      !known &&
+      notes.visibleBeforeSet() &&
+      enemy.some(
+        (x) =>
+          face(x) && x.position & POS_FACEUP_ATTACK && atk(x) < atk(attacker),
+      );
+    if (
+      pierce(attacker) &&
+      target &&
+      !(target.position & POS_FACEUP_ATTACK) &&
+      !blind
+    )
       score += Math.max(
         0,
         atk(attacker) -

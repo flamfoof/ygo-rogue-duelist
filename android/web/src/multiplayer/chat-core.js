@@ -4,6 +4,8 @@
 // Security (user: "make sure the chat can't be used for injecting code"): chat text is only ever data. Every field is
 // checked for type and length, only known fields are copied out of a frame, and nothing from a frame becomes an object
 // key, class, id, attribute name or URL. The text is drawn as a text node (online-chat.js).
+import { hasSlur } from "./chat-filter.js";
+
 export const CHAT_MAX = 200,
   CHAT_NAME_MAX = 24,
   CHAT_LOG = 50,
@@ -81,7 +83,8 @@ export function newChatId() {
 }
 // A chat frame from the partner (Tag) or the hub (Draft, Collector). Anything that is not exactly this shape is dropped:
 // an object (not an array), a valid id, a whole-number seq, and string text of a sane size that is not empty once
-// cleaned. Text over 4 x CHAT_MAX is dropped rather than cut, since no honest client sends it.
+// cleaned. Text over 4 x CHAT_MAX is dropped rather than cut, since no honest client sends it. A line with a slur is
+// dropped too (chat-filter.js).
 export function readChatFrame(frame) {
   if (!frame || typeof frame !== "object" || Array.isArray(frame)) return null;
   const id = frame.id,
@@ -96,7 +99,7 @@ export function readChatFrame(frame) {
   )
     return null;
   const clean = cleanChat(text);
-  return clean ? { id, seq, text: clean } : null;
+  return clean && !hasSlur(clean) ? { id, seq, text: clean } : null;
 }
 // The size of a frame before anything reads it (text from the network, or a frame object a peer delivered).
 export function frameTooLarge(raw) {

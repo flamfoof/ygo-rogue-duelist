@@ -23,3 +23,13 @@ def test_muted_lines_remember_their_level(save_dir):
     assert settings["unmuteMusic"] == 65
     assert settings["unmuteMenu"] == 100
     assert settings["unmuteVoice"] == 30
+
+
+def test_card_style_keeps_only_known_styles(save_dir):
+    for saved, kept in {
+        "rush": "rush",
+        "anime": "anime",
+        "neon": "standard",
+    }.items():
+        (save_dir / "settings.json").write_text(json.dumps({"cardStyle": saved}))
+        assert storage.settings()["cardStyle"] == kept

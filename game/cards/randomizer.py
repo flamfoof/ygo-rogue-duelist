@@ -16469,6 +16469,18 @@ def say_toggle(cards) -> None:
             card["desc"] = desc
 
 
+def say_equip_only(cards) -> None:
+    """Equip Spells saved before 2026-12-29 with one effect for any monster and one for a WIND monster said "Equip only to a
+    face-up monster" (flags 9d1508bf, 4cc459e9): they name the restriction their script keeps.
+    """
+    for card in cards:
+        line = equip_only_line(card) if card.get("slot") == "s_equip" else None
+        if line and line not in (card.get("desc") or ""):
+            card["desc"] = EQUIP_ONLY_LINE.sub(
+                lambda _: line, card.get("desc") or "", count=1
+            )
+
+
 def say_level_eq(cards) -> None:
     """Randomized cards saved before 2026-12-23 with a piece that takes only one Level (level_eq) and no filter text read
     "Special Summon 1 monster from your Deck" (flag a41eaac3: Rope of Life only offered Level 4 monsters): they say it.
@@ -17096,6 +17108,7 @@ SELF_GONE_EVENT = re.compile(
     r"(?i)this (?:face-up )?card (?:leaves the field|is (?:destroyed|sent to the GY|banished|returned to the hand|Tributed))"
 )
 HAND_DISCARD = re.compile(r"(?i)\bdiscard (?!this card)")
+WHOLE_HAND_DISCARD = re.compile(r"(?i)\bdiscard your (?:entire )?hand\b")
 FROM_HAND = re.compile(r"(?i)\b(?:from|in) your hand\b(?<!this card from your hand)")
 
 
@@ -17224,6 +17237,8 @@ def _deal_ok(parts, slot, kind) -> bool:
         HAND_DISCARD.search(_piece_text("costs", cond, slot)) for cond in parts["costs"]
     ) and any(
         p.get("zone") == "hand" or FROM_HAND.search(_piece_text("acts", p, slot))
+        # "Discard your entire hand; discard your hand, then add that many ..." (Discord, Dec 28)
+        or WHOLE_HAND_DISCARD.search(_piece_text("acts", p, slot))
         for p in acts
     ):
         DEAL_WHY["discard cost beside an action from the hand"] += 1
@@ -18354,6 +18369,23 @@ def effect_texts(card: Card):
     ]
 
 
+EQUIP_ONLY_LINE = re.compile(r"Equip only to [^.;]+[.;]")
+
+
+def equip_only_line(card: Card):
+    """A dealt Equip Spell's "Equip only to ..." sentence, or None when any effect may go on any monster. The script takes
+    the restriction of the last effect that has one (randomizer.lua R.BuildReal)."""
+    limits = [
+        piece
+        for effect in card.get("effects") or []
+        for piece in effect.get("limits", [])
+        if piece["k"] == "equip_only"
+    ]
+    if card["slot"] != "s_equip" or not limits:
+        return None
+    return _fmt(LIMITS["equip_only"]["text"], limits[-1], card)
+
+
 CANNOT_SS_LENGTH = 27  # len('Cannot be Special Summoned.')
 
 
@@ -18373,7 +18405,12 @@ def _deal_text(card: Card):
             r"\b([Tt])ribute (\d+|any number of) other ", r"\1ribute \2 ", text
         )  # a Spell or Trap has no "other" monster
     # one "Equip only to": a second one another piece brings is dropped (Nov 23, "Equip only to a Warrior monster. ...
-    # Equip only to a non-Machine monster."); a second that excludes the first makes the effect invalid (_deal_ok)
+    # Equip only to a non-Machine monster."); a second that excludes the first makes the effect invalid (_deal_ok). The
+    # one left is the restriction the script keeps (flags Dec 29, 9d1508bf and 4cc459e9: the text said "a face-up monster"
+    # and the card only went on a WIND monster).
+    kept = equip_only_line(card)
+    if kept:
+        text = EQUIP_ONLY_LINE.sub(lambda _: kept, text, count=1)
     equip_lines = re.findall(r"Equip only to ([^.;]+)[.;]", text)
     for extra in equip_lines[1:]:
         text = re.sub(

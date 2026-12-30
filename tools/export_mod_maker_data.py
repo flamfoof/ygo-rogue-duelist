@@ -1047,9 +1047,30 @@ EXAMPLES = [
 ]
 
 
-# Frames the game's duels and screens know (user, 2026-12-09: "adding cards that aren't in the game yet but are in the
-# EDOPro database"): no Synchro, Xyz, Pendulum, Link, Token, Skill or Rush cards.
-_NOT_PLAYABLE = 0x2000 | 0x800000 | 0x1000000 | 0x4000000 | 0x4000 | 0x8000000
+# Cards the Maker offers from EDOPro (user, 2026-12-09: "adding cards that aren't in the game yet but are in the EDOPro
+# database"): Synchro, Xyz, Pendulum and Link Monsters too (user, Dec 27 and 29); no Token, Skill or Rush cards.
+_TOKEN = 0x4000
+_SKILL = 0x8000000
+_NOT_PLAYABLE = _TOKEN | _SKILL
+
+
+def edopro_database():
+    """({card ID: datas row}, {card ID: texts row}) of EDOPro's cards. Its newer cards come in its delta database, which
+    wins over the base one, as in EDOPro (KooriJoufu on Discord, Dec 11: "Add cards" found nothing for 70405001, Black
+    Luster Soldier - Soldier of Light and Darkness)."""
+    import sqlite3
+
+    datas, texts = {}, {}
+    for path in (
+        ROOT / "runtime/expansions/cards.cdb",
+        ROOT / "runtime/repositories/delta-bagooska/cards.delta.cdb",
+    ):
+        if path.exists():
+            db = sqlite3.connect(path)
+            datas.update((row[0], row) for row in db.execute("select * from datas"))
+            texts.update((row[0], row) for row in db.execute("select * from texts"))
+            db.close()
+    return datas, texts
 
 
 def edopro_cards():
@@ -1064,24 +1085,11 @@ def edopro_cards():
     The tokens those cards make follow as rows of their own (Token type bit 0x4000; the Maker keeps them out of its
     search and adds them with their card), except the game's own tokens (data/tokens.json), which every duel knows.
     """
-    import sqlite3
-
     have = {card["id"] for card in g.CARDS}
     scripts = json.loads(
         (ROOT / "android/web/public/scripts.json").read_text(encoding="utf8")
     )
-    # EDOPro's newer cards come in its delta database, which wins over the base one, as in EDOPro (KooriJoufu on Discord,
-    # Dec 11: "Add cards" found nothing for 70405001, Black Luster Soldier - Soldier of Light and Darkness).
-    datas, texts = {}, {}
-    for path in (
-        ROOT / "runtime/expansions/cards.cdb",
-        ROOT / "runtime/repositories/delta-bagooska/cards.delta.cdb",
-    ):
-        if path.exists():
-            db = sqlite3.connect(path)
-            datas.update((row[0], row) for row in db.execute("select * from datas"))
-            texts.update((row[0], row) for row in db.execute("select * from texts"))
-            db.close()
+    datas, texts = edopro_database()
     rows = []
     for cid in sorted(datas):
         data_row, text_row = datas[cid], texts.get(cid)

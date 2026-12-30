@@ -7,6 +7,8 @@ import { fusionHint, pureChaosMarkup } from "./relic-inspect.js";
 import { cardMatchesQuery, localCardText, foldSearch } from "../core/i18n.js";
 // Randomized cards (Random Pack) are not real cards: the Card Picker never offers them (Discord, 2026-11-17).
 import { isRandomId } from "../collector/collector-rules.js";
+import { isExtraDeckCard } from "../engine/extra-deck.js";
+import { ritualSetAside } from "../deck/deck-minimum.js";
 // 50K survey, Dec 10: the deck editor's filters, and the chosen card's text under the list.
 import { searches, searchButton, matchesSearch } from "../cards/card-search.js";
 
@@ -17,7 +19,9 @@ export const cardPick = { q: "", type: "all", selected: null };
 export const namePick = { q: "", selected: null };
 
 // Set It Up (shadow relic) and Lucky Loot (fused), 2026-12-09: a card to pick, as relics_dec9b.pending_choice works it out.
-export function pendingCardChoice(run) {
+// cardOf(id) gives a card: Fusion Monsters, and Ritual Monsters Thousand-Hand Rite sets aside, never reach the hand from the
+// Main Deck, so Set It Up leaves them out (relics_dec9b.can_reach_hand, 2026-12-29).
+export function pendingCardChoice(run, cardOf) {
   if (!run || run.challenge_level === -1) return null;
   const chosen = run.set_it_up_cards || [],
     left =
@@ -28,7 +32,13 @@ export function pendingCardChoice(run) {
       ...new Set(
         (run.selected || [])
           .map((index) => run.pool?.[index])
-          .filter((id) => id != null && !chosen.includes(id)),
+          .filter(
+            (id) =>
+              id != null &&
+              !chosen.includes(id) &&
+              !isExtraDeckCard(cardOf(id)) &&
+              !ritualSetAside(run, cardOf(id)),
+          ),
       ),
     ];
     if (deck.length) return { kind: "set_it_up", cards: deck, left };

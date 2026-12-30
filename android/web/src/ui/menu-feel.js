@@ -2,6 +2,7 @@
 // a re-render of the same screen does not replay the entrance.
 // Menu screen entrances and button press depth, shared by solo and online screens.
 // Opacity and translate only, input is never blocked, and the duel board keeps its own presentation.
+import { pressLight } from "./press-light.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const FADE_MS = 200;
 const QUIET_FADE_MS = 140; // reduced motion or Performance mode: the fade only, shorter
@@ -16,6 +17,25 @@ const settles = [
   [":scope>.game-logo", -8],
   [":scope>.carousel", 12],
 ];
+// The next opponents are dealt in one after the other (user, 2026-12-29).
+const DEAL_MS = 260;
+const DEAL_STAGGER_MS = 70;
+const DEAL_FROM_PX = 60;
+const dealOpponents = (root) =>
+  [...root.querySelectorAll(".opponent")].map((row, index) =>
+    row.animate(
+      [
+        { opacity: 0, translate: `${DEAL_FROM_PX}px 0` },
+        { opacity: 1, translate: "0 0" },
+      ],
+      {
+        duration: DEAL_MS,
+        delay: index * DEAL_STAGGER_MS,
+        easing: "cubic-bezier(.2,.8,.3,1)",
+        fill: "backwards",
+      },
+    ),
+  );
 // One fade on the screen root plus the header / logo / carousel settles; `progress` (ms) starts them part-way through.
 function enter(root, progress) {
   const quiet =
@@ -41,6 +61,8 @@ function enter(root, progress) {
           ),
         );
     }
+  if (!quiet && root.querySelector(".routes:not(.tag-routes)"))
+    list.push(...dealOpponents(root));
   if (progress) for (const animation of list) animation.currentTime = progress;
   return list;
 }
@@ -79,13 +101,9 @@ export function mountMenuFeel(app, screenKey) {
     "pointerdown",
     (e) => {
       const button = e.target.closest?.("button");
-      if (
-        !button ||
-        button.disabled ||
-        button.style.getPropertyValue("--press") ||
-        button.closest(".duel")
-      )
-        return;
+      if (!button || button.disabled || button.closest(".duel")) return;
+      pressLight(button, e);
+      if (button.style.getPropertyValue("--press")) return;
       const rect = button.getBoundingClientRect();
       button.style.setProperty(
         "--press",

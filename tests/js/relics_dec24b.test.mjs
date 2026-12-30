@@ -33,6 +33,7 @@ const KEYS = [
   "rapid_morph",
   "rapid_morph+instant_morph",
   "super_metamorphosis",
+  "instant_morph",
   "regenerating_limbs",
   "gun",
   "territory",
@@ -46,6 +47,10 @@ const KURIBOH = id("Kuriboh");
 const MASAKI = id("Masaki the Legendary Swordsman");
 const FLAME_SWORDSMAN = id("Flame Swordsman");
 const BATTLE_OX = id("Battle Ox"); // a Beast-Warrior
+const POLYMERIZATION = id("Polymerization");
+const REAPER_ON_THE_NIGHTMARE = id("Reaper on the Nightmare");
+const SPIRIT_REAPER = id("Spirit Reaper");
+const NIGHTMARE_HORSE = id("Nightmare Horse");
 const LEFT_ARM = id("Left Arm of the Forbidden One");
 
 // Each relic's duel script, as passives.script writes it for a run that owns only that relic.
@@ -217,6 +222,39 @@ describe("Second set of Dec 24 relics in the core", () => {
   it("Super Metamorphosis: +500, and GY monsters equipped with their full original ATK", () => {
     expect(swordsman("super_metamorphosis")).toEqual([[1800 + 500 + 1100], 0]);
   });
+
+  // Discord, Dec 29: the game froze. Its script destroys it once anything is equipped, and each equip was destroyed in its
+  // place without end.
+  it.each([
+    ["instant_morph", 800 + 300 / 2, 1],
+    ["super_metamorphosis", 800 + 500 + 300 + 500, 2],
+  ])(
+    "%s: Reaper on the Nightmare stays, with its material equipped",
+    (key, attack, equips) => {
+      play(key, {
+        deck: fill(POLYMERIZATION),
+        extra: [REAPER_ON_THE_NIGHTMARE],
+        setup: [SPIRIT_REAPER, NIGHTMARE_HORSE]
+          .map(
+            (code) =>
+              `Duel.SendtoHand(Duel.CreateToken(0,${code}),0,REASON_RULE)`,
+          )
+          .join(" "),
+        turns: 1,
+        plan: (m) => {
+          if (m.type !== M.SELECT_IDLECMD || m.player !== 0) return null;
+          const index = m.activates.findIndex((c) => c.code === POLYMERIZATION);
+          return index < 0
+            ? null
+            : { type: R.SELECT_IDLECMD, action: I.SELECT_ACTIVATE, index };
+        },
+      });
+      expect(mine(REAPER_ON_THE_NIGHTMARE).map((c) => c.attack)).toEqual([
+        attack,
+      ]);
+      expect(duel.query(0, L.SZONE).filter(Boolean)).toHaveLength(equips);
+    },
+  );
 
   it("Regenerating Limbs: a discarded Forbidden One piece brings another from the Deck", () => {
     let seen;

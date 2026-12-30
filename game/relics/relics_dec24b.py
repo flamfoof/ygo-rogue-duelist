@@ -363,6 +363,7 @@ def tribute_fusion() -> str:
     Tribute 1 face-up monster you control that its text names as a material (by name, Type or Attribute); it is Fusion
     Summoned with that monster as its only material. A randomized Fusion Monster, whose materials are often any monster of a
     Type, Attribute or Level, brings its own list (fusion_mats, randomizer.lua; RegalSeraph on Discord, 2026-12-28).
+    With Fusion Gate any monster is a material here too (RegalSeraph, 2026-12-29).
     """
     from approved_relic_effects import each_card
 
@@ -373,7 +374,7 @@ def tribute_fusion() -> str:
     return f"""do local D=(_G and _G.Duel) or Duel {material_table()}
 local function dealt(fc,c) for _,m in ipairs(fc.fusion_mats) do
   if type(m)=="number" and c:IsCode(m) or type(m)=="function" and m(c,fc,SUMMON_TYPE_FUSION,0) then return true end end return false end
-local function mat(fc,c) if fc.fusion_mats then return dealt(fc,c) end
+local function mat(fc,c) if Fusion.any_material then return c:IsMonster() end if fc.fusion_mats then return dealt(fc,c) end
  local m=M[fc:GetOriginalCode()] if not m then return false end
  for _,x in ipairs(m.c) do if c:IsCode(x) then return true end end
  return (m.r~=0 and c:IsRace(m.r)) or (m.a~=0 and c:IsAttribute(m.a)) end
@@ -393,11 +394,25 @@ local function cand(c,fc,tp) return c:IsFaceup() and mat(fc,c) and c:IsReleasabl
 
 
 # Lua: equip monster mc to fc as an Equip Card that gives `atk` ATK, and (with sub) is destroyed in fc's place.
-EQUIP = """local function equip(mc,fc,atk,sub) if not Duel.Equip(0,mc,fc,true) then return false end
+# The relic does not target, but Reaper on the Nightmare's script counts every Equip Card as "is targeted" and destroys the
+# monster: `unaimed` keeps that rule off while these equips are all that is counted. A monster's own "destroy this card"
+# rule is never replaced: the core asked again without end and the game froze (Discord, Dec 29).
+REAPER_ON_THE_NIGHTMARE = 85684223
+# Lua flag id on the monsters these relics equip, and on their Reaper.
+UNAIMED_FLAG = 10000224
+EQUIP = """local UNAIMED=<flag>
+local function unaimed(fc) if not fc:IsOriginalCode(<reaper>) or fc:GetFlagEffect(UNAIMED)>0 then return end fc:RegisterFlagEffect(UNAIMED,RESET_EVENT|RESETS_STANDARD,0,1)
+ local u=Effect.CreateEffect(fc) u:SetType(EFFECT_TYPE_SINGLE) u:SetCode(EFFECT_IMMUNE_EFFECT) u:SetProperty(EFFECT_FLAG_SINGLE_RANGE|EFFECT_FLAG_CANNOT_DISABLE) u:SetRange(LOCATION_MZONE) u:SetReset(RESET_EVENT|RESETS_STANDARD)
+ u:SetValue(function(e,te) local c=e:GetHandler() return te:GetCode()==EFFECT_SELF_DESTROY and te:GetHandler()==c
+  and c:GetOwnerTargetCount()<=c:GetEquipGroup():FilterCount(function(q) return q:GetFlagEffect(UNAIMED)>0 end,nil) end) fc:RegisterEffect(u) end
+local function equip(mc,fc,atk,sub) if not Duel.Equip(0,mc,fc,true) then return false end
  local l=Effect.CreateEffect(fc) l:SetType(EFFECT_TYPE_SINGLE) l:SetCode(EFFECT_EQUIP_LIMIT) l:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) l:SetReset(RESET_EVENT|RESETS_STANDARD) l:SetValue(function(e,c) return c==e:GetOwner() end) mc:RegisterEffect(l)
  local a=Effect.CreateEffect(mc) a:SetType(EFFECT_TYPE_EQUIP) a:SetCode(EFFECT_UPDATE_ATTACK) a:SetValue(atk) a:SetReset(RESET_EVENT|RESETS_STANDARD) mc:RegisterEffect(a)
- if sub then local s=Effect.CreateEffect(mc) s:SetType(EFFECT_TYPE_EQUIP) s:SetCode(EFFECT_DESTROY_SUBSTITUTE) s:SetValue(function(e,re,r) return (r&(REASON_BATTLE|REASON_EFFECT))~=0 end) s:SetReset(RESET_EVENT|RESETS_STANDARD) mc:RegisterEffect(s) end
- return true end"""
+ mc:RegisterFlagEffect(UNAIMED,RESET_EVENT|RESETS_STANDARD,0,1) unaimed(fc)
+ if sub then local s=Effect.CreateEffect(mc) s:SetType(EFFECT_TYPE_EQUIP) s:SetCode(EFFECT_DESTROY_SUBSTITUTE) s:SetValue(function(e,re,r) return (r&(REASON_BATTLE|REASON_EFFECT))~=0 and not (re and re:GetCode()==EFFECT_SELF_DESTROY) end) s:SetReset(RESET_EVENT|RESETS_STANDARD) mc:RegisterEffect(s) end
+ return true end""".replace("<reaper>", str(REAPER_ON_THE_NIGHTMARE)).replace(
+    "<flag>", str(UNAIMED_FLAG)
+)
 # Lua: Level 6 or lower Fusion Monsters you just Fusion Summoned (eg in scope).
 SMALL_FUSION = f"local function fused(c) return c:IsControler(0) and c:IsFaceup() and c:IsSummonType(SUMMON_TYPE_FUSION) and c:IsLevelBelow({FUSION_LEVEL}) end"
 

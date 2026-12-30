@@ -2,21 +2,20 @@
 // and cards, can you just make the game use that same import function for the card images the first time the mod is
 // loaded"). Mod Studio mods such as Sairox's GX Expansion leave the pictures out and let their launcher download them.
 //
-// The game asks the Mod Maker's own picture relay (mod-maker/_worker.js: YGOPRODeck's full-size picture, edge-cached for
-// 30 days), the same one the Maker's import uses. Each picture is kept on this device in IndexedDB, so it is
+// The game asks the Mod Maker site's own copies of YGOPRODeck's pictures (card-pic/, tools/mod_card_pictures.py), the same
+// ones the Maker's import uses. They are plain files: a Pages Function here once billed every picture. Each picture is kept on this device in IndexedDB, so it is
 // downloaded once, as YGOPRODeck asks, and later starts show it at once. Until it arrives the card keeps its drawn
 // stand-in (mod-card-picture.js). The pictures are not mod files: the mods' hash, and so online pairing, is unchanged.
 //
-// Each picture is scaled to the game's own card size (288x420 JPEG, as the Maker's import does): YGOPRODeck's 421x614
-// pictures are ~140 KB, which for a mod like GX (1,359 pictures) would take ~190 MB of the phone's storage. Two
-// downloads at a time, after the game has started; a browser without OffscreenCanvas keeps the picture as it came.
+// The site's pictures already have the game's own card size (288x420 JPEG); smaller() only matters for a bigger one. Two
+// downloads at a time, after the game has started.
 import { PICTURES_DB, hasRoom } from "./mod-storage.js";
 
-const RELAY = "https://mod-maker.ygo-rogue.pages.dev/card-pic/";
+const PICTURE_SITE = "https://mod-maker.ygo-rogue.pages.dev/card-pic/";
 const STORE = "pictures";
 // Cards tried between two checks of the free storage.
 const ROOM_CHECK_EVERY = 50;
-// A card the relay has no picture for is asked again after a week.
+// A card the site has no picture for is asked again after a week.
 const RETRY_MISSING = 7 * 24 * 3600 * 1000;
 // Real cards only: the mods' own IDs (191,000,000 and up) have no picture to download.
 export const downloadable = (id) =>
@@ -140,7 +139,7 @@ async function smaller(blob) {
   }
 }
 // Downloads the pictures of these cards in the background and calls got(id, blob) for each one that arrives. Stops after
-// a few failed connections in a row (offline, relay down) or when the storage is nearly full: the rest are tried at the
+// a few failed connections in a row (offline, site down) or when the storage is nearly full: the rest are tried at the
 // next start.
 // onProgress(done, total) is told after each card tried (the Mods window's bar, mod-status.js).
 export async function downloadPictures(
@@ -159,7 +158,7 @@ export async function downloadPictures(
     room = await hasRoom();
   const total = queue.length;
   const one = async (id) => {
-    const r = await fetchImpl(RELAY + id + ".jpg").catch(() => null);
+    const r = await fetchImpl(PICTURE_SITE + id + ".jpg").catch(() => null);
     if (!r || r.status >= 500) {
       failures++;
       return;

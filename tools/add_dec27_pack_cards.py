@@ -1,4 +1,4 @@
-"""Cards the user added to duelists' own packs (pending input 2026-12-27), one pack at a time.
+"""Cards the user added to duelists' own packs (from 2026-12-27 on), one pack at a time.
 
 - Item 65: Labyrinth Tank joins the Paradox Brothers' pack (Common, as in Magic Ruler) and Dark Ruler Ha Des joins
   Dartz's pack (Rare, as in every other duelist pack that has it).
@@ -7,6 +7,7 @@
   Only Egyptian Gods missed a card: Obelisk the Tormentor joins Marik Ishtar's pack (Rare, like Slifer and Ra there).
   The other four already offer every card of theirs from the duelist's pack. pack_additions stays unread (user: fix
   only these cases).
+- 2026-12-29 (user): Dark Magic Attack joins Yami Yugi's pack (Rare, like his other Dark Magician support).
 
 Each card also joins data/character-pack-coverage-additions.json, so _legacy/tests/game/test_character_pack_coverage.py
 checks that it can be pulled. Re-running changes nothing. The Draft catalog (multiplayer/cloudflare/draft-catalog.json)
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMON, RARE = "common", "rare"
 # Pack id -> (owner in the coverage file, [(card name, pool)]).
 ADDITIONS = {
+    "DRAFT-YAMI-YUGI": ("Yami Yugi", [("Dark Magic Attack", RARE)]),
     "DRAFT-PARADOX-BROTHERS": ("Paradox Brothers", [("Labyrinth Tank", COMMON)]),
     "DRAFT-DARTZ": ("Dartz", [("Dark Ruler Ha Des", RARE)]),
     "DRAFT-MARIK-ISHTAR": ("Marik Ishtar", [("Obelisk the Tormentor", RARE)]),

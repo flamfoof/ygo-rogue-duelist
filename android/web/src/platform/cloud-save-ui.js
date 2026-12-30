@@ -71,8 +71,8 @@ export function cloudSettingsMarkup(
     : "";
   const desc =
     enabled && code
-      ? "On: backed up after each duel while online."
-      : "Backs up after each duel; a code restores it on any device.";
+      ? "On: backed up while you play and when you leave the game."
+      : "Backs up while you play and when you leave the game; a code restores it on any device.";
   return `<label class="set-row"><span class="set-text"><b>Cloud Save</b><small>${desc}</small></span><input type="checkbox" class="switch" id="cloud-saves-enabled" ${enabled ? "checked" : ""}></label>${on}<div class="settings-actions">${btn("Restore from code", "cloud-restore-open")}</div>${kept}<details><summary>How cloud save works</summary>${PRIVACY}</details>`;
 }
 

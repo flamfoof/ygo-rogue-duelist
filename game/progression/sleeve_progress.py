@@ -271,6 +271,8 @@ def evaluate(profile: Profile, run: Run | None = None):
         "loop3": bool(run)
         and int(run.get("loop", 0) or 0)
         >= 2,  # loop counts from 0: this is the third loop
+        # Sacred Phoenix of Nephthys (user, 2026-12-29): owning the fused relic is enough, no win needed.
+        "sacred_phoenix": "sacred_phoenix" in (run or {}).get("artifacts", []),
     }
     duelists = len(set(profile.get("won_as", [])))
     level_six = _level_six(profile)

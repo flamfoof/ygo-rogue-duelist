@@ -1,1 +1,1 @@
-export const replayVersion="0.2.71";
+export const replayVersion="0.2.72";

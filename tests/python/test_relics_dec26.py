@@ -111,6 +111,16 @@ def test_disposable_cards_prices_and_losses(run):
     assert len(run["pool"]) == size - len(run["disposed_cards"])
 
 
+def test_disposable_cards_takes_the_deck_copy_first():
+    from mod_events import _remove_card
+
+    run = {"pool": [1, 2, 1], "selected": [0, 1]}
+    assert _remove_card(run, 1, deck_first=True)
+    assert run == {"pool": [2, 1], "selected": [0]}
+    assert _remove_card(run, 1, deck_first=True)  # only a spare copy is left
+    assert run == {"pool": [2], "selected": [0]}
+
+
 def test_disposable_cards_skips_cards_not_in_the_pool(run):
     take(run, dec26.DISPOSABLE)
     size = len(run["pool"])

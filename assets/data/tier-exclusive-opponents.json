@@ -2592,10 +2592,10 @@
     {
       "character": 356,
       "name": "Neku",
-      "tier": 1,
+      "tier": 2,
       "deck": "opponent-356-tier-1",
       "tier_decks": {
-        "1": "opponent-356-tier-1"
+        "2": "opponent-356-tier-1"
       },
       "sprite": "opponents/neku.png",
       "background": "character-backgrounds/104.jpg",
@@ -3098,10 +3098,10 @@
     {
       "character": 394,
       "name": "Continuous Bomber",
-      "tier": 1,
+      "tier": 2,
       "deck": "opponent-394-tier-1",
       "tier_decks": {
-        "1": "opponent-394-tier-1"
+        "2": "opponent-394-tier-1"
       },
       "sprite": "opponents/continuous-bomber.png",
       "background": "character-backgrounds/126.jpg",

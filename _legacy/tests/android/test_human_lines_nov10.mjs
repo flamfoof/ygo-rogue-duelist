@@ -86,8 +86,8 @@ ok(!r.won&&!r.steps.some(s=>s.includes('Cannon Soldier'))&&!r.field.includes('Ca
 // Clear the Set back-row before a lethal attack.
 r=play({cpu:{hand:["Harpie's Feather Duster"],field:['Summoned Skull','Battle Ox']},opp:{back:[['Mirror Force','b']]},lp:[3000,8000]});
 inOrder(r,"activate Harpie's Feather Duster",'attack Summoned Skull');ok(r.won,'Duster first, then lethal');
-// Control: not lethal, one Set card: Duster is kept.
-r=play({cpu:{hand:["Harpie's Feather Duster"],field:['Summoned Skull','Battle Ox']},opp:{back:[['Mirror Force','b']]},lp:[8000,8000]});never(r,"activate Harpie's Feather Duster");
+// Not lethal, one Set card: kept behind a weak attacker (since Dec 29 it goes first when 2000+ damage follows, dusterOpensAttack).
+r=play({cpu:{hand:["Harpie's Feather Duster"],field:['Kuriboh']},opp:{back:[['Mirror Force','b']]},lp:[8000,8000]});never(r,"activate Harpie's Feather Duster");
 
 // Zorc's die is worth rolling when one destroyed monster opens lethal.
 const ZORC='Dark Master - Zorc';

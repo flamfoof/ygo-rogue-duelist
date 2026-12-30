@@ -858,6 +858,15 @@ def set_it_up_cards(run: Run):
     return run.setdefault("set_it_up_cards", [])
 
 
+def can_reach_hand(run: Run, cid: int):
+    """Whether Set It Up could add this card from the Main Deck to the hand: not a Fusion Monster, nor a Ritual Monster
+    Thousand-Hand Rite moves to the Extra Deck (Discord, 2026-12-29). Keep in step with choice-relics-ui.js.
+    """
+    import campaign as g
+
+    return not g.is_extra(cid) and not g.ritual_set_aside(run, cid)
+
+
 def pending_choice(run: Run):
     """The card choice waiting for the player, or None: {'kind', 'cards' (ids to pick from), 'left'}."""
     if run.get("challenge_level") == -1:
@@ -869,7 +878,12 @@ def pending_choice(run: Run):
         deck = []
         for i in run.get("selected", []):
             cid = run["pool"][i] if 0 <= i < len(run.get("pool", [])) else None
-            if cid is not None and cid not in deck and cid not in set_it_up_cards(run):
+            if (
+                cid is not None
+                and cid not in deck
+                and cid not in set_it_up_cards(run)
+                and can_reach_hand(run, cid)
+            ):
                 deck.append(cid)
         if deck:
             return dict(kind="set_it_up", cards=deck, left=left)

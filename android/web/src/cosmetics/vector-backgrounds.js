@@ -9,6 +9,7 @@ import {
   preloadBackground,
   setActiveBackground,
 } from "../core/background-assets.js";
+import { setDuelOnScreen } from "../ui/display-options.js";
 import { pageRect } from "../ui/ui-zoom.js";
 // root: the background layer; stage: its inner box; host: the element it sits in; scene: the scene name; video: the one
 // <video>; spec: the clip loaded now; loadGeneration: bumped on every change, so a late download knows it is stale.
@@ -316,10 +317,9 @@ export function installVectorBackgrounds(app, modal, settings = () => ({})) {
       else if (simple) kind = page.matches(".shop") ? "shop" : "plain";
     }
     // The duel Looks tint the backdrop while a duel is on screen (was :root:has(.duel), perf Dec 19).
-    document.documentElement.classList.toggle(
-      "duel-on-screen",
-      !!document.querySelector(".duel"),
-    );
+    const duel = !!document.querySelector(".duel");
+    document.documentElement.classList.toggle("duel-on-screen", duel);
+    setDuelOnScreen(duel);
     setVectorBackground(target, kind, simple);
     syncPause();
     watch();

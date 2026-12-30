@@ -1824,20 +1824,13 @@ export class TagUI {
         boughtIndexes.map((i) => shop[i]?.price || 0),
       ),
     );
-    const mine = event.results?.[seat] || [],
-      cards = mine.flatMap((result) => result.cards || []),
-      items = (event.items?.[seat] || []).map((i) => ({
-        ...shop[i],
-        ultra: isShopUltra(shop[i], this.content.cards),
-      }));
+    const items = (event.items?.[seat] || []).map((i) => ({
+      ...shop[i],
+      ultra: isShopUltra(shop[i], this.content.cards),
+    }));
     await this.packQueue;
     await this.onGoldenCards();
     if (!this.alive) return;
-    if (!mine.some((result) => result.kind === "pack") && cards.length)
-      this.dialog(
-        "Your purchases",
-        `<div class="cardgrid">${cards.map((id) => `<button class="cardbtn" data-tag="inspect" data-id="${id}"><img src="${this.image(id)}"></button>`).join("")}</div>`,
-      );
     if (items.length) keeperTalk.say(keeperTalk.purchaseLine(items));
   }
 
