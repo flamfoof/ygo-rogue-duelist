@@ -47333,7 +47333,6 @@ body.onslaught-watching .floating-chain-control {
 body[data-onslaught-near="1"] .duel .lpbar .life:not(.enemy),
 body[data-onslaught-far="1"] .duel .lpbar .life.enemy {
   border-color: #2f8fd8;
-  background: linear-gradient(#2f8fd8, #12456f);
 }
 body[data-onslaught-near="1"] .duel .lpbar .life:not(.enemy) > .life-meter,
 body[data-onslaught-far="1"] .duel .lpbar .life.enemy > .life-meter {
@@ -47343,7 +47342,6 @@ body[data-onslaught-far="1"] .duel .lpbar .life.enemy > .life-meter {
 body[data-onslaught-near="2"] .duel .lpbar .life:not(.enemy),
 body[data-onslaught-far="2"] .duel .lpbar .life.enemy {
   border-color: #d88a2f;
-  background: linear-gradient(#d88a2f, #6f4212);
 }
 body[data-onslaught-near="2"] .duel .lpbar .life:not(.enemy) > .life-meter,
 body[data-onslaught-far="2"] .duel .lpbar .life.enemy > .life-meter {
@@ -47353,7 +47351,6 @@ body[data-onslaught-far="2"] .duel .lpbar .life.enemy > .life-meter {
 body[data-onslaught-near="3"] .duel .lpbar .life:not(.enemy),
 body[data-onslaught-far="3"] .duel .lpbar .life.enemy {
   border-color: #43a84f;
-  background: linear-gradient(#43a84f, #1a5423);
 }
 body[data-onslaught-near="3"] .duel .lpbar .life:not(.enemy) > .life-meter,
 body[data-onslaught-far="3"] .duel .lpbar .life.enemy > .life-meter {

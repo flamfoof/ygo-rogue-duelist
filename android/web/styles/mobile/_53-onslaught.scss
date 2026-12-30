@@ -106,6 +106,7 @@ body.onslaught-watching .floating-chain-control {
 }
 
 // The life bars in the colors of the players on them, in place of the near and far blue and red.
+// Only the meter is colored: it shrinks with the LP, and the bar behind it has to stay dark to show that.
 $seat-bars: (
   1: (
     #2f8fd8,
@@ -127,7 +128,6 @@ $seat-bars: (
   body[data-onslaught-near="#{$seat}"] .duel .lpbar .life:not(.enemy),
   body[data-onslaught-far="#{$seat}"] .duel .lpbar .life.enemy {
     border-color: list.nth($colors, 1);
-    background: $fill;
 
     > .life-meter {
       background: $fill;
