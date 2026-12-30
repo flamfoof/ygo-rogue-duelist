@@ -51,10 +51,11 @@ button.team-badge {
   white-space: nowrap;
 }
 
+// Clear of the price, the pack's star, the relic's banish button and the owned count in the other corners.
 .shop-product .team-badge {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  bottom: 28px;
+  left: 3px;
   z-index: 3;
 }
 

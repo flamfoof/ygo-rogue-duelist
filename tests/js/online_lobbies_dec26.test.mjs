@@ -87,9 +87,9 @@ describe("Tag's Host window", () => {
       resume: true,
     });
   });
-  it("offers the unlocked levels, who can join and the save slots", () => {
+  it("offers the unlocked levels, how many players, who can join and the save slots", () => {
     const html = window({ slots: [{ slot: 1, run: null }], slot: 1 });
-    expect(pressed(html)).toEqual(["level:0", "listed", "slot:1"]);
+    expect(pressed(html)).toEqual(["level:0", "players:2", "listed", "slot:1"]);
     expect(html).toContain('data-tag="host-open"');
     expect(html).not.toContain('data-tag="host-resume"');
     expect(html).not.toContain('data-level="-1"');
