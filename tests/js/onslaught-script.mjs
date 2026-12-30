@@ -11,6 +11,10 @@ import { OnslaughtDuel } from "../../android/web/src/onslaught/onslaught-duel.js
 import { engineBuilt, loadEngine, randomAnswer } from "./onslaught-engine.mjs";
 
 export const CARDS = {
+  lifeAbsorbing: 14318794,
+  kunai: 37390589,
+  confiscation: 17375316,
+  brainJacker: 40267580,
   axeOfDespair: 40619825,
   finalCountdown: 95308449,
   geminiElf: 69140098,

@@ -1,10 +1,32 @@
-// Cards whose numbers change for three players: their official scripts, rewritten as the engine reads them.
+// Cards that need a change for three players: their official scripts, rewritten as the engine reads them.
 
 // Set by the driver before each turn to the turns a counting card needs if it is used now.
 export const COUNTDOWN_GLOBAL = "ONSLAUGHT_COUNTDOWN";
 
+// Which seat is on each engine side, per turn. A side changes hands as the three rotate, so a script that remembers
+// something about a player past the turn must file it under the seat.
+export const SEATS_GLOBAL = "ONSLAUGHT_SEATS";
+export const seatRules = `
+${SEATS_GLOBAL}={}
+function Auxiliary.OnslaughtSeat(p) return ${SEATS_GLOBAL}[Duel.GetTurnCount()][p+1] end`;
+
+// Life Absorbing Machine heals from what its controller paid in their own last turn.
+const LAST_TURN_PAID = "s[Auxiliary.OnslaughtSeat(tp)+2]";
+
 // Final Countdown keeps the number it was activated with in its effect's label, which the official script leaves at 0.
 const CARD_CHANGES = {
+  "c14318794.lua": [
+    ["s[3]={}", "s[3]={}\n\t\ts[4]={}"],
+    [
+      "s[p+2]={table.unpack(s[p])}",
+      "s[Auxiliary.OnslaughtSeat(p)+2]={table.unpack(s[p])}",
+    ],
+    ["s[tp+2]", LAST_TURN_PAID],
+  ],
+  // Kunai with Chain may stay only on its controller's monster, whichever side that controller is on.
+  "c37390589.lua": [
+    ["_c:IsControler(tp) end", "_c:IsControler(_e:GetHandlerPlayer()) end"],
+  ],
   "c95308449.lua": [
     ["e1:SetLabel(0)", `e1:SetLabel(${COUNTDOWN_GLOBAL})`],
     [
@@ -26,7 +48,7 @@ export function onslaughtScript(name, source) {
     (script, [from, to]) => {
       if (!script.includes(from))
         throw new Error(`${name} no longer contains "${from}"`);
-      return script.replace(from, to);
+      return script.replaceAll(from, to);
     },
     source.replaceAll("\r\n", "\n"),
   );

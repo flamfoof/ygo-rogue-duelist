@@ -14,7 +14,12 @@ import {
 } from "../../vendor/package/dist/index.js";
 import { trapReturnCompatibility } from "../engine/trap-return-compat.js";
 import { lpCapRules } from "../engine/lp-cap.js";
-import { COUNTDOWN_GLOBAL, onslaughtScript } from "./onslaught-scripts.js";
+import {
+  COUNTDOWN_GLOBAL,
+  SEATS_GLOBAL,
+  onslaughtScript,
+  seatRules,
+} from "./onslaught-scripts.js";
 import { parseWinSource, winSourceRules } from "../engine/win-source.js";
 import { battleLockRules } from "../engine/prompt-sources.js";
 import { statCapRules } from "../engine/stat-cap.js";
@@ -108,6 +113,8 @@ export class OnslaughtDuel {
       this.core.loadScript(this.handle, name, this.scripts[name]);
     this.lua("Debug.EnableRotation()");
     this.lua(GLOBAL_WATCHERS);
+    this.lua(seatRules);
+    this.seatTurn(1, this.sides);
     decks.forEach(({ main, extra = [] }, seat) => {
       const side = seat === this.bench ? BENCH : seat;
       for (const code of main) this.addCard(side, code, OcgLocation.DECK);
@@ -126,6 +133,11 @@ export class OnslaughtDuel {
       this.lua(script);
     if (attackBanTurns > 0) this.lua(attackBan(attackBanTurns));
     this.lua("Debug.SetGlobalScope(false)");
+  }
+
+  // Records for the scripts which seat is on each side in turn `turn`.
+  seatTurn(turn, sides) {
+    this.lua(`${SEATS_GLOBAL}[${turn}]={${sides.join(",")}}`);
   }
 
   lua(script) {
@@ -186,6 +198,7 @@ export class OnslaughtDuel {
     const rewardSide =
       this.pendingReward === null ? NO_SIDE : sides.indexOf(this.pendingReward);
     this.planned = { sides, bench: leaving ?? this.bench };
+    this.seatTurn(this.game.turn + 1, sides);
     this.lua(
       `Debug.Rotate(${leavingSide},${sides.indexOf(next[0])},${rewardSide},${eliminated})`,
     );
