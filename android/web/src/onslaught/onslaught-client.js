@@ -1,0 +1,216 @@
+// The room side of a three-player duel on this device: what DraftUI (draft-ui.js) does differently in such a room.
+// It keeps an OnslaughtView in step with the hub's answer log. An answer of ours is applied only when the hub sends it
+// back, so a surrender or time-out that reaches the hub first cannot split the three clients.
+// Wire seat numbers are room seats; the duel's seats are room.onslaught.order.
+import { play3DToss } from "../duel/toss-3d.js";
+import { loadDuelResources } from "../engine/engine.js";
+import { decode } from "../multiplayer/tag-session.js";
+import { showAdminText } from "../multiplayer/room-admin.js";
+import { OnslaughtView } from "./onslaught-view.js";
+import { createOnslaughtCore } from "./onslaught-engine-core.js";
+import { drawOnslaughtHud } from "./onslaught-hud.js";
+
+const DICE_RESULT_MS = 2500;
+const NOTICE_SECONDS = 6;
+const OUT_REASONS = {
+  time: "ran out of turn time and is out of this game.",
+  surrender: "surrendered this game.",
+  left: "is away. The game continues without them.",
+};
+
+const gameSeat = (room, roomSeat) => room.onslaught.order.indexOf(roomSeat);
+const characterName = (ui, room, roomSeat) =>
+  ui.content.characters[room.players[roomSeat].character].name;
+const playerName = (ui, room, roomSeat) =>
+  roomSeat === ui.seat
+    ? "You"
+    : room.players[roomSeat].name || characterName(ui, room, roomSeat);
+
+// The dice that set the seats: every round of rolls, then who goes first.
+export async function rollForSeats(ui, room) {
+  const overlay = document.createElement("div");
+  overlay.className = "collector-coin-toss onslaught-dice";
+  document.body.append(overlay);
+  try {
+    for (const { seats, rolls } of room.onslaught.dice) {
+      await play3DToss(overlay, "dice", rolls, {
+        active: () => ui.alive,
+        sound: ui.sound || (() => {}),
+      });
+      if (!ui.alive) return;
+      overlay.textContent = seats
+        .map((seat, i) => `${playerName(ui, room, seat)}: ${rolls[i]}`)
+        .join(" · ");
+      await new Promise((resolve) => setTimeout(resolve, DICE_RESULT_MS));
+    }
+    overlay.textContent =
+      "Turn order: " +
+      room.onslaught.order.map((s) => playerName(ui, room, s)).join(", ");
+    await new Promise((resolve) => setTimeout(resolve, DICE_RESULT_MS));
+  } finally {
+    overlay.remove();
+  }
+}
+
+async function createView(ui, room) {
+  const [core, resources] = await Promise.all([
+    createOnslaughtCore(),
+    loadDuelResources(),
+  ]);
+  const view = new OnslaughtView([
+    ...ui.content.cards,
+    ...ui.content.tokenCards,
+  ]).initOnslaught(core, resources);
+  const { order, turnOrder, turnLimit } = room.onslaught;
+  view.startOnslaught({
+    decks: order.map((seat) => room.decks[seat]),
+    names: order.map((seat) => characterName(ui, room, seat)),
+    seed: room.seed,
+    order: turnOrder,
+    turnLimit,
+    startingLP: room.lp || undefined,
+  });
+  return view;
+}
+
+// Applies one log entry. False when the duel had to be rebuilt instead.
+function applyEvent(ui, room, event) {
+  const view = ui.game;
+  if (event.eliminate !== undefined) {
+    view.leave(gameSeat(room, event.eliminate));
+    if (!ui.restoring && ui.applied === ui.duelLog.confirmed - 1)
+      showAdminText(
+        `${playerName(ui, room, event.eliminate)} ${OUT_REASONS[event.reason] || "left."}`,
+        NOTICE_SECONDS,
+      );
+  } else if (event.admin) view.responseNumber++;
+  // `h` is the state the answer was given in, checked before applying it.
+  else if (event.h !== undefined && event.h !== view.checksum()) {
+    console.warn("Duel state split at step", ui.applied);
+    ui.rebuild();
+    return false;
+  } else
+    view.respondFor(
+      gameSeat(room, event.seat),
+      ui.applied,
+      decode(structuredClone(event.response)),
+    );
+  ui.applied++;
+  return true;
+}
+
+function sendClockVote(ui, room, key) {
+  const view = ui.game,
+    { order } = room.onslaught,
+    actor = view.actorSeat === null ? null : order[view.actorSeat],
+    turn = view.duel.game.turn,
+    board = view.duel.sides.map((seat) => order[seat]),
+    hub = ui.hubInfo,
+    clockKey = key + ":" + ui.applied;
+  if (
+    !view.finished &&
+    hub?.game === room.game &&
+    (hub.actor !== actor || hub.turn !== turn) &&
+    ui.clockSent !== clockKey &&
+    ui.hubSend({
+      t: "clock",
+      game: room.game,
+      number: ui.applied,
+      turn,
+      actor,
+      board,
+    })
+  )
+    ui.clockSent = clockKey;
+}
+
+function sendResult(ui, room, key) {
+  const { result } = ui.game.duel.game;
+  if (!result || ui.resultSent?.includes(key)) return;
+  const { order } = room.onslaught;
+  if (
+    ui.hubSend({
+      t: "result",
+      game: room.game,
+      n: ui.applied,
+      places: result.places.map((group) => group.map((seat) => order[seat])),
+      reason: result.reason,
+    })
+  )
+    ui.resultSent = [...(ui.resultSent || []), key];
+}
+
+// Brings the duel up to the confirmed log, draws it, and reports the clock and the result.
+export async function updateOnslaughtDuel(ui, room) {
+  if (!ui.alive || room?.phase !== "duel" || room !== ui.room) return;
+  const key = room.code + ":" + room.game,
+    seat = gameSeat(room, ui.seat);
+  let fresh = false;
+  if (ui.gameKey !== key || !ui.game) {
+    ui.game?.destroy();
+    ui.game = null;
+    const view = await createView(ui, room);
+    if (!ui.alive || ui.game) return view.destroy();
+    ui.game = view;
+    ui.gameKey = key;
+    ui.applied = 0;
+    ui.shown = -1;
+    fresh = true;
+  }
+  while (ui.applied < room.events.length) {
+    try {
+      if (!applyEvent(ui, room, room.events[ui.applied])) return;
+    } catch (error) {
+      console.warn("Duel step refused:", error.message);
+      ui.status = error.message;
+      return;
+    }
+  }
+  if (fresh || ui.shown !== ui.applied) {
+    const visuals = ui.game.visuals.splice(0),
+      cues =
+        ui.restoring || (fresh && ui.applied)
+          ? []
+          : ui.game.cuesFor(seat, visuals);
+    await ui.onDuel(ui.game.snapshotFor(seat), cues);
+    if (!ui.alive) return;
+    ui.shown = ui.applied;
+  }
+  if (!ui.alive || ui.gameKey !== key || !ui.game) return;
+  drawOnslaughtHud(ui);
+  if (ui.duelLog.confirmed !== ui.applied) return;
+  sendClockVote(ui, room, key);
+  sendResult(ui, room, key);
+}
+
+// Sends our answer to the pending prompt. Nothing is applied until the hub echoes it.
+export function answerOnslaughtDuel(ui, value, wire) {
+  const room = ui.room,
+    log = ui.duelLog,
+    number = ui.applied,
+    view = ui.game;
+  if (
+    !view ||
+    view.finished ||
+    view.actorSeat !== gameSeat(room, ui.seat) ||
+    value.number !== number ||
+    log.outbox.has(number)
+  )
+    return false;
+  const hub = ui.hubInfo;
+  // The clock vote that hands us the prompt has not landed yet: the hub would refuse the answer.
+  if (!hub || hub.game !== room.game || hub.actor !== ui.seat) return null;
+  const packet = {
+    t: "r",
+    game: room.game,
+    n: number,
+    response: wire(value.response),
+    // Whose turn comes next is only known once applied; the clock votes correct this if it is someone else.
+    nextActor: ui.seat,
+    turn: hub.turn,
+    h: view.checksum(),
+  };
+  log.outbox.set(number, packet);
+  ui.hubSend(packet);
+  return true;
+}

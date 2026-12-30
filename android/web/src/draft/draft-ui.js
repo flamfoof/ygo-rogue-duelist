@@ -10,7 +10,30 @@ import {
   draftCharacterOpen,
 } from "./draft-character-select.js";
 import { pickRandomCharacter } from "../multiplayer/random-character.js";
-import { CollectorUI } from "../collector/collector-ui.js";
+import {
+  CollectorUI,
+  HUB_HANDOVER_WAIT,
+  wire,
+} from "../collector/collector-ui.js";
+import {
+  answerOnslaughtDuel,
+  rollForSeats,
+  updateOnslaughtDuel,
+} from "../onslaught/onslaught-client.js";
+import {
+  ONSLAUGHT_HOST_NOTE,
+  ONSLAUGHT_HOST_ROWS,
+  ONSLAUGHT_HOST_SETTINGS,
+  onslaughtDecidedMarkup,
+  onslaughtHostBody,
+  onslaughtRulesLine,
+  onslaughtSeats,
+  onslaughtStanding,
+} from "../onslaught/onslaught-lobby.js";
+import {
+  drawOnslaughtHud,
+  removeOnslaughtHud,
+} from "../onslaught/onslaught-hud.js";
 import { ownedBefore } from "../packs/pack-opening.js";
 import {
   validateDraftDeck,
@@ -133,7 +156,7 @@ const button = (label, action, attrs = "") =>
 // `draft:9` (2026-12-23) knows advanced settings (room.wins, relicOffer, packOffer, boosters, pickTime, lp, noFusions,
 // relicRounds; collector-rules.js advancedRules). The Host window keeps them in a collapsed "Advanced settings" section,
 // and the tournament rules fold away too (hostOpen); both start folded every time the window opens.
-const DRAFT_PROTOCOL = 9;
+const DRAFT_PROTOCOL = 10;
 const QUICK_SETTINGS = Object.freeze({
   size: 2,
   relics: true,
@@ -151,6 +174,7 @@ const QUICK_SETTINGS = Object.freeze({
   lp: 8000,
   noFusions: false,
   relicRounds: 0,
+  ...ONSLAUGHT_HOST_SETTINGS,
 });
 // Advanced rows that need relics on.
 const RELIC_ONLY = new Set([
@@ -204,6 +228,7 @@ const HOST_ROWS = [
     "Players",
     [
       [2, "1v1"],
+      [3, "3 players"],
       [4, "2v2"],
     ],
   ],
@@ -452,6 +477,11 @@ export class DraftUI extends CollectorUI {
         changed = rows.filter(([key]) => s[key] !== QUICK_SETTINGS[key]).length;
       return `<section class="draft-host-fold${open ? " open" : ""}"><button type="button" class="draft-host-fold-head" data-collector="host-fold" data-fold="${name}" aria-expanded="${open}"><span class="draft-host-fold-arrow" aria-hidden="true"></span><span>${title}</span>${changed ? `<small>${changed === 1 ? "1 changed" : `${changed} changed`}</small>` : ""}</button>${open ? `<div class="draft-host-group">${rows.map(row).join("")}</div>${note}` : ""}</section>`;
     };
+    // A three-player room has its own settings; relics, tournament rules and advanced settings are not offered.
+    if (s.size === 3) {
+      const rows = [HOST_ROWS[0], ...ONSLAUGHT_HOST_ROWS];
+      return `<div class="draft-host-window"><div class="draft-host-group">${rows.map(row).join("")}<div class="draft-host-row"><span>Room list</span><div class="draft-host-choices">${listingFields()}</div></div></div>${ONSLAUGHT_HOST_NOTE}<div class="draft-host-actions">${button("Reset to Quick Match", "host-reset")}${button("Host room", "host-confirm", 'class="primary"')}</div></div>`;
+    }
     return `<div class="draft-host-window"><div class="draft-host-group">${HOST_ROWS.map(row).join("")}<div class="draft-host-row"><span>Room list</span><div class="draft-host-choices">${listingFields()}</div></div></div>${fold("tournament", "Tournament rules", TOURNAMENT_ROWS, '<p class="draft-host-note">Turn limit: when the last turn ends, the duelist with more LP wins; equal LP is a draw. Deck building time: at 0:00 your deck is filled up from your card pool and you are ready.</p>')}${fold("advanced", "Advanced settings", ADVANCED_ROWS, '<p class="draft-host-note">Pick timer: when it runs out, a random relic and pack still available are picked for you. Draft Screens past the relic ones offer packs only.</p>')}<div class="draft-host-actions">${button("Reset to Quick Match", "host-reset")}${button("Host room", "host-confirm", 'class="primary"')}</div></div>`;
   }
   // The advanced settings a room plays with, in one line (lobby, Draft Screen).
@@ -692,6 +722,7 @@ export class DraftUI extends CollectorUI {
   // Who `seat` is.
   who(seat, room = this.room) {
     if (seat === this.seat) return "You";
+    if (room?.onslaught) return room.players[seat]?.name || "A player";
     if (room?.size !== 4) return "Your opponent";
     return (
       (teamOf(room, seat) === this.myTeam(room)
@@ -880,6 +911,12 @@ export class DraftUI extends CollectorUI {
   // Handles every Worker answer { room, seat, record, now }: stores the room, links the hub, and shows the screen that fits room.phase.
   // result.now is the Worker clock, used (serverOffset) to judge who is connected.
   async accept(result) {
+    // A three-player match names its winners, not one winner: the screens here read room.winner.
+    const winners = result.room?.onslaught?.match.winners;
+    if (winners?.length)
+      result.room.winner = winners.includes(result.seat)
+        ? result.seat
+        : winners[0];
     if (!this.alive) return;
     if (
       !result.record?.room ||
@@ -1000,6 +1037,55 @@ export class DraftUI extends CollectorUI {
       return;
     }
     await super.accept(result);
+  }
+  // A three-player room's duel runs on its own engine and reports differently (onslaught/onslaught-client.js).
+  async updateDuel(room) {
+    if (room?.onslaught) return updateOnslaughtDuel(this, room);
+    return super.updateDuel(room);
+  }
+  async request(action, value) {
+    if (!this.room?.onslaught || this.room.phase !== "duel")
+      return super.request(action, value);
+    if (action === "surrender")
+      this.hubSend({ t: "surrender", game: this.room.game });
+    else if (action === "duel-response") {
+      const sent = answerOnslaughtDuel(this, value, wire);
+      if (sent === null) {
+        this.clockSent = null;
+        this.shown = -1;
+        await this.updateDuel(this.room);
+        throw Error(HUB_HANDOVER_WAIT);
+      }
+    } else return super.request(action, value);
+  }
+  async openingCeremony(room) {
+    if (room.onslaught) return rollForSeats(this, room);
+    return super.openingCeremony(room);
+  }
+  duelOpponent(room) {
+    if (!room.onslaught) return super.duelOpponent(room);
+    return room.onslaught.order.find((seat) => seat !== this.seat);
+  }
+  duelView(room, enemyRelics) {
+    const view = super.duelView(room, enemyRelics);
+    // The screen looks characters up by name, so it needs all three.
+    if (room.onslaught)
+      view.characters = room.players.map((player) => player.character);
+    return view;
+  }
+  portraitSeat(room, index) {
+    if (!room?.onslaught) return super.portraitSeat(room, index);
+    const { order } = room.onslaught,
+      seat = order.indexOf(this.seat),
+      duel = this.game?.duel;
+    if (!duel) return this.seat;
+    const side = this.game.boardSide(seat) ?? this.game.watchSide[seat];
+    return order[duel.sides[index === 0 ? side : 1 - side]];
+  }
+  drawTurnTimer() {
+    super.drawTurnTimer();
+    if (this.room?.onslaught) drawOnslaughtHud(this);
+    else removeOnslaughtHud();
   }
   // Wraps a screen body in the page frame with the Back button and chat slot.
   page(body) {
@@ -1190,6 +1276,7 @@ export class DraftUI extends CollectorUI {
       name = (seat) => esc(room.players[seat]?.name || ""),
       side = (seat, who) =>
         `<div class="draft-side ${who}"><b>${name(seat)}</b><span class="draft-relic-set">${this.relicIcons(seat)}</span></div>`;
+    if (room.onslaught) return onslaughtStanding(room, me);
     if (room.size === 4) {
       const mine = this.myTeam(room),
         team = (team, who) =>
@@ -1370,6 +1457,14 @@ export class DraftUI extends CollectorUI {
       won = room.winner === this.myTeam(room),
       votes = room.continueVotes || [],
       voted = votes[this.seat] === true;
+    if (room.onslaught)
+      return onslaughtDecidedMarkup(
+        room,
+        this.seat,
+        this.standing(),
+        button,
+        this.paired(),
+      );
     if (room.size === 4) {
       const waiting = room.players
         .map((_, i) => i)
@@ -1429,18 +1524,22 @@ export class DraftUI extends CollectorUI {
       const seats = this.seat === 1 ? [1, 0] : [0, 1];
       this.page(
         `<section class="tag-room collector-room${size === 4 ? " draft-team-room" : ""}"><div class="tag-room-heading"><div><small>ROOM CODE</small>${roomCodeControl(room.code, !!room.phase && room.phase !== "waiting")}</div><h2>${room.players.length} / ${size} players</h2></div>${room.loop && room.game > 0 ? this.standing() : ""}${
-          size === 4
-            ? this.teamSlots(room, drafting)
-            : `<div class="tag-room-players">${seats
-                .map((i) => {
-                  const player = room.players[i],
-                    characterInfo = player
-                      ? this.content.characters[player.character]
-                      : null;
-                  return `<div class="tag-player-portrait ${player ? "" : "tag-empty"}">${characterInfo ? `<img src="assets/${esc(characterInfo.sprite)}" alt="${esc(characterInfo.name)}">` : ""}<strong>${player ? esc(player.name) : "Waiting for opponent"}</strong>${player ? this.seatState(room, i, drafting) : "<small></small>"}${this.starterSet(room, i)}</div>`;
-                })
-                .join("")}</div>`
-        }${room.noRelics ? '<p class="draft-no-relics-note"><strong>No relics</strong> · Every duel in this room is played without relics.</p>' : ""}${room.starterRelics ? '<p class="draft-no-relics-note"><strong>Starter relics</strong> · Each player also plays their duelist’s starter relic.</p>' : this.starterMissing === room.code ? '<p class="draft-no-relics-note">Starter relics are not available yet. This room plays without them.</p>' : ""}${hasTournamentRules(room) ? `<p class="draft-no-relics-note"><strong>Tournament rules</strong> · ${esc(this.rulesLine(room))}</p>` : this.rulesMissing === room.code ? '<p class="draft-no-relics-note">Tournament rules are not available yet. This room plays without them.</p>' : ""}${hasAdvancedRules(room) ? `<p class="draft-no-relics-note"><strong>Advanced settings</strong> · ${esc(this.advancedLine(room))}</p>` : this.advancedMissing === room.code ? '<p class="draft-no-relics-note">Advanced settings are not available yet. This room plays without them.</p>' : ""}<p>${drafting ? `Open your boosters and build your deck (at least ${this.minDeck()} cards).` : size === 4 ? "All four players must be ready to open boosters." : "Both players must be ready to open boosters."}</p><div class="draft-room-actions">${drafting ? button("Open boosters", "packs", ready ? "disabled" : "") + button("Edit deck", "edit", ready ? "disabled" : "") : ""}${(ready || !drafting) && this.hasDeck() ? button("View cards", "view-deck") : ""}${button(ready ? "Ready — waiting…" : drafting ? "Ready for Duel" : "Ready", drafting ? "ready-draft" : "open-ready", ready || !this.paired() ? "disabled" : "")}${button(room.loop && room.game > 0 ? "Leave match" : this.seat === 0 ? "Cancel room" : "Leave room", "leave")}</div></section>`,
+          room.onslaught
+            ? onslaughtSeats(room, this.content, (i) =>
+                this.seatState(room, i, drafting),
+              )
+            : size === 4
+              ? this.teamSlots(room, drafting)
+              : `<div class="tag-room-players">${seats
+                  .map((i) => {
+                    const player = room.players[i],
+                      characterInfo = player
+                        ? this.content.characters[player.character]
+                        : null;
+                    return `<div class="tag-player-portrait ${player ? "" : "tag-empty"}">${characterInfo ? `<img src="assets/${esc(characterInfo.sprite)}" alt="${esc(characterInfo.name)}">` : ""}<strong>${player ? esc(player.name) : "Waiting for opponent"}</strong>${player ? this.seatState(room, i, drafting) : "<small></small>"}${this.starterSet(room, i)}</div>`;
+                  })
+                  .join("")}</div>`
+        }${room.onslaught ? `<p class="draft-no-relics-note">${onslaughtRulesLine(room.onslaught)}</p>` : room.noRelics ? '<p class="draft-no-relics-note"><strong>No relics</strong> · Every duel in this room is played without relics.</p>' : ""}${room.starterRelics ? '<p class="draft-no-relics-note"><strong>Starter relics</strong> · Each player also plays their duelist’s starter relic.</p>' : this.starterMissing === room.code ? '<p class="draft-no-relics-note">Starter relics are not available yet. This room plays without them.</p>' : ""}${hasTournamentRules(room) ? `<p class="draft-no-relics-note"><strong>Tournament rules</strong> · ${esc(this.rulesLine(room))}</p>` : this.rulesMissing === room.code ? '<p class="draft-no-relics-note">Tournament rules are not available yet. This room plays without them.</p>' : ""}${hasAdvancedRules(room) && !room.onslaught ? `<p class="draft-no-relics-note"><strong>Advanced settings</strong> · ${esc(this.advancedLine(room))}</p>` : this.advancedMissing === room.code ? '<p class="draft-no-relics-note">Advanced settings are not available yet. This room plays without them.</p>' : ""}<p>${drafting ? `Open your boosters and build your deck (at least ${this.minDeck()} cards).` : size === 4 ? "All four players must be ready to open boosters." : size === 3 ? "All three players must be ready to open boosters." : "Both players must be ready to open boosters."}</p><div class="draft-room-actions">${drafting ? button("Open boosters", "packs", ready ? "disabled" : "") + button("Edit deck", "edit", ready ? "disabled" : "") : ""}${(ready || !drafting) && this.hasDeck() ? button("View cards", "view-deck") : ""}${button(ready ? "Ready — waiting…" : drafting ? "Ready for Duel" : "Ready", drafting ? "ready-draft" : "open-ready", ready || !this.paired() ? "disabled" : "")}${button(room.loop && room.game > 0 ? "Leave match" : this.seat === 0 ? "Cancel room" : "Leave room", "leave")}</div></section>`,
       );
       return;
     }
@@ -2001,6 +2100,16 @@ export class DraftUI extends CollectorUI {
             : { ...h, relicOffer: 0, noFusions: false, relicRounds: 0 },
           h.size,
         );
+      if (h.size === 3) {
+        await this.accept(
+          await this.api("host", {
+            ...onslaughtHostBody(h),
+            ...listingBody(this.duelist.name),
+          }),
+        );
+        this.schedule();
+        return;
+      }
       await this.accept(
         await this.api("host", {
           ...(h.relics ? {} : { noRelics: true }),

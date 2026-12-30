@@ -146,7 +146,7 @@ const MAX_COPIES = 3;
 const PRIZE_CARDS = 5;
 // Main Deck minimum of an Ultimate Collector deck.
 const MIN_MAIN_DECK = 40;
-const wire = (value) =>
+export const wire = (value) =>
   JSON.parse(
     JSON.stringify(value, (_, field) =>
       typeof field === "bigint" ? { __bigint: String(field) } : field,
@@ -165,7 +165,7 @@ const button = (text, action, extra = "") =>
   `<button data-collector="${action}" ${extra}>${text}</button>`;
 // Same sentence as collector.py BETWEEN_DUELS (Discord, 2026-11-25: importing a run mid-duel showed a traceback).
 // Discord Dec 9: an answer held while the hub still names the other player as the actor (request, duel-response).
-const HUB_HANDOVER_WAIT =
+export const HUB_HANDOVER_WAIT =
   "Waiting for your opponent’s game to catch up. Try again in a moment.";
 const BETWEEN_DUELS =
   "You can only import a run between duels, not during a duel. Finish the duel first, then import the run.";
@@ -592,6 +592,7 @@ export class CollectorUI {
       "turnLeft",
       "clockAt",
       "pause",
+      "dropVotes",
     ])
       if (message[key] !== undefined) this.hubInfo[key] = message[key];
     if (message.now) this.serverOffset = message.now - Date.now();
@@ -741,6 +742,10 @@ export class CollectorUI {
           response: message.response,
           ...(message.h === undefined ? {} : { h: message.h }),
           ...(message.admin ? { admin: message.admin } : {}),
+          // Three-player rooms: a player taken out of this duel (hub.mjs eliminate).
+          ...(message.eliminate === undefined
+            ? {}
+            : { eliminate: message.eliminate, reason: message.reason }),
         });
       log.confirmed = Math.max(log.confirmed, message.n + 1);
       log.outbox.delete(message.n);
@@ -818,6 +823,66 @@ export class CollectorUI {
       partner: "Opponent",
     };
   }
+  // Shows who goes first before a room's first duel.
+  async openingCeremony(room) {
+    const coin = document.createElement("div");
+    coin.className = "collector-coin-toss";
+    document.body.append(coin);
+    try {
+      const ours = room.first === teamOf(room, this.seat);
+      await play3DToss(coin, "coin", [ours ? 1 : 0], {
+        active: () => this.alive,
+        sound: this.sound || (() => {}),
+      });
+      if (this.alive) {
+        coin.textContent =
+          room.size === 4
+            ? ours
+              ? "Your team goes first"
+              : "The other team goes first"
+            : ours
+              ? "You go first"
+              : "Opponent goes first";
+        await new Promise((resolve) => setTimeout(resolve, COIN_RESULT_MS));
+      }
+    } finally {
+      coin.remove();
+    }
+  }
+  // The room seat whose character the duel screen shows as the opponent.
+  duelOpponent(room) {
+    return room.size === 4
+      ? teamSeats(room, 1 - teamOf(room, this.seat))[0]
+      : 1 - this.seat;
+  }
+  // What the duel screen is opened with.
+  duelView(room, enemyRelics) {
+    return {
+      phase: "duel",
+      characters: room.players.map((player) => player.character),
+      modifiers: enemyRelics.map((id) => ({
+        kind: "opponent-relic",
+        id,
+        name: this.content.artifacts[id][0],
+        description: this.content.artifacts[id][2],
+      })),
+      run: {
+        character: this.duelist.character,
+        opponent: room.players[this.duelOpponent(room)].character,
+        pool: this.duelist.pool,
+        selected: [],
+        artifacts: this.duelRelics?.(room) || [],
+        opponent_relics: enemyRelics,
+        curses: [],
+        challenge_level: 0,
+        lp: room.lp || 8000,
+        gold: 0,
+        round: 1,
+        stats: {},
+        duel: { id: room.code + "-" + room.game },
+      },
+    };
+  }
   // Takes a service reply ({room, record, seat, now}): updates state, then picks the screen from the room phase (duel, siding, waiting, victory, ...).
   // Entering game 1 plays the coin toss for the first player once per room.
   async accept(result) {
@@ -891,65 +956,14 @@ export class CollectorUI {
         this.coinRoom !== room.code
       ) {
         this.coinRoom = room.code;
-        const coin = document.createElement("div");
-        coin.className = "collector-coin-toss";
-        document.body.append(coin);
-        try {
-          const ours = room.first === teamOf(room, this.seat);
-          await play3DToss(coin, "coin", [ours ? 1 : 0], {
-            active: () => this.alive,
-            sound: this.sound || (() => {}),
-          });
-          if (this.alive) {
-            coin.textContent =
-              room.size === 4
-                ? ours
-                  ? "Your team goes first"
-                  : "The other team goes first"
-                : ours
-                  ? "You go first"
-                  : "Opponent goes first";
-            await new Promise((resolve) => setTimeout(resolve, COIN_RESULT_MS));
-          }
-        } finally {
-          coin.remove();
-        }
+        await this.openingCeremony(room);
       }
       if (!this.alive) return;
       this.mode = "duel";
       const enemyRelics = (this.opponentRelics?.(room) || []).filter(
         (key) => this.content.artifacts[key],
       );
-      this.view = {
-        phase: "duel",
-        characters: room.players.map((player) => player.character),
-        modifiers: enemyRelics.map((id) => ({
-          kind: "opponent-relic",
-          id,
-          name: this.content.artifacts[id][0],
-          description: this.content.artifacts[id][2],
-        })),
-        run: {
-          character: this.duelist.character,
-          opponent:
-            room.players[
-              room.size === 4
-                ? teamSeats(room, 1 - teamOf(room, this.seat))[0]
-                : 1 - this.seat
-            ].character,
-          pool: this.duelist.pool,
-          selected: [],
-          artifacts: this.duelRelics?.(room) || [],
-          opponent_relics: enemyRelics,
-          curses: [],
-          challenge_level: 0,
-          lp: room.lp || 8000,
-          gold: 0,
-          round: 1,
-          stats: {},
-          duel: { id: room.code + "-" + room.game },
-        },
-      };
+      this.view = this.duelView(room, enemyRelics);
       this.onView(this.view);
       await this.updateDuel(room);
       return;
