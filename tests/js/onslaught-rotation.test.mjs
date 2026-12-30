@@ -143,7 +143,9 @@ describeEngine("rotating three players", () => {
     const third = passUntil(duel, 3);
     expectTurn(duel, 3, C, B_SEAT, A);
     // C destroys the Elf B took from A: it goes to A's Graveyard, out of Time Machine's reach.
-    expect(attackOffering(duel, third, CARDS.timeMachine, 4)).toBe(false);
+    expect(attackOffering(duel, third, CARDS.timeMachine, 4).offered).toBe(
+      false,
+    );
     expect(find(duel, A, L.GRAVE, CARDS.geminiElf)).toBeDefined();
     finish(duel);
   });

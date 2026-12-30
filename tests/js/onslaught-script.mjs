@@ -11,6 +11,20 @@ import { OnslaughtDuel } from "../../android/web/src/onslaught/onslaught-duel.js
 import { engineBuilt, loadEngine, randomAnswer } from "./onslaught-engine.mjs";
 
 export const CARDS = {
+  destinyBoard: 94212438,
+  spiritI: 31893528,
+  spiritN: 67287533,
+  spiritA: 94772232,
+  spiritL: 30170981,
+  exodiaHead: 33396948,
+  exodiaLeftArm: 7902349,
+  exodiaRightArm: 70903634,
+  exodiaLeftLeg: 44519536,
+  exodiaRightLeg: 8124921,
+  lastTurn: 28566710,
+  magicalLibrary: 70791313,
+  orichalcos: 48179391,
+  upstartGoblin: 70368879,
   maskOfDispel: 20765952,
   maskOfTheAccursed: 56948373,
   nightmareWheel: 54704216,
@@ -135,22 +149,27 @@ export function attacks(duel, prompt) {
   throw new Error("The Battle Phase did not start");
 }
 
-// Attacks with the first monster that can, then passes until turn `turn`, activating `code` whenever it is offered.
-// Returns whether it was.
+// Passes until turn `turn` or the end of the duel, activating `code` whenever it is offered in answer to something.
+// Returns whether it was offered, and the result if the duel ended.
+export function passOffering(duel, code, turn) {
+  let offered = false;
+  for (let answers = 0; answers < MAX_ANSWERS; answers++) {
+    const { prompt, result } = duel.run();
+    if (result || duel.game.turn >= turn) return { offered, result };
+    const index = prompt.selects?.findIndex((card) => card.code === code);
+    if (prompt.type === M.SELECT_CHAIN && index >= 0) {
+      offered = true;
+      duel.respond({ type: R.SELECT_CHAIN, index });
+    } else duel.respond(passAnswer(prompt));
+  }
+  throw new Error(`Turn ${turn} did not start`);
+}
+
+// Attacks with the first monster that can, then passes as passOffering does.
 export function attackOffering(duel, prompt, code, turn) {
   if (!attacks(duel, prompt).length) throw new Error("Nothing can attack");
   duel.respond({ type: R.SELECT_BATTLECMD, action: B.SELECT_BATTLE, index: 0 });
-  let offered = false;
-  for (let answers = 0; answers < MAX_ANSWERS; answers++) {
-    const next = duel.run().prompt;
-    if (duel.game.turn >= turn) return offered;
-    const index = next.selects?.findIndex((card) => card.code === code);
-    if (next.type === M.SELECT_CHAIN && index >= 0) {
-      offered = true;
-      duel.respond({ type: R.SELECT_CHAIN, index });
-    } else duel.respond(passAnswer(next));
-  }
-  throw new Error(`Turn ${turn} did not start`);
+  return passOffering(duel, code, turn);
 }
 
 // The card `code` of `seat` in one location, or undefined.

@@ -12,6 +12,7 @@ import {
   SelectBattleCMDAction,
   SelectIdleCMDAction,
 } from "../../vendor/package/dist/index.js";
+import { chainScript } from "../engine/chain-compat.js";
 import { trapReturnCompatibility } from "../engine/trap-return-compat.js";
 import { lpCapRules } from "../engine/lp-cap.js";
 import {
@@ -89,6 +90,10 @@ export class OnslaughtDuel {
       startingDrawCount: OPENING_HAND,
       drawCountPerTurn: 1,
     };
+    // The duel's cards are the Decks', which decides the form chain.lua needs.
+    const deckTypes = decks
+      .flatMap(({ main, extra = [] }) => [...main, ...extra])
+      .map((code) => cardData[code]?.type);
     this.handle = core.createDuel({
       flags: OcgDuelMode.MODE_MR1 ?? OcgDuelMode.MODE_GOAT,
       seed: [BigInt(seed), 17n, 71n, 31n],
@@ -97,7 +102,9 @@ export class OnslaughtDuel {
       cardReader: (code) => cardData[code] || null,
       scriptReader: (path) => {
         const name = path.split("/").pop();
-        return scripts[name] ? onslaughtScript(name, scripts[name]) : null;
+        if (!scripts[name]) return null;
+        if (name === "chain.lua") return chainScript(scripts[name], deckTypes);
+        return onslaughtScript(name, scripts[name]);
       },
       // win-source.js reports the winning cards through this channel; those lines are not errors.
       errorHandler: (type, text) => {

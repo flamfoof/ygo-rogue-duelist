@@ -4,6 +4,7 @@
 // MZONE, SZONE, GRAVE, REMOVED, EXTRA), P = positions, M = message types, R = response types, I/B = idle/battle command actions.
 // Player 0 is the human (or the first CPU), player 1 the opponent.
 import { trapReturnCompatibility } from "./trap-return-compat.js";
+import { chainScript } from "./chain-compat.js";
 import { lpCapRules } from "./lp-cap.js";
 import { winSourceRules, parseWinSource } from "./win-source.js"; // Dec 23b
 import {
@@ -229,23 +230,10 @@ export class DuelEngine {
     const [data, scripts] = resources || (await loadDuelResources());
     this.data = data;
     this.scripts = { ...scripts };
-    // The bundled core predates the Link (31) and Pendulum-scale (32) chain queries. Vintage cards
-    // have no Pendulum scale, but newer utility scripts query it on registration.
-    if (
-      this.scripts["chain.lua"] &&
-      ![...this.cards.values()].some((card) => card.data?.type & 0x1000000)
-    )
-      this.scripts["chain.lua"] = this.scripts["chain.lua"].replace(
-        "Chain.GetTriggeringScale            = chaininfo_fn(CHAININFO_TRIGGERING_LSCALE)",
-        "Chain.GetTriggeringScale            = function() return 0 end",
-      );
-    if (
-      this.scripts["chain.lua"] &&
-      ![...this.cards.values()].some((card) => card.data?.type & 0x4000000)
-    )
-      this.scripts["chain.lua"] = this.scripts["chain.lua"].replace(
-        "Chain.GetTriggeringLink             = chaininfo_fn(CHAININFO_TRIGGERING_LINK)",
-        "Chain.GetTriggeringLink             = function() return 0 end",
+    if (this.scripts["chain.lua"])
+      this.scripts["chain.lua"] = chainScript(
+        this.scripts["chain.lua"],
+        [...this.cards.values()].map((card) => card.data?.type),
       );
     for (const card of Object.values(data))
       if (typeof card.race !== "bigint") card.race = BigInt(card.race);
