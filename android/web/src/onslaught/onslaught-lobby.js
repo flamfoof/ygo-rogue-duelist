@@ -7,11 +7,13 @@ import { DEFAULT_TURN_LIMIT } from "./onslaught-turns.js";
 const SEATS = [0, 1, 2];
 const MINUTE_MS = 60000;
 const DEFAULT_TURN_TIME = 3 * MINUTE_MS;
+const DEFAULT_PICK_TIME = 2 * MINUTE_MS;
 
 export const ONSLAUGHT_HOST_SETTINGS = Object.freeze({
   onslaughtOrder: "pairs",
   onslaughtLimit: DEFAULT_TURN_LIMIT,
   onslaughtTime: DEFAULT_TURN_TIME,
+  onslaughtPickTime: DEFAULT_PICK_TIME,
 });
 
 // [key, label, options], as draft-ui.js HOST_ROWS. The turn limits are multiples of 6.
@@ -34,6 +36,16 @@ export const ONSLAUGHT_HOST_ROWS = [
     "Time per turn",
     [1, 2, 3, 5, 10].map((n) => [n * MINUTE_MS, `${n} min`]),
   ],
+  [
+    "onslaughtPickTime",
+    "Pick timer",
+    [
+      [0, "No limit"],
+      [30000, "30 sec"],
+      [MINUTE_MS, "1 min"],
+      [DEFAULT_PICK_TIME, "2 min"],
+    ],
+  ],
 ];
 
 export const ONSLAUGHT_HOST_NOTE = `<p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match. Relics are off in this version.</p>`;
@@ -45,6 +57,7 @@ export const onslaughtHostBody = (settings) => ({
   turnOrder: settings.onslaughtOrder,
   turnLimit: settings.onslaughtLimit,
   turnTime: settings.onslaughtTime,
+  pickTime: settings.onslaughtPickTime,
 });
 
 const ORDER_NAMES = { pairs: "Pairs", circle: "Circle" };

@@ -15,8 +15,9 @@ const ENGINE = path.join(
   ROOT,
   "android/web/vendor/onslaught/ocgcore.sync.wasm",
 );
-const ROOMS_PORT = 8799;
-const PAGE_PORT = 5199;
+// Another copy of the repository can run its own servers beside these: ONSLAUGHT_ROOMS_PORT and ONSLAUGHT_PAGE_PORT.
+const ROOMS_PORT = Number(process.env.ONSLAUGHT_ROOMS_PORT) || 8799;
+const PAGE_PORT = Number(process.env.ONSLAUGHT_PAGE_PORT) || 5199;
 const ROOMS_URL = `http://127.0.0.1:${ROOMS_PORT}`;
 const PAGE_URL = `http://127.0.0.1:${PAGE_PORT}/`;
 const START_TIMEOUT_MS = 90000;

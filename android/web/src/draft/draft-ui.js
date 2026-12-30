@@ -32,6 +32,13 @@ import {
   seatName,
 } from "../onslaught/onslaught-lobby.js";
 import {
+  drawRewardsClock,
+  keepFreeChoices,
+  rewardsMarkup,
+  standingsMarkup,
+  wireRewards,
+} from "../onslaught/onslaught-rewards.js";
+import {
   drawOnslaughtHud,
   removeOnslaughtHud,
 } from "../onslaught/onslaught-hud.js";
@@ -358,6 +365,11 @@ export class DraftUI extends CollectorUI {
     let el = document.getElementById("draft-deck-clock");
     if (picking !== undefined) {
       const left = until - (Date.now() + (this.serverOffset || 0));
+      if (r.onslaught) {
+        el?.remove();
+        drawRewardsClock(this.root, left);
+        return;
+      }
       if (!el) {
         el = document.createElement("div");
         el.id = "draft-deck-clock";
@@ -987,6 +999,8 @@ export class DraftUI extends CollectorUI {
         this.pickRound = round;
         this.choice = {};
       }
+      if (phase === "picking" && this.room.onslaught)
+        this.choice = keepFreeChoices(this.room, this.choice, this.seat);
       this.mode = phase;
       this.view = { phase };
       this.onView(this.view);
@@ -1380,6 +1394,7 @@ export class DraftUI extends CollectorUI {
   }
   // The pick screen: relic offers and pack offers (up to one of each, only the pack in a No relics room). The Worker's room.pickOrder says who picks; room.picks[seat] holds each seat's choice.
   pickingMarkup() {
+    if (this.room.onslaught) return rewardsMarkup(this);
     const room = this.room,
       me = this.seat,
       offer = room.offer,
@@ -1504,6 +1519,7 @@ export class DraftUI extends CollectorUI {
     }
     if (this.mode === "picking") {
       this.page(this.pickingMarkup());
+      if (this.room.onslaught) wireRewards(this);
       return;
     }
     if (this.mode === "editor" && this.duelist) {
@@ -2183,10 +2199,16 @@ export class DraftUI extends CollectorUI {
     if (action === "choose-relic" || action === "choose-pack") {
       if (this.mode !== "picking" || Date.now() - (this.heldAt || 0) < 700)
         return;
+      if (el.getAttribute?.("aria-disabled") === "true") return;
       this.choice ??= {};
       this.choice[action === "choose-relic" ? "relic" : "pack"] =
         +el.dataset.index;
+      this.lastChoice = el.dataset;
       this.render();
+      return;
+    }
+    if (action === "standings") {
+      this.dialog("Standings", standingsMarkup(this));
       return;
     }
     if (action === "inspect-relic") {
