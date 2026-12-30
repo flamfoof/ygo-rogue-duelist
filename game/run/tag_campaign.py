@@ -1,12 +1,15 @@
-"""Host-authoritative two-player campaign. Isolated from the offline save/profile.
+"""Host-authoritative campaign for two or three players. Isolated from the offline save/profile.
 
 Transport messages carry commands, never client-supplied prices, card pools or rewards.
 
-One TagCampaign is a whole two-player (Tag) run: two solo-style runs, one per seat (self.players), plus the state the
-team shares (self.shared: coins, LP, relics, shop, curses). The host's device runs it (android/mobile_backend.py,
-the 'tag-*' actions); the guest sends commands through the room and gets view(seat) back. Seat 0 is the host, seat 1 the
-guest. Everything is checkpointed with checkpoint() and rebuilt with restore(), so a reload or reconnect continues the
+One TagCampaign is a whole Tag run: a solo-style run per seat (self.players), plus the state the team shares
+(self.shared: coins, LP, relics, shop, curses). The host's device runs it (android/mobile_backend.py, the 'tag-*'
+actions); the guests send commands through the room and get view(seat) back. Seat 0 is the host, seats 1 and 2 the
+guests. Everything is checkpointed with checkpoint() and rebuilt with restore(), so a reload or reconnect continues the
 same run. It reuses the solo rules (campaign.py and its helpers) by running them on one seat's run inside scope().
+
+A three-player run has no card trades and no final duel, and the CPU may play a missing player's seat (self.cpu).
+tag_team.py holds its other numbers.
 
 phase: 'lobby' (waiting for the guest), 'draft' (deck editing and opponent choice), 'shop', 'duel', then 'complete'
 or 'gameover'. revision goes up with every command, so a screen working from old state is refused.
@@ -38,6 +41,7 @@ import mod_modes
 import passives
 import shop_rewards
 import storage
+import tag_team
 
 BOSS_EVERY_N_DUELS = 3  # every third duel is a boss duel (content.BOSS_EVERY)
 REWARD_RULES_VERSION = 5  # run['reward_rules'] of route rewards drawn by the current rules; older saves draw again
@@ -65,21 +69,24 @@ class TagCampaign:
         mode=None,
     ) -> None:
 
-        if len(characters) != 2 or len(profiles) != 2:
-            raise ValueError("Two players are required.")
+        if len(characters) not in (2, tag_team.TRIO) or len(profiles) != len(
+            characters
+        ):
+            raise ValueError("Two or three players are required.")
 
-        self.trade = self.new_trade()
-        self.shopping = self.new_shopping()
+        self.profiles = deepcopy(profiles)
+        self.trade = self.new_trade(len(profiles))
+        self.shopping = self.new_shopping(len(profiles))
+        self.cpu = []
 
-        self.finale = {"votes": [False, False], "status": "available", "winner": None}
-        self.loop_votes = [False, False]
+        self.finale = self.new_finale(len(profiles))
+        self.loop_votes = self.nobody()
         self.room_code = None
         self.rng = random.Random(seed)
-        self.profiles = deepcopy(profiles)
         self.players = []
         self.revision = 0
         self.receipts = {}
-        self.ready = [False, False]
+        self.ready = self.nobody()
         self.phase = "lobby" if lobby else "draft"
         self.shop_seat = 0
         self.duel = None
@@ -107,7 +114,7 @@ class TagCampaign:
             variant = (
                 0
                 if content.CHARACTERS[character].get("alternate", {}).get("randomized")
-                else variants[seat]
+                else (variants[seat] if seat < len(variants) else 0)
             )
             with self.scope(seat):
                 run = game.new_run(
@@ -120,13 +127,19 @@ class TagCampaign:
                 )
 
             run["history_mode"] = "tag"
-            run["history_partner"] = characters[1 - seat]
+            partners = [characters[other] for other in self.others(seat)]
+            run["history_partner"] = partners[0]
             run["tag_seat"] = seat
 
             run["challenge_level"] = level
 
             if level == -1:
                 run["lp"] = 8000
+
+            if len(characters) == tag_team.TRIO:
+                run["tag_players"] = tag_team.TRIO
+                run["history_partners"] = partners
+                run["lp"] += tag_team.life_points(run, 8000) - 8000
 
                 if (
                     run.get("starting_relic") == "final_hour"
@@ -137,7 +150,7 @@ class TagCampaign:
             challenge_levels.suppress(run)
 
             if level >= 4:
-                run["lp"] = 4000
+                run["lp"] = tag_team.life_points(run, 4000)
 
             self.players.append(run)
 
@@ -178,17 +191,55 @@ class TagCampaign:
         import choice_relics
 
         for key in ("name_changer", *choice_relics.WEIGHTED):
-            if all(key in r["artifacts"] for r in self.players):
-                choice_relics.drop_pick(self.players[1], key)
+            owners = [r for r in self.players if key in r["artifacts"]]
+            for run in owners[1:]:
+                choice_relics.drop_pick(run, key)
 
         self.sync()
         self.routes()
         self.start_choices()
 
         if not lobby:
-            for seat in (0, 1):
+            for seat in self.seats:
                 with self.scope(seat):
                     storage.record_run_start(self.players[seat])
+
+    @property
+    def seats(self):
+        """Every seat of the team."""
+        return range(len(self.profiles))
+
+    def others(self, seat):
+        """The teammates' seats, the next one in turn order first."""
+        size = len(self.profiles)
+        return [(seat + step) % size for step in range(1, size)]
+
+    @property
+    def trio(self) -> bool:
+        return len(self.profiles) == tag_team.TRIO
+
+    def present(self):
+        """The seats a player answers for; the CPU's seats agree to everything."""
+        return [seat for seat in self.seats if seat not in self.cpu]
+
+    def nobody(self):
+        """A yes or no per seat, all no."""
+        return [False for _ in self.seats]
+
+    def beaten(self):
+        """Every opponent any of the players has defeated in this loop."""
+        return {
+            opponent
+            for player in self.players
+            for opponent in player.get("defeated_opponents", [])
+        }
+
+    @staticmethod
+    def new_finale(size=2):
+        """The optional final duel. Three players have none, so their run is over (or loops) after the last boss."""
+        if size == tag_team.TRIO:
+            return {"votes": [False] * size, "status": "finished", "winner": None}
+        return {"votes": [False, False], "status": "available", "winner": None}
 
     @contextmanager
     def scope(self, seat):
@@ -217,14 +268,13 @@ class TagCampaign:
         # The shared shop weighs relics and singles by both Decks (user, 2026-11-13): the teammate's live run rides along.
         import relic_affinity
 
-        old_partner = relic_affinity.TAG_PARTNER
+        old_partners = relic_affinity.TAG_PARTNERS
         players = getattr(self, "players", [])
-        relic_affinity.TAG_PARTNER = players[1 - seat] if len(players) == 2 else None
+        others = self.others(seat) if len(players) == len(self.profiles) else []
+        relic_affinity.TAG_PARTNERS = [players[other] for other in others]
         # The teammate's profile too, for checks keyed to what their character has beaten (random_cards.allowed; user 2026-12-07).
-        old_partner_profile = relic_affinity.TAG_PARTNER_PROFILE
-        relic_affinity.TAG_PARTNER_PROFILE = (
-            self.profiles[1 - seat] if len(players) == 2 else None
-        )
+        old_partner_profiles = relic_affinity.TAG_PARTNER_PROFILES
+        relic_affinity.TAG_PARTNER_PROFILES = [self.profiles[other] for other in others]
 
         try:
             yield
@@ -235,8 +285,8 @@ class TagCampaign:
                 old_write,
                 old_runtime,
             )
-            relic_affinity.TAG_PARTNER = old_partner
-            relic_affinity.TAG_PARTNER_PROFILE = old_partner_profile
+            relic_affinity.TAG_PARTNERS = old_partners
+            relic_affinity.TAG_PARTNER_PROFILES = old_partner_profiles
 
     # A Relic Picker offer drawn when a player's run was made knew only that player's relics: it is drawn again for the
     # team, so it never offers the teammate's starting relic. A weighted relic that fused at the start has no face to choose.
@@ -253,11 +303,11 @@ class TagCampaign:
 
     def leave_shop(self) -> None:
 
-        # Both players pressed Next duel: back to the draft phase (deck and opponent choice) with fresh routes.
-        self.shopping = self.new_shopping()
+        # Everyone pressed Next duel: back to the draft phase (deck and opponent choice) with fresh routes.
+        self.shopping = self.new_shopping(len(self.profiles))
 
         self.phase = "draft"
-        self.ready = [False, False]
+        self.ready = self.nobody()
         self.shared["fusion_events"] = []
 
         for run in self.players:
@@ -269,9 +319,13 @@ class TagCampaign:
     # Both players shop at once (user, 2026-11-08). Each keeps a cart the other can see, and Buy, Reroll and Next duel
     # happen only once both players lock in the same choice. Changing either cart cancels both Buy locks.
     @staticmethod
-    def new_shopping():
+    def new_shopping(size=2):
         return dict(
-            carts=[[], []], locks=[None, None], cart_rev=0, event=None, banishes=[]
+            carts=[[] for _ in range(size)],
+            locks=[None] * size,
+            cart_rev=0,
+            event=None,
+            banishes=[],
         )
 
     def shopping_view(self):
@@ -282,7 +336,7 @@ class TagCampaign:
             locks=shopping["locks"][:],
             cartRev=shopping["cart_rev"],
             event=deepcopy(shopping["event"]),
-            choosing=[self.choice_waiting(seat) for seat in (0, 1)],
+            choosing=[self.choice_waiting(seat) for seat in self.seats],
             banishes=deepcopy(self.banish_requests()),
         )
 
@@ -309,6 +363,8 @@ class TagCampaign:
                 live.append(
                     dict(index=index, id=request["id"], seat=request.get("seat"))
                 )
+                if request.get("agreed"):
+                    live[-1]["agreed"] = request["agreed"]
 
         self.shopping["banishes"] = live
         return live
@@ -377,7 +433,7 @@ class TagCampaign:
 
         shop = self.shared["shop"]
         character = content.CHARACTERS[self.players[seat]["character"]]
-        other = self.shopping["carts"][1 - seat]
+        other = [i for s in self.others(seat) for i in self.shopping["carts"][s]]
 
         for index in items:
             if not 0 <= index < len(shop) or shop[index].get("sold"):
@@ -395,9 +451,14 @@ class TagCampaign:
                 raise ValueError("Your deck is fixed, so you can only pick relics.")
 
         if self.cart_total([items, other]) > self.shared["gold"]:
-            raise ValueError("Not enough coins for both carts.")
+            raise ValueError(self.CARTS_TOO_DEAR[self.trio])
 
         return items
+
+    CARTS_TOO_DEAR = (
+        "Not enough coins for both carts.",
+        "Not enough coins for all three carts.",
+    )
 
     def shop_lock(self, seat, value):
 
@@ -420,7 +481,7 @@ class TagCampaign:
                 raise ValueError("Pick something to buy first.")
 
             if self.cart_total(self.shopping["carts"]) > self.shared["gold"]:
-                raise ValueError("Not enough coins for both carts.")
+                raise ValueError(self.CARTS_TOO_DEAR[self.trio])
 
         if intent == "reroll" and self.shared["gold"] < game.reroll_price(
             self.players[0]
@@ -437,27 +498,33 @@ class TagCampaign:
 
         locks[seat] = intent
 
-        if intent and locks[1 - seat] == intent:
-            if intent == "buy":
-                return self.buy_carts()
+        return self.agreed_shop_move() or dict(kind="locked", intent=intent)
 
-            if intent == "reroll":
-                return self.reroll_together()
+    def agreed_shop_move(self):
+        """Does what every present player pressed, if they pressed the same; otherwise None."""
+        intents = {self.shopping["locks"][seat] for seat in self.present()}
+        intent = intents.pop() if len(intents) == 1 else None
 
-            if self.try_leave():
-                return dict(kind="next")
+        if intent == "buy":
+            return self.buy_carts()
 
-        return dict(kind="locked", intent=intent)
+        if intent == "reroll":
+            return self.reroll_together()
+
+        if intent == "next" and self.try_leave():
+            return dict(kind="next")
+
+        return None
 
     # A teammate still choosing a golden card holds both players in the shop; their choice completes the move.
     def try_leave(self) -> bool:
 
         if (
             self.phase == "shop"
-            and self.shopping["locks"] == ["next", "next"]
+            and all(self.shopping["locks"][seat] == "next" for seat in self.present())
             and not any(
                 self.choice_waiting(seat) or self.reward_waiting(seat)
-                for seat in (0, 1)
+                for seat in self.present()
             )
         ):
             self.leave_shop()
@@ -470,12 +537,12 @@ class TagCampaign:
         # Buys both carts through the solo shop code, one seat at a time, and copies the result into the shared state.
         carts = deepcopy(self.shopping["carts"])
         shop = self.shared["shop"]
-        results = [[], []]
+        results = [[] for _ in self.seats]
 
         # Indices are checked against the stock both players saw, in case a purchase changes the shelves.
         expected = [[(shop[i]["kind"], shop[i]["id"]) for i in cart] for cart in carts]
 
-        for seat in (0, 1):
+        for seat in self.seats:
             if not carts[seat]:
                 continue
 
@@ -507,8 +574,8 @@ class TagCampaign:
         event = dict(id=uuid.uuid4().hex, kind="buy", items=carts, results=results)
 
         self.shopping.update(
-            carts=[[], []],
-            locks=[None, None],
+            carts=[[] for _ in self.seats],
+            locks=[None for _ in self.seats],
             cart_rev=self.shopping["cart_rev"] + 1,
             event=event,
         )
@@ -541,8 +608,8 @@ class TagCampaign:
 
         # A reroll clears waiting banish requests: their relics left the shelves (a locked one stays, and can be asked again).
         self.shopping.update(
-            carts=[[], []],
-            locks=[None, None],
+            carts=[[] for _ in self.seats],
+            locks=[None for _ in self.seats],
             cart_rev=self.shopping["cart_rev"] + 1,
             event=event,
             banishes=[],
@@ -589,7 +656,7 @@ class TagCampaign:
     def routes(self, avoid_curses=None):
         # Draws the opponent choices both players see: 5 ordinary opponents, or one boss per seat every third duel.
         # avoid_curses: per seat, curses a boss reroll must not bring back (boss_selection.reroll_avoided_curses).
-        avoid_curses = avoid_curses or [set(), set()]
+        avoid_curses = avoid_curses or [set() for _ in self.seats]
 
         self.shared["revealed_opponents"] = []
 
@@ -600,11 +667,7 @@ class TagCampaign:
 
             return
 
-        excluded = (
-            {r["character"] for r in self.players}
-            | set(self.players[0].get("defeated_opponents", []))
-            | set(self.players[1].get("defeated_opponents", []))
-        )
+        excluded = {r["character"] for r in self.players} | self.beaten()
 
         boss = (
             self.shared["round"] + 1
@@ -692,15 +755,15 @@ class TagCampaign:
                     from challenge_levels import opening_curse_block
                     from feedback_update import draw_curses, ritual_curse_block
 
-                    excluded = ritual_curse_block(
+                    blocked_curses = ritual_curse_block(
                         deck, run.get("challenge_level", 0)
                     ) | set(avoid_curses[seat])
                     if run["round"] == 0:
-                        excluded |= opening_curse_block(run)
+                        blocked_curses |= opening_curse_block(run)
                     run["route_curses"][str(opponent)] = draw_curses(
                         self.rng,
                         curse_count,
-                        excluded=excluded,
+                        excluded=blocked_curses,
                     )
 
             if len(run["routes"]) != count:
@@ -766,11 +829,7 @@ class TagCampaign:
             or (self.shared["round"] + 1) % BOSS_EVERY_N_DUELS == 0
         ):
             return
-        base = (
-            {player["character"] for player in self.players}
-            | set(self.players[0].get("defeated_opponents", []))
-            | set(self.players[1].get("defeated_opponents", []))
-        )
+        base = {player["character"] for player in self.players} | self.beaten()
         taken = set()
         fresh = []
         for seat, run in enumerate(self.players):
@@ -803,11 +862,11 @@ class TagCampaign:
         if not all(plans):
             return
         for seat, plan in enumerate(plans):
-            other = 1 - seat
+            other = self.others(seat)[0]
             brother = TAG_BOSS_BROTHERS.get(plan["opponent"])
             if (
                 brother is None
-                or plans[other]["opponent"] == brother
+                or any(rolled["opponent"] == brother for rolled in plans)
                 or not fresh[other]
                 or brother in base
                 or brother in (self.players[other].get("routes") or ())
@@ -823,12 +882,7 @@ class TagCampaign:
         routes = self.players[0]["routes"]
         curses = self.players[0].get("route_curses") or {}
 
-        excluded = (
-            {r["character"] for r in self.players}
-            | set(self.players[0].get("defeated_opponents", []))
-            | set(self.players[1].get("defeated_opponents", []))
-            | set(routes)
-        )
+        excluded = {r["character"] for r in self.players} | self.beaten() | set(routes)
 
         candidate = deepcopy(self.players[0])
 
@@ -895,9 +949,16 @@ class TagCampaign:
         __import__("mod_deck_rules").attach(run)
 
         # The run strip's boss preview lists both seats' planned bosses (Teq, Discord 2026-11-29; run-progress.js nextBosses).
-        partner_boss = self.players[1 - seat].get("next_boss")
-        if partner_boss:
-            run["partner_next_boss"] = deepcopy(partner_boss)
+        # With three players it is a list.
+        partner_bosses = [
+            deepcopy(self.players[other]["next_boss"])
+            for other in self.others(seat)
+            if self.players[other].get("next_boss")
+        ]
+        if partner_bosses:
+            run["partner_next_boss"] = (
+                partner_bosses if self.trio else partner_bosses[0]
+            )
 
         if self.duel and self.duel.get("mode") == "pvp":
             run["opponent"] = self.players[1 - seat]["character"]
@@ -928,6 +989,7 @@ class TagCampaign:
             run=run,
             profile=deepcopy(self.profiles[seat]),
             duel=deepcopy(self.duel) if self.phase == "duel" and seat == 0 else None,
+            **({"cpu": self.cpu[:]} if self.trio else {}),
         )
 
     def checkpoint(self):
@@ -953,6 +1015,7 @@ class TagCampaign:
                 duel=self.duel,
                 paused=self.paused,
                 rng_state=self.rng.getstate(),
+                **({"cpu": self.cpu} if self.trio else {}),
             )
         )
 
@@ -960,16 +1023,19 @@ class TagCampaign:
 
     # requests[seat]: copies (indices into the teammate's pool) that seat asked for (Nemu on Discord, user 2026-11-20). Only a
     # wish list: the owner still picks what to send. Checkpoints saved before it have no 'requests' (trade_requests).
-    def new_trade():
+    def new_trade(size=2):
+        def lists():
+            return [[] for _ in range(size)]
+
         return dict(
             id=uuid.uuid4().hex,
             status="idle",
-            votes=[False, False],
-            sent=[False, False],
-            offers=[[], []],
-            received=[[], []],
-            ack=[False, False],
-            requests=[[], []],
+            votes=[False] * size,
+            sent=[False] * size,
+            offers=lists(),
+            received=lists(),
+            ack=[False] * size,
+            requests=lists(),
         )
 
     def trade_view(self, seat):
@@ -984,7 +1050,8 @@ class TagCampaign:
             selected=trade["offers"][seat][:],
             received=trade["received"][seat][:],
             ack=trade["ack"][:],
-            available=not any(content.fixed_deck(player) for player in self.players),
+            available=not self.trio
+            and not any(content.fixed_deck(player) for player in self.players),
         )
         # While both pick cards, each screen also gets the teammate's collection and deck, so it can show them and request copies.
         if trade["status"] == "select":
@@ -1019,6 +1086,9 @@ class TagCampaign:
 
         if not isinstance(value, dict) or value.get("id") != trade["id"]:
             raise ValueError("This trade has changed. Please try again.")
+
+        if self.trio:
+            raise ValueError("A team of three cannot trade cards.")
 
         if not self.trade_view(seat)["available"]:
             raise ValueError(
@@ -1155,7 +1225,7 @@ class TagCampaign:
     def receipt(self, seat, key: str):
 
         # The stored answer to a command id already handled (so a retry after reconnecting never repeats it), or None.
-        if seat not in (0, 1) or not isinstance(key, str):
+        if seat not in self.seats or not isinstance(key, str):
             raise ValueError("Invalid receipt.")
 
         return deepcopy(self.receipts.get(str(seat) + ":" + key))
@@ -1224,6 +1294,7 @@ class TagCampaign:
             "paused",
         ):
             setattr(self, key, deepcopy(data[key]))
+        self.cpu = list(data.get("cpu") or [])
 
         def tuples(x):
             return tuple(tuples(v) for v in x) if isinstance(x, list) else x
@@ -1277,7 +1348,7 @@ class TagCampaign:
         if self.phase == "draft" and self.players[0].get("routes") != self.players[
             1
         ].get("routes"):
-            self.ready = [False, False]
+            self.ready = self.nobody()
             self.routes()
 
         if self.phase == "draft" and any(
@@ -1298,7 +1369,7 @@ class TagCampaign:
         returns the earlier receipt. A failed command leaves the run exactly as it was.
         """
 
-        if seat not in (0, 1):
+        if seat not in self.seats:
             raise ValueError("Invalid seat.")
 
         key = str(seat) + ":" + str(request.get("id", ""))
@@ -1482,7 +1553,7 @@ class TagCampaign:
 
             if any(
                 self.ready[each_seat] and self.players[each_seat]["opponent"] == old
-                for each_seat in (0, 1)
+                for each_seat in self.seats
             ):
                 raise ValueError("Unlock this boss before rerolling it.")
 
@@ -1547,7 +1618,7 @@ class TagCampaign:
             self.loop_votes[seat] = (
                 bool(value) if value is not None else not self.loop_votes[seat]
             )
-            if all(self.loop_votes):
+            if all(self.loop_votes[voter] for voter in self.present()):
                 self.next_loop()
             return
         if action in ("finale-vote", "finale-skip"):
@@ -1648,7 +1719,7 @@ class TagCampaign:
 
             self.phase = "draft"
 
-            for player in (0, 1):
+            for player in self.seats:
                 with self.scope(player):
                     storage.record_run_start(self.players[player])
 
@@ -1803,10 +1874,15 @@ class TagCampaign:
                 ]
                 self.shopping["cart_rev"] += 1
                 return {"requested": slot["id"]}
-            if request["seat"] == seat:
+            if request["seat"] == seat or seat in request.get("agreed", []):
                 raise ValueError(
                     "You already asked to banish this relic. Your teammate decides."
                 )
+            # With three players the other teammate must agree as well.
+            agreed = {request["seat"], seat, *request.get("agreed", [])}
+            if not agreed.issuperset(self.present()):
+                request["agreed"] = [*request.get("agreed", []), seat]
+                return {"agreed": slot["id"]}
             # The teammate agrees: the banish runs now, at the team's price of this moment (20, +10 per banish, at most 60).
             requests.remove(request)
             with self.scope(0):
@@ -1880,7 +1956,7 @@ class TagCampaign:
         ):
             import choice_relics
 
-            other = self.players[1 - seat]
+            others = self.others(seat)
 
             with self.scope(seat):
                 if action == "relic-pick":
@@ -1905,7 +1981,8 @@ class TagCampaign:
 
                 elif action == "name-change":
                     choice_relics.change_name(run, value)
-                    other["name_changes"] = list(run["name_changes"])
+                    for other in others:
+                        self.players[other]["name_changes"] = list(run["name_changes"])
 
                 else:
                     field = (
@@ -1915,14 +1992,16 @@ class TagCampaign:
                     )
 
                     choice_relics.choose_weight(run, value)
-                    other[field] = run[field]
+                    for other in others:
+                        self.players[other][field] = run[field]
 
             self.sync()
 
             # The teammate's own Relic Picker offer never keeps a relic the team now has.
             if action == "relic-pick":
-                with self.scope(1 - seat):
-                    choice_relics.relic_gained(other, key, self.rng)
+                for other in others:
+                    with self.scope(other):
+                        choice_relics.relic_gained(self.players[other], key, self.rng)
 
             self.try_leave()
             return
@@ -1989,10 +2068,7 @@ class TagCampaign:
             if run["opponent"] is None:
                 raise ValueError("Choose an opponent first.")
 
-            if (
-                self.players[1 - seat]["opponent"] == run["opponent"]
-                and self.ready[1 - seat]
-            ):
+            if run["opponent"] in self.taken_opponents(seat):
                 raise ValueError(
                     "Your teammate chose this opponent. Choose a different one."
                 )
@@ -2003,13 +2079,69 @@ class TagCampaign:
                 raise ValueError(error)
 
             self.ready[seat] = True
-
-            if all(self.ready):
-                self.prepare()
+            self.start_when_ready()
 
             return
 
         raise ValueError("Unknown tag action.")
+
+    def taken_opponents(self, seat):
+        """The opponents this player's teammates are locked in on."""
+        return {
+            self.players[other]["opponent"]
+            for other in self.others(seat)
+            if self.ready[other]
+        }
+
+    def start_when_ready(self) -> None:
+        """Starts the duel once every present player is locked in; the CPU's seats take what is left."""
+        if self.phase != "draft" or not all(
+            self.ready[seat] for seat in self.present()
+        ):
+            return
+
+        for seat in self.cpu:
+            if not self.ready[seat]:
+                self.lock_cpu_seat(seat)
+
+        self.prepare()
+
+    def lock_cpu_seat(self, seat) -> None:
+        """A missing player's opponent and deck: any free opponent, and their deck as they left it if it is legal."""
+        run = self.players[seat]
+        taken = self.taken_opponents(seat)
+        self.apply(seat, "choose", next(i for i in run["routes"] if i not in taken))
+
+        if not content.fixed_deck(run) and game.validate(run):
+            game.auto_deck(run)
+
+        self.ready[seat] = True
+
+    def set_cpu(self, seats) -> None:
+        """Host only: the seats the CPU plays from now on. Between duels it buys nothing and agrees with the team."""
+        if not self.trio:
+            raise ValueError("Only a team of three can go on without a player.")
+
+        cpu = sorted({seat for seat in seats if seat in self.seats and seat != 0})
+
+        if cpu == self.cpu:
+            return
+
+        self.cpu = cpu
+        self.revision += 1
+
+        if self.phase == "shop":
+            for seat in cpu:
+                self.shopping["carts"][seat] = []
+                self.shopping["locks"][seat] = None
+
+            self.shopping["cart_rev"] += 1
+            self.shopping["locks"] = [
+                None if lock == "buy" else lock for lock in self.shopping["locks"]
+            ]
+            self.agreed_shop_move()
+
+        self.start_when_ready()
 
     @staticmethod
     def checked_deck(run, selected):
@@ -2026,8 +2158,8 @@ class TagCampaign:
 
     def prepare(self):
 
-        # Starts a normal team duel: prepares each seat's duel with the solo code, then merges the two into one duel
-        # setup (the lower LP and the higher opponent LP and draws, both seats' curses together) for the host's engine.
+        # Starts a normal team duel: prepares each seat's duel with the solo code, then merges them into one duel
+        # setup (the lower LP and the higher opponent LP and draws, all seats' curses together) for the host's engine.
         if self.shared["round"] >= content.RUN_LENGTH:
             raise ValueError("The multiplayer campaign is complete.")
 
@@ -2074,11 +2206,12 @@ class TagCampaign:
 
         # One coin toss for the team: the duel below is built from seat 0's run, and each screen counts its turns from its own
         # run, so a partner with another toss saw a turn number one off (CaptDarkMatter on Discord, 2026-12-28).
-        self.players[1]["first_player"] = self.players[0]["first_player"]
+        for run in self.players:
+            run["first_player"] = self.players[0]["first_player"]
 
         from collections import Counter
 
-        # Both seats carry the same persistent curses (LVL 6); each seat adds its own boss's curses. Two bosses with the same
+        # All seats carry the same persistent curses (LVL 6); each seat adds its own boss's curses. Two bosses with the same
         # curse stack (Discord 2026-11-24: two Brittle Guards applied once), the shared ones count once. Non-stacking curses
         # (dedupe_curses) still apply once.
         from feedback_update import dedupe_curses
@@ -2087,7 +2220,7 @@ class TagCampaign:
         base = Counter(self.shared.get("persistent_curses", []) if level >= 6 else [])
         merged = list(base.elements()) + [
             c
-            for seat in (0, 1)
+            for seat in self.seats
             for c in (Counter(self.players[seat]["curses"]) - base).elements()
         ]
         combined = deepcopy(self.players[0])
@@ -2234,11 +2367,11 @@ class TagCampaign:
         self.routes()
         self.phase = "shop"
         self.shop_seat = 0
-        self.shopping = self.new_shopping()
-        self.ready = [False, False]
+        self.shopping = self.new_shopping(len(self.profiles))
+        self.ready = self.nobody()
         self.duel = None
-        self.finale = {"votes": [False, False], "status": "available", "winner": None}
-        self.loop_votes = [False, False]
+        self.finale = self.new_finale(len(self.profiles))
+        self.loop_votes = self.nobody()
 
     def prepare_finale(self):
 
@@ -2416,8 +2549,8 @@ class TagCampaign:
                 action.get("code"),
                 action.get("count", 1),
             )
-            if seat not in (0, 1):
-                raise ValueError("Seat must be 0 or 1.")
+            if seat not in self.seats:
+                raise ValueError(f"Seat must be 0 to {len(self.profiles) - 1}.")
             if cid not in game.BY_ID:
                 raise ValueError("Unknown card.")
             if type(count) != int or not 1 <= count <= ROOM_TOOL_MAX_COPIES:
@@ -2451,7 +2584,7 @@ class TagCampaign:
             self.revision += 1
             return
 
-        # Snapshot both chosen rewards before either completion advances its routes.
+        # Snapshot every chosen reward before a completion advances its routes.
 
         rewards = [
             shop_rewards.normalize_reward(
@@ -2462,12 +2595,13 @@ class TagCampaign:
             for player in self.players
         ]
 
-        pack_character = self.players[self.shared["round"] % 2]["character"]
+        first = self.shared["round"] % len(self.players)
+        pack_character = self.players[first]["character"]
 
-        # Both character packs in every Tag shop (ATM on Discord, user 2026-11-21): this round's player first, then the teammate's.
+        # Every player's character pack in every Tag shop (ATM on Discord, user 2026-11-21): this round's player first, then
+        # the teammates'.
         team_packs = [
-            pack_character,
-            self.players[(self.shared["round"] + 1) % 2]["character"],
+            self.players[seat]["character"] for seat in (first, *self.others(first))
         ]
         for run in self.players:
             run["tag_shop_rewards"] = deepcopy(rewards)
@@ -2538,8 +2672,8 @@ class TagCampaign:
         self.sync()
         self.phase = host["stage"]
         self.shop_seat = 0
-        self.shopping = self.new_shopping()
-        self.ready = [False, False]
+        self.shopping = self.new_shopping(len(self.profiles))
+        self.ready = self.nobody()
         self.duel = None
         self.revision += 1
 
