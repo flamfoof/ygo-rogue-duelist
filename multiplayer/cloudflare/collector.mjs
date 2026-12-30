@@ -143,6 +143,8 @@ import {
 } from "../../android/web/src/draft/rotating-rules.js";
 // Requests of the shop between Draft Onslaught games (DraftRegistry shopOp).
 const SHOP_OPS = ["shop-buy", "shop-reroll", "shop-done"];
+// Why a room ended when a player pressed Leave.
+const LEFT_MATCH = "Left the match";
 // Ultimate Collector requests refused between seasons (collector-roster.js COLLECTOR_SEASON_OPEN).
 const SEASON_CLOSED_OPS = new Set(["register", "host", "join"]);
 const DRAFT_RELIC_KEYS = new Set(DRAFT_RELICS);
@@ -2239,7 +2241,13 @@ export class DraftRegistry extends CollectorRegistry {
       const x = this.data.players[id];
       if (!x) return;
       x.room = null;
-      if (gone && s !== seat) x.closed = { code: room.code, name: gone.name };
+      if (gone && s !== seat)
+        x.closed = {
+          code: room.code,
+          name: gone.name,
+          // Rotating 1v1v1: they pressed Leave, so the others are not told they failed to come back.
+          ...(room.rotating && reason === LEFT_MATCH ? { left: true } : {}),
+        };
     });
   }
   // Before the draft (user, 2026-12-22: "if someone leaves it should just make his spot vacant again"): the player leaves the
@@ -2487,7 +2495,7 @@ export class DraftRegistry extends CollectorRegistry {
   // Draft-only room operations: 'leave', 'pick' (a Draft Screen choice) and 'continue' (the vote after a decided match).
   draftOp(op, body, room, seat, player) {
     if (op === "leave") {
-      this.finish(room, teamOf(room, seat), "Left the match");
+      this.finish(room, teamOf(room, seat), LEFT_MATCH);
       return;
     }
     if (SHOP_OPS.includes(op)) {

@@ -1054,7 +1054,7 @@ export class DraftUI extends CollectorUI {
       if (code && closed?.code === code)
         this.dialog(
           "Draft Duels",
-          `<p>${esc(closed.name)} did not come back in time, so the room closed.</p>`,
+          `<p>${esc(closed.name)} ${closed.left ? "left the match, so it ended with no winner." : "did not come back in time, so the room closed."}</p>`,
         );
       return;
     }
