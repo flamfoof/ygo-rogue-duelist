@@ -47749,12 +47749,6 @@
  },
  {
   "group": "ui",
-  "en": "The CPU plays for",
-  "kind": "exact",
-  "ctx": "three-player online modes and their Hourfae cards"
- },
- {
-  "group": "ui",
   "en": "The first player to join plays Player 2, the next one Player 3.",
   "kind": "exact",
   "ctx": "three-player online modes and their Hourfae cards"
@@ -48068,6 +48062,96 @@
  {
   "group": "ui",
   "en": "Add a Tick Counter",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "After game 2",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Relics and shadow relics",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "You are in last place: take one without its drawback, or skip.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Take one. Its drawback comes with it.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Still choosing: {0}.",
+  "kind": "pattern",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Changed for Draft Onslaught",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "There is no shadow relic for you to choose.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Choose one of your shadow relics.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "The CPU plays for {0}.",
+  "kind": "pattern",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Once per turn, at the start of your Standby Phase: Gain 300 LP. Increase all damage you receive by 50% (rounded down).",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Once per turn, at the start of your Standby Phase: Gain 300 LP.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Monsters you control gain 300 ATK. You cannot Tribute Summon or Tribute Set monsters.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Monsters you control gain 300 ATK and lose 300 DEF.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Monsters you control gain 300 DEF. You pay 300 LP to activate each Spell Card.",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Monsters you control gain 300 DEF.",
   "kind": "exact",
   "ctx": "three-player online modes and their Hourfae cards"
  }

@@ -37,5 +37,5 @@ export function midpointMarkup(ui) {
   const skip = free
     ? `<button data-collector="midpoint" data-index="${SKIP}" ${picks[me] === null ? "" : "disabled"}>Skip</button>`
     : "";
-  return `<section class="onslaught-rewards onslaught-midpoint"><div class="reward-head"><h2>Shadow relic</h2><time data-screen-clock></time></div><div class="reward-status"><p>${help} ${status}</p>${onslaughtAwayMarkup(room)}</div><div class="reward-rows"><section class="reward-row" style="--offers:${offers[me].length}"><div class="reward-tiles">${offers[me].map((key, index) => tile(ui, key, index)).join("")}</div></section></div>${skip}</section>`;
+  return `<section class="onslaught-rewards onslaught-midpoint"><div class="reward-head"><h2>Shadow relic</h2><time data-screen-clock></time></div><div class="reward-status"><p><span>${help}</span> <span>${status}</span></p>${onslaughtAwayMarkup(room)}</div><div class="reward-rows"><section class="reward-row" style="--offers:${offers[me].length}"><div class="reward-tiles">${offers[me].map((key, index) => tile(ui, key, index)).join("")}</div></section></div>${skip}</section>`;
 }

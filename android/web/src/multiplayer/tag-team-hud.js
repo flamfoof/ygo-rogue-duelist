@@ -1,5 +1,6 @@
 // What a three-player Tag duel adds to the screen, at the top of the card text column: the fight on now and the next one
 // (tag-duel.js tagFights), and who is missing, with the choice to let the CPU play for them (tag-crew.js).
+import { t } from "../core/i18n.js";
 import { tagFights } from "../engine/tag-duel.js";
 import { fill, place } from "../onslaught/onslaught-hud.js";
 import { esc } from "../survey/survey-common.js";
@@ -33,6 +34,10 @@ function turnsMarkup(ui, board) {
   return `<p><span>Current:</span> ${line(current)}</p><p class="next"><span>Next:</span> ${line(next)}</p>`;
 }
 
+// Translated as one sentence, then the player's colored name goes where the language wants it.
+const cpuPlaysFor = (player) =>
+  t("The CPU plays for {0}.").replace("{0}", player);
+
 function notesMarkup(ui) {
   const { characters, seat: own } = ui.view,
     { asking, votes, cpu } = ui.session.crew.shared,
@@ -45,7 +50,7 @@ function notesMarkup(ui) {
     ...cpu.map((seat) =>
       seat === own
         ? "<p>The CPU plays for you until your next turn.</p>"
-        : `<p>The CPU plays for ${name(seat)}.</p>`,
+        : `<p>${cpuPlaysFor(name(seat))}</p>`,
     ),
   ].join("");
 }
