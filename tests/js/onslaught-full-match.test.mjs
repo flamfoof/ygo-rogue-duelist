@@ -452,10 +452,12 @@ async function playGame(match, during) {
   const between = inShop(match) ? "shopping" : "picking";
   expect(room.phase).toBe(winners.length ? "decided" : between);
 
-  // Hexes last one duel; then whoever finished last may cast one, once a match.
+  // Hexes last one duel; then whoever finished last may cast one, once a match. With shadow relics, last place gets
+  // the midpoint reward after game 2 instead.
   expect(room.onslaught.hex.active).toEqual([]);
+  const midpoint = room.onslaught.shadow && room.onslaught.hex.game === 2;
   const mayHex =
-    forfeit == null && !winners.length && room.onslaught.hex.game !== 2
+    forfeit == null && !winners.length && !midpoint
       ? expected.groups
           .slice(
             expected.groups[0].length === 1 && result.reason === "instant-win"
