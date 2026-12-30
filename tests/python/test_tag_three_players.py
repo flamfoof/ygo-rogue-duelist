@@ -119,3 +119,20 @@ def test_the_cpu_agrees_for_a_missing_player():
     tag.set_cpu([])
     lock_in(tag, [0, 1])
     assert tag.phase == "draft"
+
+
+def test_a_trio_run_stays_in_its_slot_and_a_duo_still_ends_with_its_final_duel():
+    tag = new_team()
+    lock_in(tag, tag.seats)
+    win(tag)
+    storage.write(storage.tag_slot_path(1), tag.checkpoint())
+    assert [entry["run"] is not None for entry in storage.tag_slots()] == [
+        True,
+        False,
+        False,
+    ]
+    assert storage.tag_slot_data(1)["phase"] == "shop"
+    # Two players: a played final duel still empties the slot.
+    duo = dict(tag.checkpoint(), players=tag.players[:2])
+    assert storage.tag_run_over(duo)
+    assert storage.tag_run_over(dict(tag.checkpoint(), phase="gameover"))
