@@ -2,6 +2,7 @@
 // final 1v1) and 2v2 Draft ("team"). It is MobileDuel (duel.js) plus per-seat views: each remote player gets a snapshot
 // with the other side's hidden cards removed. Imported by tag-session.js (which sends those views), collector-ui.js,
 // spectate-ui.js, hotseat-duel.js and free-tag-duel.js.
+import { effectRows } from "../duel/effect-list.js";
 import { MobileDuel, M, L, P } from "./duel.js";
 // Mirrors a value so seat 1 sees itself as player 0: swaps 0 and 1 in the player, controller, owner and reason-player
 // fields, recursively. Drops "wire" (the raw engine prompt).
