@@ -116,9 +116,11 @@ Agreeing on purchases (suggested):
 
 **Decided:** the CPU can take over for a player who drops out. If the host drops out, the run is paused and saved.
 
+**Decided:** if a player is missing when the next duel starts, the CPU takes over for them automatically, without a vote.
+
 Suggested:
 
-- The duel pauses first. After 5 minutes, the other two can vote to let the CPU play.
+- During a duel, it pauses first. After 5 minutes, the other two can vote to let the CPU play.
 - Between duels, the CPU keeps that player's Deck as it is and buys nothing.
 - The host continues the saved run later with the same players. Tag already has three save slots on the host's device, so
   this mostly exists; the slots must learn about a third player.

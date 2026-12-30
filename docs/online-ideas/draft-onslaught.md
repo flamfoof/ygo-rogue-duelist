@@ -294,6 +294,7 @@ More cards and relics of this kind, including monsters, are in [card-ideas.md](c
 | Reconnecting | Allowed, with the rules Draft Duels already have: drops under 20 seconds are free, then each player has 5 minutes offline in total per match | Decided |
 | Offline while sitting out | Costs nothing until that player's next turn on the board | Decided |
 | Offline time used up | The session is paused and can be saved. See [Pausing and saving](#pausing-and-saving) | Decided |
+| Missing when the next game starts | That player forfeits the game automatically. See [Pausing and saving](#pausing-and-saving) | Decided |
 | Between games | A room setting: **Draft picks** (default) or **Shop** | Decided |
 | Draft picks | 5 relics and 5 packs are offered, as in 2v2 Draft today; each player takes one of each | Decided |
 | Shop | Players spend coins on cards, packs and relics, as in Tag Duels. See [Shop setting](#shop-setting) | Decided; details suggested |
@@ -308,7 +309,21 @@ If every turn used the full 3 minutes, one game could pass three hours. That is 
 
 ### Pausing and saving
 
-**Decided:** a session can be paused and saved, then continued later. This replaces eliminating a player who stays offline.
+**Decided:** a session can be paused and saved, then continued later. This replaces eliminating a player who stays offline
+during a game.
+
+**Decided:** a player who is missing when the next game starts forfeits that game automatically. The other two play it
+without a vote.
+
+Suggested details for the forfeit:
+
+- The other two wait until the missing player's 5 minutes offline are used up. Then the game starts without them.
+- It costs that game only. A player who comes back joins again from the next game.
+- A forfeited game gives 0 points, not the 1 point for 3rd place. Otherwise a player at 8 points could win the match by
+  staying away. The other two get 3 and 2 as usual.
+- Nobody gets the elimination reward for a forfeit.
+- They miss the draft picks they were not there for.
+- With two players missing, no game starts. The last player waits or leaves.
 
 Suggested:
 
