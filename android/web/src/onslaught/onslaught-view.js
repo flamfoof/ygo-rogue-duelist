@@ -34,9 +34,24 @@ export class OnslaughtView extends TagDuel {
   }
 
   // `decks` and `names` are by game seat; `order` is the turn order setting ("pairs" or "circle").
-  startOnslaught({ decks, names, seed, order, turnLimit, startingLP = 8000 }) {
+  startOnslaught({
+    decks,
+    names,
+    seed,
+    order,
+    turnLimit,
+    startingLP = 8000,
+    relicScripts,
+  }) {
     this.seatNames = names;
-    this.options = { decks, seed, order, turnLimit, startingLP };
+    this.options = {
+      decks,
+      seed,
+      order,
+      turnLimit,
+      startingLP,
+      relicScripts,
+    };
     this.presentationKey = seed;
     this.pvp = true;
     this.team = false;

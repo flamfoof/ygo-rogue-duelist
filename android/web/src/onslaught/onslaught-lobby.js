@@ -58,12 +58,12 @@ export const ONSLAUGHT_HOST_ROWS = [
   ],
 ];
 
-export const ONSLAUGHT_HOST_NOTE = `<p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match. Relics are off in this version.</p>`;
+export const ONSLAUGHT_HOST_NOTE = `<p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match.</p>`;
 
 // The host request's fields for a three-player room.
 export const onslaughtHostBody = (settings) => ({
   size: SEATS.length,
-  noRelics: true,
+  ...(settings.relics ? {} : { noRelics: true }),
   turnOrder: settings.onslaughtOrder,
   turnLimit: settings.onslaughtLimit,
   turnTime: settings.onslaughtTime,
@@ -74,13 +74,11 @@ export const onslaughtHostBody = (settings) => ({
 const ORDER_NAMES = { pairs: "Pairs", circle: "Circle" };
 
 // The room's rules in one line.
-export function onslaughtRulesLine({
-  turnOrder,
-  turnLimit,
-  turnTime,
-  between,
-}) {
-  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}No relics`;
+export function onslaughtRulesLine(
+  { turnOrder, turnLimit, turnTime, between },
+  noRelics,
+) {
+  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${noRelics ? "No relics" : "Relics"}`;
 }
 
 // " (P2)" when another player has the same character (and so, by default, the same name), otherwise nothing.

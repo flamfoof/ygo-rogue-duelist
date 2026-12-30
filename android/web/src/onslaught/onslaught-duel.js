@@ -134,7 +134,11 @@ export class OnslaughtDuel {
     this.load(decks, setup, options);
   }
 
-  load(decks, setup, { attackBanTurns = this.game.attackBanTurns }) {
+  load(
+    decks,
+    setup,
+    { attackBanTurns = this.game.attackBanTurns, relicScripts = [] },
+  ) {
     for (const name of ["constant.lua", "utility.lua"])
       this.core.loadScript(this.handle, name, this.scripts[name]);
     this.lua("Debug.EnableRotation()");
@@ -148,6 +152,7 @@ export class OnslaughtDuel {
       for (const code of extra) this.addCard(side, code, OcgLocation.EXTRA);
     });
     setup?.(this);
+    this.loadRelics(relicScripts);
     this.core.startDuel(this.handle);
     this.lua("Debug.SetGlobalScope(true)");
     for (const script of [
@@ -161,6 +166,16 @@ export class OnslaughtDuel {
       this.lua(script);
     if (attackBanTurns > 0) this.lua(attackBan(attackBanTurns));
     this.lua("Debug.SetGlobalScope(false)");
+  }
+
+  // Each seat's relics (draft_relics.onslaught_setup). The engine moves a seat's effects with it and switches them
+  // off on the bench, so a script loads once, while its seat is on a side.
+  loadRelics([first, second, benched]) {
+    for (const script of [first, second]) if (script) this.lua(script);
+    if (!benched) return;
+    this.lua("Debug.SwapBench(1)");
+    this.lua(benched);
+    this.lua("Debug.SwapBench(1)");
   }
 
   // Records for the scripts which seat is on each side in turn `turn`, and which one takes it.

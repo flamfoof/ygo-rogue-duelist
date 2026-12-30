@@ -61,6 +61,19 @@ export async function rollForSeats(ui, room) {
   }
 }
 
+// The duel's relic scripts by game seat, built the same way on all three clients from the room.
+async function relicScripts(ui, room) {
+  if (!room.relics?.some((relics) => relics.length)) return [];
+  const { order } = room.onslaught;
+  const setup = await ui.python("draft-duel-setup", {
+    relics: order.map((seat) => room.relics[seat] || []),
+    characters: order.map((seat) => room.players[seat].character),
+    decks: order.map((seat) => room.decks[seat]),
+    seed: room.seed,
+  });
+  return setup.scripts;
+}
+
 async function createView(ui, room) {
   const [core, resources] = await Promise.all([
     createOnslaughtCore(),
@@ -73,6 +86,7 @@ async function createView(ui, room) {
   ]).initOnslaught(core, resources);
   const { order, turnOrder, turnLimit } = room.onslaught;
   view.startOnslaught({
+    relicScripts: await relicScripts(ui, room),
     decks: order.map((seat) => room.decks[seat]),
     names: order.map((seat) => characterName(ui, room, seat)),
     seed: room.seed,
