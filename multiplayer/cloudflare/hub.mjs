@@ -212,6 +212,17 @@ function chatLine(frame) {
   return text && !hasSlur(text) ? { id, seq, text } : null;
 }
 
+// Three-player Tag rooms are a star: every guest talks to the host, who passes on what the others need. The host's
+// frames name their seat first ({"to":2,...}), which the hub takes off; a guest's frames get "from" put last, so it
+// overrules one the guest wrote.
+const TAG_SEATS = [0, 1, 2];
+const TRIO = TAG_SEATS.length;
+const TO_SEAT = /^\{"to":([12]),/;
+const CHECK_SEAT = /^check(?::([12]))?$/;
+// The seats this seat's frames can go to. `players` comes from the registry (X-Players), 2 when it is missing.
+const linkedSeats = ({ seat, players }) =>
+  players !== TRIO ? [1 - seat] : seat === 0 ? [1, 2] : [0];
+
 // Tag rooms: forwards frames between seats, including WebRTC signalling. Traffic is never stored: the sender keeps
 // unacknowledged frames and resends them when the partner returns.
 export class TagHub extends Hub {
@@ -223,7 +234,7 @@ export class TagHub extends Hub {
     // quiet background tab still holds its seat; only a closed socket, or one silent for PRESENCE_SILENCE, counts as gone.
     if (new URL(request.url).pathname === "/seat") {
       const seat = Number((await request.json().catch(() => ({}))).seat);
-      if (seat !== 0 && seat !== 1)
+      if (!TAG_SEATS.includes(seat))
         return reply(400, { error: "Invalid seat." });
       this.stale(seat, Date.now(), PRESENCE_SILENCE);
       return reply(200, { online: this.online(seat) });
@@ -235,9 +246,8 @@ export class TagHub extends Hub {
     // nobody has been connected for EMPTY_FOR: the first empty answer starts the count and any connect clears it.
     if (new URL(request.url).pathname === "/presence") {
       const now = Date.now();
-      this.stale(0, now, PRESENCE_SILENCE);
-      this.stale(1, now, PRESENCE_SILENCE);
-      if (this.online(0) || this.online(1)) {
+      for (const seat of TAG_SEATS) this.stale(seat, now, PRESENCE_SILENCE);
+      if (TAG_SEATS.some((seat) => this.online(seat))) {
         await this.ctx.storage.delete("emptySince");
         return reply(200, { occupied: true });
       }
@@ -272,11 +282,19 @@ export class TagHub extends Hub {
       }
       return response;
     }
-    const seat = Number(request.headers.get("X-Seat"));
-    if (seat !== 0 && seat !== 1) return reply(403, { error: "Invalid seat." });
+    const seat = Number(request.headers.get("X-Seat")),
+      players = Number(request.headers.get("X-Players")) === TRIO ? TRIO : 2;
+    if (!TAG_SEATS.slice(0, players).includes(seat))
+      return reply(403, { error: "Invalid seat." });
     await this.ctx.storage.delete("emptySince");
     this.replace(seat);
     const { server, response } = this.accept(seat);
+    if (players === TRIO)
+      server.serializeAttachment({
+        ...server.deserializeAttachment(),
+        players,
+      });
+    const linked = linkedSeats({ seat, players });
     // The registry names the room (X-Room), so the host's socket can report leaving (webSocketClose, Discord Dec 10).
     const room = request.headers.get("X-Room");
     if (seat === 0 && /^[A-Z2-9]{5}$/.test(room || ""))
@@ -290,7 +308,9 @@ export class TagHub extends Hub {
       JSON.stringify({
         hub: "welcome",
         seat,
-        peer: this.online(1 - seat),
+        ...(linked.length > 1
+          ? { peers: linked.filter((other) => this.online(other)) }
+          : { peer: this.online(linked[0]) }),
         ...(seat === 0 && watching ? { watchers: watching } : {}),
         chat: 1,
         ...(spectatorLines.length ? { chatLog: spectatorLines } : {}),
@@ -298,8 +318,17 @@ export class TagHub extends Hub {
     );
     if (seat === 0 && watching)
       this.tellWatchers({ hub: "host", online: true });
-    this.tell(1 - seat, { hub: "peer", online: true });
+    this.tellLinked({ seat, players }, true);
     return response;
+  }
+  // Tells the linked seats that this one came or went; in a three-player room the host also hears which guest it was.
+  tellLinked(attachment, online) {
+    for (const other of linkedSeats(attachment))
+      this.tell(other, {
+        hub: "peer",
+        online,
+        ...(attachment.players === TRIO ? { seat: attachment.seat } : {}),
+      });
   }
   // Sends a JSON frame to every live socket of one seat.
   tell(seat, data) {
@@ -345,10 +374,17 @@ export class TagHub extends Hub {
       this.chat(ws, attachment, message);
       return;
     }
-    const other = 1 - attachment.seat;
-    if (message === "check") {
-      if (this.stale(other))
-        this.tell(attachment.seat, { hub: "peer", online: false });
+    const trio = attachment.players === TRIO,
+      linked = linkedSeats(attachment);
+    const check = CHECK_SEAT.exec(message);
+    if (check) {
+      const seat = Number(check[1] ?? linked[0]);
+      if (linked.includes(seat) && this.stale(seat))
+        this.tell(attachment.seat, {
+          hub: "peer",
+          online: false,
+          ...(trio ? { seat } : {}),
+        });
       return;
     }
     // The host's answer to the room tool: the run's state and the last action it applied. Kept for the tool, never forwarded.
@@ -374,6 +410,14 @@ export class TagHub extends Hub {
       if (frame && typeof frame === "object" && Object.hasOwn(frame, "hub"))
         return;
     }
+    let other = linked[0];
+    if (trio && attachment.seat === 0) {
+      const addressed = TO_SEAT.exec(message);
+      if (!addressed) return;
+      other = Number(addressed[1]);
+      message = "{" + message.slice(addressed[0].length);
+    } else if (trio)
+      message = message.slice(0, -1) + `,"from":${attachment.seat}}`;
     for (const peer of this.sockets(other))
       try {
         peer.send(message);
@@ -392,7 +436,7 @@ export class TagHub extends Hub {
     )
       return;
     const seat = attachment.seat;
-    if (!watch && seat !== 0 && seat !== 1) return;
+    if (!watch && !TAG_SEATS.includes(seat)) return;
     const now = Date.now();
     if (!this.chatTake(watch ? "w" + number : "s" + seat, now)) return;
     const outgoing = {
@@ -402,23 +446,22 @@ export class TagHub extends Hub {
       at: now,
     };
     this.remember(outgoing);
-    if (watch) {
-      this.tell(0, outgoing);
-      this.tell(1, outgoing);
-    }
+    if (watch) for (const player of TAG_SEATS) this.tell(player, outgoing);
     this.tellWatchers(outgoing);
   }
   // Room tool actions go to both seats: each shows text and emotes itself, and the host alone applies duel and run
   // changes, which then reach the guest through the duel log or the next view, so the two devices never disagree.
   async admin(action) {
-    const online = [this.online(0), this.online(1)];
+    // Seat 2 is listed only while someone holds it, so a two-player room answers as before.
+    const seats = TAG_SEATS.filter((seat) => seat < 2 || this.online(seat)),
+      online = seats.map((seat) => this.online(seat));
     if (action.kind !== "info") {
-      if (!online[0] && !online[1])
+      if (!online.some(Boolean))
         return reply(409, {
           error: "Neither player is connected to the room.",
           online,
         });
-      for (const seat of [0, 1]) this.tell(seat, { hub: "admin", action });
+      for (const seat of seats) this.tell(seat, { hub: "admin", action });
     } else this.tell(0, { hub: "admin", action });
     return reply(200, {
       online,
@@ -441,7 +484,7 @@ export class TagHub extends Hub {
       return;
     }
     if (attachment?.replaced) return;
-    this.tell(1 - attachment.seat, { hub: "peer", online: false });
+    this.tellLinked(attachment, false);
     if (attachment.seat === 0 && !this.online(0)) {
       this.tellWatchers({ hub: "host", online: false });
       // Discord Dec 10 (JP): finished Tag runs stayed in the room list and spectators only saw "Waiting for the host to

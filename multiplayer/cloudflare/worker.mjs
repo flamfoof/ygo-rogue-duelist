@@ -361,7 +361,7 @@ export class RoomRegistry {
         );
         return reply(hub.status, {
           mode: "tag",
-          seats: [true, !!room.tokens[1]],
+          seats: room.tokens.map(Boolean),
           started: !!room.started,
           ...(await hub.json()),
         });
@@ -382,6 +382,7 @@ export class RoomRegistry {
         headers.delete("X-Seat");
         headers.delete("X-Watch");
         headers.delete("X-Room");
+        headers.delete("X-Players");
         // A spectator holds the room's watch key (registry.mjs watchTicket), never a seat token, and does not keep the room alive.
         if (watch && !token) {
           if (
@@ -405,6 +406,7 @@ export class RoomRegistry {
           return reply(403, { error: "Invalid hub session." });
         room.touched = Date.now();
         headers.set("X-Seat", String(seat));
+        headers.set("X-Players", String(room.tokens.length));
         // Discord Dec 10: the host's socket names its room so the hub can report the host leaving (registry hostAway).
         if (seat === 0) {
           headers.set("X-Room", code);
