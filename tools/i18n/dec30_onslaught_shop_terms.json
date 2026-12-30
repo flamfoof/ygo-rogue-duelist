@@ -56,7 +56,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "Überzählige Kopien wurden aus deinem Deck genommen. Sie bleiben in deiner Sammlung.",
   "{0} is banned.": "{0} ist verboten.",
   "{0} is limited to {1}.": "{0} ist auf {1} limitiert.",
-  "Between games": "Zwischen den Spielen"
+  "Between games": "Zwischen den Spielen",
+  "Done shopping": "Einkauf beenden"
  },
  "es": {
   "Up next": "Siguiente",
@@ -115,7 +116,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "Las copias que superan el límite salieron de tu Deck. Siguen en tu colección.",
   "{0} is banned.": "{0} está prohibida.",
   "{0} is limited to {1}.": "{0} está limitada a {1}.",
-  "Between games": "Entre partidas"
+  "Between games": "Entre partidas",
+  "Done shopping": "Terminar compra"
  },
  "fr": {
   "Up next": "Ensuite",
@@ -174,7 +176,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "Les exemplaires en trop ont été retirés de votre Deck. Ils restent dans votre collection.",
   "{0} is banned.": "{0} est interdite.",
   "{0} is limited to {1}.": "{0} est limitée à {1}.",
-  "Between games": "Entre les parties"
+  "Between games": "Entre les parties",
+  "Done shopping": "Terminer les achats"
  },
  "id": {
   "Up next": "Berikutnya",
@@ -233,7 +236,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "Salinan yang melebihi batas dikeluarkan dari Deckmu. Kartu itu tetap di koleksimu.",
   "{0} is banned.": "{0} dilarang.",
   "{0} is limited to {1}.": "{0} dibatasi {1}.",
-  "Between games": "Di antara permainan"
+  "Between games": "Di antara permainan",
+  "Done shopping": "Selesai belanja"
  },
  "it": {
   "Up next": "Prossimo",
@@ -292,7 +296,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "Le copie oltre il limite sono state tolte dal tuo Deck. Restano nella tua collezione.",
   "{0} is banned.": "{0} è proibita.",
   "{0} is limited to {1}.": "{0} è limitata a {1}.",
-  "Between games": "Tra le partite"
+  "Between games": "Tra le partite",
+  "Done shopping": "Fine acquisti"
  },
  "pt": {
   "Up next": "A seguir",
@@ -351,7 +356,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "As cópias acima do limite saíram do seu Deck. Elas continuam na sua coleção.",
   "{0} is banned.": "{0} está banida.",
   "{0} is limited to {1}.": "{0} está limitada a {1}.",
-  "Between games": "Entre os jogos"
+  "Between games": "Entre os jogos",
+  "Done shopping": "Encerrar compras"
  },
  "tr": {
   "Up next": "Sıradaki",
@@ -410,7 +416,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "Sınırı aşan kopyalar Destenden çıkarıldı. Koleksiyonunda kalırlar.",
   "{0} is banned.": "{0} yasaklı.",
   "{0} is limited to {1}.": "{0} {1} kopyayla sınırlı.",
-  "Between games": "Oyunlar arasında"
+  "Between games": "Oyunlar arasında",
+  "Done shopping": "Alışverişi bitir"
  },
  "ja": {
   "Up next": "次の番",
@@ -469,7 +476,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "上限を超えたカードはデッキから外されました。コレクションには残ります。",
   "{0} is banned.": "{0}は禁止されています。",
   "{0} is limited to {1}.": "{0}は{1}枚に制限されています。",
-  "Between games": "ゲームの合間"
+  "Between games": "ゲームの合間",
+  "Done shopping": "買い物を終える"
  },
  "ko": {
   "Up next": "다음 차례",
@@ -528,7 +536,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "제한을 넘는 카드는 덱에서 빠졌습니다. 컬렉션에는 그대로 있습니다.",
   "{0} is banned.": "{0}: 금지된 카드입니다.",
   "{0} is limited to {1}.": "{0}: {1}장으로 제한되어 있습니다.",
-  "Between games": "게임 사이"
+  "Between games": "게임 사이",
+  "Done shopping": "쇼핑 끝내기"
  },
  "zh": {
   "Up next": "下一位",
@@ -587,7 +596,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "超出限制的卡已从你的卡组移除，仍保留在收藏中。",
   "{0} is banned.": "{0}已被禁止。",
   "{0} is limited to {1}.": "{0}限制为{1}张。",
-  "Between games": "两局之间"
+  "Between games": "两局之间",
+  "Done shopping": "结束购物"
  },
  "zh-tw": {
   "Up next": "下一位",
@@ -646,7 +656,8 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "超出限制的卡已從你的牌組移除，仍保留在收藏中。",
   "{0} is banned.": "{0}已被禁止。",
   "{0} is limited to {1}.": "{0}限制為{1}張。",
-  "Between games": "兩局之間"
+  "Between games": "兩局之間",
+  "Done shopping": "結束購物"
  },
  "ar": {
   "Up next": "التالي",
@@ -705,6 +716,7 @@
   "Copies over the limit were taken out of your Deck. They stay in your collection.": "أُزيلت النسخ الزائدة عن الحد من مجموعتك. وتبقى في مقتنياتك.",
   "{0} is banned.": "{0} محظورة.",
   "{0} is limited to {1}.": "{0} محددة بعدد {1}.",
-  "Between games": "بين الألعاب"
+  "Between games": "بين الألعاب",
+  "Done shopping": "إنهاء التسوق"
  }
 }

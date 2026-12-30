@@ -161,8 +161,13 @@ function counterMarkup(ui) {
   const buy = `<button class="shop-buy-marked ${total ? "gold-action" : ""}" data-collector="shop-buy" ${total && !done && online ? "" : "disabled"}><b>Buy</b><span>${coins(total)}</span></button>`;
   const next = done
     ? '<button class="shop-finish" data-collector="shop-back">Keep shopping</button>'
-    : `<button class="shop-finish ${total ? "" : "gold-action"}" data-collector="shop-done" ${online ? "" : "disabled"}>Next</button>`;
-  return `<aside class="shop-side"><div class="shop-wallet"><span class="shop-coins" role="img" aria-label="${gold} coins">${coins(gold)}</span><time data-screen-clock></time></div>${earnedMarkup(ui)}${basketMarkup(ui)}<p class="shop-left" role="status">${status}</p>${buy}${next}<div class="shop-tools"><button data-collector="shop-reroll" ${shop.rerollPrice > gold || done ? "disabled" : ""}><b>Reroll stock</b><span>${coins(shop.rerollPrice)}</span></button><button data-collector="edit">Edit deck</button></div>${playersMarkup(ui)}</aside>`;
+    : `<button class="shop-finish ${total ? "" : "gold-action"}" data-collector="shop-done" ${online ? "" : "disabled"}>Done shopping</button>`;
+  // On the Ban list tab each row has its own reroll.
+  const reroll =
+    ui.shopTab === "bans"
+      ? ""
+      : `<button data-collector="shop-reroll" ${shop.rerollPrice > gold || done ? "disabled" : ""}><b>Reroll stock</b><span>${coins(shop.rerollPrice)}</span></button>`;
+  return `<aside class="shop-side"><div class="shop-wallet"><span class="shop-coins" role="img" aria-label="${gold} coins">${coins(gold)}</span><time data-screen-clock></time></div>${earnedMarkup(ui)}${basketMarkup(ui)}<p class="shop-left" role="status">${status}</p>${buy}${next}<div class="shop-tools">${reroll}<button data-collector="edit">Edit deck</button></div>${playersMarkup(ui)}</aside>`;
 }
 
 function tabsMarkup(ui, bans) {

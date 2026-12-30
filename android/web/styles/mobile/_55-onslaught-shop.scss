@@ -340,6 +340,7 @@
     .shop-side > .shop-buy-marked {
       grid-column: auto;
       min-height: 52px;
+      font-size: 17px;
     }
   }
   .shop-goods {
@@ -378,6 +379,10 @@
   .shop-tools {
     order: 3;
     grid-template-columns: 1fr 1fr;
+
+    button:only-child {
+      grid-column: 1 / -1;
+    }
   }
   .shop-finish {
     order: 4;
