@@ -91,6 +91,41 @@ Suggested:
 - Every other mode uses the same display: [three-player Tag](tag-3v3.md#turn-display) and
   [rotating Draft](other-modes.md#rotating-1v1v1-draft).
 
+### Recap menu
+
+**Decided:** players can open a recap at any time and scroll back through the game: effects activated, attacks, damage and so
+on. Every mode can use it.
+
+The game already has a Duel log window with turn headings, activations, summons, attacks, lost and gained LP with their
+cause, dice and coins. Rows show card pictures, and tapping one opens the card. Three things are missing:
+
+| Today | Recap menu |
+|---|---|
+| Keeps only the newest 70 lines | Keeps the whole game |
+| Says "You" and "Opponent" | Says who, by character name and player color |
+| No way to jump or filter | Filters and turn jumps |
+
+Example:
+
+```
+Turn 9 · Joey Wheeler vs Seto Kaiba     (Yami Yugi sits out)
+  Joey Wheeler Normal Summons Gearfried the Iron Knight
+  Joey Wheeler attacks Battle Ox with Gearfried the Iron Knight
+  Battle Ox destroyed by battle
+  Seto Kaiba loses 100 LP (5200 left)
+```
+
+Suggested:
+
+- **Since your last turn** is the first view for a player who sat out, with a line that marks where they left.
+- **Filters:** All, Effects, Attacks, Damage and LP, Summons, and one button per player.
+- **Turn headings** show the fight and fold together. A turn picker jumps to any turn.
+- **Totals for each turn:** damage dealt, cards destroyed, LP left for each player.
+- **Hidden cards stay hidden:** "drew 1 card", "Set 1 card". The recap shows only what that player was allowed to see at the
+  time.
+- **After the game** it stays open to all three players until the next game starts.
+- **Three-player Tag** names each duelist in the same way, including the AI.
+
 ### First turns
 
 | Player | Turn | Attack | Draw |
