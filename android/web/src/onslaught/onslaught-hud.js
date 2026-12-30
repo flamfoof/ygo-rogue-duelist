@@ -1,6 +1,7 @@
 // What a three-player duel adds to the screen. At the top of the card text column: who is fighting now and next, with
 // the coming turns on request. At its foot: everyone's LP, who is sitting out, and the choice to continue without a
 // player whose offline time is used up. The column shrinks to make room (_53-onslaught.scss), so no text runs under.
+// Rotating 1v1v1 rooms fill the same two boxes with their own text (draft/rotating-hud.js).
 import { esc } from "../survey/survey-common.js";
 
 const TURNS_ID = "onslaught-turns";
@@ -91,7 +92,7 @@ function onClick(ui, event) {
       seat: +absent.dataset.onslaughtAbsent,
       drop: !!absent.dataset.drop,
     });
-  else if (event.target.closest(".onslaught-now")) {
+  else if (event.target.closest("button.onslaught-now")) {
     ui.showTurns = !ui.showTurns;
     drawOnslaughtHud(ui);
   }
@@ -143,12 +144,31 @@ function place(turns, players) {
 // The life bars take their players' colors, and a player who is not in the turn loses the chain button.
 function markBody(table, room, view) {
   const seat = table.seat,
-    side = view.boardSide(seat) ?? view.watchSide[seat],
-    { body } = document;
+    side = view.boardSide(seat) ?? view.watchSide[seat];
+  markSides(
+    [side, 1 - side].map((s) => roomSeat(room, table.sides[s])),
+    view.boardSide(seat) === null,
+  );
+}
+
+// `sides`: the room seats on the near and the far side of the field.
+export function markSides(sides, watching) {
+  const { body } = document;
   body.classList.add("onslaught-duel");
-  body.classList.toggle("onslaught-watching", view.boardSide(seat) === null);
-  body.dataset.onslaughtNear = roomSeat(room, table.sides[side]) + 1;
-  body.dataset.onslaughtFar = roomSeat(room, table.sides[1 - side]) + 1;
+  body.classList.toggle("onslaught-watching", watching);
+  [body.dataset.onslaughtNear, body.dataset.onslaughtFar] = sides.map(
+    (seat) => seat + 1,
+  );
+}
+
+// Fills and places the two boxes; the turns box when its text changed, else null.
+export function drawHudBoxes(ui, turnsHtml, playersHtml) {
+  const turns = box(ui, TURNS_ID),
+    players = box(ui, PLAYERS_ID),
+    changed = fill(turns, turnsHtml);
+  fill(players, playersHtml);
+  place(turns, players);
+  return changed ? turns : null;
 }
 
 // Draws the boxes from the duel; safe to call every second.
@@ -163,12 +183,11 @@ export function drawOnslaughtHud(ui) {
     return removeOnslaughtHud();
   const table = ui.game.table(room.onslaught.order.indexOf(ui.seat));
   markBody(table, room, ui.game);
-  const turns = box(ui, TURNS_ID),
-    players = box(ui, PLAYERS_ID);
-  const reordered = turns.turnOrder && turns.turnOrder !== table.order;
-  turns.turnOrder = table.order;
-  if (fill(turns, turnsMarkup(ui, table, room)))
-    turns.classList.toggle("reordered", !!reordered);
-  fill(players, playersMarkup(ui, table, room));
-  place(turns, players);
+  const reordered = ui.turnOrder && ui.turnOrder !== table.order;
+  ui.turnOrder = table.order;
+  drawHudBoxes(
+    ui,
+    turnsMarkup(ui, table, room),
+    playersMarkup(ui, table, room),
+  )?.classList.toggle("reordered", !!reordered);
 }

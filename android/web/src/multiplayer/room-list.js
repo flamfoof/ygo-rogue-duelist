@@ -150,7 +150,9 @@ function roomDetails(room, content) {
     parts.push(
       room.size === 4
         ? `<span>2v2</span> · ${room.players}/4`
-        : `${room.players}/${room.size}`,
+        : room.size === 3
+          ? `<span>${room.rotating ? "Rotating 1v1v1" : "Draft Onslaught"}</span> · ${room.players}/3`
+          : `${room.players}/${room.size}`,
     );
   if (room.easy) parts.push("<span>Easy</span>");
   else if (Number.isInteger(room.level))
@@ -231,7 +233,8 @@ export class RoomBrowser {
               watch = room.watch === true;
             // Spectate an open room (user, 2026-12-23: "so that you don't take up the player spot if you just want to watch"):
             // a small Spectate chip beside the room button, a sibling so tapping it never joins.
-            return `<li${watch ? ' class="room-watch"' : ""}><button ${attr}="${watch ? "watch-listed" : "join-listed"}" data-code="${esc(room.code)}">${signalBars(this.pings.get(room.code))}${watch ? '<span class="room-watch-tag">Watch</span>' : ""}${character ? `<img src="assets/${esc(character.sprite)}" alt="">` : ""}<strong>${esc(room.name)}</strong><small>${roomDetails(room, content)}</small></button>${watch ? "" : `<button class="room-spectate" ${attr}="watch-listed" data-code="${esc(room.code)}" aria-label="Spectate ${esc(room.name)}">Spectate</button>`}</li>`;
+            // Three-player rooms cannot be watched from outside.
+            return `<li${watch ? ' class="room-watch"' : ""}><button ${attr}="${watch ? "watch-listed" : "join-listed"}" data-code="${esc(room.code)}">${signalBars(this.pings.get(room.code))}${watch ? '<span class="room-watch-tag">Watch</span>' : ""}${character ? `<img src="assets/${esc(character.sprite)}" alt="">` : ""}<strong>${esc(room.name)}</strong><small>${roomDetails(room, content)}</small></button>${watch || room.size === 3 ? "" : `<button class="room-spectate" ${attr}="watch-listed" data-code="${esc(room.code)}" aria-label="Spectate ${esc(room.name)}">Spectate</button>`}</li>`;
           })
           .join("")}</ul>` +
         (pages > 1

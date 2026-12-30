@@ -90,13 +90,17 @@ const badgeText = () =>
 const badgeMarkup = () =>
   `<span class="online-chat-badge" ${unread.count ? "" : "hidden"}>${badgeText()}</span>`;
 
+// Someone watching from outside the room. The third player of a Rotating 1v1v1 duel watches too, but has a seat and
+// chats as a player.
+const outsideWatcher = (ui) => ui.spectating && !ui.duelist;
+
 // Which online screen a Tag, Draft or Ultimate Collector UI shows, or null outside a room (character select, room list,
 // Join screen, the Collector roster): there is nobody to talk to there. Draft and Collector rooms need their hub.
 // Returns one of lobby, duel, pick, deck, shop, reward, trade, end (CSS positions the button per place) or null.
 export function chatPlace(ui) {
   if (!ui || ui.alive === false) return null;
   // Spectators (spectate-ui.js): the duel's button while a duel shows, else the watching screen's header.
-  if (ui.spectating)
+  if (outsideWatcher(ui))
     return ui.code ? (ui.mode === "duel" ? "duel" : "lobby") : null;
   if (ui.isCollector) {
     const room = ui.room,
@@ -129,7 +133,7 @@ export function chatPlace(ui) {
 // SPECTATOR_SEAT + the number the hub gave it (spectate-ui.js chatMe), and it is ready once the hub said chat:1.
 // Builds the link object for the current screen: { via: "tag" | "hub", room, seat, size, spectator?, teams, ready, old, send(frame), name(seat) }.
 function linkFor(ui) {
-  if (ui.spectating) {
+  if (outsideWatcher(ui)) {
     const names = ui.chatNames?.() || [],
       me = spectatorSeat(ui.chatMe);
     return {

@@ -63,18 +63,28 @@ export function seatName(room, seat) {
   return twin ? `${name} (P${seat + 1})` : name;
 }
 
-// The three seats of the lobby. `state(seat)` is the Ready / Building deck line.
+export const matchesWonText = (won) =>
+  won ? ` · ${won} ${won === 1 ? "match" : "matches"} won` : "";
+
 export function onslaughtSeats(room, content, state) {
   const { points, matchesWon } = room.onslaught.match;
+  return threeSeats(
+    room,
+    content,
+    state,
+    (seat) => `${points[seat]} points${matchesWonText(matchesWon[seat])}`,
+  );
+}
+
+// The three seats of a lobby. `state(seat)` is the Ready / Building deck line, `record(seat)` how they stand once
+// duels have been played.
+export function threeSeats(room, content, state, record) {
   const seats = SEATS.map((seat) => {
     const player = room.players[seat],
       character = player && content.characters[player.character];
     if (!player)
       return `<div class="tag-player-portrait onslaught-seat tag-empty"><strong>Waiting for a player</strong><small></small></div>`;
-    const won = matchesWon[seat]
-      ? ` · ${matchesWon[seat]} ${matchesWon[seat] === 1 ? "match" : "matches"} won`
-      : "";
-    return `<div class="tag-player-portrait onslaught-seat p${seat + 1}"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(seatName(room, seat))}</strong>${state(seat)}${room.game > 0 ? `<small>${points[seat]} points${won}</small>` : ""}</div>`;
+    return `<div class="tag-player-portrait onslaught-seat p${seat + 1}"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(seatName(room, seat))}</strong>${state(seat)}${room.game > 0 ? `<small>${record(seat)}</small>` : ""}</div>`;
   }).join("");
   return `<div class="tag-room-players onslaught-seats">${seats}</div>`;
 }
@@ -94,17 +104,32 @@ export function onslaughtStanding(room, me) {
 
 export function onslaughtDecidedMarkup(room, me, standing, button, connected) {
   const { winners } = room.onslaught.match,
-    won = winners.includes(me),
-    votes = room.continueVotes || [],
+    names = winners.map((seat) => esc(seatName(room, seat))).join(" and ");
+  return decidedMarkup(room, me, {
+    won: winners.includes(me),
+    standing,
+    button,
+    connected,
+    how: `${names} reached ${MATCH_TARGET} points.`,
+    playOn: "If all three agree, points go back to 0 and the drafts go on.",
+  });
+}
+
+// The screen after a three-player match is won: `how` it was won and what `playOn` does.
+export function decidedMarkup(
+  room,
+  me,
+  { won, standing, button, connected, how, playOn },
+) {
+  const votes = room.continueVotes || [],
     voted = votes[me] === true,
     waiting = SEATS.filter(
       (seat) => seat !== me && votes[seat] !== true,
-    ).length,
-    names = winners.map((seat) => esc(seatName(room, seat))).join(" and ");
+    ).length;
   const status = voted
     ? `You want to play on. Waiting for ${waiting} more…`
     : votes.some((vote) => vote === true)
       ? "Someone wants to play on!"
       : "";
-  return `<section class="collector-result draft-decided ${won ? "triumph" : ""}"><h2>${won ? "Match won!" : "Match lost"}</h2>${standing}<p>${names} reached ${MATCH_TARGET} points.</p><p>Play on? If all three agree, points go back to 0 and the drafts go on.</p><p role="status">${status}</p>${button(voted ? "Waiting…" : "Play on", "continue-match", `class="start-run" ${voted || !connected ? "disabled" : ""}`)}${button("End match", "end-match")}</section>`;
+  return `<section class="collector-result draft-decided ${won ? "triumph" : ""}"><h2>${won ? "Match won!" : "Match lost"}</h2>${standing}<p>${how}</p><p>Play on? ${playOn}</p><p role="status">${status}</p>${button(voted ? "Waiting…" : "Play on", "continue-match", `class="start-run" ${voted || !connected ? "disabled" : ""}`)}${button("End match", "end-match")}</section>`;
 }

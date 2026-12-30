@@ -41,6 +41,7 @@ import {
   teamOf,
   teamSeats,
   duelMap,
+  duelSeats,
   turnLimitWinner,
 } from "./collector-rules.js";
 import { decode } from "../multiplayer/tag-session.js";
@@ -374,12 +375,12 @@ export class CollectorUI {
   // The opponent's card sleeve from the room (rooms Worker, collector.mjs sleeveOf), checked like a Tag partner's.
   // The opponent's shiny cards (shiny-cards.js, user 2026-12-19), kept by the rooms Worker like the sleeve; cleaned on use.
   opponentShiny() {
-    if (this.room?.size === 4) return null;
-    return this.room?.players?.[1 - this.seat]?.shiny || null;
+    if (!this.room || this.room.size === 4) return null;
+    return this.room.players?.[this.duelOpponent(this.room)]?.shiny || null;
   }
   opponentSleeve() {
-    if (this.room?.size === 4) return null;
-    const other = this.room?.players?.[1 - this.seat]?.sleeve;
+    if (!this.room || this.room.size === 4) return null;
+    const other = this.room.players?.[this.duelOpponent(this.room)]?.sleeve;
     return other
       ? partnerSleeve(this.content, { sleeve: other.key, profile: other.proof })
       : null;
@@ -670,10 +671,7 @@ export class CollectorUI {
     }
     if (message.t === "emote") {
       if (this.room?.phase === "duel")
-        showDuelEmote(
-          message.emoji,
-          teamOf(this.room, message.seat) === teamOf(this.room, this.seat),
-        );
+        showDuelEmote(message.emoji, this.onNearSide(message.seat));
       return;
     }
     // Room tool text and emotes (room-admin.js); duel changes arrive as hub events below. `side` is a room seat.
@@ -816,7 +814,9 @@ export class CollectorUI {
     return {
       online: !!this.hub?.isOpen,
       partnerOnline: online
-        ? online.every((isOnline, seat) => seat === this.seat || isOnline)
+        ? duelSeats(this.room).every(
+            (seat) => seat === this.seat || online[seat],
+          )
         : true,
       rtt: this.hub?.rtt == null ? null : this.hub.rtt,
       route: "relay",
@@ -848,6 +848,10 @@ export class CollectorUI {
     } finally {
       coin.remove();
     }
+  }
+  // Whether a player's side of the duel is drawn nearest to this player.
+  onNearSide(seat) {
+    return teamOf(this.room, seat) === teamOf(this.room, this.seat);
   }
   // The room seat whose character the duel screen shows as the opponent.
   duelOpponent(room) {
@@ -1010,9 +1014,7 @@ export class CollectorUI {
         now = Date.now() + (this.serverOffset || 0);
       // The player away longest (a 2v2 room has three others).
       const others = room
-          ? Array.from({ length: roomSize(room) }, (_, seat) => seat).filter(
-              (seat) => seat !== this.seat,
-            )
+          ? duelSeats(room).filter((seat) => seat !== this.seat)
           : [],
         away =
           others.reduce(
@@ -1070,7 +1072,9 @@ export class CollectorUI {
           ? teamOf(room, away) === teamOf(room, this.seat)
             ? "Your partner"
             : room.players[away]?.name || "An opponent"
-          : "Opponent";
+          : room.rotating
+            ? room.players[away].name
+            : "Opponent";
       el.textContent = `${who} disconnected · Reconnect time remaining ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     };
     // Every second: the reconnect countdown, the turn timer and the pause.
@@ -1104,7 +1108,9 @@ export class CollectorUI {
     const now = Date.now() + (this.serverOffset || 0),
       paused =
         !this.session.connected ||
-        room.seen.some((seenAt) => now - seenAt >= SEEN_WITHIN_MS) ||
+        duelSeats(room).some(
+          (seat) => now - room.seen[seat] >= SEEN_WITHIN_MS,
+        ) ||
         !!this.pauseNow(now)?.paused,
       actor = room.actor;
     for (const [index, portrait] of portraits.entries()) {
@@ -1227,7 +1233,8 @@ export class CollectorUI {
     }
     const key = room.code + ":" + room.game,
       map = duelMap(room),
-      engineSeat = map.slot(this.seat);
+      engineSeat = map.slot(this.seat),
+      watching = engineSeat < 0;
     let fresh = false;
     if (this.gameKey !== key || !this.game) {
       this.game?.destroy();
@@ -1251,9 +1258,8 @@ export class CollectorUI {
       this.gameKey = key;
       this.applied = 0;
       this.shown = -1;
-      const order = map.team ? map.order : [[room.first], [1 - room.first]];
       this.game.startTag({
-        teams: order.map((seats) =>
+        teams: map.order.map((seats) =>
           seats.map((seat) => ({
             main: room.decks[seat].main,
             extra: room.decks[seat].extra,
@@ -1264,7 +1270,7 @@ export class CollectorUI {
         seed: room.seed,
         mode: map.team ? "team" : "pvp",
         rules: 2,
-        names: order.map((seats) =>
+        names: map.order.map((seats) =>
           seats.map(
             (seat) =>
               this.content.characters[room.players[seat].character].name,
@@ -1281,7 +1287,9 @@ export class CollectorUI {
         try {
           this.game.adminApply({
             ...event.admin,
-            side: teamOf(room, event.admin.side) ^ room.first,
+            side: map.team
+              ? teamOf(room, event.admin.side) ^ room.first
+              : map.slot(event.admin.side),
           });
         } catch (error) {
           console.warn("Room tool change refused:", error.message);
@@ -1333,13 +1341,19 @@ export class CollectorUI {
         cues =
           this.restoring || (fresh && this.applied)
             ? []
-            : this.game.cuesFor(engineSeat, visuals);
-      const snap = this.game.snapshotFor(engineSeat);
+            : watching
+              ? this.game.spectatorCues(visuals)
+              : this.game.cuesFor(engineSeat, visuals);
+      const snap = watching
+        ? this.game.spectatorSnapshot()
+        : this.game.snapshotFor(engineSeat);
       await this.onDuel(snap, cues);
       if (!this.alive) return;
       this.shown = this.applied;
     }
     if (!this.alive || this.gameKey !== key || !this.game) return;
+    // The clock and the result are the duelists' to report.
+    if (watching) return;
     // Responses already carry the next actor, so the timer needs a vote only when the two disagree.
     const confirmed = this.duelLog.confirmed === this.applied,
       actor =
