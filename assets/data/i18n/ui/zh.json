@@ -8427,5 +8427,6 @@
  "You take the first seat.": "你坐第一顺位。",
  "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一顺位。你的起手手卡少1张。",
  "Monsters you control gain 200 ATK/DEF.": "自己场上的怪兽攻击力·守备力上升200。",
- "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己场上的怪兽攻击力·守备力上升200。你的起手手卡少1张。"
+ "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己场上的怪兽攻击力·守备力上升200。你的起手手卡少1张。",
+ "{0} left the match, so it ended with no winner.": "{0}离开了比赛，比赛以无胜者结束。"
 }

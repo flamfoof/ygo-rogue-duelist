@@ -8395,5 +8395,6 @@
  "You take the first seat.": "Ocupas el primer asiento.",
  "You take the first seat. Your opening hand contains 1 fewer card.": "Ocupas el primer asiento. Tu mano inicial contiene 1 carta menos.",
  "Monsters you control gain 200 ATK/DEF.": "Los monstruos que controlas ganan 200 ATK/DEF.",
- "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Los monstruos que controlas ganan 200 ATK/DEF. Tu mano inicial contiene 1 carta menos."
+ "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Los monstruos que controlas ganan 200 ATK/DEF. Tu mano inicial contiene 1 carta menos.",
+ "{0} left the match, so it ended with no winner.": "{0} abandonó la partida, así que terminó sin ganador."
 }

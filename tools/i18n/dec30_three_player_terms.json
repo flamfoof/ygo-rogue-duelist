@@ -234,7 +234,8 @@
   "You take the first seat.": "تأخذ المقعد الأول.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "تأخذ المقعد الأول. تحتوي يدك الافتتاحية على بطاقة أقل.",
   "Monsters you control gain 200 ATK/DEF.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF. تحتوي يدك الافتتاحية على بطاقة أقل."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF. تحتوي يدك الافتتاحية على بطاقة أقل.",
+  "{0} left the match, so it ended with no winner.": "غادر {0} المباراة، لذا انتهت دون فائز."
  },
  "de": {
   "Save and close": "Speichern und schließen",
@@ -471,7 +472,8 @@
   "You take the first seat.": "Du nimmst den ersten Platz ein.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "Du nimmst den ersten Platz ein. Deine Starthand enthält 1 Karte weniger.",
   "Monsters you control gain 200 ATK/DEF.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF. Deine Starthand enthält 1 Karte weniger."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF. Deine Starthand enthält 1 Karte weniger.",
+  "{0} left the match, so it ended with no winner.": "{0} hat das Match verlassen, daher endete es ohne Sieger."
  },
  "es": {
   "Save and close": "Guardar y cerrar",
@@ -708,7 +710,8 @@
   "You take the first seat.": "Ocupas el primer asiento.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "Ocupas el primer asiento. Tu mano inicial contiene 1 carta menos.",
   "Monsters you control gain 200 ATK/DEF.": "Los monstruos que controlas ganan 200 ATK/DEF.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Los monstruos que controlas ganan 200 ATK/DEF. Tu mano inicial contiene 1 carta menos."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Los monstruos que controlas ganan 200 ATK/DEF. Tu mano inicial contiene 1 carta menos.",
+  "{0} left the match, so it ended with no winner.": "{0} abandonó la partida, así que terminó sin ganador."
  },
  "fr": {
   "Save and close": "Enregistrer et fermer",
@@ -945,7 +948,8 @@
   "You take the first seat.": "Vous prenez la première place à table.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "Vous prenez la première place à table. Votre main de départ contient 1 carte en moins.",
   "Monsters you control gain 200 ATK/DEF.": "Les monstres que vous contrôlez gagnent 200 ATK/DEF.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Les monstres que vous contrôlez gagnent 200 ATK/DEF. Votre main de départ contient 1 carte en moins."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Les monstres que vous contrôlez gagnent 200 ATK/DEF. Votre main de départ contient 1 carte en moins.",
+  "{0} left the match, so it ended with no winner.": "{0} a quitté le match, qui s'est donc terminé sans vainqueur."
  },
  "id": {
   "Save and close": "Simpan dan tutup",
@@ -1182,7 +1186,8 @@
   "You take the first seat.": "Kamu mengambil kursi pertama.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "Kamu mengambil kursi pertama. Tangan awalmu berisi 1 kartu lebih sedikit.",
   "Monsters you control gain 200 ATK/DEF.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF. Tangan awalmu berisi 1 kartu lebih sedikit."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF. Tangan awalmu berisi 1 kartu lebih sedikit.",
+  "{0} left the match, so it ended with no winner.": "{0} keluar dari match, jadi match berakhir tanpa pemenang."
  },
  "it": {
   "Save and close": "Salva e chiudi",
@@ -1419,7 +1424,8 @@
   "You take the first seat.": "Occupi il primo posto al tavolo.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "Occupi il primo posto al tavolo. La tua mano iniziale contiene 1 carta in meno.",
   "Monsters you control gain 200 ATK/DEF.": "I mostri che controlli guadagnano 200 ATK/DEF.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "I mostri che controlli guadagnano 200 ATK/DEF. La tua mano iniziale contiene 1 carta in meno."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "I mostri che controlli guadagnano 200 ATK/DEF. La tua mano iniziale contiene 1 carta in meno.",
+  "{0} left the match, so it ended with no winner.": "{0} ha abbandonato il match, che è quindi terminato senza vincitore."
  },
  "ja": {
   "Save and close": "保存して閉じる",
@@ -1656,7 +1662,8 @@
   "You take the first seat.": "あなたが1番手になる。",
   "You take the first seat. Your opening hand contains 1 fewer card.": "あなたが1番手になる。自分の最初の手札は1枚少なくなる。",
   "Monsters you control gain 200 ATK/DEF.": "自分フィールドのモンスターの攻撃力・守備力は200アップする。",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自分フィールドのモンスターの攻撃力・守備力は200アップする。自分の最初の手札は1枚少なくなる。"
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自分フィールドのモンスターの攻撃力・守備力は200アップする。自分の最初の手札は1枚少なくなる。",
+  "{0} left the match, so it ended with no winner.": "{0}がマッチから抜けたため、勝者なしで終了しました。"
  },
  "ko": {
   "Save and close": "저장하고 닫기",
@@ -1893,7 +1900,8 @@
   "You take the first seat.": "당신이 첫 번째 자리를 차지한다.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "당신이 첫 번째 자리를 차지한다. 첫 패가 1장 적어진다.",
   "Monsters you control gain 200 ATK/DEF.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다. 첫 패가 1장 적어진다."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다. 첫 패가 1장 적어진다.",
+  "{0} left the match, so it ended with no winner.": "{0} 님이 매치에서 나가 승자 없이 종료되었습니다."
  },
  "pt": {
   "Save and close": "Salvar e fechar",
@@ -2130,7 +2138,8 @@
   "You take the first seat.": "Você ocupa o primeiro lugar da mesa.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "Você ocupa o primeiro lugar da mesa. Sua mão inicial tem 1 card a menos.",
   "Monsters you control gain 200 ATK/DEF.": "Os monstros que você controla ganham 200 de ATK/DEF.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Os monstros que você controla ganham 200 de ATK/DEF. Sua mão inicial tem 1 card a menos."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Os monstros que você controla ganham 200 de ATK/DEF. Sua mão inicial tem 1 card a menos.",
+  "{0} left the match, so it ended with no winner.": "{0} saiu da partida, então ela terminou sem vencedor."
  },
  "tr": {
   "Save and close": "Kaydet ve kapat",
@@ -2367,7 +2376,8 @@
   "You take the first seat.": "İlk koltuğu sen alırsın.",
   "You take the first seat. Your opening hand contains 1 fewer card.": "İlk koltuğu sen alırsın. Başlangıç elinde 1 kart eksik olur.",
   "Monsters you control gain 200 ATK/DEF.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır.",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır. Başlangıç elinde 1 kart eksik olur."
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır. Başlangıç elinde 1 kart eksik olur.",
+  "{0} left the match, so it ended with no winner.": "{0} maçtan ayrıldı, bu yüzden maç kazanan olmadan bitti."
  },
  "zh": {
   "Save and close": "保存并关闭",
@@ -2604,7 +2614,8 @@
   "You take the first seat.": "你坐第一顺位。",
   "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一顺位。你的起手手卡少1张。",
   "Monsters you control gain 200 ATK/DEF.": "自己场上的怪兽攻击力·守备力上升200。",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己场上的怪兽攻击力·守备力上升200。你的起手手卡少1张。"
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己场上的怪兽攻击力·守备力上升200。你的起手手卡少1张。",
+  "{0} left the match, so it ended with no winner.": "{0}离开了比赛，比赛以无胜者结束。"
  },
  "zh-tw": {
   "Save and close": "儲存並關閉",
@@ -2841,6 +2852,7 @@
   "You take the first seat.": "你坐第一順位。",
   "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一順位。你的起始手牌少1張。",
   "Monsters you control gain 200 ATK/DEF.": "自己場上的怪獸攻擊力·守備力上升200。",
-  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己場上的怪獸攻擊力·守備力上升200。你的起始手牌少1張。"
+  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己場上的怪獸攻擊力·守備力上升200。你的起始手牌少1張。",
+  "{0} left the match, so it ended with no winner.": "{0}離開了對戰，對戰以無勝者結束。"
  }
 }
