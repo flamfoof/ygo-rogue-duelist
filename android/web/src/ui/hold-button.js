@@ -1,6 +1,6 @@
-// Buttons that only work when they are held (user, 2026-12-25: "Hold to surrender", "hold to delete"): a bar fills
+// Buttons that only work when they are held (user, 2026-12-25: "hold to delete"): a bar fills
 // while the button is pressed, and only a full bar runs the button's data-do action. One wrong tap does nothing.
-// Used by the Surrender window and Settings › Reset Progress. The fill is one CSS transition, so it costs nothing
+// Used by Settings › Reset Progress. The fill is one CSS transition, so it costs nothing
 // while no button is held.
 //
 // A controller or a screen reader cannot hold a button, only press it: there the first press asks and a second press

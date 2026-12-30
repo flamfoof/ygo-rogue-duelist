@@ -4,8 +4,9 @@ import { overlay, transient } from "./duel-motion.js";
 import { pageRect } from "../ui/ui-zoom.js";
 const CUT_MS = 420;
 const CUT_STAGGER_MS = 55;
-// The moment of the strike, as a share of its length, at which the cut starts.
-const HIT_AT = 0.35;
+// The moment of the strike, as a share of its length, at which the cut starts: as the lunging card arrives
+// (duel-motion.js attackStrike).
+const HIT_AT = 0.5;
 const CUT_ANGLE = -42;
 const CLAW_CUTS = 3;
 // One step sideways from a cut to the next, as x and y shares: at right angles to CUT_ANGLE.
@@ -20,11 +21,17 @@ const SLASH_SIZE = 0.6;
 const CLAW_SIZE = 0.85;
 // Distance between two claw cuts, as a share of the effect's side.
 const CLAW_GAP = 0.16;
+// The cut shoots across, stands for a moment and thins out. Each part has its own curve.
 const CUT_FRAMES = [
   { opacity: 0, transform: "translateX(-60%) scaleX(.1)" },
-  { opacity: 1, offset: 0.05 },
-  { opacity: 1, transform: "translateX(0) scaleX(1)", offset: 0.3 },
-  { opacity: 1, transform: "translateX(4%) scale(1,.75)", offset: 0.6 },
+  { opacity: 1, offset: 0.05, easing: "cubic-bezier(.2,.7,.3,1)" },
+  { opacity: 1, transform: "translateX(0) scaleX(1)", offset: 0.35 },
+  {
+    opacity: 1,
+    transform: "translateX(4%) scale(1,.75)",
+    offset: 0.6,
+    easing: "ease-in",
+  },
   { opacity: 0, transform: "translateX(20%) scale(1,.05)" },
 ];
 // Cuts across `target` in the attacker's colour as its strike of strikeMs lands; direct: the three claw cuts. Returns the
@@ -55,7 +62,6 @@ export function attackSlash(target, field, { color, direct, strikeMs }) {
     return transient(cut, CUT_FRAMES, {
       duration: CUT_MS,
       delay: strikeMs * HIT_AT + index * CUT_STAGGER_MS,
-      easing: "cubic-bezier(.2,.7,.3,1)",
       fill: "backwards",
     });
   });

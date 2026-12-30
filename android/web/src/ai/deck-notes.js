@@ -1,7 +1,7 @@
 // CPU rules from the "Watch CPU duel" flags of Dec 26 and 27: a deck builder wrote down, card by card, how the CPU should play eight
 // community decks (D.D. Warrior Lady, Manawyddan, Granmarg, Dinosaur Extinction Event, Bone Tower, Blast Magician, Cats Chasing a
 // Bird, A Peculiar Trio). smart_policy.js asks deckNotes() before its own rules; duel.js uses the two hand filters below.
-// Later flag rounds (last: Dec 29) added their rules here too.
+// Later flag rounds (last: Dec 30) added their rules here too.
 // Every rule can be switched off per seat for the ON/OFF deck sims: e.cpuReviewRules[rule] = [seat0, seat1].
 
 const PHASE_MAIN1 = 0x04,
@@ -59,6 +59,36 @@ const BACK_ROW_REMOVAL = ["Mystical Space Typhoon", "Dust Tornado"];
 const REVIVING_EQUIPS = ["Premature Burial"];
 // Added to a monster Penguin Soldier returns when it can still attack this turn: more than a stronger one that is done.
 const STILL_ATTACKS = 20000;
+
+// ATK (and DEF) the small Equip Spells give.
+const SMALL_EQUIPS = {
+  "Steel Shell": 400,
+  "Power of Kaishin": 300,
+  "Stim-Pack": 700,
+};
+const FUSILIER = "Fusilier Dragon, the Dual-Mode Beast";
+// Spells that target a monster to turn it or stop it; Frontier Wiseman negates and destroys them when that is a Warrior.
+const TARGETING_SPELLS = new Set([
+  "Enemy Controller",
+  "Book of Moon",
+  "Soul Taker",
+  "Offerings to the Doomed",
+  "Tribute to the Doomed",
+]);
+
+// Cards that may bring themselves back from the Graveyard, most of them for a cost. Necrovalley negates all of them.
+const GRAVE_RETURNS = new Set([
+  "Sinister Serpent",
+  "Twin-Headed Behemoth",
+  "Manticore of Darkness",
+  "Return Zombie",
+  "Vampire's Curse",
+  "Axe of Despair",
+  "Horn of Light",
+  "Malevolent Nuzzler",
+  "Orb of Yasaka",
+  "Archfiend of Gilfer",
+]);
 
 // Is this rule on for the player in seat `p`?
 export function deckNoteOn(e, p, rule) {
@@ -165,6 +195,11 @@ export function deckNotes(board) {
       !activatedThisTurn(e, c.controller ?? 1 - p, c.code)
     );
   }
+  // A face-up Necrovalley negates every effect that moves a card out of the Graveyard.
+  const graveLocked = () =>
+    [...back, ...theirBack].some(
+      (x) => face(x) && !x.is_disabled && name(x) === "Necrovalley",
+    );
   const wastedRemoval = (effectName, target) =>
     BANISHING_REMOVAL.has(effectName) && rexReturns(target);
 
@@ -316,6 +351,54 @@ export function deckNotes(board) {
   const mirrorWallWasted = (guard) =>
     on("mirrorWallSaves") && !(guard.position & FACEUP_ATTACK);
 
+  // Their Frontier Wiseman destroys our Spell that targets this Warrior (flag of Dec 30: Enemy Controller on Sasuke).
+  const wisemanGuards = (x) =>
+    x?.controller === 1 - p &&
+    face(x) &&
+    race(x) === "Warrior" &&
+    enemy.some((guard) => enabled(guard) && name(guard) === "Frontier Wiseman");
+  // Summoned without Tributes its ATK is halved; face-down and up again it has all of it back (flag of Dec 30).
+  const halvedFusilier = (x) =>
+    x?.controller === 1 - p &&
+    face(x) &&
+    name(x) === FUSILIER &&
+    atk(x) < data(x).attack;
+  const badTarget = (effectName, x) =>
+    (on("wisemanGuards") &&
+      TARGETING_SPELLS.has(effectName) &&
+      wisemanGuards(x)) ||
+    (on("bookKeepsHalved") &&
+      effectName === "Book of Moon" &&
+      halvedFusilier(x));
+  // After our attacks a small Equip Spell helps only if its monster then stands up to their strongest one (flag of Dec 30:
+  // Power of Kaishin made Water Girl 1550 ATK in front of Blue-Eyes White Dragon).
+  const equipTooSmall = (cardName) => {
+    const bonus = SMALL_EQUIPS[cardName];
+    const threat = Math.max(0, ...enemy.filter(face).map((x) => atk(x)));
+    return (
+      bonus > 0 &&
+      threat > 0 &&
+      own
+        .filter(face)
+        .every(
+          (x) =>
+            (x.position & FACEUP_ATTACK ? atk(x) : (x.defense ?? 0)) + bonus <
+            threat,
+        )
+    );
+  };
+  // Their face-up Mirror Wall halves our attacker, which then loses the battle (itch.io, Dec 30).
+  const halvedAttackLoses = (attacker, target) => {
+    if (!on("mirrorWallLoses") || !target || !face(target)) return false;
+    if (!theirBack.some((x) => enabled(x) && name(x) === "Mirror Wall"))
+      return false;
+    const guard =
+      target.position & FACEUP_ATTACK ? atk(target) : (target.defense ?? 0);
+    return Math.floor(atk(attacker) / 2) < guard;
+  };
+  // Nothing left to gain from a second Creature Swap: all we could hand over is what the first one brought (flag of Dec 30).
+  const swapsBack = () => own.length > 0 && own.every((x) => x.owner === 1 - p);
+
   // A monster of theirs we took that hangs on their reviving Equip Spell: our Heavy Storm would destroy it before it attacks
   // (flag 649e0a98: Change of Heart on Dark Magician for lethal, then Heavy Storm on its Premature Burial).
   const borrowedOnEquip = () =>
@@ -333,6 +416,13 @@ export function deckNotes(board) {
   function activation(c, chain) {
     const cardName = name(c);
     if (
+      c.location === L.GRAVE &&
+      GRAVE_RETURNS.has(cardName) &&
+      on("graveLocked") &&
+      graveLocked()
+    )
+      return NO;
+    if (
       chain &&
       BACK_ROW_REMOVAL.includes(cardName) &&
       on("fieldLeavesAnyway") &&
@@ -345,6 +435,42 @@ export function deckNotes(board) {
       on("stormKeepsBorrowed") &&
       beforeBattle() &&
       borrowedOnEquip()
+    )
+      return NO;
+    // Raigeki in the same hand clears their side and keeps ours; when it is not worth it, neither is Dark Hole.
+    if (
+      cardName === "Dark Hole" &&
+      !chain &&
+      own.length > 0 &&
+      on("raigekiFirst") &&
+      (prompt?.activates || []).some((x) => name(x) === "Raigeki")
+    )
+      return NO;
+    if (
+      c.location === L.HAND &&
+      e.player === p &&
+      e.phase === PHASE_MAIN2 &&
+      on("smallEquips") &&
+      equipTooSmall(cardName)
+    )
+      return NO;
+    if (
+      cardName === "Creature Swap" &&
+      on("swapOnce") &&
+      activatedThisTurn(e, p, c.code) &&
+      swapsBack()
+    )
+      return NO;
+    // In their attack the attacker is the target that matters.
+    if (
+      TARGETING_SPELLS.has(cardName) &&
+      chain &&
+      e.player !== p &&
+      e.attackCard &&
+      badTarget(
+        cardName,
+        enemy.find((x) => same(x, e.attackCard)),
+      )
     )
       return NO;
     // Waboku already keeps our monsters and LP safe this turn (flag b0403d0a).
@@ -411,6 +537,8 @@ export function deckNotes(board) {
   // Added to the score of `cand` as a target or pick of `effectName`.
   function targetBias(effectName, cand) {
     const cardName = name(cand);
+    if (badTarget(effectName, enemy.find((x) => same(x, cand)) || cand))
+      return LAST_PICK;
     if (
       rexReturns(cand) &&
       cand.controller !== p &&
@@ -592,6 +720,7 @@ export function deckNotes(board) {
     mirrorWallHalves: () =>
       on("mirrorWallHalves") &&
       theirBack.some((x) => enabled(x) && name(x) === "Mirror Wall"),
+    halvedAttackLoses,
     targetBias,
     discardLoss,
     setAllowed,
@@ -601,6 +730,7 @@ export function deckNotes(board) {
     dropMessenger,
     wastedRemoval,
     dustBarrierGuards,
+    tokenStaysUntaken: () => on("untributable"),
     keepsOwnField: () => on("ownFieldStays"),
     visibleBeforeSet: () => on("visibleBeforeSet"),
     outclassed,

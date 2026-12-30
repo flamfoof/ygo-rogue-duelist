@@ -6,7 +6,7 @@ import { rewardIcon } from "../rewards/reward-icons.js";
 import { coinLabel } from "../shop/coin-label.js";
 import { isFavouritePack } from "../packs/pack-favourites.js";
 import { pageRect } from "../ui/ui-zoom.js";
-import { motionPreferences, overlay, transient } from "../duel/duel-motion.js";
+import { newEffectsOn, overlay, transient } from "../duel/duel-motion.js";
 import { relicImage } from "../cosmetics/ui-art.js";
 import {
   modBossIntro,
@@ -395,7 +395,8 @@ async function turnPortrait({ before, update, after, active }) {
     .finished.catch(() => {});
 }
 
-// Shows a paid reveal: the tile turns over (turnPortrait). In Performance or Compatibility mode and with reduced motion a
+// Shows a paid reveal: the tile turns over (turnPortrait). In Performance or Compatibility mode, with reduced motion and
+// with Legacy Animations a
 // flash covers the hidden portrait (before), update() runs, and the flash fades out over the new portrait that after()
 // returns. Without `before`, only update() runs.
 export async function playPortraitReveal({
@@ -408,8 +409,7 @@ export async function playPortraitReveal({
     await update();
     return;
   }
-  const { reduced, lite } = motionPreferences();
-  if (!reduced && !lite) {
+  if (newEffectsOn()) {
     await turnPortrait({ before, update, after, active });
     return;
   }

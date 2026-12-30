@@ -2,7 +2,7 @@
 // Relic inspection (user request, 2026-11-11). One look for a single relic wherever it is opened (shop, duel,
 // Collection, stats), and the Run relics window as a grid of icons beside one detail panel (the user's option B):
 // every owned relic is visible at once and tapping an icon shows that relic.
-import { relicImage, relicArtwork } from "../cosmetics/ui-art.js";
+import { relicImage, relicArtwork, relicIconArt } from "../cosmetics/ui-art.js";
 import { cursedMarkup, curseIconFile } from "../packs/experience-ui.js";
 import { effectSentences } from "./effect-lines.js";
 import { fusionProgress, startedFusionsMarkup } from "./fusion-progress.js";
@@ -201,7 +201,7 @@ export function relicLedger(
   // Only the picked relic's card shows; the others are rendered hidden for the click handler below to swap.
   const hide = (markup, id) =>
     markup.replace("<article ", id === pick ? "<article " : "<article hidden ");
-  return `<div class="relic-ledger">${intro ? `<p>${intro}</p>` : ""}${level == null ? "" : challengeLevelStrip(level, trio)}${ids.length >= LEDGER_TOOLS_FROM ? LEDGER_TOOLS : ""}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map((id) => `<button type="button" role="option" aria-selected="${id === pick}" data-relic-pick="${esc(id)}" class="${relicKind(content, id)}${negated ? " negated" : ""}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicArtwork(relicImage(content.artifactInfo?.[id]?.art), 'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id], counts(id))}</button>`).join("")}${curseButtons}</div><div class="relic-ledger-detail">${ids.map((id) => hide(cards(id), id)).join("")}${curses.map((curse) => hide(curseCard(curse), "curse:" + curse.key)).join("")}</div>${fusions}</div></div>`;
+  return `<div class="relic-ledger">${intro ? `<p>${intro}</p>` : ""}${level == null ? "" : challengeLevelStrip(level, trio)}${ids.length >= LEDGER_TOOLS_FROM ? LEDGER_TOOLS : ""}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map((id) => `<button type="button" role="option" aria-selected="${id === pick}" data-relic-pick="${esc(id)}" class="${relicKind(content, id)}${negated ? " negated" : ""}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicIconArt(content.artifactInfo?.[id]?.art, 'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id], counts(id))}</button>`).join("")}${curseButtons}</div><div class="relic-ledger-detail">${ids.map((id) => hide(cards(id), id)).join("")}${curses.map((curse) => hide(curseCard(curse), "curse:" + curse.key)).join("")}</div>${fusions}</div></div>`;
 }
 // 50K survey, Dec 10: with many relics the grid gets long, so it can be searched (name and effect, in the shown language),
 // narrowed to one kind and sorted. Only the icons move or hide; the window opens unfiltered each time.

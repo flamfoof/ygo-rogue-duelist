@@ -40,3 +40,21 @@ export function placeReactionControls() {
   follow(field);
   if (field) place(controls, field);
 }
+
+/**
+ * Greys out ✓ and ✕ while the effect chooser is open and gives them back afterwards: a click beside the chooser hit the ✕
+ * behind it and passed (CaptDarkMatter, Discord 2026-12-29). A button that was grey already stays grey. The popup that
+ * explains the two buttons is hidden meanwhile.
+ */
+export function lockReactionControls(locked) {
+  const buttons = document.querySelectorAll(
+    locked
+      ? ".reaction-buttons button:not(:disabled)"
+      : ".reaction-buttons button[data-locked]",
+  );
+  for (const button of buttons) {
+    button.disabled = locked;
+    button.toggleAttribute("data-locked", locked);
+  }
+  document.querySelector(".reaction-prompt")?.toggleAttribute("hidden", locked);
+}

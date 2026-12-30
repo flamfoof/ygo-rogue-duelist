@@ -7,7 +7,7 @@ D:/Codex Exports/Survey/150k-wish-relics (top30-2026-12-26), each reworked by th
   banishes the top half of your Deck.
 - #6 Millennium Puzzlebox: 1 more copy of every card in your character's pack, and the CPU plays your Duels from now on.
 - #9 Straight Field: ATK/DEF up by Level x 100, a 5-Level straight wins, 1 monster of each Level at most.
-- #11 Sacrifices Must Be Made: each End Phase the turn player sends 1 card they control to the GY, or loses.
+- #11 Sacrifices Must Be Made: at the end of each End Phase the turn player sends 1 card they control to the GY, or loses.
 - #15 Disposable Cards: every shop card and pack costs 1 coin; each card you activate or Summon may leave your collection.
 - #18 Bonz Voyage: each Standby Phase a "Call of the Haunted" comes with a "Skull Servant" as its monster; a "Call of the
   Haunted" that leaves the field deals its monster's original ATK as damage to the player.
@@ -60,7 +60,7 @@ CURSED = [
         88,
         "sacrifices_must_be_made",
         "Sacrifices Must Be Made",
-        "During each player's End Phase: That player sends 1 card they control to the GY. If they cannot, they lose the Duel.",
+        "At the end of each player's End Phase: That player sends 1 card they control to the GY. If they cannot, they lose the Duel.",
         "Tribute Doll",  # its own picture (user, 2026-12-26; Kamikaze Attack has Blast Held by a Tribute)
     ),
     (
@@ -111,16 +111,16 @@ CURSED_PARTS = {
         "You cannot control more than 1 monster of each Level.",
     ),
     "cursed_sacrifices_must_be_made": (
-        "During your opponent's End Phase they must send 1 card they control to the GY, or they lose.",
-        "During your End Phase you must send 1 card you control to the GY, or you lose.",
+        "At the end of your opponent's End Phase, they must send 1 card they control to the GY, or they lose.",
+        "At the end of your End Phase, you must send 1 card you control to the GY, or you lose.",
     ),
     "cursed_disposable_cards": (
         "All cards and booster packs in the shop cost 1 coin.",
         "Each card you activate or Summon has a 50% chance to leave your card pool after the Duel.",
     ),
     "cursed_bonz_voyage": (
-        'During each of your Standby Phases, Special Summon 1 "Skull Servant".',
-        'Each time a "Call of the Haunted" you control leaves the field, take damage equal to the original ATK of the monster it Special Summoned.',
+        'During each of your Standby Phases: Place 1 "Call of the Haunted" from outside the Deck face-up in your Spell & Trap Zone, and if you do, Special Summon 1 "Skull Servant" from outside the Deck, as if by its effect.',
+        'Banish that "Call of the Haunted" when it leaves the field. Each time a "Call of the Haunted" you control leaves the field: Take damage equal to the original ATK of the monster it Special Summoned.',
     ),
     "cursed_reversed_duel": (
         "Battle damage you would take, except from direct attacks, goes to your opponent.",
@@ -257,12 +257,13 @@ Duel.RegisterEffect(e,0) end"""
 
 
 def sacrifices() -> str:
-    """Sacrifices Must Be Made: at the start of each End Phase the turn player sends 1 card they control to the GY (by the
-    rules, so nothing protects it), or loses when they control none. Both players' End Phases, once per Duel however many
-    copies there are."""
+    """Sacrifices Must Be Made: at the end of each End Phase, after every other effect there and the hand size discard (user,
+    2026-12-30), the turn player sends 1 card they control to the GY (by the rules, so nothing protects it), or loses when
+    they control none. Both players' End Phases, once per Duel however many copies there are.
+    """
     return _once(
         "SR_SACRIFICES",
-        f"""local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_END)
+        f"""local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_TURN_END)
 e:SetOperation(function() local p=Duel.GetTurnPlayer() local g=Duel.GetFieldGroup(p,LOCATION_ONFIELD,0) --[[relic-hint]]
  if #g==0 then Duel.Win(1-p,{SACRIFICE_WIN_REASON},"none") return end
  Duel.Hint(HINT_SELECTMSG,p,HINTMSG_TOGRAVE) local s=g:Select(p,1,1,nil) Duel.SendtoGrave(s,REASON_RULE) end)

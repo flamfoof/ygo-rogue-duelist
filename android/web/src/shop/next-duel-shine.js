@@ -1,6 +1,6 @@
 // A bright blue glint that crosses the shop's Next Duel button now and then (user, 2026-12-29). Mounted once by mobile.js.
 // Between two glints nothing is animated, so a resting shop draws no frames for it.
-import { motionPreferences } from "../duel/duel-motion.js";
+import { newEffectsOn } from "../duel/duel-motion.js";
 const GLINT_EVERY_MS = 4000;
 const GLINT_MS = 700;
 const FRAMES = [
@@ -12,8 +12,7 @@ function glint(app) {
   const button = app.querySelector(".shop-next:not(:disabled)");
   if (!button || document.hidden || document.querySelector("dialog[open]"))
     return;
-  const { reduced, lite } = motionPreferences();
-  if (reduced || lite) return;
+  if (!newEffectsOn()) return;
   button.animate(FRAMES, {
     pseudoElement: "::after",
     duration: GLINT_MS,

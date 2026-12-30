@@ -27,6 +27,7 @@ export const SETTINGS_RESET_KEYS = {
     "fasterAnimations",
     "skipPackAnimations",
     "explainActions",
+    "explainPrompts",
     "autoPlacement",
     "autoPlacementSet",
     "autoPickSingle",
@@ -49,7 +50,7 @@ export const SETTINGS_RESET_KEYS = {
     "performanceMode",
     "simpleBackgrounds",
   ],
-  effects: ["effectsOff", "spinEffects"],
+  effects: ["effectsOff", "spinEffects", "legacyAnimations"],
 };
 // Per-device switches kept in browser storage (mobile.js PAD_INPUT_KEY / PAD_LEGEND_KEY): removed = back to on.
 export const SETTINGS_RESET_STORAGE = {

@@ -263,7 +263,11 @@ import {
 } from "./src/core/startup-choice.js";
 
 import { installEscapeInspection } from "./src/cards/escape-inspection.js";
-import { installDuelKeys, nextPhaseButton } from "./src/duel/duel-keys.js";
+import {
+  chooserCancel,
+  installDuelKeys,
+  nextPhaseButton,
+} from "./src/duel/duel-keys.js";
 import * as hotkeys from "./src/ui/hotkeys.js";
 import { hotkeysPane, hotkeyAction } from "./src/ui/hotkeys-ui.js";
 // Dec 23c: Reset to Default per Settings tab.
@@ -308,7 +312,7 @@ import {
   screenMusicView,
   showMusicWindow,
 } from "./src/audio/music-picker.js";
-import { installGamepad } from "./src/platform/gamepad.js";
+import { installGamepad, lastPadKind } from "./src/platform/gamepad.js";
 import { battlePhaseStart } from "./src/platform/pad-battle.js";
 
 import { installHandHover } from "./src/duel/hand-hover.js";
@@ -570,7 +574,11 @@ import {
   surrenderMarkup,
 } from "./src/duel/duel-options.js";
 import { lowerHandCard, raiseHandCard } from "./src/duel/hand-raise.js";
-import { placeReactionControls } from "./src/duel/reaction-controls.js";
+import {
+  lockReactionControls,
+  placeReactionControls,
+} from "./src/duel/reaction-controls.js";
+import { noteMarkup, reactionPrompt } from "./src/duel/reaction-prompt.js";
 import { pickHeadingMarkup, pickTitle } from "./src/duel/pick-heading.js";
 import {
   pickRevealedCard,
@@ -622,15 +630,12 @@ import {
 
 import { playLegendarySummon } from "./src/duel/legendary-summon.js";
 import { warmCutOuts } from "./src/duel/cut-in-art.js";
-import { ritualSummon } from "./src/duel/ritual-summon.js";
-import { enterChainCard, showsAsCard } from "./src/duel/chain-card.js";
 import { attackSlash } from "./src/duel/battle-slash.js";
 import { drawFlip } from "./src/duel/draw-flip.js";
-import { showTurnBand } from "./src/duel/turn-band.js";
 import { flyAcross, flyPurchases, tappedCard } from "./src/deck/card-flight.js";
 import { mountCardLoading } from "./src/cards/card-loading.js";
 import { mountNextDuelShine } from "./src/shop/next-duel-shine.js";
-import { warmScreenWipe, wipeScreen } from "./src/ui/screen-wipe.js";
+import { withHexagonCurtain } from "./src/ui/hexagon-curtain.js";
 
 import { DeviceSync } from "./src/platform/device-sync.js";
 import { linkDevicesMarkup } from "./src/platform/device-sync-ui.js";
@@ -842,6 +847,7 @@ import {
 
 import {
   motionPreferences,
+  newEffectsOn,
   wallMs,
   attributeColor,
   activationColor,
@@ -1017,6 +1023,7 @@ import {
 import {
   relicImage,
   relicArtwork,
+  relicIconArt,
   activeTagCharacters,
 } from "./src/cosmetics/ui-art.js";
 import {
@@ -3481,7 +3488,7 @@ function showRelicChoice(run) {
   if (run.relic_offer?.options?.length)
     choiceDialog(
       run.relic_offer.title || "Relic Picker",
-      ownedRelicStrip(content, run, { relicImage, relicArtwork }) +
+      ownedRelicStrip(content, run, { relicIconArt }) +
         relicOfferMarkup(content, run.relic_offer, {
           relicImage,
           relicArtwork,
@@ -8023,6 +8030,13 @@ document.addEventListener("change", async (e) => {
   applyDisplayOptions(state.settings);
   await command("settings", state.settings);
 });
+// Legacy Animations checkbox.
+document.addEventListener("change", async (e) => {
+  if (!e.target.matches("[data-legacy-animations]")) return;
+  state.settings.legacyAnimations = e.target.checked;
+  applyDisplayOptions(state.settings);
+  await command("settings", state.settings);
+});
 // Notch Space checkbox.
 document.addEventListener("change", async (e) => {
   if (!e.target.matches("[data-notch-space]")) return;
@@ -8088,6 +8102,12 @@ document.addEventListener("change", async (e) => {
 document.addEventListener("change", async (e) => {
   if (!e.target.matches("[data-hold-read]")) return;
   state.settings.holdToRead = e.target.checked;
+  await command("settings", state.settings);
+});
+document.addEventListener("change", async (e) => {
+  if (!e.target.matches("[data-explain-prompts]")) return;
+  state.settings.explainPrompts = e.target.checked;
+  if (screen === "duel") renderDuel();
   await command("settings", state.settings);
 });
 document.addEventListener("change", async (e) => {
@@ -8444,6 +8464,12 @@ const effectPresets = () =>
 // The Effects switches of Settings and of the duel's settings window (effect-options.js).
 const effectSettings = () =>
   effectPresets() +
+  settingToggle(
+    "Legacy Animations",
+    "Removes the animations added in version 0.2.72.",
+    "data-legacy-animations",
+    !!state.settings.legacyAnimations,
+  ) +
   offeredEffects()
     .map(([key, title, desc]) =>
       settingToggle(
@@ -8836,6 +8862,12 @@ function gameplaySettings() {
       "Greyed-out Activate buttons tell you why.",
       "data-explain-actions",
       state.settings.explainActions !== false,
+    ) +
+    settingToggle(
+      "Explain Response Prompts",
+      "A popup says what ✓ and ✕ do when you can chain or activate a card.",
+      "data-explain-prompts",
+      !!state.settings.explainPrompts,
     ) +
     settingToggle(
       "Controller Input",
@@ -9489,9 +9521,6 @@ function angryGrandpa(run) {
   const solomon = content.characters.find((x) => x.name === "Solomon Muto");
   return solomon ? { ...solomon, name: "Angry Grandpa" } : null;
 }
-// The opponent as shown: the shopkeeper's secret duel hides the real one behind Solomon.
-const duelOpponent = (run) =>
-  angryGrandpa(run) || content.characters[run.opponent];
 // Name of the Endless Mode loop challenger: Obelisk the Tormentor (opponent 75) from loop 2 on, else the 2004 World
 // Champion (endless.challenge picks the same opponent).
 function finalChallengeName(run) {
@@ -10767,6 +10796,7 @@ document.addEventListener("click", selectEquipMarker, true);
 // Closes the small action popup (Summon / Set / Activate ...) next to a card, if one is open.
 function removeActions() {
   document.querySelector(".action-pop")?.remove();
+  lockReactionControls(false);
   lowerHandCard();
 }
 
@@ -10774,30 +10804,19 @@ function removeActions() {
 // Do not consume it: phase buttons and other controls still work on that tap.
 // A press anywhere outside the action popup closes it.
 
-// A tap on the prompt's check or cross behind the "Choose an effect" window only closes that window: the cross passed the
-// whole chance to respond (Discord, Dec 29).
-let answerBlocked = false;
 document.addEventListener(
   "pointerdown",
   (e) => {
     const pop = document.querySelector(".action-pop");
-    answerBlocked = false;
     if (!pop || e.composedPath().includes(pop)) return;
-    answerBlocked =
+    // The effect chooser stays open over its greyed-out ✓ and ✕, and a right-click presses its Cancel (contextmenu below):
+    // closing it here would give the same click a live ✕.
+    if (
       pop.classList.contains("effect-chooser") &&
-      !!e.target.closest?.(".duel-confirm,.duel-cancel");
-    removeActions();
-  },
-  true,
-);
-document.addEventListener(
-  "click",
-  (e) => {
-    if (!answerBlocked || !e.target.closest?.(".duel-confirm,.duel-cancel"))
+      (e.button === 2 || e.target.closest?.(".reaction-buttons"))
+    )
       return;
-    answerBlocked = false;
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    removeActions();
   },
   true,
 );
@@ -11232,9 +11251,7 @@ const procedureLabel = (x, all) => {
 // The small picture of the relic with this key, for a button; empty when no relic gives the choice.
 const relicIcon = (key) => {
   const art = key && content.artifactInfo?.[key]?.art;
-  return art
-    ? relicArtwork(relicImage(art), 'data-relic-icon loading="lazy"')
-    : "";
+  return art ? relicIconArt(art, 'data-relic-icon loading="lazy"') : "";
 };
 // Opens the effect chooser popup for a card with more than one possible effect or procedure.
 function openEffectChooser(acts, code, where) {
@@ -11286,6 +11303,7 @@ function openEffectChooser(acts, code, where) {
   };
   pop.append(cancel);
   document.body.append(pop);
+  lockReactionControls(true);
   if (where?.controller === 0 && where.location === L.HAND)
     raiseHandCard(app.querySelector(`.hand > [data-hand="${where.sequence}"]`));
   pop.style.left = Math.max(3, (pageWidth() - pop.offsetWidth) / 2) + "px";
@@ -12261,7 +12279,7 @@ function renderDuel() {
       : "";
   const [own, opponent] = board.tag
     ? activeTagCharacters(content, tagUI.view, board.tag)
-    : [character(), duelOpponent(run)];
+    : [character(), angryGrandpa(run) || content.characters[run.opponent]];
   const rows = [];
   // The backdrop belongs to the first opponent shown, and stays for the whole duel even as Tag seats alternate.
   if (
@@ -13058,7 +13076,6 @@ function legendaryCutIn(code, field, owner, reduced) {
       screen === "duel" &&
       !(document.hidden && !tagUI && state.settings.pauseWhenHidden === false),
     reduced,
-    lite: motionPreferences().lite,
   });
 }
 // Waits for the turn and phase banners (they fade on their own clock, about a second) so the card is not hidden behind
@@ -13249,8 +13266,6 @@ async function playDuelCue(
     (await legendaryCutIn(cue.code, field, owner, reduced))
   ) {
     legendaryShown.add(cue.code);
-    if (cue.ritual && !reduced && !motion.lite)
-      trackMotion(owner, ritualSummon(cueZone(cue.card)));
     return true;
   }
   // Secret (time-wizard-growth.js): the shopkeeper's giggle, on the device of the player it happened to.
@@ -13465,18 +13480,10 @@ function retireChainPanel() {
     .finally(() => panel.el.remove());
 }
 
-// A Spell or Trap shows only its card (chain-card.js); its caption returns for a real chain and for a negation.
-function setChainPanelLook(el, cue, asCard) {
-  el.classList.toggle("card-only", asCard);
-  el.classList.toggle("captioned", cue.link > 1 || cue.stage === "negated");
-}
-
 // Chain link: a numbered marker on the activating card until the link resolves.
 async function playChainCue(cue, { field, owner, motion }) {
   const reduced = motion.reduced,
-    type = engine.data?.[Number(cue.code)]?.type,
-    color = activationColor(type),
-    asCard = showsAsCard(type) && !reduced && !motion.lite,
+    color = activationColor(engine.data?.[Number(cue.code)]?.type),
     anchor = cueAnchor(cue.card, { hand: false });
   duelSfx.cue(cue);
   setEffectList(
@@ -13525,9 +13532,6 @@ async function playChainCue(cue, { field, owner, motion }) {
     panel.el.querySelector("strong").textContent = cue.text;
     panel.el.querySelector("small").textContent = stage;
     panel.el.style.setProperty("--fx-color", color);
-    setChainPanelLook(panel.el, cue, asCard);
-    if (asCard && cue.stage === "activate")
-      trackMotion(owner, enterChainCard(panel.el, anchor, type));
   } else {
     retireChainPanel();
     const el = document.createElement("div");
@@ -13535,11 +13539,8 @@ async function playChainCue(cue, { field, owner, motion }) {
     el.setAttribute("role", "status");
     el.style.setProperty("--fx-color", color);
     el.innerHTML = `<img src="${image(cue.code)}" alt=""><div><b>⛓ Chain ${cue.link}</b><strong>${esc(cue.text)}</strong><small>${stage}</small></div>`;
-    setChainPanelLook(el, cue, asCard);
     field.append(el);
-    if (asCard && cue.stage === "activate")
-      trackMotion(owner, enterChainCard(el, anchor, type));
-    else if (!reduced)
+    if (!reduced)
       el.animate(
         [
           { opacity: 0, transform: "scale(.94)" },
@@ -13653,15 +13654,6 @@ function playLifeCue(cue, { field, owner, motion, lethal = false }) {
   );
 }
 
-// The portrait file of the duelist whose turn starts. A Free Duels Tag Duel shows none: its board has one face per side.
-function turnSprite(player) {
-  if (snapshot.freeTag) return null;
-  const duelists = snapshot.tag
-    ? activeTagCharacters(content, tagUI.view, snapshot.tag)
-    : [character(), duelOpponent(state.run)];
-  return duelists[player]?.sprite || null;
-}
-
 // Board cues: turns, phases, summons, sets, attacks, draws and moves. `share` shortens the group summons (summon-pace.js).
 async function playBoardCue(
   cue,
@@ -13706,19 +13698,7 @@ async function playBoardCue(
     if (lesson) await lessonPhase(cue);
   }
   // Banners fade on their own clock. Rapid CPU phase steps only light the phase strip.
-  if (cue.kind === "turn" && !reduced && !motion.lite)
-    trackMotion(
-      owner,
-      showTurnBand(field, {
-        label,
-        player: cue.player,
-        sprite: turnSprite(cue.player),
-      }),
-    );
-  else if (
-    label &&
-    (cue.kind !== "phase" || playerAction || cue.cpuBattleEntry)
-  ) {
+  if (label && (cue.kind !== "phase" || playerAction || cue.cpuBattleEntry)) {
     const el = document.createElement("div");
     el.className = "duel-cue" + (cue.kind === "turn" ? " turn-cue" : "");
     el.textContent = label;
@@ -13747,9 +13727,7 @@ async function playBoardCue(
           : /position/.test(cue.text || "")
             ? "position"
             : "set";
-    if (zone && cue.ritual && !reduced && !motion.lite)
-      trackMotion(owner, ritualSummon(zone));
-    else if (zone)
+    if (zone)
       trackMotion(
         owner,
         summonImpact(zone, {
@@ -13817,8 +13795,7 @@ async function playBoardCue(
       cue.codes?.[0] &&
       source &&
       target &&
-      !reduced &&
-      !motion.lite
+      newEffectsOn()
     ) {
       drawn = drawFlip(source, target, {
         faces: cue.codes.filter(Boolean).map((code) => image(code)),
@@ -13878,7 +13855,46 @@ async function playBoardCue(
         dx = b.x + b.width / 2 - x,
         dy = b.y + b.height / 2 - y,
         strike = Math.min(650, pace);
-      if (!reduced && !motion.lite) {
+      // The streak now spans the attack window instead of being cut at its brightest.
+      beam = document.createElement("div");
+      beam.className = "attack-beam";
+      Object.assign(beam.style, {
+        left: x + "px",
+        top: y + "px",
+        width: Math.hypot(dx, dy) + "px",
+        transform: `rotate(${Math.atan2(dy, dx)}rad)`,
+        animationDuration: strike + "ms",
+      });
+      document.body.append(beam);
+      cueAnimations.push(
+        source.animate(
+          compatibilityEnabled()
+            ? [
+                { boxShadow: "0 0 0 transparent" },
+                { boxShadow: "0 0 26px #ffd06b" },
+                { boxShadow: "0 0 0 transparent" },
+              ]
+            : [
+                { filter: "brightness(1)" },
+                { filter: "brightness(2.5)" },
+                { filter: "brightness(1)" },
+              ],
+          strike,
+        ),
+        target.animate(
+          [
+            { boxShadow: "0 0 0 transparent" },
+            { boxShadow: "0 0 35px #ff593b" },
+            { boxShadow: "0 0 0 transparent" },
+          ],
+          Math.min(750, pace),
+        ),
+      );
+      trackMotion(
+        owner,
+        attackStrike(source, target, { duration: strike, ...motion }),
+      );
+      if (newEffectsOn()) {
         trackMotion(
           owner,
           attackSlash(target, field, {
@@ -13888,46 +13904,6 @@ async function playBoardCue(
             direct: cue.target?.location !== L.MZONE,
             strikeMs: strike,
           }),
-        );
-      } else {
-        // The streak now spans the attack window instead of being cut at its brightest.
-        beam = document.createElement("div");
-        beam.className = "attack-beam";
-        Object.assign(beam.style, {
-          left: x + "px",
-          top: y + "px",
-          width: Math.hypot(dx, dy) + "px",
-          transform: `rotate(${Math.atan2(dy, dx)}rad)`,
-          animationDuration: strike + "ms",
-        });
-        document.body.append(beam);
-        cueAnimations.push(
-          source.animate(
-            compatibilityEnabled()
-              ? [
-                  { boxShadow: "0 0 0 transparent" },
-                  { boxShadow: "0 0 26px #ffd06b" },
-                  { boxShadow: "0 0 0 transparent" },
-                ]
-              : [
-                  { filter: "brightness(1)" },
-                  { filter: "brightness(2.5)" },
-                  { filter: "brightness(1)" },
-                ],
-            strike,
-          ),
-          target.animate(
-            [
-              { boxShadow: "0 0 0 transparent" },
-              { boxShadow: "0 0 35px #ff593b" },
-              { boxShadow: "0 0 0 transparent" },
-            ],
-            Math.min(750, pace),
-          ),
-        );
-        trackMotion(
-          owner,
-          attackStrike(source, target, { duration: strike, ...motion }),
         );
       }
     }
@@ -14189,10 +14165,18 @@ function stageChoice(response, label, code = 0, source = null) {
   renderDuel();
 }
 
+// Takes the staged choice back: the same offer, with nothing picked.
+function unstageChoice() {
+  stagedChoice = null;
+  reactionGroup = null;
+  renderDuel();
+}
+
 // Chain/activation decisions live on the board instead of covering it.
 
 let reactionGroup = null,
-  reactionPrompt = null;
+  reactionOffer = null,
+  choiceBackAt = -Infinity;
 
 // The "reaction" cards (chain, activate, summon on trigger) that the current prompt lets the player use.
 function reactionChoices(pending = engine?.pending, allowHidden = false) {
@@ -14279,6 +14263,8 @@ function chooseReaction(indices) {
       x.source,
     );
   }
+  // Choosing again starts over, so leaving the chooser or the picker never leaves an earlier pick waiting for ✓.
+  if (stagedChoice) unstageChoice();
   // Several effects of one card open the effect chooser, which explains each (2026-11-29); effects of different cards
   // (the ✦ orb) keep the picker.
   const anchorKey = (x) =>
@@ -14325,6 +14311,7 @@ function decorateReactions() {
     });
 
   placeReactionControls();
+  if (document.querySelector(".effect-chooser")) lockReactionControls(true);
 
   const entries = reactionChoices();
   if (!entries.length) return;
@@ -14384,10 +14371,40 @@ function reactionDecline(pending) {
   );
 }
 
+// The popup that says what the offer asks and what ✕ does (Settings > Gameplay > Explain Response Prompts): the panel of a
+// relic's prompt (relicTag), at the top of the field when a hand card can answer.
+function reactionPanel(pending, entries, chosen) {
+  if (!state.settings.explainPrompts || !entries.length) return "";
+  const codeOf = (entry) => entry?.choice.code || entry?.source?.code || 0,
+    forced =
+      pending.type === M.SELECT_CHAIN &&
+      pending.forced &&
+      forcedCancelResponse(pending),
+    attack = engine.attackCard,
+    attacker =
+      attack &&
+      snapshot.players?.[attack.controller]?.monsters?.[attack.sequence],
+    prompt = reactionPrompt({
+      picked: codeOf(chosen),
+      forced: forced && pending.selects[forced.index]?.code,
+      asking: pending.type === M.SELECT_EFFECTYN && codeOf(entries[0]),
+      link: engine.activeChain?.at(-1)?.code,
+      attacker: attacker?.code,
+      phase: promptContext(engine, pending),
+    }),
+    name = prompt.code
+      ? card(prompt.code)?.name || engine.name(prompt.code)
+      : prompt.name,
+    // "Activate · Attack Guidance Armor — Change the attack target": the effect's own name, when it has one.
+    effect = chosen?.choice.label.split(" — ").slice(1).join(" — "),
+    fromHand = entries.some((entry) => entry.source?.location === L.HAND);
+  return `<div class="field-selection field-hint reaction-prompt${fromHand ? " hand-pick" : ""}"><div class="field-selection-panel" role="status"><span class="prompt-relic">${prompt.code ? `<img src="${image(prompt.code)}" alt="">` : ""}<small>${esc(prompt.ask)}</small><b>${esc(name)}</b></span>${effect ? `<strong>${esc(effect)}</strong>` : ""}<span class="selection-status" data-no-i18n>${noteMarkup(esc(tr(prompt.note)), lastPadKind())}</span></div></div>`;
+}
+
 // Buttons and text shown under a prompt for its reactions; resets the staging when the prompt changes.
 function reactionMarkup(pending) {
-  if (reactionPrompt !== promptKey()) {
-    reactionPrompt = promptKey();
+  if (reactionOffer !== promptKey()) {
+    reactionOffer = promptKey();
     reactionGroup = null;
   }
 
@@ -14403,7 +14420,25 @@ function reactionMarkup(pending) {
 
   const context = reactionContext(engine, pending);
 
-  return `<div class="field-reaction" role="group" aria-label="${chain ? "Chain" : "Activate"} effect">${context ? `<div class="reaction-context">${esc(context)}</div>` : ""}<div class="reaction-buttons">${btn("✓", "choice-confirm", `aria-label="Confirm activation" title="Confirm" ${chosen ? "" : "disabled"}`, "reaction-confirm")}${btn("✕", "reaction-decline", `aria-label="${chain ? "Do not chain" : "Do not activate"}" title="${chain ? "Do not chain" : "Do not activate"}" ${decline ? "" : "disabled"}`, "reaction-decline")}</div></div><button class="reaction-orb reaction-available" aria-label="Choose an effect from another location" title="Available effects from other locations" hidden>✦</button>${choices.length ? `<div class="reaction-picker" role="group" aria-label="Choose effect">${choices.map((x) => btn(`<img src="${image(x.choice.code || x.source?.code)}" alt=""><span>${esc(x.choice.label)}</span>`, "reaction-pick", `data-reaction-index="${x.index}"`, reactionSelected(x) ? "reaction-picked" : "")).join("")}${btn("Close", "reaction-close")}</div>` : ""}`;
+  // While a card's effect or a card of the picker is being chosen, ✓ and ✕ wait; with one picked, ✕ goes back to choosing,
+  // as the chooser's Cancel does (CaptDarkMatter, Discord 2026-12-29).
+  const picking = choices.length > 0,
+    no = chain ? "Do not chain" : "Do not activate",
+    cancel = chosen
+      ? btn(
+          "✕",
+          "choice-back",
+          `aria-label="Back" title="Back" ${picking ? "disabled" : ""}`,
+          "reaction-decline",
+        )
+      : btn(
+          "✕",
+          "reaction-decline",
+          `aria-label="${no}" title="${no}" ${decline && !picking ? "" : "disabled"}`,
+          "reaction-decline",
+        );
+
+  return `<div class="field-reaction" role="group" aria-label="${chain ? "Chain" : "Activate"} effect">${context ? `<div class="reaction-context">${esc(context)}</div>` : ""}<div class="reaction-buttons">${btn("✓", "choice-confirm", `aria-label="Confirm activation" title="Confirm" ${chosen && !picking ? "" : "disabled"}`, "reaction-confirm")}${cancel}</div></div>${picking ? "" : reactionPanel(pending, entries, chosen)}<button class="reaction-orb reaction-available" aria-label="Choose an effect from another location" title="Available effects from other locations" hidden>✦</button>${choices.length ? `<div class="reaction-picker" role="group" aria-label="Choose effect">${choices.map((x) => btn(`<img src="${image(x.choice.code || x.source?.code)}" alt=""><span>${esc(x.choice.label)}</span>`, "reaction-pick", `data-reaction-index="${x.index}"`, reactionSelected(x) ? "reaction-picked" : "")).join("")}${btn("Close", "reaction-close", "", "reaction-close")}</div>` : ""}`;
 }
 
 let promptHidden = false,
@@ -16304,25 +16339,11 @@ document.addEventListener(
   true,
 );
 
-// Actions that lead to another main screen, shown with the hexagon wipe (screen-wipe.js, user 2026-12-29). The duel and
-// the online rooms keep their own entrances, and actions that open a window have none.
-const WIPED_ACTIONS = new Set([
-  "characters",
-  "cosmetics",
-  "draft",
-  "main-menu",
-  "online",
-  "routes",
-  "sandbox",
-  "settings",
-  "settings-back",
-  "shop",
-  "title",
-]);
-// Runs `change` (the action `name`), behind the wipe when it leads to another main screen.
+// Runs `change` (the action `name`). New Run goes behind the hexagons (hexagon-curtain.js); every other screen keeps its
+// quick fade (user, 2026-12-30).
 const changeScreen = (name, change) =>
-  WIPED_ACTIONS.has(name) && screen !== "duel" && screen !== "tag"
-    ? wipeScreen({ app, dialog: modal, change })
+  name === "characters" && screen !== "duel" && screen !== "tag"
+    ? withHexagonCurtain({ app, dialog: modal, change })
     : change();
 
 // The main click router: finds the button, data-do element or inspect target under the click and passes its data-do value to action().
@@ -19355,6 +19376,8 @@ async function action(a, el = { dataset: {} }, silent = false) {
 
   // Declines the available reactions (passes the chain window).
   if (a === "reaction-decline") {
+    // The second click of a double-click on ✕ is not a pass: the first one only took the picked card back.
+    if (performance.now() - choiceBackAt < DOUBLE_TAP_MS) return;
     const pending = engine.pending;
     if (
       !reactionChoices(pending).length &&
@@ -19368,10 +19391,8 @@ async function action(a, el = { dataset: {} }, silent = false) {
 
   // Un-stages the staged choice.
   if (a === "choice-back") {
-    stagedChoice = null;
-    reactionGroup = null;
-    renderDuel();
-    return;
+    choiceBackAt = performance.now();
+    return unstageChoice();
   }
 
   // Sends the staged choice to the engine.
@@ -19998,6 +20019,13 @@ document.addEventListener("contextmenu", (e) => {
   )
     return;
 
+  // The effect chooser is on top of everything: a right-click cancels it, never the offer behind it.
+  const chooser = chooserCancel(app);
+  if (chooser) {
+    chooser.click();
+    return;
+  }
+
   // A right-click on a card you can see opens its window (Tag Duels and watched CPU duels too), busy or not, like holding
   // it on a touch screen; a quick click only, since holding the right button is the "No chain" hold (user, Dec 15).
   // Dec 23c: a visible "Do not chain" button wins, so the right-click declines without opening the card window.
@@ -20441,7 +20469,6 @@ let tagUI = null,
 // A screen entrance plays when this key changes; online screens count their phase, tab and view.
 mountCardLoading(app);
 mountNextDuelShine(app);
-warmScreenWipe();
 mountMenuFeel(app, (root) =>
   screen === "tag"
     ? [
@@ -21905,7 +21932,7 @@ function relicIndicatorMarkup() {
   return `<div class="active-relic-strip" aria-label="Run relics">${ownedRelics()
     .map((id) => {
       const live = usable.has(id) && !relicNegated(id) && !relicUsed(id);
-      return `<button data-do="relic-detail" data-relic="${id}" class="${relicNegated(id) ? "negated" : ""}${relicUsed(id) ? " used" : ""}${live ? " usable" : ""}"${live ? ' title="Can be activated now"' : ""} aria-label="${esc(content.artifacts[id]?.[0])}: ${relicNegated(id) ? "Negated this duel. " : ""}${relicUsed(id) ? "Used this duel. " : ""}${live ? `${esc(tr("Can be activated now"))}. ` : ""}${esc(content.artifacts[id]?.[2])}">${relicArtwork(relicImage(content.artifactInfo[id].art))}${relicCountBadge(id)}${live ? '<span class="relic-usable-badge" aria-hidden="true"></span>' : ""}</button>`;
+      return `<button data-do="relic-detail" data-relic="${id}" class="${relicNegated(id) ? "negated" : ""}${relicUsed(id) ? " used" : ""}${live ? " usable" : ""}"${live ? ' title="Can be activated now"' : ""} aria-label="${esc(content.artifacts[id]?.[0])}: ${relicNegated(id) ? "Negated this duel. " : ""}${relicUsed(id) ? "Used this duel. " : ""}${live ? `${esc(tr("Can be activated now"))}. ` : ""}${esc(content.artifacts[id]?.[2])}">${relicIconArt(content.artifactInfo[id].art)}${relicCountBadge(id)}${live ? '<span class="relic-usable-badge" aria-hidden="true"></span>' : ""}</button>`;
     })
     .join("")}</div>`;
 }

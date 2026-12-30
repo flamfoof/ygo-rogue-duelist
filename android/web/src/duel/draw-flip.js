@@ -35,17 +35,17 @@ export function drawFlip(deck, hand, { faces, back }) {
     cards.push(card);
     return card.animate(
       [
-        { transform: move(startX, startY, startScale, 0) },
+        { transform: move(startX, startY, startScale, 0), easing: "ease-in" },
         {
           transform: move(startX * 0.45, startY * 0.5 - LIFT_PX, 1.12, 90),
           offset: 0.5,
+          easing: "ease-out",
         },
         { transform: move(0, 0, 1, 180) },
       ],
       {
         duration: DRAW_FLIP_MS,
         delay: index * STAGGER_MS,
-        easing: "ease-out",
         fill: "both",
       },
     );

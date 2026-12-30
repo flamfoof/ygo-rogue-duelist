@@ -257,6 +257,26 @@ for (const seat of [0, 1]) {
       expect(make(true)).toBeLessThan(0);
     });
 
+    // TricMagic, Discord 2026-12-30: it is a Fusion Material Substitute, so its own discard must not count as one.
+    it("King of the Swamp stays in the hand while it is the missing Fusion Material", () => {
+      const make = ({ more = [], deck = ["Polymerization"] } = {}) => {
+        const b = board(seat),
+          { put, me } = b;
+        put("Gaia the Dragon Champion", me, L.EXTRA);
+        for (const name of ["Gaia The Fierce Knight", ...more])
+          put(name, me, L.HAND);
+        for (const name of deck) put(name, me, L.DECK);
+        const king = put("King of the Swamp", me, L.HAND);
+        return b.ctx(idle(me, { activates: [king] })).activation(king, false);
+      };
+      const POLYMERIZATION = "Polymerization",
+        DRAGON = "Curse of Dragon";
+      expect(make()).toBeLessThan(0);
+      expect(make({ more: [DRAGON] })).toBe(104); // the Fusion is ready without it
+      expect(make({ more: ["King of the Swamp"] })).toBe(104); // the second copy stands in
+      expect(make({ deck: [POLYMERIZATION, DRAGON, DRAGON] })).toBe(70); // the other Material is easier to draw
+    });
+
     it("Skull Invitation goes up beside our face-up Dark Room of Nightmare without an LP lead", () => {
       const make = ({ room = true, lp = 8000 } = {}) => {
         const b = board(seat, {

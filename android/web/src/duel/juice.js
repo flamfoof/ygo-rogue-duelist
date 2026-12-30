@@ -465,7 +465,8 @@ export function hit(player, amount, before, survived = false) {
   if (player === 0) buzz(tier >= 4 ? 70 : tier >= 3 ? 45 : 20);
   else if (tier >= 3) buzz(30);
   if (!compat && effectOn("portrait")) portraitHit(player, tier);
-  const killed = !survived && Number.isFinite(before) && before - amount <= 0;
+  // Damage after the last LP is gone (a second burn on the same chain) kills nobody again: one KO, one voice line.
+  const killed = !survived && before > 0 && before - amount <= 0;
   if (killed && effectOn("portrait")) portraitKO(player);
   if (!reduced && !lite && effectOn("impact")) {
     const { x, y } = life

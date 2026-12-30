@@ -1,4 +1,4 @@
-// Sacrifices Must Be Made (shadow relic, relics_dec26, 2026-12-26): during each End Phase the turn player sends 1 card they
+// Sacrifices Must Be Made (shadow relic, relics_dec26, 2026-12-26): as each End Phase ends the turn player sends 1 card they
 // control to the GY, or loses. The CPU never ends its turn with an empty field while it can still put a card there,
 // even a weak one (the user: "even if it means doing something like summoning an exodia piece or setting a normal
 // spell"). duel.js auto() runs this after the CPU picked its move, so it only changes a move that would lose.

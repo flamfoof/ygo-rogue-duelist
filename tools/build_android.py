@@ -62,6 +62,27 @@ def copy(source, destination):
         shutil.copy2(source, destination)
 
 
+RELIC_ICON_PX = 128  # the largest icon is about 60 px wide on a double-density screen
+
+
+def write_relic_icons(relics, icons):
+    """Small WebP copies of the relic pictures for the icon rows (ui-art.js relicIconArt): 64 KB of memory each, not 1 MB."""
+    icons.mkdir(parents=True, exist_ok=True)
+    wanted = set()
+    for source in relics.iterdir():
+        if source.suffix.lower() not in (".png", ".jpg"):
+            continue
+        icon = icons / f"{source.name}.webp"
+        wanted.add(icon)
+        if icon.exists() and icon.stat().st_mtime >= source.stat().st_mtime:
+            continue
+        with Image.open(source) as im:
+            im.thumbnail((RELIC_ICON_PX, RELIC_ICON_PX), Image.Resampling.LANCZOS)
+            im.save(icon, quality=85)
+    for old in set(icons.glob("*.webp")) - wanted:
+        old.unlink()
+
+
 def sync():
     """Regenerates every data file of android/web from the campaign, data/ and assets/ (see the module docstring)."""
     from generate_collector_catalog import generate as generate_collector
@@ -531,6 +552,7 @@ def sync():
                 im.save(dest, quality=85, optimize=True)
         else:
             copy(source, dest)
+    write_relic_icons(PUBLIC / "assets/relics", PUBLIC / "assets/relic-icons")
     for card in game.CARDS + hourfae_cards.CARDS:
         if card["data"]["type"] & 0x80000:
             source = ROOT / "assets/img/cards" / f"{card['id']}.jpg"

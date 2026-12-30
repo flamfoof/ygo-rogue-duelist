@@ -40,7 +40,7 @@ def stall_decks():
 def test_every_deck_with_a_stall_card_is_tagged():
     decks = list(stall_decks())
     assert len(decks) > 40
-    untagged = [deck for deck in decks if stall_weights.weight(*deck) == 1.0]
+    untagged = [deck for deck in decks if deck not in stall_weights.STALL]
     assert not untagged, "add these to assets/data/stall-opponents.json"
 
 

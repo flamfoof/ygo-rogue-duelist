@@ -2,6 +2,7 @@
 // a re-render of the same screen does not replay the entrance.
 // Menu screen entrances and button press depth, shared by solo and online screens.
 // Opacity and translate only, input is never blocked, and the duel board keeps its own presentation.
+import { newEffectsOn } from "../duel/duel-motion.js";
 import { pressLight } from "./press-light.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const FADE_MS = 200;
@@ -61,7 +62,7 @@ function enter(root, progress) {
           ),
         );
     }
-  if (!quiet && root.querySelector(".routes:not(.tag-routes)"))
+  if (newEffectsOn() && root.querySelector(".routes:not(.tag-routes)"))
     list.push(...dealOpponents(root));
   if (progress) for (const animation of list) animation.currentTime = progress;
   return list;

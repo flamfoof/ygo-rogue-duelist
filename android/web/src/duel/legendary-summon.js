@@ -2,7 +2,7 @@
 // with a colour glow, its name is spoken and a theme plays. A monster with an official cut-out picture (cut-in-art.js)
 // bursts in over a slanted band of its colour instead of showing its card art (user, 2026-12-29).
 import { monsterCutOut } from "./cut-in-art.js";
-import { wallMs } from "./duel-motion.js";
+import { legacyAnimations, newEffectsOn, wallMs } from "./duel-motion.js";
 // Card id -> {name, color, hearts?}: the monsters that get the effect, their glow colour, and hearts floating up for Dark Magician Girl.
 export const legendarySummons = {
   77585513: { name: "Jinzo", color: "#d85bff" },
@@ -85,8 +85,13 @@ export const legendarySummons = {
   99551425: { name: "Labyrinth Tank", color: "#7fa6d0" },
   41462083: { name: "Thousand Dragon", color: "#e5aa65" },
   // They have an official Master Duel cut-out (user, 2026-12-29: every monster with one gets the cut-in).
-  9748752: { name: "Caius the Shadow Monarch", color: "#8b68f3" },
-  13756293: { name: "King Dragun", color: "#7fd6a0" },
+  // cutInOnly: they had no effect before, so Legacy Animations shows none.
+  9748752: {
+    name: "Caius the Shadow Monarch",
+    color: "#8b68f3",
+    cutInOnly: true,
+  },
+  13756293: { name: "King Dragun", color: "#7fd6a0", cutInOnly: true },
 };
 // Each monster's name is spoken as its art fades in. Long names and their echo may outlast the window.
 // ms after the start when the monster's name is spoken
@@ -209,7 +214,7 @@ function animateCardArt({ art, label, light }, span, reduced) {
 }
 // Plays the effect over `field` for 3 s of game time and resolves true; false when the card has none or the duel moved on.
 // sound/voice/music are callbacks from mobile.js; paused() stops the countdown; reduced skips the screen shake and zoom.
-// lite (Performance or Compatibility mode) and reduced keep the still card art. Everything is removed afterwards, even when it is interrupted (page hidden, duel left).
+// Without the new effects (duel-motion.js newEffectsOn) the card art shows instead of the cut-out. Everything is removed afterwards, even when it is interrupted (page hidden, duel left).
 export async function playLegendarySummon(
   code,
   {
@@ -221,14 +226,14 @@ export async function playLegendarySummon(
     active = () => true,
     paused = () => false,
     reduced = false,
-    lite = false,
     // A mod's summons.json look (mod-cosmetics-ui.js modSummonTheme) for a monster the game has none for.
     extra = () => null,
   },
 ) {
   const theme = legendarySummons[code] || extra(code);
   if (!theme || !field || !active()) return false;
-  const cutOut = reduced || lite ? null : await monsterCutOut(code);
+  if (theme.cutInOnly && legacyAnimations()) return false;
+  const cutOut = newEffectsOn() ? await monsterCutOut(code) : null;
   if (!active() || !field.isConnected) return false;
   const el = document.createElement("div");
   el.className = "legendary-summon";

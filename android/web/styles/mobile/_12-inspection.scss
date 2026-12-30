@@ -363,7 +363,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-/* Surrender: "Keep dueling" and the button that has to be held (UI idea 46.3). */
+/* The Surrender window: "Keep dueling" beside "Surrender". */
 .surrender-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

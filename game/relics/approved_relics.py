@@ -265,7 +265,7 @@ REGULAR = [
         "machine_duplication",
         "Machine Duplication",
         110,
-        'Once per turn, during your End Phase: Target 1 Machine monster you control; Special Summon 1 "Clone Token" in Attack Position with half that monster\'s ATK and DEF (rounded down).',
+        'Once per turn, at the start of your End Phase: Target 1 Machine monster you control; Special Summon 1 "Clone Token" in Attack Position with half that monster\'s ATK and DEF (rounded down).',
         "Machine Duplication",
     ),
     (

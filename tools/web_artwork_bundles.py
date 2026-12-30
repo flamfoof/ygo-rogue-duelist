@@ -39,6 +39,8 @@ def pack_artwork(out, templates):
         # Boss voice-line MP3s too (v0.2.65 reached 1,022 entries with 69 new voice lines). The game fetches
         # sounds and decodes them (audio-balance.js loadEffect), so a bundled response plays the same.
         + list((out / "assets/sfx/boss").glob("*.mp3"))
+        # Small relic icons (2026-12-30: 400+ pictures).
+        + list((out / "assets/relic-icons").glob("*.webp"))
         # Summon cut-ins (2026-12-29: 65 pictures).
         + list((out / "assets/cutins").rglob("*.webp"))
     )

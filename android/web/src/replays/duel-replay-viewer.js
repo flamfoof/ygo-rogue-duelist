@@ -7,7 +7,7 @@ import { TagDuel } from "../engine/tag-duel.js";
 import { installRandomCards } from "./replays.js";
 import { drawReplayPictures } from "../cards/random-cards.js";
 import { replayVersion } from "../generated/replay-version.js";
-import { relicArtwork, relicImage } from "../cosmetics/ui-art.js";
+import { relicIconArt } from "../cosmetics/ui-art.js";
 import {
   curseIconFile,
   curseStacks,
@@ -156,7 +156,7 @@ export class ReplayViewer extends CPUViewer {
   modifiersMarkup() {
     const { relics, curses } = this.modifiers();
     if (!relics.length && !curses.length) return "";
-    return `<div class="replay-modifiers" aria-label="Relics and curses in this duel">${relics.map((id) => `<button data-cpu="relic" data-id="${esc(id)}" aria-label="${esc(this.content.artifacts[id][0])}">${relicArtwork(relicImage(this.content.artifactInfo[id].art))}</button>`).join("")}${curses.map(({ key, count }) => `<button class="replay-curse" data-cpu="curse" data-id="${esc(key)}" aria-label="${esc(this.content.curses[key][0])}"><img src="${curseIconFile(key)}" alt="">${curseCountBadge(count)}</button>`).join("")}</div>`;
+    return `<div class="replay-modifiers" aria-label="Relics and curses in this duel">${relics.map((id) => `<button data-cpu="relic" data-id="${esc(id)}" aria-label="${esc(this.content.artifacts[id][0])}">${relicIconArt(this.content.artifactInfo[id].art)}</button>`).join("")}${curses.map(({ key, count }) => `<button class="replay-curse" data-cpu="curse" data-id="${esc(key)}" aria-label="${esc(this.content.curses[key][0])}"><img src="${curseIconFile(key)}" alt="">${curseCountBadge(count)}</button>`).join("")}</div>`;
   }
   // True when the duel ended or every recorded answer was applied.
   done() {

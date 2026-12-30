@@ -63,7 +63,6 @@ const TYPE_FLIP = 0x200000;
 const TYPE_EQUIP_SPELL = 0x40002; // TYPE_SPELL | TYPE_EQUIP
 const TYPE_RITUAL_MONSTER = 0x81; // TYPE_MONSTER | TYPE_RITUAL
 const TYPE_RITUAL_SPELL = 0x82; // TYPE_SPELL | TYPE_RITUAL
-const RITUAL_BIT = 0x80; // TYPE_RITUAL alone: a Ritual Monster or a Ritual Spell
 // EDOPro move reasons (REASON_* in constant.lua) and the face-up position bits (POS_FACEUP_ATTACK | POS_FACEUP_DEFENSE).
 const REASON_DESTROY = 0x1;
 const REASON_BATTLE = 0x20;
@@ -103,6 +102,8 @@ const RELIC_HINT_END = 1870000000;
 const RELIC_HINT_BAND = 10000000;
 // HINT hint_type of Lua's HINT_CARD: the card that is applying an effect now, outside a chain.
 const HINT_SHOWS_CARD = 10;
+// Let's Go Gambling's "toss again?" question (id in game/relics/artifact_effects.py, retry_toss).
+const RETRY_TOSS_PROMPT = 0x7f34a1;
 // smart.attackScore at or below this: never make that attack.
 const ATTACK_VETO = -99999;
 // What the ATK of a Defense Position target counts less than an Attack Position one's: beating it deals no damage.
@@ -199,12 +200,6 @@ export class MobileDuel extends DuelEngine {
     this.fieldKnowledge = new FieldKnowledge();
     this.rebornMonsters = new Map();
     this.resolvingChain = 0;
-  }
-  // True while a Ritual Spell resolves and Summons Ritual Monster `code` (mobile.js shows the Ritual Summon effect).
-  isRitualSummon(code) {
-    const isRitual = (id) =>
-      !!(Number(this.data?.[Number(id)]?.type) & RITUAL_BIT);
-    return isRitual(this.resolvingChain) && isRitual(code);
   }
   // Remembers a monster that was picked or moved as a Fusion material (fusionMaterialCandidates), to show what went in.
   trackFusionMaterial(card, { selected = false, moved = false } = {}) {
@@ -420,7 +415,7 @@ export class MobileDuel extends DuelEngine {
         if (firstCode) memory.set(secondKey, firstCode);
         if (secondCode) memory.set(firstKey, secondCode);
       }
-      if (m.type === M.SHUFFLE_SET_CARD)
+      if (m.type === M.SHUFFLE_SET_CARD && m.cards?.length > 1)
         for (const shuffled of m.cards || []) {
           memory.delete(key(shuffled.from));
           memory.delete(key(shuffled.to));
@@ -2120,6 +2115,8 @@ export class MobileDuel extends DuelEngine {
       this.lastDice.open = false;
     // Time Wizard's toss is shown as its roulette wheel (time-wizard-wheel.js); the result is the same coin.
     // The last coin toss and coin call, for Second Coin Toss's redo choice (smart.coinRedo).
+    if (m.type === M.TOSS_COIN || m.type === M.TOSS_DICE)
+      this.lastToss = m.type === M.TOSS_COIN ? "coin" : "dice";
     if (m.type === M.TOSS_COIN)
       this.lastCoin = {
         player: m.player,
@@ -2353,7 +2350,6 @@ export class MobileDuel extends DuelEngine {
               : m.type === M.SPSUMMONING
                 ? "special"
                 : "flip",
-          ritual: m.type === M.SPSUMMONING && this.isRitualSummon(m.code),
           card: {
             controller: m.controller,
             location: m.location,
@@ -6555,6 +6551,21 @@ export class MobileDuel extends DuelEngine {
       this.name(Number(BigInt(m.description) >> 20n)) === "Dice Re-Roll"
     ) {
       const yes = smart.diceRedo(this.lastDice);
+      if (yes !== null) return { type: R.SELECT_YESNO, yes };
+    }
+    // Discord Dec 30: Let's Go Gambling asks after each toss of ours; the default yes tossed a winning coin again.
+    if (
+      m.type === M.SELECT_YESNO &&
+      Number(m.description) === RETRY_TOSS_PROMPT &&
+      this.lastToss
+    ) {
+      const yes =
+        this.lastToss === "coin"
+          ? smart.coinRedo(
+              this.lastCoin,
+              this.coinCall?.player === p ? this.coinCall : null,
+            )
+          : smart.diceRedo(this.lastDice);
       if (yes !== null) return { type: R.SELECT_YESNO, yes };
     }
     if (m.type === M.SELECT_EFFECTYN) {

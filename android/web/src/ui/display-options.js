@@ -338,6 +338,7 @@ export const duelLookPreview = (id) => {
 // to globalThis.frameCap (the frame limiter); the duel theme becomes <html data-duel-theme>.
 export function applyDisplayOptions({
   reduceMotion: reduce = false,
+  legacyAnimations = false,
   textSize = 100,
   uiScale = 0,
   deckColumns = 0,
@@ -362,6 +363,7 @@ export function applyDisplayOptions({
   reduceMotion = !!reduce;
   applyReducedCSS();
   const html = document.documentElement;
+  html.classList.toggle("legacy-animations", !!legacyAnimations); // duel-motion.js newEffectsOn
   html.classList.toggle("text-scaled", textSize !== 100);
   html.style.setProperty("--text-scale", textSize / 100);
   scaleText(textSize !== 100);

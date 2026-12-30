@@ -12,7 +12,7 @@ const HOLD_MS = 1000;
 // A page with one hold button, as small as the module needs: listeners by event name and phase.
 function page(holdMs = HOLD_MS) {
   const listeners = [];
-  const label = { textContent: "Hold to surrender" };
+  const label = { textContent: "Hold to delete" };
   const classes = new Set();
   let ran = 0;
   const button = {
@@ -78,7 +78,7 @@ describe("hold button", () => {
     expect(p.ran()).toBe(0);
     expect(p.label.textContent).toBe("Keep holding");
     vi.advanceTimersByTime(5000);
-    expect(p.label.textContent).toBe("Hold to surrender");
+    expect(p.label.textContent).toBe("Hold to delete");
   });
 
   it("letting go of a long hold too early, then tapping, does nothing", () => {
@@ -130,10 +130,10 @@ describe("hold button", () => {
   });
 
   it("draws its action, time and label", () => {
-    const html = holdButton("Hold to surrender", "surrender-run", HOLD_MS);
-    expect(html).toContain('data-do="surrender-run"');
+    const html = holdButton("Hold to delete", "delete-run", HOLD_MS);
+    expect(html).toContain('data-do="delete-run"');
     expect(html).toContain('data-hold="1000"');
-    expect(html).toContain("Hold to surrender");
+    expect(html).toContain("Hold to delete");
   });
 });
 

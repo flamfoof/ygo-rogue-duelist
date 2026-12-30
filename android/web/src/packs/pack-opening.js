@@ -135,6 +135,7 @@ export function openPacks({
       !!document.querySelector("dialog.pack-theatre[open]"),
     );
     if (active === finish) active = null;
+    rainReady = null; // 73 MB once decoded: only kept while a pack is open (Leaf's iPad, Discord 2026-12-30)
     done();
   };
   active = finish;

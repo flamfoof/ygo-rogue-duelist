@@ -291,6 +291,15 @@ describe("Dec 26 wish shadow relics in the core", () => {
     expect(duel.finished?.player).toBe(0);
   });
 
+  it("Sacrifices Must Be Made: comes after every other End Phase effect (user, 2026-12-30)", () => {
+    const destroyed = `${toField(KURIBOH, 0)} local d=Effect.GlobalEffect() d:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) d:SetCode(EVENT_PHASE|PHASE_END) d:SetCountLimit(1) d:SetOperation(function() Duel.Destroy(Duel.GetFieldGroup(0,LOCATION_ONFIELD,0),REASON_EFFECT) end) Duel.RegisterEffect(d,0)`;
+    play("sacrifices", { setup: destroyed });
+    // The effect took the only monster first, so nothing was left to send.
+    expect(count(KURIBOH, 0, L.GRAVE)).toBe(1);
+    expect(duel.finished?.player).toBe(1);
+    expect(Number(duel.finished?.reason)).toBe(SACRIFICE_WIN);
+  });
+
   it("Sacrifices Must Be Made: the CPU Sets a card instead of ending with an empty field", () => {
     const stub = {
       aiModifiers: { activeRelics: [[], [SACRIFICE_RELIC]] },

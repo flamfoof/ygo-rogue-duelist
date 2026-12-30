@@ -1,4 +1,4 @@
-// Dec 26 (UI ideas 40.3, 44, 45.3, 46.3): the duel's Options window with its sound sliders, "Hold to surrender" and
+// Dec 26 (UI ideas 40.3, 44, 45.3, 46.3): the duel's Options window with its sound sliders, the Surrender window and
 // "Send a Flag" with the kind of flag at the start of the report.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -54,12 +54,13 @@ describe("duel Options", () => {
 });
 
 describe("surrender", () => {
-  it("only surrenders when the button is held, and offers a way back", () => {
+  it("surrenders with a normal tap, and offers a way back", () => {
     const html = surrenderMarkup("This ends the current run.", "resume-duel");
     expect(html).toContain('data-do="resume-duel">Keep dueling');
-    expect(html).toMatch(/data-do="confirm-surrender" data-hold="1000"/);
+    expect(html).toContain('data-do="confirm-surrender">Surrender');
+    expect(html).not.toContain("data-hold");
   });
-  it("is held in every duel that can be surrendered", () => {
+  it("asks first in every duel that can be surrendered", () => {
     expect(source).not.toMatch(/duelConfirm\([^)]*confirm-surrender/);
     expect(source.match(/surrenderMarkup\(/g).length).toBe(3); // solo, Tag, Draft and Ultimate Collector rooms
   });

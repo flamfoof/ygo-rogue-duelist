@@ -111,11 +111,6 @@
       "script": "goat/c504700153.lua",
       "desc": "Discard 1 card from your hand. During this turn, any damage you take from your opponent becomes 0."
     },
-    "47355498": {
-      "name": "Necrovalley",
-      "script": "pre-errata/c511002998.lua",
-      "desc": "All \"Gravekeeper's\" monsters gain 500 ATK/DEF. Cards in the Graveyard cannot be banished. Negate any card effect that would move a card in the Graveyard, other than itself, to a different place."
-    },
     "65622692": {
       "name": "Y-Dragon Head",
       "script": "pre-errata/c511002852.lua",

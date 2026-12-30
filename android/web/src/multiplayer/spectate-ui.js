@@ -885,13 +885,11 @@ export class SpectateUI {
         turnLimit: true,
       };
     const visuals = engine.visuals.splice(0),
-      cues = this.fresh ? [] : engine.spectatorCues(visuals);
+      hands = this.kind === "tag",
+      cues = this.fresh ? [] : engine.spectatorCues(visuals, { hands });
     this.fresh = false;
     this.presented = Promise.resolve(
-      this.onDuel(
-        engine.spectatorSnapshot({ hands: this.kind === "tag" }),
-        cues,
-      ),
+      this.onDuel(engine.spectatorSnapshot({ hands }), cues),
     ).catch((error) => console.warn("Spectated duel:", error.message));
   }
   // Back to the between-duels screen, after the last blows of a finished duel have played.

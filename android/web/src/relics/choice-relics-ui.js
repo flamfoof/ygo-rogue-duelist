@@ -98,14 +98,14 @@ export function relicOfferMarkup(
 
 // The run's relics as a strip above the Relic Picker's offers (user, 2026-12-25; first asked for by Kenny, Discord
 // Dec 22): always in sight while choosing. A tap on one shows its effect under the strip (showOwnedRelic).
-export function ownedRelicStrip(content, run, { relicImage, relicArtwork }) {
+export function ownedRelicStrip(content, run, { relicIconArt }) {
   const copies = new Map();
   for (const key of run?.artifacts || [])
     if (content.artifacts[key]) copies.set(key, (copies.get(key) || 0) + 1);
   if (!copies.size) return "";
   const icon = ([key, count]) => {
     const name = safe(content.artifacts[key][0]);
-    return `<button type="button" data-do="owned-relic" data-relic="${safe(key)}" aria-pressed="false" aria-label="${name}" title="${name}">${relicArtwork(relicImage(content.artifactInfo?.[key]?.art), 'loading="lazy" decoding="async"')}${count > 1 ? `<span class="relic-count">×${count}</span>` : ""}</button>`;
+    return `<button type="button" data-do="owned-relic" data-relic="${safe(key)}" aria-pressed="false" aria-label="${name}" title="${name}">${relicIconArt(content.artifactInfo?.[key]?.art, 'loading="lazy" decoding="async"')}${count > 1 ? `<span class="relic-count">×${count}</span>` : ""}</button>`;
   };
   return `<div class="owned-relics"><small>Your relics</small><div class="owned-relic-icons">${[...copies].map(icon).join("")}</div><div class="owned-relic-text" aria-live="polite" hidden></div></div>`;
 }

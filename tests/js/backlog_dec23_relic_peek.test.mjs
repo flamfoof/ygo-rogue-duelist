@@ -27,8 +27,7 @@ const content = {
   artifactInfo: { lucky: { art: "lucky_art" }, dice: {} },
 };
 const art = {
-  relicImage: (a) => `img/${a}.png`,
-  relicArtwork: (src) => `<img src="${src}">`,
+  relicIconArt: (id) => `<img src="img/${id}.png">`,
 };
 
 describe("Relic Picker: the run's relics above the offers", () => {

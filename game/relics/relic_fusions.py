@@ -394,7 +394,7 @@ FUSED = [
     (
         "machine_kings_coating",
         "Machine King's Coating",
-        'Once per Duel, during either player\'s Standby Phase, if you have "Metalmorph" in your Deck: Add it to your hand. Machine monsters you control gain 600 ATK. Once per turn, during your End Phase: Target 1 face-up Machine monster you control; Special Summon 1 "Clone Token" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent\'s monster by battle: Special Summon 1 monster that mentions "Metalmorph" from your hand or Deck, ignoring its Summoning conditions.',
+        'Once per Duel, during either player\'s Standby Phase, if you have "Metalmorph" in your Deck: Add it to your hand. Machine monsters you control gain 600 ATK. Once per turn, at the start of your End Phase: Target 1 face-up Machine monster you control; Special Summon 1 "Clone Token" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent\'s monster by battle: Special Summon 1 monster that mentions "Metalmorph" from your hand or Deck, ignoring its Summoning conditions.',
         "Perfect Machine King",
         ("gear", "machine_duplication", "metal_coating"),
     ),

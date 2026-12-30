@@ -22,7 +22,10 @@ const START_LP = 8000,
   HAND_SIZE = 5;
 const KURIBOH = id("Kuriboh"),
   CANNON = id("Cannon Soldier"),
-  MAHARAGHI = id("Maharaghi");
+  MAHARAGHI = id("Maharaghi"),
+  LIMITER_REMOVAL = id("Limiter Removal");
+const CLONE_TOKEN = 190000059; // the relics' own Token (data/custom-tokens.json)
+const CANNON_ATK = 1400; // doubled by Limiter Removal, then halved for the copy
 const TOKEN_RELICS = ["machine_duplication", "machine_kings_coating"];
 const scripts = JSON.parse(
   execFileSync(
@@ -44,7 +47,11 @@ const duel = await new MobileDuel([
   json("android/web/public/scripts.json"),
 ]);
 // Plays `turns` turns with `code` on player 0's field from the start; `seen` gets every prompt before it is answered.
-function play(code, { script = "", turns = 1, seen = () => {} }) {
+// `answer` may answer a prompt itself.
+function play(
+  code,
+  { script = "", turns = 1, seen = () => {}, answer = () => null },
+) {
   const setup = `local s=Effect.GlobalEffect() s:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) s:SetCode(EVENT_PHASE_START|PHASE_DRAW) s:SetOperation(function(e) e:Reset() Duel.MoveToField(Duel.CreateToken(0,${code}),0,0,LOCATION_MZONE,POS_FACEUP_ATTACK,true) end) Duel.RegisterEffect(s,0)`;
   const deck = Array.from({ length: DECK_SIZE }, () => KURIBOH);
   duel.start(
@@ -61,7 +68,9 @@ function play(code, { script = "", turns = 1, seen = () => {} }) {
   for (let i = 0; i < 2000 && duel.pending && duel.turn <= turns; i++) {
     const prompt = duel.pending;
     seen(prompt);
-    if (prompt.type === M.SELECT_IDLECMD)
+    const own = answer(prompt);
+    if (own) duel.respond(own);
+    else if (prompt.type === M.SELECT_IDLECMD)
       duel.respond({
         type: R.SELECT_IDLECMD,
         action: prompt.to_ep ? I.TO_EP : I.TO_BP,
@@ -86,6 +95,30 @@ describe("Machine Token relics", () => {
       .query(0, L.MZONE)
       .filter((card) => card?.code && card.code !== CANNON);
     expect(tokens).toHaveLength(1);
+  });
+  // User, 2026-12-30: at the very start of the End Phase, so before Limiter Removal destroys the monster it doubled.
+  it.each([
+    ["machine_duplication", CANNON_ATK],
+    ["machine_kings_coating", null],
+  ])("%s copies before End Phase effects destroy the monster", (relic, atk) => {
+    const limiter = `local l=Effect.GlobalEffect() l:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) l:SetCode(EVENT_PHASE_START|PHASE_MAIN1) l:SetOperation(function(e) e:Reset() Duel.MoveToField(Duel.CreateToken(0,${LIMITER_REMOVAL}),0,0,LOCATION_SZONE,POS_FACEDOWN,true) end) Duel.RegisterEffect(l,0)`;
+    let used = false;
+    play(CANNON, {
+      script: `${limiter}\n${scripts[relic]}`,
+      answer: (prompt) => {
+        const index =
+          prompt.type === M.SELECT_IDLECMD && prompt.player === 0
+            ? prompt.activates.findIndex((c) => c.code === LIMITER_REMOVAL)
+            : -1;
+        if (index < 0) return null;
+        used = true;
+        return { type: R.SELECT_IDLECMD, action: I.SELECT_ACTIVATE, index };
+      },
+    });
+    expect(used).toBe(true);
+    const field = duel.query(0, L.MZONE).filter((card) => card?.code);
+    expect(field.map((card) => card.code)).toEqual([CLONE_TOKEN]);
+    if (atk) expect(field[0].attack).toBe(atk);
   });
 });
 

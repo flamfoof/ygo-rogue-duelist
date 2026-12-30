@@ -11205,7 +11205,7 @@ dialog:has(.coin-bonuses)::backdrop {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-/* Surrender: "Keep dueling" and the button that has to be held (UI idea 46.3). */
+/* The Surrender window: "Keep dueling" beside "Surrender". */
 .surrender-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -35983,6 +35983,106 @@ html.compatibility-mode .shop-product.shop-deck::before {
   justify-content: center;
 }
 
+/* What a chain offer asks (mobile.js reactionPanel): a long card name takes a second line instead of being cut. */
+.reaction-prompt .prompt-relic {
+  flex-wrap: wrap;
+}
+
+.reaction-prompt .prompt-relic b {
+  white-space: normal;
+}
+
+/* Arabic runs right to left here, or the ✓ would stand beside the words for ✕. */
+.reaction-prompt .selection-status {
+  unicode-bidi: plaintext;
+}
+
+.reaction-prompt[hidden] {
+  display: none;
+}
+
+/* ✓ and ✕, or the controller's own buttons while one is in use (reaction-prompt.js noteMarkup). */
+.reaction-prompt .prompt-pad {
+  display: none;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+
+.pad-active .reaction-prompt .prompt-pad {
+  display: inline-block;
+}
+
+.pad-active .reaction-prompt .prompt-sign {
+  display: none;
+}
+
+/* Phones, and any window left with a phone's room by UI Scale (screen-size.js): only the question, the card and a cut-off
+   effect, so the popup leaves the hand and the ✓ and ✕ in view. The whole card text is in the card details. */
+:root:is(.very-short-screen, :not(.wide-rows)) .reaction-prompt {
+  /* Centered in the room beside the opponent's portrait at the top, or Log and Options at the bottom. */
+  left: 6px;
+  right: 52px;
+  width: auto;
+  max-width: none;
+  transform: none;
+}
+:root:is(.very-short-screen, :not(.wide-rows)) .reaction-prompt .field-selection-panel {
+  box-sizing: border-box;
+  padding: 4px 8px;
+  overflow: hidden;
+  /* It grows with UI Scale up to 125%: at 200% it hid the field. */
+  zoom: min(1, 1.25 / var(--ui-scale, 1));
+}
+:root:is(.very-short-screen, :not(.wide-rows)) .reaction-prompt .selection-status {
+  display: none;
+}
+:root:is(.very-short-screen, :not(.wide-rows)) .reaction-prompt .prompt-relic {
+  margin: 0;
+}
+:root:is(.very-short-screen, :not(.wide-rows)) .reaction-prompt .prompt-relic small {
+  display: inline;
+  letter-spacing: 0;
+}
+:root:is(.very-short-screen, :not(.wide-rows)) .reaction-prompt strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* On its side, one row: the effect goes beside the card's name, and an effect without room there is left out. */
+:root.very-short-screen.wide-rows .reaction-prompt .field-selection-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 10px;
+  max-height: 38px;
+}
+:root.very-short-screen.wide-rows .reaction-prompt .prompt-relic {
+  flex-wrap: nowrap;
+  min-height: 28px;
+}
+:root.very-short-screen.wide-rows .reaction-prompt .prompt-relic b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:root.very-short-screen.wide-rows .reaction-prompt strong {
+  display: block;
+  flex: 1 1 6em;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Upright, Log and Options stand side by side. */
+:root:not(.wide-rows) .reaction-prompt:not(.hand-pick) {
+  right: 100px;
+}
+
 /* Drag to attack (attack-drag.js, user 2026-11-21). Outlines and transforms only, so a drag stays cheap on old phones. */
 .duel .zone.can-attack,
 .zone.can-attack-next {
@@ -46859,8 +46959,8 @@ button.main-action small {
     height: 106px;
   }
 }
-/* Effects of the visual upgrades (user, 2026-12-29): Summon cut-in, Ritual Summon, card falls, chain card, attack cuts,
-   turn band, draw, screen wipe, route tiles, deck flights, press light and card loading frame. Everything here is moved by
+/* Effects of the visual upgrades (user, 2026-12-29): Summon cut-in, attack cuts, draw, New Run hexagons, route tiles, deck
+   flights, press light and card loading frame. Everything here is moved by
    script with transform and opacity only; the modules are named beside each block. */
 /* Summon cut-in with an official cut-out (legendary-summon.js). */
 .legendary-summon.cut-in {
@@ -46892,99 +46992,10 @@ button.main-action small {
   font-style: italic;
 }
 
-/* Ritual Summon (ritual-summon.js). */
-.ritual-circle {
-  color: #bcdff6;
-}
-
-.ritual-circle svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.ritual-pillar {
-  background: linear-gradient(90deg, transparent, rgba(223, 241, 255, 0.8156862745) 50%, transparent);
-  border-radius: 50%/12%;
-}
-
-/* A falling card's shadow (duel-motion.js dropCard). */
-.drop-shadow {
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.8), transparent 70%);
-}
-
-/* A Spell or Trap in the chain: the card alone (chain-card.js). Its text stays for screen readers. */
-.chain-cue.card-only {
-  inset: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-}
-
-.chain-cue.card-only img {
-  height: min(62%, 46vh);
-  height: min(62%, 46dvh);
-  max-height: none;
-  border-radius: 6px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7333333333);
-}
-
-.chain-cue.card-only div {
-  position: absolute;
-  inset: auto 0 6%;
-  justify-items: center;
-  color: #fff;
-}
-
-.chain-cue.card-only:not(.captioned) div,
-.chain-cue.card-only strong {
-  opacity: 0;
-}
-
-.chain-cue.card-only strong {
-  position: absolute;
-}
-
 /* Attack cuts (battle-slash.js). */
 .attack-slash {
   background: linear-gradient(transparent, var(--fx-color) 30%, #fff 50%, var(--fx-color) 70%, transparent);
   clip-path: polygon(0 50%, 45% 0, 100% 50%, 45% 100%);
-}
-
-/* Turn band (turn-band.js). The banner clips it to the field; the strip crosses the whole field and leaves it. */
-.duel-cue.turn-band {
-  inset: 30% 0;
-  padding: 0;
-  overflow: hidden;
-  background: none;
-  border: 0;
-  animation: none;
-}
-
-.turn-band-strip {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3%;
-  background: linear-gradient(90deg, transparent, var(--band-color) 14% 86%, transparent);
-}
-
-.turn-band-strip img {
-  height: 100%;
-  width: 34%;
-  object-fit: contain;
-  object-position: bottom;
-}
-
-.turn-band-strip strong {
-  color: #fff;
-  font-style: italic;
-}
-
-.turn-band.enemy .turn-band-strip {
-  flex-direction: row-reverse;
 }
 
 /* A drawn card with its two faces (draw-flip.js). */
@@ -47003,43 +47014,17 @@ button.main-action small {
   transform: rotateY(180deg);
 }
 
-/* Hexagon wipe between screens (screen-wipe.js): one strip at half size, scaled up. */
-.screen-wipe {
+/* The hexagons over the start of a new run (hexagon-curtain.js). */
+.hexagon-curtain {
   position: fixed;
   inset: 0;
   z-index: 1200;
-  overflow: hidden;
-}
-
-.screen-wipe.leaving {
-  pointer-events: none;
-}
-
-.screen-wipe > div {
-  display: flex;
-  width: max-content;
-  height: 50%;
-  transform-origin: 0 0;
-  will-change: transform;
-}
-
-.screen-wipe i,
-.screen-wipe b {
+  width: 100%;
   height: 100%;
-  background: url("assets/effects/hex-fill.webp") 0 0/70px 121px;
 }
 
-.screen-wipe b {
-  width: var(--solid);
-}
-
-.screen-wipe i {
-  width: 210px;
-  background: url("assets/effects/hex-edge.webp") 0 0/210px 121px;
-}
-
-.screen-wipe b + i {
-  transform: scaleX(-1);
+.hexagon-curtain.leaving {
+  pointer-events: none;
 }
 
 /* Route screen: a revealed opponent's burst (encounter-reveal.js) and the start button's swords. */
@@ -47052,7 +47037,7 @@ button.main-action small {
   transition: scale 0.15s;
 }
 
-.opponent > .primary:hover .start-swords {
+html:not(.legacy-animations) .opponent > .primary:hover .start-swords {
   scale: 1.12;
 }
 
@@ -47066,16 +47051,27 @@ button.main-action small {
   border-radius: 6px;
 }
 
-/* Light from the pressed point of a button (press-light.js). */
-.press-light {
-  position: fixed;
-  z-index: 1100;
+/* Light from the pressed point of a button (press-light.js). It is a layer inside the button, so it moves with it. */
+.press-lit {
+  position: relative;
+}
+
+press-light {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
+  border-radius: inherit;
   pointer-events: none;
 }
 
-.press-light i {
+press-light::after {
+  content: "";
   position: absolute;
+  left: var(--light-x);
+  top: var(--light-y);
+  width: var(--light-size);
+  height: var(--light-size);
+  margin: calc(var(--light-size) / -2);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.5490196078), rgba(188, 223, 246, 0.3019607843) 45%, transparent 70%);
 }

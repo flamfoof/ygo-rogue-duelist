@@ -403,12 +403,14 @@ def settings(saved=None):
         ),
         autoPlacementSet=bool(saved.get("autoPlacementSet", False)),
         explainActions=bool(saved.get("explainActions", True)),
+        explainPrompts=bool(saved.get("explainPrompts", False)),
         deckStacks=(
             saved.get("deckStacks")
             if isinstance(saved.get("deckStacks"), bool)
             else None
         ),
         reduceMotion=bool(saved.get("reduceMotion", False)),
+        legacyAnimations=bool(saved.get("legacyAnimations", False)),
         japaneseNames=bool(saved.get("japaneseNames", False)),
         duelMusic=(
             lambda v: (

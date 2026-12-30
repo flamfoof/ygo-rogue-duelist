@@ -1105,6 +1105,8 @@ def jin_trio(fused: bool = False) -> str:
     they activate, and if it is, destroy that card (Paradox Brothers on Discord, Dec 16; user, Dec 19: "Change the relic to negate a
     trap or monster effect and destroy that card"; it returned Spells to the hand, so the CPU just cast them again); 3. once per turn (shared): Special Summon Gate Guardian from
     the Deck, ignoring its Summoning conditions.
+    The effects work only while the relic's owner controls the card (IsControler(0)): a Suijin the opponent took must not
+    use them (flag of Dec 30).
     D.NegateActivation / D.Destroy keep passives' automatic relic hint out of the `if` (one hint, from the marker).
     """
     holders = GATE_TRIO + ((GATE_GUARDIAN, GATE_GUARDIAN_F) if fused else ())
@@ -1119,21 +1121,21 @@ local function tier(tp) local n=0 for _,code in ipairs(TRIO) do if D.IsExistingM
 local function gate(e,tp) return function(x) return x:IsCode({GATE_GUARDIAN}) and x:IsCanBeSpecialSummoned(e,0,tp,true,false) end end
 {start}
  local a=Effect.CreateEffect(c) a:SetType(EFFECT_TYPE_SINGLE|EFFECT_TYPE_CONTINUOUS) a:SetCode(EVENT_BATTLE_START) a:SetProperty(EFFECT_FLAG_UNCOPYABLE)
- a:SetCondition(function(e) local h=e:GetHandler() local t=Duel.GetAttackTarget() return Duel.GetAttacker()==h and t~=nil and t:IsControler(1-h:GetControler()) and t:IsRelateToBattle() and tier(h:GetControler())>=1 end)
+ a:SetCondition(function(e) local h=e:GetHandler() local t=Duel.GetAttackTarget() return h:IsControler(0) and Duel.GetAttacker()==h and t~=nil and t:IsControler(1-h:GetControler()) and t:IsRelateToBattle() and tier(h:GetControler())>=1 end)
  a:SetOperation(function(e) local t=Duel.GetAttackTarget() if not t or not t:IsRelateToBattle() then return end --[[relic-hint]]
   local x=Effect.CreateEffect(e:GetHandler()) x:SetType(EFFECT_TYPE_SINGLE) x:SetCode(EFFECT_SET_ATTACK_FINAL) x:SetValue(0) x:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END) t:RegisterEffect(x) end)
  c:RegisterEffect(a)
  local q=Effect.CreateEffect(c) q:SetDescription(1117) q:SetCategory(CATEGORY_NEGATE|CATEGORY_DESTROY) q:SetType(EFFECT_TYPE_QUICK_O) q:SetCode(EVENT_CHAINING)
  q:SetProperty(EFFECT_FLAG_UNCOPYABLE|EFFECT_FLAG_DAMAGE_STEP|EFFECT_FLAG_DAMAGE_CAL) q:SetRange(LOCATION_MZONE) q:SetCountLimit(1)
  q:SetCondition(function(e,tp,eg,ep,ev,re,r,rp) local h=e:GetHandler()
-  return rp==1-tp and Duel.GetTurnPlayer()==1-tp and h:IsFaceup() and not h:IsStatus(STATUS_BATTLE_DESTROYED) and (re:IsActiveType(TYPE_MONSTER) or re:IsActiveType(TYPE_TRAP)) and Duel.IsChainNegatable(ev) and tier(tp)>=2 end)
+  return h:IsControler(0) and rp==1-tp and Duel.GetTurnPlayer()==1-tp and h:IsFaceup() and not h:IsStatus(STATUS_BATTLE_DESTROYED) and (re:IsActiveType(TYPE_MONSTER) or re:IsActiveType(TYPE_TRAP)) and Duel.IsChainNegatable(ev) and tier(tp)>=2 end)
  q:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) if chk==0 then return true end Duel.SetOperationInfo(0,CATEGORY_NEGATE,eg,1,0,0)
   local rc=re:GetHandler() if rc:IsDestructable() and rc:IsRelateToEffect(re) then Duel.SetOperationInfo(0,CATEGORY_DESTROY,eg,1,0,0) end end)
  q:SetOperation(function(e,tp,eg,ep,ev,re,r,rp) local rc=re:GetHandler() --[[relic-hint]]
   if D.NegateActivation(ev) and rc:IsRelateToEffect(re) then D.Destroy(rc,REASON_EFFECT) end end)
  c:RegisterEffect(q)
  local s=Effect.CreateEffect(c) s:SetDescription(1120) s:SetCategory(CATEGORY_SPECIAL_SUMMON) s:SetType(EFFECT_TYPE_IGNITION) s:SetProperty(EFFECT_FLAG_UNCOPYABLE) s:SetRange(LOCATION_MZONE)
- s:SetCondition(function(e,tp) return summoned~=Duel.GetTurnCount() and tier(tp)>=3 end)
+ s:SetCondition(function(e,tp) return e:GetHandler():IsControler(0) and summoned~=Duel.GetTurnCount() and tier(tp)>=3 end)
  s:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk) if chk==0 then return D.GetLocationCount(tp,LOCATION_MZONE)>0 and D.IsExistingMatchingCard(gate(e,tp),tp,LOCATION_DECK,0,1,nil) end
   Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_DECK) end)
  s:SetOperation(function(e,tp) summoned=Duel.GetTurnCount() if D.GetLocationCount(tp,LOCATION_MZONE)<1 then return end

@@ -103,7 +103,8 @@ export class FieldKnowledge {
       for (const memory of this.seats)
         if (memory.get(this.key(m)) !== m.code) memory.delete(this.key(m));
     }
-    if (m.type === M.SHUFFLE_SET_CARD) {
+    // One card shuffled alone is still the card everyone saw (flag of Dec 30: Wandering Mummy with no other Set monster).
+    if (m.type === M.SHUFFLE_SET_CARD && m.cards?.length > 1) {
       for (const memory of this.seats)
         for (const c of m.cards || []) {
           memory.delete(this.key(c.from));

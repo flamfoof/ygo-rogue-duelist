@@ -28337,7 +28337,7 @@
  ],
  "47355498": [
   "Necrovalley",
-  "Semua monster \"Gravekeeper's\" mendapat 500 ATK dan DEF. Kartu di GY tidak dapat di-banish. Jika efek kartu akan memindahkan kartu selain kartu itu sendiri dari GY ke tempat lain, negasikan efek itu.",
+  "Semua monster \"Gravekeeper's\" mendapat 500 ATK dan DEF. Kartu di GY tidak dapat di-banish. Negasikan efek kartu apa pun yang akan memindahkan kartu di GY ke tempat lain. Negasikan efek kartu apa pun yang mengubah Type atau Attribute di GY.",
   [
    "",
    "",
@@ -47140,7 +47140,7 @@
  ],
  "190000052": [
   "Moth LV1",
-  "Selama Standby Phase-mu: Korbankan kartu ini; Special Summon 1 \"Moth LV2\" dari tangan atau Deck-mu. Kamu tidak dapat mengaktifkan efek ini pada giliran kartu ini di-Summon.",
+  "Selama kartu ini face-up di field, kartu ini juga dianggap sebagai \"Petit Moth\". Selama Standby Phase-mu: Kamu dapat mengorbankan kartu ini; Special Summon 1 \"Moth LV2\" dari tangan atau Deck-mu. Kamu tidak dapat mengaktifkan efek ini pada giliran kartu ini di-Summon.",
   []
  ],
  "190000053": [

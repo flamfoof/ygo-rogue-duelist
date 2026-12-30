@@ -1,0 +1,233 @@
+{
+ "_comment": [
+  "Opponents that appear less often because one player's decks make up so much of the pool (user, 2026-12-30: \"make all of UBY's decks less likely to appear in general\"): every deck submitted by UberTrainer3000, in every tier.",
+  "weight multiplies the stall weight (stall-opponents.json). Read by stall_weights.py; tests/python/test_rarer_opponents.py checks that new decks by the same player are listed."
+ ],
+ "weight": 0.5,
+ "opponents": [
+  {
+   "opponent": 211,
+   "name": "Miho Nosaka"
+  },
+  {
+   "opponent": 215,
+   "name": "Card Shop Manager"
+  },
+  {
+   "opponent": 216,
+   "name": "Shadow Coliseum Manager"
+  },
+  {
+   "opponent": 222,
+   "name": "Heishin"
+  },
+  {
+   "opponent": 224,
+   "name": "Orichalcos Soldier"
+  },
+  {
+   "opponent": 231,
+   "name": "Mythic Dragon"
+  },
+  {
+   "opponent": 337,
+   "name": "Darknite"
+  },
+  {
+   "opponent": 338,
+   "name": "Desert Mage"
+  },
+  {
+   "opponent": 340,
+   "name": "Earu"
+  },
+  {
+   "opponent": 341,
+   "name": "Forest Mage"
+  },
+  {
+   "opponent": 344,
+   "name": "High Mage Anubisius"
+  },
+  {
+   "opponent": 345,
+   "name": "High Mage Atenza"
+  },
+  {
+   "opponent": 346,
+   "name": "High Mage Kepura"
+  },
+  {
+   "opponent": 347,
+   "name": "High Mage Martis"
+  },
+  {
+   "opponent": 348,
+   "name": "High Mage Secmeton"
+  },
+  {
+   "opponent": 350,
+   "name": "Labyrinth Mage"
+  },
+  {
+   "opponent": 351,
+   "name": "Mage Soldier"
+  },
+  {
+   "opponent": 353,
+   "name": "Meadow Mage"
+  },
+  {
+   "opponent": 354,
+   "name": "Mountain Mage"
+  },
+  {
+   "opponent": 356,
+   "name": "Neku"
+  },
+  {
+   "opponent": 358,
+   "name": "Nitemare"
+  },
+  {
+   "opponent": 359,
+   "name": "Ocean Mage"
+  },
+  {
+   "opponent": 360,
+   "name": "Old Man"
+  },
+  {
+   "opponent": 365,
+   "name": "Sebek"
+  },
+  {
+   "opponent": 368,
+   "name": "Ushio"
+  },
+  {
+   "opponent": 369,
+   "name": "Villager 1"
+  },
+  {
+   "opponent": 370,
+   "name": "Villager 2"
+  },
+  {
+   "opponent": 371,
+   "name": "Villager 3"
+  },
+  {
+   "opponent": 372,
+   "name": "Witty Phantom"
+  },
+  {
+   "opponent": 390,
+   "name": "Adena's Nursemaid"
+  },
+  {
+   "opponent": 391,
+   "name": "Aileen Rao"
+  },
+  {
+   "opponent": 392,
+   "name": "Blue"
+  },
+  {
+   "opponent": 393,
+   "name": "Bob McGuire"
+  },
+  {
+   "opponent": 394,
+   "name": "Continuous Bomber"
+  },
+  {
+   "opponent": 395,
+   "name": "Curator Kanekura"
+  },
+  {
+   "opponent": 396,
+   "name": "Daimon"
+  },
+  {
+   "opponent": 398,
+   "name": "Hirutani"
+  },
+  {
+   "opponent": 399,
+   "name": "Imori"
+  },
+  {
+   "opponent": 400,
+   "name": "Industrial Illusions Photographer"
+  },
+  {
+   "opponent": 401,
+   "name": "Johnny Gale"
+  },
+  {
+   "opponent": 402,
+   "name": "Kaoruko Himekoji"
+  },
+  {
+   "opponent": 403,
+   "name": "Kekeru Goyu"
+  },
+  {
+   "opponent": 404,
+   "name": "Kokorano"
+  },
+  {
+   "opponent": 405,
+   "name": "Kurijada"
+  },
+  {
+   "opponent": 406,
+   "name": "Mayumi"
+  },
+  {
+   "opponent": 407,
+   "name": "Miyuki Sakurai"
+  },
+  {
+   "opponent": 408,
+   "name": "Mr. Karita"
+  },
+  {
+   "opponent": 409,
+   "name": "Ms. Chono"
+  },
+  {
+   "opponent": 410,
+   "name": "Old Man Dentures"
+  },
+  {
+   "opponent": 411,
+   "name": "Puzzle Buyer"
+  },
+  {
+   "opponent": 412,
+   "name": "Ridley Sheldon"
+  },
+  {
+   "opponent": 413,
+   "name": "Ryuichi Fuwa"
+  },
+  {
+   "opponent": 414,
+   "name": "Shotaro Akaboshi"
+  },
+  {
+   "opponent": 415,
+   "name": "Shougo Aoyama"
+  },
+  {
+   "opponent": 416,
+   "name": "Street Fighter"
+  },
+  {
+   "opponent": 417,
+   "name": "Warashibe"
+  }
+ ]
+}

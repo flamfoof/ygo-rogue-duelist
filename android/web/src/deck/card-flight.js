@@ -1,16 +1,12 @@
 // Cards flying into the deck (user, 2026-12-29): bought cards from their shop tile to the Edit deck button, and a card
 // tapped in the split deck editor from one pane to the other. Imported by mobile.js.
-import { motionPreferences, overlay, transient } from "../duel/duel-motion.js";
+import { newEffectsOn, overlay, transient } from "../duel/duel-motion.js";
 import { pageRect } from "../ui/ui-zoom.js";
 const TO_BUTTON_MS = 520;
 const TO_PANE_MS = 280;
 const STAGGER_MS = 80;
 const MOST_FLIGHTS = 6;
 const SNAP_MS = 260;
-const still = () => {
-  const { reduced, lite } = motionPreferences();
-  return reduced || lite;
-};
 const middle = (rect) => ({
   x: rect.left + rect.width / 2,
   y: rect.top + rect.height / 2,
@@ -29,23 +25,24 @@ function fly(src, from, to, { scale, duration, delay = 0, fade = 1 }) {
   return transient(
     card,
     [
-      { transform: "none", opacity: 1 },
+      { transform: "none", opacity: 1, easing: "ease-in" },
       {
         transform: `translate(${x * 0.45}px,${y * 0.45 - 40}px) scale(${(1 + scale) / 2 + 0.1}) rotate(-5deg)`,
         opacity: 1,
         offset: 0.45,
+        easing: "ease-out",
       },
       {
         transform: `translate(${x}px,${y}px) scale(${scale})`,
         opacity: fade,
       },
     ],
-    { duration, delay, easing: "ease-in-out", fill: "backwards" },
+    { duration, delay, fill: "backwards" },
   );
 }
 // Flies the pictures of the bought shop tiles into the deck button, which gives a small jump.
 export function flyPurchases(pictures, button) {
-  if (!button || still()) return;
+  if (!button || !newEffectsOn()) return;
   const to = pageRect(button);
   const flights = pictures.slice(0, MOST_FLIGHTS).map((img, index) =>
     fly(img.currentSrc || img.src, pageRect(img), to, {
@@ -68,7 +65,7 @@ export function flyPurchases(pictures, button) {
 // nothing will fly.
 export function tappedCard(tile, code) {
   const img = tile.querySelector("img");
-  if (!img || still() || !tile.closest(".deck-split")) return null;
+  if (!img || !newEffectsOn() || !tile.closest(".deck-split")) return null;
   return {
     code,
     src: img.currentSrc || img.src,

@@ -625,15 +625,16 @@ def devil_price(run: Run) -> int:
 
 
 def shadow_pool(run: Run) -> list:
-    """The shadow relics Deal with the Devil may offer this run: fitting, and not owned."""
+    """The shadow relics Deal with the Devil may offer this run: fitting, not owned and not banished from the shop."""
     import cursed_relics
     from content import ARTIFACTS
 
+    unavailable = {*run.get("artifacts", []), *(run.get("relic_banishes") or [])}
     return [
         key
         for key in cursed_relics.approved()
         if key in ARTIFACTS
-        and key not in run.get("artifacts", [])
+        and key not in unavailable
         and cursed_relics.team_eligible(run, key)
     ]
 
@@ -643,12 +644,7 @@ def locked_shadow_relics(run: Run) -> list:
     if not has(run, "deal_with_the_devil"):
         return []
     pool = shadow_pool(run)
-    banished = run.get("relic_banishes") or []
-    return [
-        key
-        for key in dict.fromkeys(run.get("relic_locks") or [])
-        if key in pool and key not in banished
-    ]
+    return [key for key in dict.fromkeys(run.get("relic_locks") or []) if key in pool]
 
 
 def devil_items(run: Run, keys: list) -> list:

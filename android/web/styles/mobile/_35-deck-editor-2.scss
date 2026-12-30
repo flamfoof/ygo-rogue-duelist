@@ -152,6 +152,98 @@
   max-width: 100%;
   justify-content: center;
 }
+/* What a chain offer asks (mobile.js reactionPanel): a long card name takes a second line instead of being cut. */
+.reaction-prompt .prompt-relic {
+  flex-wrap: wrap;
+}
+.reaction-prompt .prompt-relic b {
+  white-space: normal;
+}
+/* Arabic runs right to left here, or the ✓ would stand beside the words for ✕. */
+.reaction-prompt .selection-status {
+  unicode-bidi: plaintext;
+}
+.reaction-prompt[hidden] {
+  display: none;
+}
+/* ✓ and ✕, or the controller's own buttons while one is in use (reaction-prompt.js noteMarkup). */
+.reaction-prompt .prompt-pad {
+  display: none;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
+.pad-active .reaction-prompt .prompt-pad {
+  display: inline-block;
+}
+.pad-active .reaction-prompt .prompt-sign {
+  display: none;
+}
+/* Phones, and any window left with a phone's room by UI Scale (screen-size.js): only the question, the card and a cut-off
+   effect, so the popup leaves the hand and the ✓ and ✕ in view. The whole card text is in the card details. */
+:root:is(.very-short-screen, :not(.wide-rows)) .reaction-prompt {
+  /* Centered in the room beside the opponent's portrait at the top, or Log and Options at the bottom. */
+  left: 6px;
+  right: 52px;
+  width: auto;
+  max-width: none;
+  transform: none;
+  .field-selection-panel {
+    box-sizing: border-box;
+    padding: 4px 8px;
+    overflow: hidden;
+    /* It grows with UI Scale up to 125%: at 200% it hid the field. */
+    zoom: min(1, calc(1.25 / var(--ui-scale, 1)));
+  }
+  .selection-status {
+    display: none;
+  }
+  .prompt-relic {
+    margin: 0;
+  }
+  .prompt-relic small {
+    display: inline;
+    letter-spacing: 0;
+  }
+  strong {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+/* On its side, one row: the effect goes beside the card's name, and an effect without room there is left out. */
+:root.very-short-screen.wide-rows .reaction-prompt {
+  .field-selection-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    justify-content: center;
+    gap: 10px;
+    max-height: 38px;
+  }
+  .prompt-relic {
+    flex-wrap: nowrap;
+    min-height: 28px;
+  }
+  .prompt-relic b {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  strong {
+    display: block;
+    flex: 1 1 6em;
+    min-width: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+/* Upright, Log and Options stand side by side. */
+:root:not(.wide-rows) .reaction-prompt:not(.hand-pick) {
+  right: 100px;
+}
 /* Drag to attack (attack-drag.js, user 2026-11-21). Outlines and transforms only, so a drag stays cheap on old phones. */
 .duel .zone.can-attack,
 .zone.can-attack-next {

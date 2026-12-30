@@ -211,12 +211,6 @@
  },
  {
   "group": "ui",
-  "en": "Hold to surrender",
-  "kind": "exact",
-  "ctx": "Dec 26, UI idea 46.3: button that works only when held for a second, gives up the duel"
- },
- {
-  "group": "ui",
   "en": "Opponent relic",
   "kind": "exact",
   "ctx": "Dec 26, UI idea 43: small line on the card of a relic the opponent holds, opened from its icon beside the board"
@@ -19789,12 +19783,6 @@
  },
  {
   "group": "card-override",
-  "en": "All \"Gravekeeper's\" monsters gain 500 ATK/DEF. Cards in the Graveyard cannot be banished. Negate any card effect that would move a card in the Graveyard, other than itself, to a different place.",
-  "kind": "exact",
-  "ctx": "pre-errata card text: Necrovalley [47355498]"
- },
- {
-  "group": "card-override",
   "en": "Once per turn, you can either: Target 1 \"X-Head Cannon\" you control; equip this card to that target, OR: Unequip this card and Special Summon it in face-up Attack Position. While equipped by this effect, the equipped monster gains 400 ATK/DEF. (A monster can only be equipped with 1 Union monster at a time. If the equipped monster would be destroyed by battle, destroy this card instead.)",
   "kind": "exact",
   "ctx": "pre-errata card text: Y-Dragon Head [65622692]"
@@ -23300,6 +23288,12 @@
  {
   "group": "relic",
   "en": "Once per turn, during your End Phase: Target 1 Machine monster you control; Special Summon 1 \"Clone Token\" in Attack Position with half that monster's ATK and DEF (rounded down).",
+  "kind": "exact",
+  "ctx": "text added 2026-11-12"
+ },
+ {
+  "group": "relic",
+  "en": "Once per turn, at the start of your End Phase: Target 1 Machine monster you control; Special Summon 1 \"Clone Token\" in Attack Position with half that monster's ATK and DEF (rounded down).",
   "kind": "exact",
   "ctx": "text added 2026-11-12"
  },
@@ -27739,7 +27733,7 @@
  },
  {
   "group": "card-override",
-  "en": "During your Standby Phase: Tribute this card; Special Summon 1 \"Moth LV2\" from your hand or Deck. You cannot activate this effect the turn this card is Summoned.",
+  "en": "While this card is face-up on the field, it is also treated as \"Petit Moth\". During your Standby Phase: You can Tribute this card; Special Summon 1 \"Moth LV2\" from your hand or Deck. You cannot activate this effect the turn this card is Summoned.",
   "kind": "exact",
   "ctx": "custom card text: Moth LV1 [190000052]"
  },
@@ -38569,6 +38563,12 @@
  },
  {
   "group": "relic",
+  "en": "Once per Duel, during either player's Standby Phase, if you have \"Metalmorph\" in your Deck: Add it to your hand. Machine monsters you control gain 600 ATK. Once per turn, at the start of your End Phase: Target 1 face-up Machine monster you control; Special Summon 1 \"Clone Token\" with the same original ATK/DEF as that monster. Each time a Machine monster you control destroys an opponent's monster by battle: Special Summon 1 monster that mentions \"Metalmorph\" from your hand or Deck, ignoring its Summoning conditions.",
+  "kind": "exact",
+  "ctx": "relic effect (machine_kings_coating)"
+ },
+ {
+  "group": "relic",
   "en": "When you acquire this relic: Add 1 \"Necrovalley\" to your card pool. Once per Duel, during either player's Standby Phase, if you have \"Necrovalley\" in your Deck: Add it to your hand. Your \"Gravekeeper's\" monsters gain 800 ATK/DEF. Your Field Spell cannot be destroyed.",
   "kind": "exact",
   "ctx": "relic effect (necrovalley_throne)"
@@ -42187,13 +42187,31 @@
  },
  {
   "group": "relic",
+  "en": "At the end of each player's End Phase: That player sends 1 card they control to the GY. If they cannot, they lose the Duel.",
+  "kind": "exact",
+  "ctx": "relic (relics_dec26)"
+ },
+ {
+  "group": "relic",
   "en": "During your opponent's End Phase they must send 1 card they control to the GY, or they lose.",
   "kind": "exact",
   "ctx": "relic (relics_dec26)"
  },
  {
   "group": "relic",
+  "en": "At the end of your opponent's End Phase, they must send 1 card they control to the GY, or they lose.",
+  "kind": "exact",
+  "ctx": "relic (relics_dec26)"
+ },
+ {
+  "group": "relic",
   "en": "During your End Phase you must send 1 card you control to the GY, or you lose.",
+  "kind": "exact",
+  "ctx": "relic (relics_dec26)"
+ },
+ {
+  "group": "relic",
+  "en": "At the end of your End Phase, you must send 1 card you control to the GY, or you lose.",
   "kind": "exact",
   "ctx": "relic (relics_dec26)"
  },
@@ -46408,6 +46426,84 @@
   "en": "RUSH Duel template by 9558able",
   "kind": "exact",
   "ctx": "Cosmetics, Card Style, 2026-12-29"
+ },
+ {
+  "group": "relic",
+  "en": "During each of your Standby Phases: Place 1 \"Call of the Haunted\" from outside the Deck face-up in your Spell & Trap Zone, and if you do, Special Summon 1 \"Skull Servant\" from outside the Deck, as if by its effect.",
+  "kind": "exact",
+  "ctx": "relic effect (review of Dec 30)"
+ },
+ {
+  "group": "relic",
+  "en": "Banish that \"Call of the Haunted\" when it leaves the field. Each time a \"Call of the Haunted\" you control leaves the field: Take damage equal to the original ATK of the monster it Special Summoned.",
+  "kind": "exact",
+  "ctx": "relic effect (review of Dec 30)"
+ },
+ {
+  "group": "ui",
+  "en": "Explain Response Prompts",
+  "kind": "exact",
+  "ctx": "Settings > Gameplay"
+ },
+ {
+  "group": "ui",
+  "en": "A popup says what ✓ and ✕ do when you can chain or activate a card.",
+  "kind": "exact",
+  "ctx": "Settings > Gameplay"
+ },
+ {
+  "group": "ui",
+  "en": "Chain effect?",
+  "kind": "exact",
+  "ctx": "reaction-prompt.js, above the name of the card to chain"
+ },
+ {
+  "group": "ui",
+  "en": "Chain a card onto?",
+  "kind": "exact",
+  "ctx": "reaction-prompt.js, above the name of the last chain link"
+ },
+ {
+  "group": "ui",
+  "en": "Respond to attack?",
+  "kind": "exact",
+  "ctx": "reaction-prompt.js, above the name of the attacking monster"
+ },
+ {
+  "group": "ui",
+  "en": "Must activate",
+  "kind": "exact",
+  "ctx": "reaction-prompt.js, above the name of the card that has to activate"
+ },
+ {
+  "group": "ui",
+  "en": "Pick a glowing card, or ✕ to pass.",
+  "kind": "exact",
+  "ctx": "reaction-prompt.js"
+ },
+ {
+  "group": "ui",
+  "en": "Pick a glowing card, or ✕ to activate this one.",
+  "kind": "exact",
+  "ctx": "reaction-prompt.js"
+ },
+ {
+  "group": "ui",
+  "en": "✓ to confirm, ✕ to go back.",
+  "kind": "exact",
+  "ctx": "reaction-prompt.js"
+ },
+ {
+  "group": "ui",
+  "en": "Legacy Animations",
+  "kind": "exact",
+  "ctx": "Settings > Effects switch (Dec 30): the animations as they were before 0.2.72"
+ },
+ {
+  "group": "ui",
+  "en": "Removes the animations added in version 0.2.72.",
+  "kind": "exact",
+  "ctx": "line under the switch Legacy Animations"
  },
  {
   "group": "ui",

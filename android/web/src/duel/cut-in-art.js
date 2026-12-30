@@ -1,6 +1,7 @@
 // The official cut-out pictures of monsters for the Summon cut-in, imported by legendary-summon.js and mobile.js. The
 // files are assets/img/cutins/monsters/<card id>.webp.
 import { assetURL } from "../core/startup-assets.js";
+import { newEffectsOn } from "./duel-motion.js";
 // Monsters with an official transparent picture in a Konami video game (Master Duel, Duel Links and others).
 const MONSTERS = new Set([
   102380, 2504891, 5405694, 6150044, 9748752, 10000000, 10000010, 10000020,
@@ -46,6 +47,7 @@ export function monsterCutOut(code) {
 }
 // Loads the cut-outs of a duel's cards before they are shown.
 export function warmCutOuts(codes) {
+  if (!newEffectsOn()) return;
   for (const code of new Set(codes.map(Number)))
     if (MONSTERS.has(code)) void load(monsterPath(code));
 }

@@ -1,6 +1,6 @@
 // Duel motion effects: card flights, shatters, chain link badges, turn and phase banners, screen shake (rules below).
 // Imported by mobile.js, effect-feedback.js, juice.js, legendary-summon.js, selection-feedback.js and the single
-// effects battle-slash.js, chain-card.js, draw-flip.js, ritual-summon.js and turn-band.js.
+// effects battle-slash.js and draw-flip.js.
 import { effectOn } from "../ui/effect-options.js";
 import { pageRect } from "../ui/ui-zoom.js";
 // Rules: helpers own their overlay nodes and remove them when finished.
@@ -23,6 +23,14 @@ export const motionPreferences = () => {
     compat,
   };
 };
+// Settings › Effects › Legacy Animations (display-options.js): none of the effects added in 0.2.72.
+export const legacyAnimations = () =>
+  document.documentElement.classList.contains("legacy-animations");
+// True when the effects added in 0.2.72 may play; each of them asks here.
+export const newEffectsOn = () => {
+  const { reduced, lite } = motionPreferences();
+  return !reduced && !lite && !legacyAnimations();
+};
 // animation-speed.js slows every animation; wallMs keeps an effect inside a fixed duel window.
 export const wallMs = (ms) => ms / (globalThis.presentationScale || 1);
 // Keyed by EDOPro Attribute bit: EARTH 1, WATER 2, FIRE 4, WIND 8, LIGHT 16, DARK 32, DIVINE 64.
@@ -40,8 +48,6 @@ const ATTRIBUTE_COLORS = {
 const CARD_ASPECT = 0.685;
 // Keyframes along a card flight's arc (7 points, start and end included).
 const FLIGHT_STEPS = 6;
-// A Normal Summoned or Set card's fall, with its settle.
-const DROP_MS = 400;
 export const attributeColor = (attribute) =>
   ATTRIBUTE_COLORS[Number(attribute)] || "#ffeeb9";
 // Card-frame colours: Spell green (type bit 2), Trap rose (4), Monster effect amber.
@@ -351,47 +357,6 @@ export function tributeRise(zone, { reduced = false, lite = false } = {}) {
   return { animations: [animation], hide: src ? hideImage(img) : null };
 }
 
-// Normal Summon and Set (user, 2026-12-29): the card falls onto the board tilted in depth while its shadow gathers under
-// it. A Set falls from lower. Returns the animations.
-function dropCard(zone, img, isSet) {
-  const shadow = overlay(visible(zone), "drop-shadow");
-  return [
-    transient(
-      shadow,
-      [
-        { opacity: 0, transform: "scale(1.6)" },
-        { opacity: 0.7, transform: "scale(1)", offset: 0.75 },
-        { opacity: 0, transform: "scale(1)" },
-      ],
-      { duration: DROP_MS, easing: "ease-in" },
-    ),
-    // Above the neighbouring zones while it is bigger than its own.
-    zone.animate([{ zIndex: 7 }, { zIndex: 7 }], { duration: DROP_MS }),
-    img.animate(
-      [
-        {
-          translate: `0 ${isSet ? -40 : -70}px`,
-          scale: isSet ? "1.6" : "2.2",
-          rotate: "x 48deg",
-          opacity: 0,
-        },
-        { opacity: 1, offset: 0.25 },
-        {
-          translate: "0 0",
-          scale: "1",
-          rotate: "x 0deg",
-          opacity: 1,
-          offset: 0.72,
-          easing: "ease-out",
-        },
-        { scale: "1.06 .94", offset: 0.84 },
-        { scale: "1", opacity: 1 },
-      ],
-      { duration: DROP_MS, easing: "cubic-bezier(.5,0,.9,.6)" },
-    ),
-  ];
-}
-
 // Summon impacts. method: normal | special | flip | set | position. The zone keeps its own
 // image; rings and pillars are overlays so a re-render never cuts them short.
 export function summonImpact(
@@ -460,27 +425,23 @@ export function summonImpact(
     );
   }
   if (img && animateCard && !boardStill(reduced)) {
-    const drops = !lite && (method === "normal" || method === "set");
-    if (drops) animations.push(...dropCard(zone, img, method === "set"));
-    const frames =
-      !drops &&
-      {
-        normal: [
-          { scale: "1.24", opacity: 0.35 },
-          { scale: ".96", opacity: 1, offset: 0.55 },
-          { scale: "1", opacity: 1 },
-        ],
-        special: [
-          { scale: ".55", opacity: 0 },
-          { scale: "1.07", opacity: 1, offset: 0.6 },
-          { scale: "1", opacity: 1 },
-        ],
-        flip: [{ rotate: "y 90deg" }, { rotate: "y 0deg" }],
-        set: [
-          { translate: "0 -7px", scale: "1.12", opacity: 0.4 },
-          { translate: "0 0", scale: "1", opacity: 1 },
-        ],
-      }[method];
+    const frames = {
+      normal: [
+        { scale: "1.24", opacity: 0.35 },
+        { scale: ".96", opacity: 1, offset: 0.55 },
+        { scale: "1", opacity: 1 },
+      ],
+      special: [
+        { scale: ".55", opacity: 0 },
+        { scale: "1.07", opacity: 1, offset: 0.6 },
+        { scale: "1", opacity: 1 },
+      ],
+      flip: [{ rotate: "y 90deg" }, { rotate: "y 0deg" }],
+      set: [
+        { translate: "0 -7px", scale: "1.12", opacity: 0.4 },
+        { translate: "0 0", scale: "1", opacity: 1 },
+      ],
+    }[method];
     if (frames)
       animations.push(
         img.animate(frames, {
@@ -867,11 +828,10 @@ export function phaseGlint(button, { reduced = false } = {}) {
 // (a turn banner is not replaced by the phases that follow it); then it is skipped.
 const banners = new WeakMap();
 // Shows banner `el` on `field` for visibleMs; returns null, showing nothing, while a higher-priority banner is up.
-// `frames` replaces the slide of the plain text banners.
 export function showBanner(
   field,
   banner,
-  { visibleMs = 900, priority = 1, reduced = false, frames = null } = {},
+  { visibleMs = 900, priority = 1, reduced = false } = {},
 ) {
   const current = banners.get(field);
   if (current && current.priority > priority) return null;
@@ -882,20 +842,19 @@ export function showBanner(
     enter = Math.min(0.22, 160 / visibleMs),
     exit = 1 - Math.min(0.25, 200 / visibleMs);
   const animation = banner.animate(
-    frames ||
-      (boardStill(reduced)
-        ? [
-            { opacity: 0 },
-            { opacity: 1, offset: enter },
-            { opacity: 1, offset: exit },
-            { opacity: 0 },
-          ]
-        : [
-            { opacity: 0, transform: "translateX(-26px) scaleY(.7)" },
-            { opacity: 1, transform: "translateX(0) scaleY(1)", offset: enter },
-            { opacity: 1, transform: "translateX(0) scaleY(1)", offset: exit },
-            { opacity: 0, transform: "translateX(22px) scaleY(.9)" },
-          ]),
+    boardStill(reduced)
+      ? [
+          { opacity: 0 },
+          { opacity: 1, offset: enter },
+          { opacity: 1, offset: exit },
+          { opacity: 0 },
+        ]
+      : [
+          { opacity: 0, transform: "translateX(-26px) scaleY(.7)" },
+          { opacity: 1, transform: "translateX(0) scaleY(1)", offset: enter },
+          { opacity: 1, transform: "translateX(0) scaleY(1)", offset: exit },
+          { opacity: 0, transform: "translateX(22px) scaleY(.9)" },
+        ],
     { duration, easing: "ease-out", fill: "forwards" },
   );
   const sweep = banner.querySelector(".cue-sweep");

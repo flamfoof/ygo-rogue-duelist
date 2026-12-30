@@ -67,6 +67,21 @@ export function padKind(id = "") {
     : "xinput";
 }
 
+// The picture of a button (a, b, x, y, lb, rb, lt, rt, start, select, dpad) for a kind of pad (Kenney Input Prompts, CC0).
+// Start and Select differ between PS4 and PS5 pads; every other glyph is shared by both.
+export function padGlyph(key, kind = "xinput") {
+  const family =
+    kind === "xinput"
+      ? "xbox"
+      : kind === "dualshock" && (key === "start" || key === "select")
+        ? "ps4"
+        : "ps";
+  return `assets/pad/${family}-${key}.svg`;
+}
+// The kind of the pad used last, for button pictures outside the legend.
+export const lastPadKind = () =>
+  document.documentElement.dataset.padKind || "xinput";
+
 // Reads one pad into the standard layout: 16 booleans plus the left and right sticks.
 // Some phones list built-in sensors (fingerprint readers and the like) as gamepads, and one with an axis or button stuck
 // away from rest kept waking pad mode and pushing focus to the right edge, so a deck editor card looked hovered for good
@@ -477,21 +492,15 @@ export function installGamepad({
     }
     cursorEl.classList.add("on");
   }
-  // The legend names what each button does here, drawn with the connected pad's own glyphs (Kenney Input Prompts, CC0).
-  // Start and Select differ between PS4 and PS5 pads; every other glyph is shared by both.
-  function glyph(key) {
-    const playStation = padType !== "xinput",
-      family =
-        key === "start" || key === "select"
-          ? padType === "dualshock"
-            ? "ps4"
-            : playStation
-              ? "ps"
-              : "xbox"
-          : playStation
-            ? "ps"
-            : "xbox";
-    return `<img src="assets/pad/${family}-${key}.svg" alt="">`;
+  // The legend names what each button does here, drawn with the connected pad's own glyphs.
+  const glyph = (key) => `<img src="${padGlyph(key, padType)}" alt="">`;
+  // Notes which kind of pad is in use, and gives the button pictures already on screen (data-pad-key) that pad's look.
+  function usePad(kind) {
+    padType = kind;
+    if (document.documentElement.dataset.padKind === kind) return;
+    document.documentElement.dataset.padKind = kind;
+    for (const picture of document.querySelectorAll("img[data-pad-key]"))
+      picture.src = padGlyph(picture.dataset.padKey, kind);
   }
   // Draws the button legend for the current view, redrawing only when its contents change.
   function showLegend() {
@@ -874,6 +883,11 @@ export function installGamepad({
   // X is a long press: a touch held past every hold timer (500 ms), then released without a click.
   function longPress(el) {
     if (!el?.isConnected || holdTimer) return;
+    // A duel card has no hold of its own to wait for: it opens at once.
+    if (!layer() && el.matches(".duel [data-preview]")) {
+      inspect(el);
+      return;
+    }
     const opened = layer();
     fire(el, "pointerdown", {
       button: 0,
@@ -1036,7 +1050,7 @@ export function installGamepad({
         Math.abs(state[i].lx) > DEAD ||
         Math.abs(state[i].ly) > DEAD,
     );
-    if (used) padType = padKind(used.id);
+    if (used) usePad(padKind(used.id));
     for (const sample of state) {
       sample.pressed.forEach((down, i) => {
         if (down) pressed[i] = true;

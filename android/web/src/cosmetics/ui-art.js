@@ -20,6 +20,32 @@ export const relicImage = (id) =>
 export function relicArtwork(src, attributes = "") {
   return `<img class="relic-artwork" src="${src}" alt="Relic artwork" ${attributes}>`;
 }
+// The small copy of a relic picture (128 px, build_android.py write_relic_icons) for places that draw it as an icon. The
+// full picture costs 1 MB of memory each, which long relic lists could not afford on an iPad (Leaf, Discord 2026-12-30).
+// Mod pictures and vector art have no small copy and are used as they are.
+const smallRelicImage = (id) => {
+  const full = relicImage(id);
+  return /^assets\/relics\/.+\.(png|jpe?g)$/i.test(full)
+    ? full.replace("assets/relics/", "assets/relic-icons/") + ".webp"
+    : full;
+};
+// <img> markup for a relic drawn as an icon; a missing small copy falls back to the full picture (below).
+export function relicIconArt(id, attributes = "") {
+  return relicArtwork(
+    smallRelicImage(id),
+    `data-full-art="${relicImage(id)}" ${attributes}`,
+  );
+}
+globalThis.document?.addEventListener?.(
+  "error",
+  ({ target }) => {
+    const full = target?.dataset?.fullArt;
+    if (!full) return;
+    delete target.dataset.fullArt;
+    target.src = full;
+  },
+  true,
+);
 
 // Snapshot names are already ordered for each viewer, including the optional 1v1.
 // The two characters on screen in a Tag room: [left side, right side], found by the name of each side's active seat.

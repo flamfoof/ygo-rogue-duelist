@@ -1,4 +1,4 @@
-"""Cards the user added to duelists' own packs (from 2026-12-27 on), one pack at a time.
+"""Cards the user added to (or took out of) duelists' own packs (from 2026-12-27 on), one pack at a time.
 
 - Item 65: Labyrinth Tank joins the Paradox Brothers' pack (Common, as in Magic Ruler) and Dark Ruler Ha Des joins
   Dartz's pack (Rare, as in every other duelist pack that has it).
@@ -8,6 +8,8 @@
   The other four already offer every card of theirs from the duelist's pack. pack_additions stays unread (user: fix
   only these cases).
 - 2026-12-29 (user): Dark Magic Attack joins Yami Yugi's pack (Rare, like his other Dark Magician support).
+- 2026-12-30 (user): Noah Kaiba's pack gains Negate Attack, Magic Jammer and Giant Rex (Common, as in the other duelist
+  packs) and loses Hydro Pressure Cannon and the two Ritual Spells his only Ritual Monster, the LIGHT Shinato, cannot use.
 
 Each card also joins data/character-pack-coverage-additions.json, so _legacy/tests/game/test_character_pack_coverage.py
 checks that it can be pulled. Re-running changes nothing. The Draft catalog (multiplayer/cloudflare/draft-catalog.json)
@@ -25,6 +27,18 @@ ADDITIONS = {
     "DRAFT-PARADOX-BROTHERS": ("Paradox Brothers", [("Labyrinth Tank", COMMON)]),
     "DRAFT-DARTZ": ("Dartz", [("Dark Ruler Ha Des", RARE)]),
     "DRAFT-MARIK-ISHTAR": ("Marik Ishtar", [("Obelisk the Tormentor", RARE)]),
+    "DRAFT-NOAH-KAIBA": (
+        "Noah Kaiba",
+        [("Negate Attack", COMMON), ("Magic Jammer", COMMON), ("Giant Rex", COMMON)],
+    ),
+}
+# Pack id -> card names taken out of it.
+REMOVALS = {
+    "DRAFT-NOAH-KAIBA": [
+        "Hydro Pressure Cannon",
+        "Contract with the Abyss",
+        "Earth Chant",
+    ],
 }
 
 
@@ -57,6 +71,26 @@ def add_to(packs, ids):
     return changed
 
 
+def remove_from(packs, ids):
+    """Take the cards out of their packs in a list of pack dicts; True if anything changed."""
+    changed = False
+    for pack in packs:
+        for name in REMOVALS.get(pack["id"], []):
+            cid = ids[name]
+            for pool in (COMMON, RARE, "rare_display"):
+                if cid in pack.get(pool, []):
+                    pack[pool].remove(cid)
+                    changed = True
+            pack.get("rarities", {}).pop(str(cid), None)
+    return changed
+
+
+def change(packs, ids):
+    """Apply the additions and removals; True if anything changed."""
+    added = add_to(packs, ids)
+    return remove_from(packs, ids) or added
+
+
 def add_coverage(assignments):
     """Record the additions in the coverage list; True if anything changed."""
     changed = False
@@ -73,11 +107,11 @@ def main():
     ids = card_ids()
     path = ROOT / "assets/data/packs.json"
     packs = json.loads(path.read_text(encoding="utf8"))
-    if add_to(packs, ids):
+    if change(packs, ids):
         path.write_text(
             json.dumps(packs, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
         )
-        print("added cards to", ", ".join(ADDITIONS))
+        print("changed the packs of", ", ".join(ADDITIONS))
     path = ROOT / "assets/data/character-pack-coverage-additions.json"
     assignments = json.loads(path.read_text(encoding="utf8"))
     if add_coverage(assignments):
@@ -87,7 +121,7 @@ def main():
         )
     path = ROOT / "multiplayer/cloudflare/draft-catalog.json"
     catalog = json.loads(path.read_text(encoding="utf-8"))
-    if add_to(catalog["packs"], ids):
+    if change(catalog["packs"], ids):
         path.write_text(json.dumps(catalog, separators=(",", ":")), encoding="utf-8")
         print("patched the Draft catalog")
 

@@ -1,8 +1,10 @@
 """Stall opponents appear less often: 0.3 times as likely as any other (user, 2026-12-28; 0.5 since 2026-12-15).
 data/stall-opponents.json names each stall deck: the opponent and the tiers whose deck stalls. Every draw of opponents
 goes through here: the opponent screen (campaign_expansion.routes), the next boss (boss_preview.ensure_opponent) and
-Tag's fill-ups (tag_campaign). A draw with no stall deck among the choices uses rng.sample / rng.choice exactly as
-before, so seeded runs without one are unchanged.
+Tag's fill-ups (tag_campaign). A draw where every choice has the normal weight uses rng.sample / rng.choice directly.
+
+data/rarer-opponents.json names opponents that are half as likely in every tier (user, 2026-12-30), because one player's
+decks make up so much of the pool. A stall deck among them gets both weights.
 
 Tier 1 stall decks never play duel 2 (user, 2026-12-27: "just make it so that T1 stall decks can't appear on duel 2 at
 all (but they can from duel 3 onwards)"): early_choices() drops them from that duel's draw.
@@ -15,6 +17,12 @@ from game_types import Rng, Run
 
 _DATA = json.loads((game_path.DATA / "stall-opponents.json").read_text(encoding="utf8"))
 WEIGHT = float(_DATA.get("weight", 0.3))
+_RARER = json.loads(
+    (game_path.DATA / "rarer-opponents.json").read_text(encoding="utf8")
+)
+RARER_WEIGHT = float(_RARER["weight"])
+RARER = {int(row["opponent"]) for row in _RARER["opponents"]}
+NORMAL_WEIGHT = 1.0
 SECOND_DUEL_ROUND = (
     1  # run["round"] counts from 0: round 0 is the opener, round 1 the second duel
 )
@@ -46,14 +54,19 @@ def early_choices(run: Run, choices):
 
 
 def weight(opponent, deck_tier):
-    return WEIGHT if (opponent, deck_tier) in STALL else 1.0
+    stall = WEIGHT if (opponent, deck_tier) in STALL else NORMAL_WEIGHT
+    return stall * (RARER_WEIGHT if opponent in RARER else NORMAL_WEIGHT)
+
+
+def _all_normal(choices, deck_tier):
+    return all(weight(c, deck_tier) == NORMAL_WEIGHT for c in choices)
 
 
 def sample(rng: Rng, choices, k, deck_tier):
-    """k different opponents from choices, each stall deck WEIGHT times as likely to be drawn."""
+    """k different opponents from choices, each as likely to be drawn as its weight()."""
     choices = list(choices)
     k = min(k, len(choices))
-    if not any((c, deck_tier) in STALL for c in choices):
+    if _all_normal(choices, deck_tier):
         return rng.sample(choices, k)
     pool, out = choices[:], []
     while len(out) < k:
@@ -69,6 +82,6 @@ def sample(rng: Rng, choices, k, deck_tier):
 
 def choice(rng: Rng, choices, deck_tier):
     choices = list(choices)
-    if not choices or not any((c, deck_tier) in STALL for c in choices):
+    if not choices or _all_normal(choices, deck_tier):
         return rng.choice(choices)
     return sample(rng, choices, 1, deck_tier)[0]

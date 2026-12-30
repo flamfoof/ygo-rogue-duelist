@@ -176,6 +176,7 @@ export const DEVICE_SETTINGS = [
   "fasterAnimations",
   "skipPackAnimations",
   "spinEffects",
+  "legacyAnimations",
   "effectsOff",
   "reduceMotion",
   "simpleBackgrounds",

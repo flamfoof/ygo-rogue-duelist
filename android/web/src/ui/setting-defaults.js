@@ -22,6 +22,7 @@ const SAVED_CONTROLS = {
   "[data-faster-animations]": "fasterAnimations",
   "[data-skip-packs]": "skipPackAnimations",
   "[data-explain-actions]": "explainActions",
+  "[data-explain-prompts]": "explainPrompts",
   "[data-auto-placement]": "autoPlacement",
   "[data-auto-pick-single]": "autoPickSingle",
   "[data-online-chat-setting]": "onlineChat",
@@ -39,6 +40,7 @@ const SAVED_CONTROLS = {
   "[data-performance-mode]": "performanceMode",
   "[data-simple-backgrounds]": "simpleBackgrounds",
   "[data-spin-effects]": "spinEffects",
+  "[data-legacy-animations]": "legacyAnimations",
 };
 // Switches saved another way (browser storage, a list, the launcher), with their defaults. Without a default, so never
 // marked: Cloud Save and Preload Game Assets (the game asks on the first start), Language and Fullscreen.

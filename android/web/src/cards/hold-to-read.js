@@ -2,7 +2,8 @@
 // built in (user, 2026-12-11: "i got permission add it"). On a touch screen in a duel (Tag Duels included), holding a card
 // you can see opens its card window, and lifting the finger closes it again. A quick tap still opens the card's actions;
 // moving the finger first (dragging a card to play it, an attack drag) cancels the hold. Mouse and controller keep
-// right-click and X. Face-down cards of the opponent carry no data-preview, so a hold never shows them.
+// right-click and X: the controller's scripted touch (isTrusted false) is no hold, or X opened the window, closed it and
+// opened it again (CaptDarkMatter, Discord 2026-12-30). Face-down cards of the opponent carry no data-preview, so a hold never shows them.
 // Cost: a few listeners that do nothing until a finger rests on a card; one timer per press.
 export const HOLD_MS = 450,
   MOVE_PX = 10; // MOVE_PX stays under attack-drag.js DRAG_START_PX, so a drag always cancels the hold
@@ -70,6 +71,7 @@ export function installHoldToRead({
       } // a second finger ends the hold
       if (
         e.pointerType !== "touch" ||
+        e.isTrusted === false ||
         !e.isPrimary ||
         modal.open ||
         !inDuel() ||

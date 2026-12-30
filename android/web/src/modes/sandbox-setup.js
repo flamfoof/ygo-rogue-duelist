@@ -2,7 +2,7 @@
 // any tier) against any CPU deck, with relics chosen for each side. It is the Watch CPU duel screen (cpu-viewer.js)
 // with "You" and "Opponent" seats and a relic picker; mobile.js plays the duel (startSandbox) and saves nothing.
 import { CPUViewer } from "../replays/cpu-viewer.js";
-import { relicImage, relicArtwork } from "../cosmetics/ui-art.js";
+import { relicImage, relicArtwork, relicIconArt } from "../cosmetics/ui-art.js";
 import { relicCard } from "../relics/relic-inspect.js";
 import { randomSeat } from "./free-tag-duel.js";
 import { deckSize, tierTabs } from "../replays/cpu-setup-view.js";
@@ -269,7 +269,7 @@ export class SandboxSetup extends CPUViewer {
   relicIcon(key) {
     const artifact = this.content.artifacts[key],
       info = this.content.artifactInfo?.[key];
-    return `<span class="sandbox-relic-icon" title="${esc(artifact?.[0] || key)}">${relicArtwork(relicImage(info?.art), 'loading="lazy" decoding="async"')}</span>`;
+    return `<span class="sandbox-relic-icon" title="${esc(artifact?.[0] || key)}">${relicIconArt(info?.art, 'loading="lazy" decoding="async"')}</span>`;
   }
   // The right column: one tab per seat, then the open seat's duelist, deck and relics.
   seatPanel() {

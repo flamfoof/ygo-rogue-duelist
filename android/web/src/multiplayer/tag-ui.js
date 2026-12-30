@@ -433,7 +433,7 @@ export class TagUI {
       const el = e.target.closest(
         '[data-tag="trade-card"], [data-tag="trade-request"], [data-tag="card"]',
       );
-      if (el && !el.disabled && e.button === 0)
+      if (el && root.contains(el) && !el.disabled && e.button === 0)
         this.tradeHold = setTimeout(() => {
           this.dragged = true;
           this.inspect(
@@ -492,7 +492,9 @@ export class TagUI {
     };
     root.addEventListener("contextmenu", this.context);
 
-    root.addEventListener("pointerdown", this.down);
+    // On the document: a press in a window has to clear `dragged` too. Moving the mouse after a click set it, and the save
+    // slots of Quick Match, in a window outside the root, then ignored every click (itch, 2026-12-30).
+    document.addEventListener("pointerdown", this.down);
     root.addEventListener("pointermove", this.move);
     this.render();
   }
@@ -3735,7 +3737,7 @@ export class TagUI {
     this.alive = false;
     clearTimeout(this.tap?.timer);
     document.removeEventListener("click", this.click, true);
-    this.root.removeEventListener("pointerdown", this.down);
+    document.removeEventListener("pointerdown", this.down);
     this.root.removeEventListener("pointermove", this.move);
   }
 }

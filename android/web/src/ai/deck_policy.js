@@ -736,8 +736,15 @@ export function deckPolicy(x) {
     (c) => monster(c) && name(c).includes("Archfiend"),
   );
   // Works out whether Fusion Monster f can be made from the hand, field (and Graveyard when includeGrave, or `borrowed`
-  // cards): returns { used, score } or null. The materials are read from the first line of the card text.
-  function fusionPlan(fusion, includeGrave = false, borrowed = []) {
+  // cards), never with the card `without`: returns { used, score } or null. The materials are read from the first line of
+  // the card text.
+  function fusionPlan(
+    fusion,
+    includeGrave = false,
+    borrowed = [],
+    without = null,
+  ) {
+    const free = (c) => !without || !same(c, without);
     const line = (e.cards.get(fusion.code)?.desc || "").split("\n")[0],
       materials = [];
     for (const m of line.matchAll(/(?:(\d+)\s+)?"([^"]+)"/g))
@@ -752,6 +759,7 @@ export function deckPolicy(x) {
           .filter(
             (c) =>
               monster(c) &&
+              free(c) &&
               !exodiaPieces.has(c.code) &&
               race(c) === generic[2] &&
               (c.location !== L.MZONE || face(c)),
@@ -778,7 +786,7 @@ export function deckPolicy(x) {
       ...own,
       ...borrowed,
       ...(includeGrave ? grave : []),
-    ].filter((c) => monster(c) && !exodiaPieces.has(c.code));
+    ].filter((c) => monster(c) && free(c) && !exodiaPieces.has(c.code));
     const used = [];
     let substitute = false;
     for (const materialName of materials) {
@@ -802,6 +810,23 @@ export function deckPolicy(x) {
         fieldCost +
         (name(fusion) === "Gatling Dragon" && enemy.length >= 2 ? 1800 : 0),
     };
+  }
+  // King of the Swamp stands in for the last material of a Fusion and Polymerization is missing. True when discarding it for
+  // Polymerization leaves more cards in the Deck that finish a Fusion than keeping it does (Polymerization, Fusion Sage or
+  // another King of the Swamp to discard).
+  function swampSearchDrawsBetter(swamp) {
+    const deck = q(p, L.DECK),
+      isFusionCard = (c) =>
+        ["Polymerization", "Fusion Sage", "King of the Swamp"].includes(
+          name(c),
+        );
+    const plans = fusionChoices(false).map(({ c }) => c),
+      finishes = (drawn) =>
+        plans.some((fusion) => fusionPlan(fusion, false, [drawn], swamp));
+    return (
+      deck.filter((c) => monster(c) && finishes(c)).length >
+      deck.filter(isFusionCard).length
+    );
   }
   // Reaper on the Nightmare earns its place with direct attacks past their monsters and a random discard, not its ATK (2026-11-06).
   // A Fusion Weapon in hand adds 1500 to a Level 6 or lower Fusion (Johnny Steps deck review, 2026-11-23; smart_policy weaponBoost).
@@ -841,11 +866,12 @@ export function deckPolicy(x) {
   // cpu-decks forum review 2026-12-14 (user: Black Luster Soldier's Mystical Sheep #1 is there for the Fusions): King Dragun
   // is made even under a stronger monster, since it Special Summons a Dragon from the hand and shields our Dragons from
   // their targeting (Polymerization with Mystical Sheep #1 and Divine Dragon Ragnarok waited under a 3000 ATK monster).
-  const fusionChoices = (graveOK = false) =>
+  // without: a card that will be gone by then (King of the Swamp discards itself for Polymerization).
+  const fusionChoices = (graveOK = false, without = null) =>
     q(p, L.EXTRA)
       .map((c) => ({
         c,
-        plan: fusionPlan(c, graveOK && race(c) === "Machine"),
+        plan: fusionPlan(c, graveOK && race(c) === "Machine", [], without),
       }))
       .filter(
         (a) =>
@@ -1305,9 +1331,15 @@ export function deckPolicy(x) {
       // cpu-decks forum review 2026-12-14 (Wattkid deck, Xaddgx: "always activate this card's effect if Polymerization isn't in
       // the hand or on the field"): also when no Fusion is ready yet (6 uses in 148 chances), below other plays. Not while a
       // Set Polymerization is ours.
-      if (canSearch && !fusionChoices(false).length)
-        return back.some((x) => name(x) === "Polymerization") ? -1 : 70;
-      return canSearch && fusionChoices(false).length ? 104 : -1;
+      if (!canSearch) return -1;
+      // Its own discard was counted as a Fusion Material (TricMagic, Discord 2026-12-30: "Holding it is usually better unless
+      // you have another in hand"): the search is only ready when the other cards make the Fusion.
+      if (fusionChoices(false, card).length) return 104;
+      if (back.some((x) => name(x) === "Polymerization")) return -1;
+      // It is the missing material itself: kept while drawing Polymerization is as likely as drawing the other material.
+      if (fusionChoices(false).length && !swampSearchDrawsBetter(card))
+        return -1;
+      return 70;
     }
     if (cardName === "The Dragon's Bead") {
       // Continuous Trap: flip it face-up first (any time we have a face-up Dragon); the negation below is

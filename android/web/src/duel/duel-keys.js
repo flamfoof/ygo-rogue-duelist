@@ -43,6 +43,13 @@ export function confirmButton(root) {
   ].filter(usable);
   return buttons.length === 1 ? buttons[0] : null;
 }
+// The button that leaves an open choice of effects (the effect chooser, or the picker of cards outside the field), or null.
+export function chooserCancel(root) {
+  return (
+    document.querySelector(".effect-chooser-cancel") ||
+    root.querySelector("button.reaction-close")
+  );
+}
 // The first usable decline / cancel button inside `scope` (the board or an open selection window).
 export function cancelButton(scope) {
   return (
@@ -114,7 +121,9 @@ export function installDuelKeys({
     // Cancel and the numbered choices also work in a duel's selection window.
     if (id === "duel.cancel") {
       if (e.repeat || !canAct()) return;
-      const button = cancelButton(dialogOpen ? dialog : root);
+      const button = dialogOpen
+        ? cancelButton(dialog)
+        : chooserCancel(root) || cancelButton(root);
       if (button) {
         e.preventDefault();
         button.click();

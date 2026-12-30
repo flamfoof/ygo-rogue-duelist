@@ -1,5 +1,5 @@
-// The visual upgrades of 2026-12-29: every listed Summon cut-out has its file and a cut-in to show it, itch.io's bundles
-// serve those files with the right type, and the engine marks a Ritual Summon for its effect.
+// The menu and duel effects of 2026-12-29 and their corrections of 2026-12-30: every
+// listed Summon cut-out has its file and a cut-in, and the New Run hexagons cover the whole screen.
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -14,17 +14,8 @@ const read = (path) =>
   fs.readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 const { legendarySummons } =
   await import("../../android/web/src/duel/legendary-summon.js");
-const { showsAsCard } =
-  await import("../../android/web/src/duel/chain-card.js");
-const { MobileDuel } = await import("../../android/web/src/engine/duel.js");
-
-const TYPE = {
-  ritualMonster: 0x81,
-  ritualSpell: 0x82,
-  spell: 2,
-  trap: 4,
-  monster: 0x21,
-};
+const { cellProgress, hexagonCells } =
+  await import("../../android/web/src/ui/hexagon-curtain.js");
 
 describe("Summon cut-outs", () => {
   const listed = [
@@ -49,25 +40,35 @@ describe("Summon cut-outs", () => {
   });
 });
 
-describe("duel effects", () => {
-  it("shows Spells and Traps as a card, monsters as the panel", () => {
-    expect(showsAsCard(TYPE.spell)).toBe(true);
-    expect(showsAsCard(TYPE.trap)).toBe(true);
-    expect(showsAsCard(TYPE.monster)).toBe(false);
+describe("New Run hexagons", () => {
+  const SCREENS = [
+    [1920, 1080],
+    [375, 812],
+    [844, 390],
+  ];
+  it.each(SCREENS)("cover a %i x %i screen without a gap", (width, height) => {
+    const { radius, cells } = hexagonCells(width, height);
+    const inner = (radius * Math.sqrt(3)) / 2;
+    // A hexagon holds every point nearer to its middle than half its height; its corners reach the full radius.
+    const isCovered = (x, y) =>
+      cells.some((cell) => {
+        const dx = Math.abs(x - cell.x),
+          dy = Math.abs(y - cell.y);
+        return dy <= inner + 0.01 && dx * Math.sqrt(3) + dy <= 2 * inner + 0.01;
+      });
+    for (let x = 0; x <= width; x += 15)
+      for (let y = 0; y <= height; y += 15)
+        expect(isCovered(x, y), `${x},${y}`).toBe(true);
   });
-  it("marks a Ritual Summon only while a Ritual Spell resolves", () => {
-    const duel = {
-      data: {
-        1: { type: TYPE.ritualMonster },
-        2: { type: TYPE.ritualSpell },
-        3: { type: TYPE.spell },
-      },
-      resolvingChain: 2,
-    };
-    const isRitual = MobileDuel.prototype.isRitualSummon;
-    expect(isRitual.call(duel, 1)).toBe(true);
-    expect(isRitual.call({ ...duel, resolvingChain: 3 }, 1)).toBe(false);
-    expect(isRitual.call({ ...duel, resolvingChain: 0 }, 1)).toBe(false);
-    expect(isRitual.call(duel, 3)).toBe(false);
+  it("start hidden and end complete, wherever a cell is in the wave", () => {
+    for (const place of [0, 0.5, 1]) {
+      expect(cellProgress(0, place)).toBe(0);
+      expect(cellProgress(440, place)).toBe(1);
+    }
+  });
+  it("only play for New Run", () => {
+    expect(
+      read("android/web/mobile.js").match(/withHexagonCurtain\(/g),
+    ).toHaveLength(1);
   });
 });

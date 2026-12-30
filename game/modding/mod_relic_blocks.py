@@ -149,9 +149,20 @@ def card_codes():
     return _names
 
 
+def card_name(card):
+    """The name of a card given by its name or its number (Discord, 2026-12-30: "12580477" for Raigeki); a number no card
+    has is returned as it is."""
+    text = str(card or "").strip()
+    if text in card_codes() or not text.isdecimal():
+        return text
+    return next(
+        (name for name, code in card_codes().items() if code == int(text)), text
+    )
+
+
 def card_code(name):
-    """The id of the card named `name`; ValueError when no card has that name."""
-    code = card_codes().get(str(name or ""))
+    """The id of the card with this name or number; ValueError when there is none."""
+    code = card_codes().get(card_name(name))
     if not code:
         raise ValueError(f'no card is named "{name}"')
     return code
@@ -1799,7 +1810,7 @@ def _fill(text, block):
             dest = ", ignoring its Summoning conditions"
         out = out.replace("{move}", verb).replace("{dest}", dest)
     out = out.replace("{whose}", WHOSE_TEXT.get(block.get("whose", "you"), "your"))
-    out = out.replace("{card}", f'"{block.get("card", "")}"')
+    out = out.replace("{card}", f'"{card_name(block.get("card"))}"')
     out = out.replace("{from}", FROM.get(block.get("from", "hand"), FROM["hand"])[0])
     out = out.replace(
         "{from_field}",

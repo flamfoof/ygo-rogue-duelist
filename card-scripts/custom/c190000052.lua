@@ -1,13 +1,14 @@
 -- Moth LV1 (user design, 2026-11-23): the Petit Moth stage of the custom Moth LV line.
--- During your Standby Phase (mandatory): Tribute this card; Special Summon 1 "Moth LV2" from your hand or Deck.
+-- While face-up on the field, it is also treated as "Petit Moth" (user, 2026-12-29).
+-- During your Standby Phase: You can Tribute this card; Special Summon 1 "Moth LV2" from your hand or Deck.
 -- Not the turn it was Summoned, so one Standby Phase climbs one stage (LV2 arrives during a Standby Phase too).
 local s,id=GetID()
-local NEXT=190000053
+local NEXT,PETIT_MOTH=190000053,58192742
 function s.initial_effect(c)
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
 	e1:SetCategory(CATEGORY_SPECIAL_SUMMON)
-	e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F)
+	e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
 	e1:SetCode(EVENT_PHASE+PHASE_STANDBY)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetCountLimit(1)
@@ -16,8 +17,15 @@ function s.initial_effect(c)
 	e1:SetTarget(s.lvtg)
 	e1:SetOperation(s.lvop)
 	c:RegisterEffect(e1)
+	local e2=Effect.CreateEffect(c)
+	e2:SetType(EFFECT_TYPE_SINGLE)
+	e2:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+	e2:SetCode(EFFECT_ADD_CODE)
+	e2:SetRange(LOCATION_MZONE)
+	e2:SetValue(PETIT_MOTH)
+	c:RegisterEffect(e2)
 end
-s.listed_names={NEXT}
+s.listed_names={NEXT,PETIT_MOTH}
 s.LVnum=1
 function s.lvcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsTurnPlayer(tp) and e:GetHandler():GetTurnID()~=Duel.GetTurnCount()

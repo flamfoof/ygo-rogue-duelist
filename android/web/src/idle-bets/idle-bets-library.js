@@ -25,6 +25,18 @@ const INIT_FALLBACK_MS = 3000;
 const FIRST_DUEL_MS = 600;
 // Win reasons kept in the per-deck stats: the Exodia family (16, 20, 31, 33) as `ex`, Destiny Board as `de`.
 const WIN_REASON_DESTINY_BOARD = 21;
+// Start-up steps the browser may never answer get a time limit, so the boards never wait on "Shuffling decks…" for good
+// (Qetali and Xarthon, Discord 2026-12-29): the stored duels are optional, the duel data is not.
+const LIBRARY_WAIT_MS = 4000;
+const DUEL_DATA_WAIT_MS = 60000;
+// Resolves like `promise`, or rejects with `message` after `ms`.
+function within(promise, ms, message) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Error(message)), ms);
+  });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
 // The per-deck stats are saved this long after the last finished duel.
 const STATS_SAVE_MS = 2000;
 function open() {
@@ -85,22 +97,31 @@ export class DuelSupply {
   }
   // Opens the database, starts the recording worker and sends it the card data and the scripts the decks need.
   async start() {
+    const library = this.readLibrary();
     try {
-      this.db = await open();
-      this.index =
-        (await done(
-          this.db.transaction(STORE).objectStore(STORE).getAllKeys(),
-        )) || [];
-      this.stats =
-        (await done(
-          this.db.transaction(META).objectStore(META).get("stats"),
-        )) || {};
+      const { db, index, stats } = await within(
+        library,
+        LIBRARY_WAIT_MS,
+        "The stored duels did not open",
+      );
+      Object.assign(this, { db, index, stats });
     } catch {
-      this.db = null;
+      this.db = null; // duels are played without the library; one that opens too late is closed again
+      library.then(({ db }) => db.close()).catch(() => {});
     }
-    if (this.closed) return;
+    if (this.closed) {
+      this.db?.close();
+      return;
+    }
     this.spawn();
     await this.prepare();
+  }
+  // The database with the keys of its stored duels and the per-deck stats.
+  async readLibrary() {
+    const db = await open(),
+      index = await done(db.transaction(STORE).objectStore(STORE).getAllKeys()),
+      stats = await done(db.transaction(META).objectStore(META).get("stats"));
+    return { db, index: index || [], stats: stats || {} };
   }
   // Shared with the game's duels (cached once loaded); the worker gets only the scripts these decks need. A download that
   // fails (flaky connection, full storage) is a real failure: the boards say so and offer Retry (retry() loads again).
@@ -108,7 +129,11 @@ export class DuelSupply {
     return (this.preparing ??= (async () => {
       let data, everyScript;
       try {
-        [data, everyScript] = await loadDuelResources();
+        [data, everyScript] = await within(
+          loadDuelResources(),
+          DUEL_DATA_WAIT_MS,
+          "the download took too long",
+        );
       } catch (e) {
         if (!this.closed)
           this.fail(
@@ -166,14 +191,22 @@ export class DuelSupply {
     }, DuelSupply.BOOT_MS);
     this.bootTimer?.unref?.();
     if (this.workerLoaded) {
-      worker.postMessage(this.initMessage);
+      this.postInit(worker);
       return;
     }
     this.initTimer = setTimeout(() => {
       if (this.worker === worker && !this.workerLoaded && !this.closed)
-        worker.postMessage(this.initMessage);
+        this.postInit(worker);
     }, INIT_FALLBACK_MS);
     this.initTimer?.unref?.();
+  }
+  // Start data the browser refuses to copy to the worker is a failure with its reason, not a silent wait for BOOT_MS.
+  postInit(worker) {
+    try {
+      worker.postMessage(this.initMessage);
+    } catch (e) {
+      this.crash("The duel engine got no data (" + (e?.message || e) + ")");
+    }
   }
   // Nothing but the start data is ever posted before the worker says 'ready' (pump checks workerReady). Shadow Betting 1.8-1.11
   // posted the first duel request right after new Worker(): a module worker that has not finished loading drops messages

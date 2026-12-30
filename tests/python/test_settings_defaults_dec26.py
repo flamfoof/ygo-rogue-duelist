@@ -33,3 +33,17 @@ def test_card_style_keeps_only_known_styles(save_dir):
     }.items():
         (save_dir / "settings.json").write_text(json.dumps({"cardStyle": saved}))
         assert storage.settings()["cardStyle"] == kept
+
+
+def test_response_prompts_are_explained_only_when_asked(save_dir):
+    """Settings > Gameplay > Explain Response Prompts starts off and is kept once switched on."""
+    assert storage.default_settings()["explainPrompts"] is False
+    (save_dir / "settings.json").write_text(json.dumps({"explainPrompts": True}))
+    assert storage.settings()["explainPrompts"] is True
+
+
+def test_legacy_animations_start_off_and_are_kept(save_dir):
+    """Settings > Effects > Legacy Animations (user, 2026-12-30)."""
+    assert storage.default_settings()["legacyAnimations"] is False
+    (save_dir / "settings.json").write_text(json.dumps({"legacyAnimations": True}))
+    assert storage.settings()["legacyAnimations"] is True

@@ -135,8 +135,8 @@ def test_portraits_backgrounds_and_texts_are_in_place():
 def test_stall_decks_are_drawn_less_often():
     for cid, tier in STALL_DEC25.items():
         assert tier in [int(t) for t in _rows()[cid]["tier_decks"]], cid
-        assert stall_weights.weight(cid, tier) == stall_weights.WEIGHT, cid
-    assert stall_weights.weight(392, 1) == 1.0  # Blue attacks: not a stall deck
+        assert (cid, tier) in stall_weights.STALL, cid
+    assert (392, 1) not in stall_weights.STALL  # Blue attacks: not a stall deck
     picks = [
         stall_weights.choice(random.Random(seed), [394, 392], 2) for seed in range(4000)
     ]
