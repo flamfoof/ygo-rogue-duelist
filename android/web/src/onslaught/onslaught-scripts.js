@@ -128,6 +128,14 @@ const CARD_CHANGES = {
     ],
     ["s[tp+2]", LAST_TURN_PAID],
   ],
+  // Remove Brainwashing leaves alone a monster whose owner is sitting out (an owner above the two sides): the engine
+  // would pass it between the sides forever.
+  "c94739788.lua": [
+    [
+      "e2:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)",
+      "e2:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)\n\te2:SetTarget(function(_,c) return c:GetOwner()<2 end)",
+    ],
+  ],
   // Kunai with Chain may stay only on its controller's monster, whichever side that controller is on.
   "c37390589.lua": [
     ["_c:IsControler(tp) end", "_c:IsControler(_e:GetHandlerPlayer()) end"],

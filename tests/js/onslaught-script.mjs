@@ -48,6 +48,7 @@ export const CARDS = {
   megamorph: 22046459,
   mysticalElf: 15025844,
   snatchSteal: 45986603,
+  removeBrainwashing: 94739788,
   spellbindingCircle: 18807109,
   swords: 72302403,
   timeSeal: 35316708,

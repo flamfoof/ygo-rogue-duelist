@@ -2286,8 +2286,10 @@ export class DraftRegistry extends CollectorRegistry {
         x.closed = {
           code: room.code,
           name: gone.name,
-          // Rotating 1v1v1: they pressed Leave, so the others are not told they failed to come back.
-          ...(room.rotating && reason === LEFT_MATCH ? { left: true } : {}),
+          // Three players: they pressed Leave, so the others are not told they failed to come back.
+          ...((room.rotating || room.onslaught) && reason === LEFT_MATCH
+            ? { left: true }
+            : {}),
         };
     });
   }

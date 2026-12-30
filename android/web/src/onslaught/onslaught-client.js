@@ -108,6 +108,25 @@ async function createView(ui, room) {
   return view;
 }
 
+// Applies a logged answer. One the engine refuses is refused by all three engines alike, so it counts as a step that
+// changed nothing and the same player is asked again; otherwise the hub's log would be stuck on it for good.
+function applyAnswer(ui, room, event) {
+  const view = ui.game;
+  try {
+    view.respondFor(
+      gameSeat(room, event.seat),
+      ui.applied,
+      decode(structuredClone(event.response)),
+    );
+  } catch (error) {
+    if (!view.duel.waiting?.retry) throw error;
+    view.responseNumber++;
+    ui.status = error.message;
+    // The screen is drawn again, with the question still open.
+    ui.shown = -1;
+  }
+}
+
 // Applies one log entry. False when the duel had to be rebuilt instead.
 function applyEvent(ui, room, event) {
   const view = ui.game;
@@ -124,12 +143,7 @@ function applyEvent(ui, room, event) {
     console.warn("Duel state split at step", ui.applied);
     ui.rebuild();
     return false;
-  } else
-    view.respondFor(
-      gameSeat(room, event.seat),
-      ui.applied,
-      decode(structuredClone(event.response)),
-    );
+  } else applyAnswer(ui, room, event);
   ui.applied++;
   return true;
 }
