@@ -123,10 +123,16 @@ function moment(duel, prompt, seat) {
   return `${asked}, ${turn}`;
 }
 
+// Unrelated duels left open on the second engine by the removal runs.
+const usedByRemovals = [];
+
 // A random duel in which players are taken out at random prompts, on both engines. Half the time the answer the
 // asked player had already sent is dropped, as the hub refuses one that arrives after the removal. `moments` counts
 // where the removals landed. Returns what went wrong, or null.
 export function removalDifference(seed, order, moments) {
+  // Without this both engines share one history, so their memory lays out alike and a difference that follows
+  // memory addresses would not show.
+  useMemory(engines[1], usedByRemovals, seed);
   const games = engines.map((engine) => randomGame(engine, seed, order));
   const duels = games.map(({ duel }) => duel);
   const luck = randomSource(seed * 31 + 7);
