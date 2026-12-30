@@ -26,6 +26,7 @@ import {
   copyLimit,
   withinLists,
 } from "../../android/web/src/onslaught/onslaught-lists.js";
+import { EXCLUDED_RELICS } from "./onslaught-room.mjs";
 import cards from "./collector-cards.json" with { type: "json" };
 import prices from "./shop-prices.json" with { type: "json" };
 
@@ -103,7 +104,10 @@ function drawRelics(owned, version) {
   const relics = [];
   while (relics.length < RELIC_COUNT) {
     const free = draftRelicsFor(version).filter(
-      (key) => !owned.includes(key) && !relics.some(({ id }) => id === key),
+      (key) =>
+        !EXCLUDED_RELICS.includes(key) &&
+        !owned.includes(key) &&
+        !relics.some(({ id }) => id === key),
     );
     if (!free.length) break;
     const id = drawWeighted(
