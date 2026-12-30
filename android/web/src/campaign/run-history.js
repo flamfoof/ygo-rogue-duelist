@@ -33,9 +33,12 @@ function runDate(row, now = new Date()) {
 }
 // Mode, level and loop, each in its own element so every one is translated by itself.
 function runMode(row, content) {
-  const partner = content.characters[row.partner]?.name || "teammate",
+  // A three-player row lists both teammates.
+  const partners = (row.partners ?? [row.partner])
+      .map((id) => content.characters[id]?.name || "teammate")
+      .join(" and "),
     parts = [
-      row.mode === "tag" ? `Tag with ${partner}` : "Solo",
+      row.mode === "tag" ? `Tag with ${partners}` : "Solo",
       row.easy ? "Easy" : `Level ${row.challenge_level || 0}`,
     ];
   if (row.loop) parts.push(`Loop ${row.loop + 1}`);
