@@ -2524,7 +2524,7 @@ export class DraftUI extends CollectorUI {
     }
     if (action === "midpoint") {
       await this.accept(
-        await this.api("midpoint", { index: Number(target.dataset.index) }),
+        await this.api("midpoint", { index: Number(el.dataset.index) }),
       );
       return;
     }
