@@ -20,6 +20,7 @@ is allowed. Status labels are explained in [README.md](README.md).
 | "Opponent" on a card means the player currently faced | Suggested |
 | Instant wins (Exodia, Final Countdown, Destiny Board) win the whole game at once, against everyone | Decided |
 | Last Turn counts as an instant win too | Suggested |
+| If Last Turn ends in a draw, both fighters are out and the third player wins | Decided |
 | An eliminated player's cards leave every field | Suggested |
 | When a player is eliminated, the player facing them gets a reward. Nobody gets it if a player leaves while sitting out | Decided |
 | The reward is 1 draw | Suggested, untested |
@@ -231,7 +232,10 @@ Add every changed card to this table, so the game and the notes stay in step.
 | The player who placed a lock is eliminated | The lock ends at once | Decided |
 | Showing such a lock | The locked monster is marked with the card and the player locking it, since that board may be off screen | Suggested |
 | Removing such a lock | Only on turns when both players are on the board, because a frozen player's cards cannot be touched | Decided |
-| Repeating damage from such a lock (Nightmare Wheel) | Hits only the locked monster's controller, and only when they are on the board | Suggested |
+| Repeating damage from such a lock (Nightmare Wheel) | Hits only the locked monster's controller, and only when they are on the board | Decided |
+| Other cards used on one player's monster | Keep dealing with that player, not with whoever is faced now | Decided |
+| Snatch Steal and Brain Jacker: LP for the opponent | Only the player the monster was taken from gains the LP | Decided |
+| Blast Sphere | Destroys the monster and deals its damage in the Standby Phase of that monster's controller's own next turn | Decided |
 | A delayed effect that already chose its target (Viser Des) | Happens when its count is complete, even if the target's controller is sitting out. The card is destroyed off screen | Decided |
 | A card destroyed off screen has its own effect (Sangan) | The effect waits, then activates at the start of its owner's next turn | Decided |
 | Cards that affect a whole field (Swords of Revealing Light, Gravity Bind) | Work only while the player who used them is on the board, against whoever they face. They do nothing between the other two | Decided |
@@ -342,7 +346,8 @@ Suggested: a button for everyone to open the public side of the third player's b
 
 ### Relics
 
-**Decided:** relics follow the same principle as cards.
+**Decided:** relics follow the same principle as cards. The first playable version has none, because relic code is written for
+two sides and has to be adapted to three players first.
 
 - **Passive relics** work only while their owner is on the board. "Opponent" means the player they face.
 - **Effects aimed at a specific player or card** stay on that target through every rotation, like Xing Zhen Hu.
