@@ -6,7 +6,8 @@ import { SAVE_KEEP_MS } from "./onslaught-save-rules.js";
 import { saveControlsMarkup } from "./onslaught-save-controls.js";
 import { seatName, threeSeats } from "./onslaught-lobby.js";
 
-// This device's saved matches: [{code, duelist (id and token open the room again), others, points, savedAt}].
+// This device's saved matches: [{code, duelist (id and token open the room again), others, points, savedAt, marks: what
+// was marked in the shop but not bought yet}].
 const SAVED_KEY = "ygo-draft-saved-v1";
 const CLAIM_POLL_MS = 3000;
 // Screens that show the save buttons or who is back, so they are drawn again when that changes.
@@ -28,6 +29,12 @@ const writeSaved = (list) =>
 const forget = (code) =>
   writeSaved(readSaved().filter((entry) => entry.code !== code));
 
+// The shop's marks (onslaught-shop.js ui.shopMarks) hold a Set, which JSON does not keep.
+const storedMarks = (marks) =>
+  marks && { ...marks, items: [...(marks.items || [])] };
+const restoredMarks = (marks) =>
+  marks && { ...marks, items: new Set(marks.items) };
+
 function remember(ui, { room, seat }) {
   const entry = {
     code: room.code,
@@ -35,6 +42,7 @@ function remember(ui, { room, seat }) {
     others: room.players.filter((_, i) => i !== seat).map((p) => p.name),
     points: room.onslaught.match.points,
     savedAt: room.saved.at,
+    marks: storedMarks(ui.shopMarks),
   };
   writeSaved([entry, ...readSaved().filter((e) => e.code !== room.code)]);
 }
@@ -180,6 +188,7 @@ async function continueMatch(ui, code) {
   ui.resetSelection();
   ui.duelist = entry.duelist;
   ui.save();
+  ui.shopMarks = restoredMarks(entry.marks);
   ui.resuming = code;
   try {
     await ui.accept(await ui.api("resume"));

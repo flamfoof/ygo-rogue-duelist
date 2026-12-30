@@ -235,3 +235,115 @@ test("players on different game versions do not continue", async () => {
   await comeBack(w, [2]);
   assert.equal(room.phase, "saved");
 });
+
+// The first duel finished with seat 0 first: the room is at the draft picks or the shop, clients still connected.
+async function betweenGames(settings) {
+  const w = await world(),
+    room = await openRoom(w, { size: 3, noRelics: true, ...settings });
+  await buildDecks(w, room);
+  const clients = await clientsOf(w);
+  for (const client of clients)
+    await client.say({
+      t: "result",
+      game: room.game,
+      n: 0,
+      places: [[0], [1], [2]],
+      reason: "last-standing",
+    });
+  return { w, room, clients, hub: clients[0].hub };
+}
+
+const playerOf = (w, seat) => w.registry.data.players["p" + seat];
+
+async function saveAndContinue(w, room, clients) {
+  const from = room.phase;
+  await saveBy(clients, room);
+  assert.equal(room.saved.from, from);
+  await leaveAll(clients);
+  const back = await comeBack(w);
+  assert.equal(room.phase, from);
+  return back;
+}
+
+test("saved during the draft picks: the same offers, picks made and turn to pick, with a fresh pick timer", async () => {
+  const { w, room, clients } = await betweenGames({ pickTime: 60000 });
+  assert.equal(room.phase, "picking");
+  const [first, ...rest] = room.pickOrder;
+  await w.call(first, "pick", { pack: 0 });
+  const picking = () =>
+      structuredClone([room.round, room.pickOrder, room.picks, room.offer]),
+    before = picking(),
+    until = room.pickUntil;
+  await saveBy(clients, room);
+  assert.equal(room.pickUntil, undefined, "no clock runs while saved");
+  await w.call(rest[0], "pick", { pack: 1 }, 400);
+  await leaveAll(clients);
+  await comeBack(w);
+  assert.equal(room.phase, "picking");
+  assert.deepEqual(picking(), before);
+  assert.ok(room.pickUntil >= until);
+  for (const [i, seat] of rest.entries())
+    await w.call(seat, "pick", { pack: i + 1 });
+  assert.equal(room.phase, "drafting");
+});
+
+test("saved in the shop: coins, stock, what was bought, marked bans and who is done all stay", async () => {
+  const { w, room, clients } = await betweenGames({ between: "shop" });
+  assert.equal(room.phase, "shopping");
+  playerOf(w, 0).gold = 5000;
+  const { shop } = playerOf(w, 0),
+    single = shop.stock.findIndex(({ kind }) => kind === "card"),
+    [offer] = shop.lists.ban.offers;
+  await w.call(0, "shop-buy", {
+    stockId: shop.stockId,
+    items: [single],
+    ban: { id: offer.id, limit: offer.limits[0] },
+  });
+  await w.call(0, "shop-done");
+  const state = () =>
+      structuredClone([
+        [0, 1, 2].map((seat) => {
+          const { gold, pool, shop } = playerOf(w, seat);
+          return { gold, pool, shop };
+        }),
+        room.onslaught.lists,
+        room.onslaught.shop.done,
+      ]),
+    before = state();
+  assert.equal(before[0][0].shop.stock[single].sold, true);
+  assert.ok(before[0][0].shop.lists.ban.bought);
+  await saveAndContinue(w, room, clients);
+  assert.deepEqual(state(), before);
+  assert.ok(room.onslaught.shop.until > Date.now(), "the shop clock restarts");
+  await w.call(1, "shop-done");
+  await w.call(2, "shop-done");
+  assert.equal(room.phase, "drafting");
+  assert.equal(room.onslaught.lists.length, 1, "the ban takes effect");
+});
+
+test("saved while building Decks: ready players stay ready and the duel starts once the others are", async () => {
+  const { w, room, clients } = await betweenGames();
+  for (const [pack, seat] of room.pickOrder.entries())
+    await w.call(seat, "pick", { pack });
+  await buildDecks(w, room, [0]);
+  const before = structuredClone([room.ready, playerOf(w, 0).deck]);
+  await saveAndContinue(w, room, clients);
+  assert.deepEqual([room.ready, playerOf(w, 0).deck], before);
+  await buildDecks(w, room, [1, 2]);
+  assert.equal(room.phase, "duel");
+  assert.equal(room.game, 2);
+});
+
+test("the hub of a saved match drops its storage after 30 days", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { room, clients, hub } = await duel();
+  await saveBy(clients, room);
+  await leaveAll(clients);
+  t.mock.timers.tick(29 * DAY);
+  await hub.alarm();
+  assert.equal(hub.meta.phase, "saved");
+  t.mock.timers.tick(2 * DAY);
+  await hub.alarm();
+  assert.equal(hub.meta, null);
+  assert.equal(await hub.ctx.storage.get("meta"), undefined);
+});
