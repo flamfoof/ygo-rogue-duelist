@@ -324,7 +324,11 @@ test("saved in the shop: coins, stock, what was bought, marked bans and who is d
   await w.call(1, "shop-done");
   await w.call(2, "shop-done");
   assert.equal(room.phase, "drafting");
-  assert.equal(room.onslaught.lists.length, 1, "the ban takes effect");
+  assert.equal(
+    room.onslaught.lists.filter(({ fixed }) => !fixed).length,
+    1,
+    "the ban takes effect",
+  );
 });
 
 test("saved while building Decks: ready players stay ready and the duel starts once the others are", async () => {

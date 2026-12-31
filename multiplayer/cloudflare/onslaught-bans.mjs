@@ -22,6 +22,20 @@ const cardNames = new Map(
 // The name the lists know a card by. Random Pack cards, which only the clients know, have none and stay off the lists.
 export const listedName = (id) => cardNames.get(id);
 
+// Banned in every three-player room, and never offered to be lifted. Different Dimension Gate returns a monster to a
+// player who may be sitting out, which the engine cannot do: the duel would stop for good.
+const ALWAYS_BANNED = [56460688];
+
+// The lists a new room starts with.
+export const startingLists = () =>
+  ALWAYS_BANNED.map((id) => ({
+    id,
+    name: listedName(id),
+    limit: 0,
+    round: 0,
+    fixed: true,
+  }));
+
 function shuffled(items) {
   return items
     .map((item) => ({ item, order: secureRandom() }))
@@ -65,8 +79,10 @@ function candidates(row, { decks, lists }) {
 
 const removable = (row, { lists, round }) =>
   lists.filter(
-    ({ limit, round: added }) =>
-      (row === "ban") === (limit === 0) && round >= added + SHOPS_BEFORE_LIFT,
+    ({ limit, round: added, fixed }) =>
+      !fixed &&
+      (row === "ban") === (limit === 0) &&
+      round >= added + SHOPS_BEFORE_LIFT,
   );
 
 function drawOffers(row, room) {

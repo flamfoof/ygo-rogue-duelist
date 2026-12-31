@@ -25,6 +25,7 @@ import {
 import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 import shadowRelics from "../../assets/data/onslaught-shadow-relics.json" with { type: "json" };
 import { TURN_TIME } from "./hub.mjs";
+import { startingLists } from "./onslaught-bans.mjs";
 import { restartHexes, scoreHexes, startHexes } from "./onslaught-hex.mjs";
 import { createHex } from "../../android/web/src/onslaught/onslaught-hex.js";
 
@@ -108,8 +109,8 @@ export function onslaughtHost(v, protocol, loop) {
           : DEFAULT_TURN_LIMIT,
       turnTime: TURN_TIMES.includes(v.turnTime) ? v.turnTime : TURN_TIME,
       between: BETWEEN_GAMES.includes(v.between) ? v.between : BETWEEN_GAMES[0],
-      // Banned and limited cards (onslaught-lists.js); only the shop adds any.
-      lists: [],
+      // Banned and limited cards (onslaught-lists.js). The shop adds more.
+      lists: startingLists(),
       match: createMatch(),
       ...(v.hex === true ? { hex: createHex() } : {}),
     },

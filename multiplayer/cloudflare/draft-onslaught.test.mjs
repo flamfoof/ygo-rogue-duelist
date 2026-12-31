@@ -26,7 +26,7 @@ import {
   SHOP_TIME,
   SHOP_TIME_GRACE,
 } from "./onslaught-shop.mjs";
-import { listedName } from "./onslaught-bans.mjs";
+import { createListRows, listedName } from "./onslaught-bans.mjs";
 import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 
 const LP = [8000, 8000, 8000];
@@ -553,12 +553,13 @@ test("a match with the shop: a ban and a limit apply to every Deck from the next
   await w.call(2, "shop-reroll", { row: "limit" });
   await w.call(2, "shop-buy", { stockId: wallet(2).shop.stockId, ...ban });
   await w.call(2, "shop-buy", { stockId: wallet(2).shop.stockId, ...ban }, 400);
-  assert.deepEqual(room.onslaught.lists, [], "nothing applies in the shop");
+  const bought = () => room.onslaught.lists.filter(({ fixed }) => !fixed);
+  assert.deepEqual(bought(), [], "nothing applies in the shop");
   await new Promise((resolve) => setTimeout(resolve, 2));
   await shopAll({ 0: ban, 1: { limit: { id: shared, limit: 1 } } });
   assert.equal(room.phase, "drafting");
   assert.deepEqual(
-    room.onslaught.lists.map(({ id, limit }) => ({ id, limit })),
+    bought().map(({ id, limit }) => ({ id, limit })),
     [{ id: shared, limit: 0 }],
   );
   assert.equal(wallet(0).gold, first + 30, "paid back, and owner's coins");
@@ -593,13 +594,37 @@ test("a match with the shop: a ban and a limit apply to every Deck from the next
   assert.equal(room.phase, "decided");
   for (let i = 0; i < 3; i++) await w.call(i, "continue", { value: true });
   assert.equal(room.phase, "shopping");
-  assert.equal(room.onslaught.lists.length, 1);
+  assert.equal(bought().length, 1);
   wallet(1).shop.lists.ban.offers = [{ ...offer, lift: true }];
   await shopAll({ 1: ban });
-  assert.deepEqual(room.onslaught.lists, []);
+  assert.deepEqual(bought(), []);
   assert.deepEqual(room.onslaught.listNews, [
     { id: shared, name, limit: 0, lift: true },
   ]);
+});
+
+test("Different Dimension Gate is banned from the start, and no shop offers to lift that", async () => {
+  const w = await world(),
+    room = await openRoom(w, { size: 3 }),
+    gate = 56460688,
+    { pool } = w.registry.data.players.p0;
+  assert.equal(listedName(gate), "Different Dimension Gate");
+  pool.push(gate);
+  const deck = deckOf(
+    pool.filter((id) => id !== gate),
+    room.minDeck,
+  );
+  deck.main[0] = gate;
+  assert.match(
+    (await w.call(0, "deck", { deck }, 400)).error,
+    /Different Dimension Gate is banned/,
+  );
+  const { lists } = room.onslaught;
+  for (let shop = 0; shop < 50; shop++)
+    assert.deepEqual(
+      createListRows({ decks: [], lists, round: 9 }).ban.offers,
+      [],
+    );
 });
 
 test("the shop and the Hourfae: boosters bring cards the player lacks, and their cards can be banned but not limited", () => {

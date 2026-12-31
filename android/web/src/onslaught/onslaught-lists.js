@@ -1,6 +1,7 @@
 // The ban and limit lists of a Draft Onslaught room with the shop ("Ban and limit shop" in
 // docs/online-ideas/draft-onslaught.md on the online-ideas branch), for the client and the Worker. A room's lists are
-// room.onslaught.lists: [{ id, name, limit, price, round }], limit = copies of that card name a Deck may hold.
+// room.onslaught.lists: [{ id, name, limit, price, round, fixed }], limit = copies of that card name a Deck may hold,
+// fixed = always on the list (startingLists in onslaught-bans.mjs).
 
 export const MAX_COPIES = 3;
 // Coins to put a card on a list, by the copies it leaves. Taking it off costs the same.
