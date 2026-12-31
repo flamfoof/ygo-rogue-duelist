@@ -48280,5 +48280,41 @@
   "en": "{0} left the match, so it ended with no winner.",
   "kind": "pattern",
   "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Activating",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Since your last turn",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Earlier in this duel",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Attacks",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Damage and LP",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Summons",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
  }
 ]

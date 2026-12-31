@@ -49100,3 +49100,199 @@ body.team-duel .duel .inspection {
   box-shadow: none;
   opacity: 1;
 }
+
+:root:not(#_) .duel .zone.selectable[data-field-target] {
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.55) !important;
+}
+:root:not(#_) .duel .hand button.selectable[data-field-target] {
+  outline: 2px solid #ffffff !important;
+  outline-offset: -2px;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.55) !important;
+}
+:root:not(#_) .duel .zone.target-picked[data-field-target],
+:root:not(#_) .duel .zone.reaction-picked,
+:root:not(#_) .duel .reaction-orb.reaction-picked {
+  border: 4px solid #ff5ccd !important;
+  outline: 0;
+  box-shadow: 0 0 16px 2px #ff5ccd !important;
+}
+:root:not(#_) .duel .hand button.target-picked[data-field-target],
+:root:not(#_) .duel .hand button.reaction-picked {
+  outline: 4px solid #ff5ccd !important;
+  outline-offset: -4px;
+  box-shadow: 0 0 16px 2px #ff5ccd !important;
+}
+:root:not(#_) .duel .effect-target-frame {
+  border: 3px solid #ff5ccd;
+  box-shadow: 0 0 10px 1px rgba(255, 92, 205, 0.7);
+  background: linear-gradient(rgba(20, 12, 24, 0.88) 0 15px, transparent 15px);
+  color: #ff5ccd;
+}
+:root:not(#_) .duel .activating-frame {
+  border: 4px solid #ffcf40;
+  box-shadow: 0 0 10px 1px rgba(255, 207, 64, 0.7);
+  background: linear-gradient(rgba(20, 12, 24, 0.88) 0 15px, transparent 15px);
+  color: #ffcf40;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  font-size: clamp(8px, 1vw, 12px);
+  font-weight: bold;
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+:root:not(#_) .duel .pick-check {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 11;
+  width: 1.7em;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: #ff5ccd;
+  box-shadow: 0 0 0 2px #ffffff;
+  color: #1b0a16;
+  font-size: clamp(12px, 1.7vw, 20px);
+  font-weight: 900;
+  line-height: 1.7em;
+  text-align: center;
+  pointer-events: none;
+}
+:root:not(#_) .duel.choosing .zone:not(.selectable, :has(> .activating-frame, > .effect-target-frame)) > img,
+:root:not(#_) .duel.choosing .hand button:not(.selectable, :has(> .activating-frame, > .effect-target-frame)) > img {
+  opacity: 0.45;
+}
+
+.duel-log .log-p1 {
+  background: color-mix(in srgb, #2f8fd8 34%, transparent);
+  color: #ffffff;
+}
+
+:root:not(#_)[data-duel-theme=paper] #modal .log-p1 {
+  background: color-mix(in srgb, #2f8fd8 34%, transparent) !important;
+  color: var(--paper-text, #111);
+}
+
+.duel-log:has([value=p1]:checked) :is(.log-action, .log-event):not(.log-p1) {
+  display: none;
+}
+
+.duel-log .log-p2 {
+  background: color-mix(in srgb, #d88a2f 34%, transparent);
+  color: #ffffff;
+}
+
+:root:not(#_)[data-duel-theme=paper] #modal .log-p2 {
+  background: color-mix(in srgb, #d88a2f 34%, transparent) !important;
+  color: var(--paper-text, #111);
+}
+
+.duel-log:has([value=p2]:checked) :is(.log-action, .log-event):not(.log-p2) {
+  display: none;
+}
+
+.duel-log .log-p3 {
+  background: color-mix(in srgb, #43a84f 34%, transparent);
+  color: #ffffff;
+}
+
+:root:not(#_)[data-duel-theme=paper] #modal .log-p3 {
+  background: color-mix(in srgb, #43a84f 34%, transparent) !important;
+  color: var(--paper-text, #111);
+}
+
+.duel-log:has([value=p3]:checked) :is(.log-action, .log-event):not(.log-p3) {
+  display: none;
+}
+
+.duel-log:has([value=effect]:checked) :is(.log-action, .log-event):not([data-kind=effect]) {
+  display: none;
+}
+
+.duel-log:has([value=attack]:checked) :is(.log-action, .log-event):not([data-kind=attack]) {
+  display: none;
+}
+
+.duel-log:has([value=life]:checked) :is(.log-action, .log-event):not([data-kind=life]) {
+  display: none;
+}
+
+.duel-log:has([value=summon]:checked) :is(.log-action, .log-event):not([data-kind=summon]) {
+  display: none;
+}
+
+.duel-log .log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.duel-log .log-filters label {
+  position: relative;
+  cursor: pointer;
+}
+.duel-log .log-filters input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.duel-log .log-filters span {
+  display: block;
+  padding: 6px 10px;
+  border: 1px solid currentcolor;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.duel-log .log-filters :checked + span {
+  box-shadow: inset 0 0 0 2px currentcolor;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.duel-log .log-filters :focus-visible + span {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+.duel-log .log-since {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+.duel-log .log-fold > summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 12px 0 5px;
+  border-radius: 5px;
+  background: #16323d;
+  list-style: none;
+  cursor: pointer;
+}
+.duel-log .log-fold > summary .log-turn {
+  position: static;
+  margin: 0;
+  background: none;
+}
+.duel-log .log-fold > summary .log-turn::before {
+  content: "▸ ";
+}
+.duel-log .log-fold[open] > summary .log-turn::before {
+  content: "▾ ";
+}
+.duel-log .log-life {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding: 0 12px 5px;
+  font-size: 12px;
+}
+
+:root[data-duel-theme=paper] .duel-log :is(.log-life, .log-filters) * {
+  color: var(--paper-text, #111);
+}

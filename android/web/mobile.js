@@ -408,6 +408,7 @@ import {
 } from "./src/campaign/character-entrance.js";
 
 import {
+  decorateCardPicks,
   decorateEffectTargets,
   pulseRelic,
   relicAskArt,
@@ -12387,6 +12388,7 @@ function renderDuel() {
   decorateEquipTarget();
 
   decorateEffectTargets(app, board.effectTargets);
+  decorateCardPicks(app, board.activating);
 
   const inspection = document.querySelector(".duel>.inspection");
   if (inspection) inspection.scrollTop = inspectionScroll;
@@ -17014,6 +17016,7 @@ async function action(a, el = { dataset: {} }, silent = false) {
           content.cards,
           image,
           engine?.logCodes,
+          snapshot?.tag?.onslaught,
         ),
     );
     return;

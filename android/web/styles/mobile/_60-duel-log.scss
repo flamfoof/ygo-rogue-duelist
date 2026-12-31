@@ -1,0 +1,113 @@
+// The duel log as a recap (duel/duel-log-ui.js): filters, turns that fold together, and rows in the players' colors in a
+// three-player duel. The rows themselves are in _25-duel-effects.scss.
+
+// Row colors by the player's place in the room, darker than the names in _53-onslaught.scss so white text stays readable.
+$row-colors: (
+  1: #2f8fd8,
+  2: #d88a2f,
+  3: #43a84f,
+);
+$kinds: effect, attack, life, summon;
+
+@each $number, $color in $row-colors {
+  $row: color-mix(in srgb, $color 34%, transparent);
+
+  .duel-log .log-p#{$number} {
+    background: $row;
+    color: #ffffff;
+  }
+  // The paper look clears the backgrounds in a window; who acted stays visible.
+  :root:not(#_)[data-duel-theme="paper"] #modal .log-p#{$number} {
+    background: $row !important;
+    color: var(--paper-text, #111);
+  }
+  .duel-log:has([value="p#{$number}"]:checked)
+    :is(.log-action, .log-event):not(.log-p#{$number}) {
+    display: none;
+  }
+}
+
+@each $kind in $kinds {
+  .duel-log:has([value="#{$kind}"]:checked)
+    :is(.log-action, .log-event):not([data-kind="#{$kind}"]) {
+    display: none;
+  }
+}
+
+.duel-log {
+  .log-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+
+    label {
+      position: relative;
+      cursor: pointer;
+    }
+    // Invisible, but still there for the keyboard and screen readers.
+    input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    span {
+      display: block;
+      padding: 6px 10px;
+      border: 1px solid currentcolor;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+    :checked + span {
+      box-shadow: inset 0 0 0 2px currentcolor;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    :focus-visible + span {
+      outline: 2px solid currentcolor;
+      outline-offset: 2px;
+    }
+  }
+  .log-since {
+    margin: 14px 0 0;
+    font-size: 14px;
+  }
+  .log-fold > summary {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 12px 0 5px;
+    border-radius: 5px;
+    background: #16323d;
+    list-style: none;
+    cursor: pointer;
+
+    .log-turn {
+      position: static;
+      margin: 0;
+      background: none;
+
+      &::before {
+        content: "▸ ";
+      }
+    }
+  }
+  .log-fold[open] > summary .log-turn::before {
+    content: "▾ ";
+  }
+  .log-life {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    padding: 0 12px 5px;
+    font-size: 12px;
+  }
+}
+
+// Player colors are too light to read on paper.
+:root[data-duel-theme="paper"] .duel-log :is(.log-life, .log-filters) * {
+  color: var(--paper-text, #111);
+}

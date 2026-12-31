@@ -8444,5 +8444,11 @@
  "You take the first seat. Your opening hand contains 1 fewer card.": "당신이 첫 번째 자리를 차지한다. 첫 패가 1장 적어진다.",
  "Monsters you control gain 200 ATK/DEF.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다.",
  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다. 첫 패가 1장 적어진다.",
- "{0} left the match, so it ended with no winner.": "{0} 님이 매치에서 나가 승자 없이 종료되었습니다."
+ "{0} left the match, so it ended with no winner.": "{0} 님이 매치에서 나가 승자 없이 종료되었습니다.",
+ "Activating": "발동 중",
+ "Since your last turn": "내 지난 턴 이후",
+ "Earlier in this duel": "이 듀얼의 이전 기록",
+ "Attacks": "공격",
+ "Damage and LP": "데미지와 LP",
+ "Summons": "소환"
 }

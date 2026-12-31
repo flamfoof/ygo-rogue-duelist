@@ -3,7 +3,10 @@
 import { publicCardCode } from "../duel/effect-list.js";
 import { rankedDecision } from "../ai/cpu-ranking.js";
 import { tributeSelection } from "../ai/cpu-card-plans.js";
-import { trackEffectTargets } from "../duel/selection-feedback.js";
+import {
+  activatingCard,
+  trackEffectTargets,
+} from "../duel/selection-feedback.js";
 import { forcedSourceCode, battleLockState } from "./prompt-sources.js";
 import { attackLine, battleCause } from "./log-lines.js";
 import { relicGrants } from "../duel/effect-chooser.js";
@@ -2527,6 +2530,7 @@ export class MobileDuel extends DuelEngine {
   snapshot() {
     const state = super.snapshot();
     state.effectTargets = (this.effectTargets || []).map((t) => ({ ...t }));
+    state.activating = activatingCard(this.activeChain, state.players);
     if (this.maskedMonsters?.active)
       for (const c of state.players[1]?.monsters || [])
         if (c && this.maskedMonsters.isMasked({ ...c, location: L.MZONE }, L))

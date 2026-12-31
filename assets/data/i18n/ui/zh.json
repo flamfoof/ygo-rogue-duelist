@@ -8444,5 +8444,11 @@
  "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一顺位。你的起手手卡少1张。",
  "Monsters you control gain 200 ATK/DEF.": "自己场上的怪兽攻击力·守备力上升200。",
  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己场上的怪兽攻击力·守备力上升200。你的起手手卡少1张。",
- "{0} left the match, so it ended with no winner.": "{0}离开了比赛，比赛以无胜者结束。"
+ "{0} left the match, so it ended with no winner.": "{0}离开了比赛，比赛以无胜者结束。",
+ "Activating": "发动中",
+ "Since your last turn": "自你的上个回合以来",
+ "Earlier in this duel": "本次决斗更早的记录",
+ "Attacks": "攻击",
+ "Damage and LP": "伤害与基本分",
+ "Summons": "召唤"
 }

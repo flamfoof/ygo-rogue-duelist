@@ -209,7 +209,8 @@ export function parseRelicStats(lines) {
 export function loadDuelResources() {
   return Promise.all([loadEngineData(), loadScripts()]);
 }
-const LOG_LINES = 70; // the text log keeps this many of the newest lines
+// The text log keeps the whole duel; past this many lines, the newest ones.
+const LOG_LINES = 5000;
 // One duel. Use: new DuelEngine(cards).init(resources), start(...) to begin, respond(answer) to continue.
 // Fields: pending = the prompt waiting for an answer (an EDOPro SELECT_*/ANNOUNCE_* message), finished = the WIN message,
 // logs = newest-first text log (LOG_LINES lines), logCodes = per line the codes of its cards when one is randomized, lp = [mine, theirs]. Subclasses/callers hook onMessage(m) and the static onScriptError.

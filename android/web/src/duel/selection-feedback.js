@@ -38,24 +38,60 @@ export function trackEffectTargets(e, m, M) {
       (t) => t.location !== 2 || t.controller !== m.player,
     );
 }
-// Draws a "Selected" frame on each targeted card; only the player's own hand cards and cards on the field.
+// The drawn card at a position: on the field, or in the player's own hand. null for every other place.
+function cardElement(root, { controller, location, sequence }) {
+  if (location !== 2)
+    return root.querySelector(
+      `[data-zone="${controller},${location},${sequence}"]`,
+    );
+  return controller === 0
+    ? root.querySelector(`.hand [data-hand="${sequence}"]`)
+    : null;
+}
+function addMark(card, className, text) {
+  if (!card || card.querySelector(`.${className}`)) return;
+  const mark = document.createElement("span");
+  mark.className = className;
+  mark.textContent = text;
+  card.append(mark);
+}
+const clearMarks = (root, className) =>
+  root.querySelectorAll(`.${className}`).forEach((el) => el.remove());
+// Draws a "Selected" frame on each targeted card.
 export function decorateEffectTargets(root, targets = []) {
-  root.querySelectorAll(".effect-target-frame").forEach((el) => el.remove());
-  for (const t of targets) {
-    const el =
-      t.location === 2
-        ? t.controller === 0
-          ? root.querySelector(`.hand [data-hand="${t.sequence}"]`)
-          : null
-        : root.querySelector(
-            `[data-zone="${t.controller},${t.location},${t.sequence}"]`,
-          );
-    if (!el || el.querySelector(".effect-target-frame")) continue;
-    const frame = document.createElement("span");
-    frame.className = "effect-target-frame";
-    frame.textContent = "Selected";
-    el.append(frame);
-  }
+  clearMarks(root, "effect-target-frame");
+  for (const target of targets)
+    addMark(cardElement(root, target), "effect-target-frame", "Selected");
+}
+// The card whose effect is activating or resolving: the newest chain link that has not resolved, as { controller, location,
+// sequence }. null once the card has left the place it activated from. `players` are the snapshot's.
+export function activatingCard(chain = [], players) {
+  const link = chain.findLast(({ inactive }) => !inactive);
+  if (!link) return null;
+  const { code, location, sequence, player } = link;
+  const controller = link.controller ?? player;
+  const { hand, monsters, spells } = players[controller] || {};
+  const place = { 2: hand, 4: monsters, 8: spells }[location];
+  return place?.[sequence]?.code === code
+    ? { controller, location, sequence }
+    : null;
+}
+// Marks what a card choice is about: the activating card, the cards already picked (a check mark) and, while cards on the
+// field or in the hand can be picked, which ones cannot ("choosing" dims them). Styles: _59-card-picks.scss.
+export function decorateCardPicks(root, activating) {
+  for (const mark of ["activating-frame", "pick-check"]) clearMarks(root, mark);
+  if (activating)
+    addMark(cardElement(root, activating), "activating-frame", "Activating");
+  for (const card of root.querySelectorAll(
+    ".duel :is(.target-picked, .reaction-picked)",
+  ))
+    addMark(card, "pick-check", "✓");
+  root
+    .querySelector(".duel")
+    ?.classList.toggle(
+      "choosing",
+      !!root.querySelector(".duel .selectable[data-field-target]"),
+    );
 }
 // Controller 0 is always the local side: Tag flips seats before a prompt reaches the client.
 // Places the opponent must not learn details about, and shared (public) places; L is the location constants.

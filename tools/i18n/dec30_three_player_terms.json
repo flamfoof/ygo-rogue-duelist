@@ -235,7 +235,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "تأخذ المقعد الأول. تحتوي يدك الافتتاحية على بطاقة أقل.",
   "Monsters you control gain 200 ATK/DEF.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "تكتسب الوحوش التي تتحكم بها 200 ATK/DEF. تحتوي يدك الافتتاحية على بطاقة أقل.",
-  "{0} left the match, so it ended with no winner.": "غادر {0} المباراة، لذا انتهت دون فائز."
+  "{0} left the match, so it ended with no winner.": "غادر {0} المباراة، لذا انتهت دون فائز.",
+  "Activating": "يتم التفعيل",
+  "Since your last turn": "منذ دورك الأخير",
+  "Earlier in this duel": "في وقت سابق من هذه المبارزة",
+  "Attacks": "الهجمات",
+  "Damage and LP": "الضرر ونقاط الحياة",
+  "Summons": "الاستدعاءات"
  },
  "de": {
   "Save and close": "Speichern und schließen",
@@ -473,7 +479,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "Du nimmst den ersten Platz ein. Deine Starthand enthält 1 Karte weniger.",
   "Monsters you control gain 200 ATK/DEF.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF. Deine Starthand enthält 1 Karte weniger.",
-  "{0} left the match, so it ended with no winner.": "{0} hat das Match verlassen, daher endete es ohne Sieger."
+  "{0} left the match, so it ended with no winner.": "{0} hat das Match verlassen, daher endete es ohne Sieger.",
+  "Activating": "Wird aktiviert",
+  "Since your last turn": "Seit deinem letzten Spielzug",
+  "Earlier in this duel": "Früher in diesem Duell",
+  "Attacks": "Angriffe",
+  "Damage and LP": "Schaden und LP",
+  "Summons": "Beschwörungen"
  },
  "es": {
   "Save and close": "Guardar y cerrar",
@@ -711,7 +723,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "Ocupas el primer asiento. Tu mano inicial contiene 1 carta menos.",
   "Monsters you control gain 200 ATK/DEF.": "Los monstruos que controlas ganan 200 ATK/DEF.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Los monstruos que controlas ganan 200 ATK/DEF. Tu mano inicial contiene 1 carta menos.",
-  "{0} left the match, so it ended with no winner.": "{0} abandonó la partida, así que terminó sin ganador."
+  "{0} left the match, so it ended with no winner.": "{0} abandonó la partida, así que terminó sin ganador.",
+  "Activating": "Activándose",
+  "Since your last turn": "Desde tu último turno",
+  "Earlier in this duel": "Antes en este duelo",
+  "Attacks": "Ataques",
+  "Damage and LP": "Daño y LP",
+  "Summons": "Invocaciones"
  },
  "fr": {
   "Save and close": "Enregistrer et fermer",
@@ -949,7 +967,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "Vous prenez la première place à table. Votre main de départ contient 1 carte en moins.",
   "Monsters you control gain 200 ATK/DEF.": "Les monstres que vous contrôlez gagnent 200 ATK/DEF.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Les monstres que vous contrôlez gagnent 200 ATK/DEF. Votre main de départ contient 1 carte en moins.",
-  "{0} left the match, so it ended with no winner.": "{0} a quitté le match, qui s'est donc terminé sans vainqueur."
+  "{0} left the match, so it ended with no winner.": "{0} a quitté le match, qui s'est donc terminé sans vainqueur.",
+  "Activating": "Activation",
+  "Since your last turn": "Depuis votre dernier tour",
+  "Earlier in this duel": "Plus tôt dans ce duel",
+  "Attacks": "Attaques",
+  "Damage and LP": "Dommages et LP",
+  "Summons": "Invocations"
  },
  "id": {
   "Save and close": "Simpan dan tutup",
@@ -1187,7 +1211,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "Kamu mengambil kursi pertama. Tangan awalmu berisi 1 kartu lebih sedikit.",
   "Monsters you control gain 200 ATK/DEF.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF. Tangan awalmu berisi 1 kartu lebih sedikit.",
-  "{0} left the match, so it ended with no winner.": "{0} keluar dari match, jadi match berakhir tanpa pemenang."
+  "{0} left the match, so it ended with no winner.": "{0} keluar dari match, jadi match berakhir tanpa pemenang.",
+  "Activating": "Diaktifkan",
+  "Since your last turn": "Sejak giliran terakhirmu",
+  "Earlier in this duel": "Sebelumnya di duel ini",
+  "Attacks": "Serangan",
+  "Damage and LP": "Damage dan LP",
+  "Summons": "Summon"
  },
  "it": {
   "Save and close": "Salva e chiudi",
@@ -1425,7 +1455,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "Occupi il primo posto al tavolo. La tua mano iniziale contiene 1 carta in meno.",
   "Monsters you control gain 200 ATK/DEF.": "I mostri che controlli guadagnano 200 ATK/DEF.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "I mostri che controlli guadagnano 200 ATK/DEF. La tua mano iniziale contiene 1 carta in meno.",
-  "{0} left the match, so it ended with no winner.": "{0} ha abbandonato il match, che è quindi terminato senza vincitore."
+  "{0} left the match, so it ended with no winner.": "{0} ha abbandonato il match, che è quindi terminato senza vincitore.",
+  "Activating": "In attivazione",
+  "Since your last turn": "Dal tuo ultimo turno",
+  "Earlier in this duel": "In precedenza in questo duello",
+  "Attacks": "Attacchi",
+  "Damage and LP": "Danni e LP",
+  "Summons": "Evocazioni"
  },
  "ja": {
   "Save and close": "保存して閉じる",
@@ -1663,7 +1699,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "あなたが1番手になる。自分の最初の手札は1枚少なくなる。",
   "Monsters you control gain 200 ATK/DEF.": "自分フィールドのモンスターの攻撃力・守備力は200アップする。",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自分フィールドのモンスターの攻撃力・守備力は200アップする。自分の最初の手札は1枚少なくなる。",
-  "{0} left the match, so it ended with no winner.": "{0}がマッチから抜けたため、勝者なしで終了しました。"
+  "{0} left the match, so it ended with no winner.": "{0}がマッチから抜けたため、勝者なしで終了しました。",
+  "Activating": "発動中",
+  "Since your last turn": "前回の自分のターンから",
+  "Earlier in this duel": "このデュエルのこれ以前",
+  "Attacks": "攻撃",
+  "Damage and LP": "ダメージとLP",
+  "Summons": "召喚"
  },
  "ko": {
   "Save and close": "저장하고 닫기",
@@ -1901,7 +1943,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "당신이 첫 번째 자리를 차지한다. 첫 패가 1장 적어진다.",
   "Monsters you control gain 200 ATK/DEF.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "자신 필드의 몬스터의 공격력 / 수비력은 200 올린다. 첫 패가 1장 적어진다.",
-  "{0} left the match, so it ended with no winner.": "{0} 님이 매치에서 나가 승자 없이 종료되었습니다."
+  "{0} left the match, so it ended with no winner.": "{0} 님이 매치에서 나가 승자 없이 종료되었습니다.",
+  "Activating": "발동 중",
+  "Since your last turn": "내 지난 턴 이후",
+  "Earlier in this duel": "이 듀얼의 이전 기록",
+  "Attacks": "공격",
+  "Damage and LP": "데미지와 LP",
+  "Summons": "소환"
  },
  "pt": {
   "Save and close": "Salvar e fechar",
@@ -2139,7 +2187,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "Você ocupa o primeiro lugar da mesa. Sua mão inicial tem 1 card a menos.",
   "Monsters you control gain 200 ATK/DEF.": "Os monstros que você controla ganham 200 de ATK/DEF.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Os monstros que você controla ganham 200 de ATK/DEF. Sua mão inicial tem 1 card a menos.",
-  "{0} left the match, so it ended with no winner.": "{0} saiu da partida, então ela terminou sem vencedor."
+  "{0} left the match, so it ended with no winner.": "{0} saiu da partida, então ela terminou sem vencedor.",
+  "Activating": "Ativando",
+  "Since your last turn": "Desde seu último turno",
+  "Earlier in this duel": "Antes neste duelo",
+  "Attacks": "Ataques",
+  "Damage and LP": "Dano e LP",
+  "Summons": "Invocações"
  },
  "tr": {
   "Save and close": "Kaydet ve kapat",
@@ -2377,7 +2431,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "İlk koltuğu sen alırsın. Başlangıç elinde 1 kart eksik olur.",
   "Monsters you control gain 200 ATK/DEF.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır.",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Kontrol ettiğin canavarlar 200 ATK/DEF kazanır. Başlangıç elinde 1 kart eksik olur.",
-  "{0} left the match, so it ended with no winner.": "{0} maçtan ayrıldı, bu yüzden maç kazanan olmadan bitti."
+  "{0} left the match, so it ended with no winner.": "{0} maçtan ayrıldı, bu yüzden maç kazanan olmadan bitti.",
+  "Activating": "Etkinleşiyor",
+  "Since your last turn": "Son turundan beri",
+  "Earlier in this duel": "Bu düelloda daha önce",
+  "Attacks": "Saldırılar",
+  "Damage and LP": "Hasar ve LP",
+  "Summons": "Çağırmalar"
  },
  "zh": {
   "Save and close": "保存并关闭",
@@ -2615,7 +2675,13 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一顺位。你的起手手卡少1张。",
   "Monsters you control gain 200 ATK/DEF.": "自己场上的怪兽攻击力·守备力上升200。",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己场上的怪兽攻击力·守备力上升200。你的起手手卡少1张。",
-  "{0} left the match, so it ended with no winner.": "{0}离开了比赛，比赛以无胜者结束。"
+  "{0} left the match, so it ended with no winner.": "{0}离开了比赛，比赛以无胜者结束。",
+  "Activating": "发动中",
+  "Since your last turn": "自你的上个回合以来",
+  "Earlier in this duel": "本次决斗更早的记录",
+  "Attacks": "攻击",
+  "Damage and LP": "伤害与基本分",
+  "Summons": "召唤"
  },
  "zh-tw": {
   "Save and close": "儲存並關閉",
@@ -2853,6 +2919,12 @@
   "You take the first seat. Your opening hand contains 1 fewer card.": "你坐第一順位。你的起始手牌少1張。",
   "Monsters you control gain 200 ATK/DEF.": "自己場上的怪獸攻擊力·守備力上升200。",
   "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "自己場上的怪獸攻擊力·守備力上升200。你的起始手牌少1張。",
-  "{0} left the match, so it ended with no winner.": "{0}離開了對戰，對戰以無勝者結束。"
+  "{0} left the match, so it ended with no winner.": "{0}離開了對戰，對戰以無勝者結束。",
+  "Activating": "發動中",
+  "Since your last turn": "自你的上個回合以來",
+  "Earlier in this duel": "本次決鬥更早的記錄",
+  "Attacks": "攻擊",
+  "Damage and LP": "傷害與基本分",
+  "Summons": "召喚"
  }
 }

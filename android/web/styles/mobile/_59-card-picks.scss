@@ -1,0 +1,87 @@
+// Cards while an effect asks for cards: gold for the card that is activating, white for cards that can be picked, magenta
+// with a check mark for picked ones, and the rest dimmed. None of these are player colors (P1 blue, P2 orange, P3 green),
+// and all but white come with a sign, so nobody has to tell the colors apart.
+// Cards that can be activated keep the glow of _44-draft-host.scss, whose weight :not(#_) matches here.
+$activating: #ffcf40;
+$pickable: #ffffff;
+$picked: #ff5ccd;
+
+// A frame over the whole card, with its word on a strip at the top.
+@mixin labeled-frame($color, $width) {
+  border: $width solid $color;
+  box-shadow: 0 0 10px 1px rgba($color, 0.7);
+  background: linear-gradient(rgb(20 12 24 / 88%) 0 15px, transparent 15px);
+  color: $color;
+}
+
+:root:not(#_) .duel {
+  .zone.selectable[data-field-target] {
+    border: 2px solid $pickable !important;
+    box-shadow: 0 0 6px rgba($pickable, 0.55) !important;
+  }
+  .hand button.selectable[data-field-target] {
+    outline: 2px solid $pickable !important;
+    outline-offset: -2px;
+    box-shadow: 0 0 6px rgba($pickable, 0.55) !important;
+  }
+
+  .zone.target-picked[data-field-target],
+  .zone.reaction-picked,
+  .reaction-orb.reaction-picked {
+    border: 4px solid $picked !important;
+    outline: 0;
+    box-shadow: 0 0 16px 2px $picked !important;
+  }
+  .hand button.target-picked[data-field-target],
+  .hand button.reaction-picked {
+    outline: 4px solid $picked !important;
+    outline-offset: -4px;
+    box-shadow: 0 0 16px 2px $picked !important;
+  }
+
+  .effect-target-frame {
+    @include labeled-frame($picked, 3px);
+  }
+  .activating-frame {
+    @include labeled-frame($activating, 4px);
+
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    font-size: clamp(8px, 1vw, 12px);
+    font-weight: bold;
+    text-shadow: 0 1px 3px #000;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .pick-check {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 11;
+    width: 1.7em;
+    border-radius: 50%;
+    translate: -50% -50%;
+    background: $picked;
+    box-shadow: 0 0 0 2px #ffffff;
+    color: #1b0a16;
+    font-size: clamp(12px, 1.7vw, 20px);
+    font-weight: 900;
+    line-height: 1.7em;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  &.choosing {
+    .zone:not(.selectable, :has(> .activating-frame, > .effect-target-frame))
+      > img,
+    .hand
+      button:not(.selectable, :has(> .activating-frame, > .effect-target-frame))
+      > img {
+      opacity: 0.45;
+    }
+  }
+}

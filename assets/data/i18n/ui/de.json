@@ -8357,5 +8357,11 @@
  "You take the first seat. Your opening hand contains 1 fewer card.": "Du nimmst den ersten Platz ein. Deine Starthand enthält 1 Karte weniger.",
  "Monsters you control gain 200 ATK/DEF.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF.",
  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Alle Monster, die du kontrollierst, erhalten 200 ATK/DEF. Deine Starthand enthält 1 Karte weniger.",
- "{0} left the match, so it ended with no winner.": "{0} hat das Match verlassen, daher endete es ohne Sieger."
+ "{0} left the match, so it ended with no winner.": "{0} hat das Match verlassen, daher endete es ohne Sieger.",
+ "Activating": "Wird aktiviert",
+ "Since your last turn": "Seit deinem letzten Spielzug",
+ "Earlier in this duel": "Früher in diesem Duell",
+ "Attacks": "Angriffe",
+ "Damage and LP": "Schaden und LP",
+ "Summons": "Beschwörungen"
 }

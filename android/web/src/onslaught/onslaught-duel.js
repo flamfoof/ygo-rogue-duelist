@@ -88,6 +88,8 @@ export class OnslaughtDuel {
     this.sides = [0, 1];
     this.bench = 2;
     this.lifePoints = [startingLP, startingLP, startingLP];
+    // Every player's LP as each turn began, for the duel log: [0] is turn 1.
+    this.lifePointHistory = [];
     this.errors = [];
     // What card scripts asked the driver for since the last look (onslaught-reversal.js).
     this.requests = [];
@@ -271,6 +273,7 @@ export class OnslaughtDuel {
     this.started = true;
     // What the screen needs as this turn begins, before anything in it changes.
     this.turnStartLifePoints = [...this.lifePoints];
+    this.lifePointHistory.push(this.turnStartLifePoints);
     this.turnOver = false;
     this.pendingReward = null;
     this.plan();

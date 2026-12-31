@@ -21,6 +21,8 @@ const CONTINUE = 2;
 // Fights listed when the turn display is opened.
 const TURNS_AHEAD = 6;
 const OPENING_HAND = 5;
+// What duel.js logDeckLook writes, with the player's name in place of "You" or "Opponent".
+const DECK_LOOK = /^(.+?) · Looked at /;
 
 export class OnslaughtView extends TagDuel {
   // `core` = an engine built with the three-player patch; `resources` = [engine data, card scripts] as loaded, not
@@ -34,10 +36,11 @@ export class OnslaughtView extends TagDuel {
     return this;
   }
 
-  // `decks` and `names` are by game seat; `order` is the turn order setting ("pairs" or "circle").
+  // `decks`, `names` and `numbers` (P1, P2 or P3 in the room) are by game seat; `order` is the turn order setting ("pairs" or "circle").
   startOnslaught({
     decks,
     names,
+    numbers = [1, 2, 3],
     seed,
     order,
     turnLimit,
@@ -46,6 +49,14 @@ export class OnslaughtView extends TagDuel {
     curses = [],
   }) {
     this.seatNames = names;
+    // How the duel log names each seat: with the player's number when two play the same character.
+    this.logPlayers = names.map((name, seat) => ({
+      name:
+        names.indexOf(name) === names.lastIndexOf(name)
+          ? name
+          : `${name} (P${numbers[seat]})`,
+      number: numbers[seat],
+    }));
     this.options = {
       decks,
       seed,
@@ -156,15 +167,35 @@ export class OnslaughtView extends TagDuel {
         if (place.startsWith(`${side}:`)) memory.delete(place);
   }
 
-  // The duel log names players: "You" and "Opponent" would mean someone else after the sides change.
+  // The duel log names players: "You" and "Opponent" would mean someone else after the sides change. A turn's heading
+  // names both, as who sits out changes too.
   addLog(text, codes = []) {
     const own = /^(Turn \d+ · )?You/.test(text);
     const side = own ? 0 : 1;
-    const named = (own ? seatLogs([text], 1)[0] : text).replace(
-      /Opponent(’s)?/,
-      (_, possessive) => this.tagNames[side][0] + (possessive || ""),
-    );
+    const nameOn = (on) => this.logPlayers[this.shownSides[on]].name;
+    const [turn] = /^Turn \d+ · /.exec(text) || [];
+    // seatLogs would drop the names of looked-at cards here; logsFor decides who reads them.
+    const line =
+      own && !text.startsWith("You · ") ? seatLogs([text], 1)[0] : text;
+    const named = turn
+      ? `${turn}${nameOn(side)} vs ${nameOn(1 - side)}`
+      : line.replace(/^You(?= · )|Opponent/, () => nameOn(side));
     super.addLog(named, codes);
+  }
+
+  // The log as `seat` reads it: only the player who looked at Deck cards reads their names (null: nobody does).
+  logsFor(seat) {
+    const own = this.logPlayers[seat]?.name;
+    return this.logs.map((line) => {
+      const [look, name] = DECK_LOOK.exec(line) || [];
+      return look && name !== own ? `${name} · Looked at cards` : line;
+    });
+  }
+
+  spectatorSnapshot(options) {
+    const state = super.spectatorSnapshot(options);
+    state.tag.ui.logs = this.logsFor(null);
+    return state;
   }
 
   // The game seat that must answer, or null. (respondingSeat stays the engine side, as in any PvP duel.)
@@ -215,19 +246,22 @@ export class OnslaughtView extends TagDuel {
       const [winners] = this.duel.game.result.places;
       state.finished = { ...this.finished, player: +!winners.includes(seat) };
     }
+    state.tag.ui.logs = this.logsFor(seat);
     state.tag.onslaught = this.table(seat);
     return state;
   }
 
   // Everything about the three players that the screen shows beside the board.
   table(seat) {
-    const { game, lifePoints, sides } = this.duel;
+    const { game, lifePoints, lifePointHistory, sides } = this.duel;
     const ahead = game.result ? [] : comingTurns(game, TURNS_AHEAD);
     return {
       seat,
       names: this.seatNames,
+      logPlayers: this.logPlayers,
       sides: [...sides],
       lifePoints: [...lifePoints],
+      lifePointHistory,
       alive: [...game.alive],
       turn: game.turn,
       turnLimit: game.turnLimit,

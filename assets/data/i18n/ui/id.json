@@ -8367,5 +8367,11 @@
  "You take the first seat. Your opening hand contains 1 fewer card.": "Kamu mengambil kursi pertama. Tangan awalmu berisi 1 kartu lebih sedikit.",
  "Monsters you control gain 200 ATK/DEF.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF.",
  "Monsters you control gain 200 ATK/DEF. Your opening hand contains 1 fewer card.": "Monster yang kamu kendalikan mendapat 200 ATK/DEF. Tangan awalmu berisi 1 kartu lebih sedikit.",
- "{0} left the match, so it ended with no winner.": "{0} keluar dari match, jadi match berakhir tanpa pemenang."
+ "{0} left the match, so it ended with no winner.": "{0} keluar dari match, jadi match berakhir tanpa pemenang.",
+ "Activating": "Diaktifkan",
+ "Since your last turn": "Sejak giliran terakhirmu",
+ "Earlier in this duel": "Sebelumnya di duel ini",
+ "Attacks": "Serangan",
+ "Damage and LP": "Damage dan LP",
+ "Summons": "Summon"
 }

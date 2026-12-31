@@ -24,8 +24,22 @@ export const attackLine = (player, attacker, target) => {
     : `${verb} directly with ${attacker}.`;
 };
 
-// What lossLine writes, taken apart again.
-const LOSS = /^(You lose|Opponent loses) [\d,.]+ LP/;
+// What lossLine writes, taken apart again. Three-player duels put a player's name in place of "Opponent".
+const LOSS = /^(You lose|.+? loses) [\d,.]+ LP/;
+
+// What a line is about, for the duel log's filters. The first match counts: an activated card may be named after a
+// Summon or an attack. Everything else is something an effect did.
+const LINE_KINDS = [
+  ["effect", / activates? /],
+  ["summon", / (Normal|Tribute|Special|Flip) Summons? /],
+  ["attack", / attacks? .*with | destroyed by battle$/],
+  ["life", / (pays?|recovers?) [\d,.]+ LP\.$/],
+];
+/** "life", "effect", "summon" or "attack". */
+export const lineKind = (line) =>
+  LOSS.test(line)
+    ? "life"
+    : LINE_KINDS.find(([, form]) => form.test(line))?.[0] || "effect";
 
 /** The part of a line that says what was lost, or "" when it is another line. */
 export const lossPart = (line) => LOSS.exec(line)?.[0] || "";

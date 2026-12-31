@@ -97,6 +97,7 @@ async function createView(ui, room) {
     relicScripts: relics.scripts,
     decks: order.map((seat) => room.decks[seat]),
     names: order.map((seat) => characterName(ui, room, seat)),
+    numbers: order.map((seat) => seat + 1),
     seed: room.seed,
     order: turnOrder,
     turnLimit,
