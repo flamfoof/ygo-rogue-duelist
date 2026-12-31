@@ -298,6 +298,11 @@ export async function trioRoom() {
       await until("the CPU's answer", () => host.log.length > steps);
     } else {
       const { session } = clients[seat];
+      // A player who came back hears from the host that the seat is theirs again; until then their answers do not count.
+      await until(
+        "the seat to be theirs",
+        () => !session.crew.playsForCpu(seat),
+      );
       await session.request("duel-response", {
         number: session.engine.responseNumber,
         response: session.engine.auto(),
