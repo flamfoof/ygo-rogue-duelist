@@ -48316,5 +48316,11 @@
   "en": "Summons",
   "kind": "exact",
   "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Only in the boosters of Draft Onslaught (3 players).",
+  "kind": "exact",
+  "ctx": "three-player online modes and their Hourfae cards"
  }
 ]

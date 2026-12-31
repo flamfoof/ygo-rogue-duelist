@@ -4172,6 +4172,11 @@ function relatedDeck() {
 
 // Fills `target` with the packs and shops that can give the card (Collection screen).
 async function showCollectionSources(id, target) {
+  if (isOnslaughtCard(id)) {
+    target.innerHTML =
+      "<h4>Booster Packs</h4><p>Only in the boosters of Draft Onslaught (3 players).</p>";
+    return;
+  }
   target.textContent = "Loading card sources…";
 
   try {
@@ -7617,6 +7622,20 @@ const collectionCards = () => {
     };
   return collectionCache.list;
 };
+// Collection › Cards also lists the cards only Draft Onslaught has. They cannot be registered or played elsewhere, so
+// they stay out of collectionCards, which the registration count, the card marks and Related Cards use.
+const isOnslaughtCard = (id) =>
+  !!content.onslaughtCards?.some((cardInfo) => cardInfo.id === Number(id));
+let browsableCache = null;
+const browsableCards = () => {
+  const base = collectionCards();
+  if (browsableCache?.base !== base)
+    browsableCache = {
+      base,
+      list: [...base, ...(content.onslaughtCards || [])],
+    };
+  return browsableCache.list;
+};
 // Collection › Packs search also finds the packs holding a card of that name, in English or the game's language (TheLarvi,
 // Discord 2026-11-26: "highlight packs that hold a card we want to pull for"). Names are read once per pack and language.
 const packNames = new Map();
@@ -7769,7 +7788,7 @@ const REGISTRATION_FILTERS = ["All cards", "Registered", "Missing"];
 // The cards that pass the search and the filters, sorted.
 function collectionCardRows({ rank }) {
   const compare = collectionSorts[collectionSort];
-  return collectionCards()
+  return browsableCards()
     .map((cardInfo) => card(cardInfo.id))
     .filter(
       (cardInfo) =>
@@ -7782,8 +7801,9 @@ function collectionCardRows({ rank }) {
         ) &&
         matchesSearch(cardInfo, "collection") &&
         (collectionRegistration === "All cards" ||
-          registeredCard(cardInfo.id) ===
-            (collectionRegistration === "Registered")),
+          (!isOnslaughtCard(cardInfo.id) &&
+            registeredCard(cardInfo.id) ===
+              (collectionRegistration === "Registered"))),
     )
     .sort((a, b) => compare(a, b, rank) || frameLevelName(a, b));
 }
@@ -7797,14 +7817,14 @@ function collectionCardTools(shown) {
             `<option value="${value}" ${value === current ? "selected" : ""}>${value}</option>`,
         )
         .join("");
-  return `${collectionSearchField("Search collection")}${searchButton("collection")}${collectionFilters()}<label>Sort<select data-collection-sort>${options(Object.keys(collectionSorts), collectionSort)}</select></label><select data-collection-filter="registration" aria-label="Registration">${options(REGISTRATION_FILTERS, collectionRegistration)}</select><span class="collection-count">${shown < all.length ? `<small>${shown} cards</small>` : ""}<small class="registration-progress">${registered} / ${all.length} registered</small></span>`;
+  return `${collectionSearchField("Search collection")}${searchButton("collection")}${collectionFilters()}<label>Sort<select data-collection-sort>${options(Object.keys(collectionSorts), collectionSort)}</select></label><select data-collection-filter="registration" aria-label="Registration">${options(REGISTRATION_FILTERS, collectionRegistration)}</select><span class="collection-count">${shown < browsableCards().length ? `<small>${shown} cards</small>` : ""}<small class="registration-progress">${registered} / ${all.length} registered</small></span>`;
 }
 // The name is written in the game's language at once: a tile that changed its height later would move the list.
 const collectionCardTile = (id, name) =>
   `<button class="cardbtn ${registeredCard(id) ? "card-registered" : ""}" data-inspect="${id}"><img loading="lazy" src="${image(id)}">${shinyFoil(id)}<span>${esc(name)}</span></button>`;
 // Collection › Cards: an endless list with a strip of letters beside it (user, 2026-12-25).
 function renderCardCollection() {
-  const order = nameOrder(collectionCards()),
+  const order = nameOrder(browsableCards()),
     rows = collectionCardRows(order),
     place = drawCollectionPage(
       collectionCardTools(rows.length),
@@ -22390,7 +22410,7 @@ document.addEventListener("click", (e) => {
     b.dataset.effectSearch,
     b.dataset.effectSearch === "draft"
       ? state.run.pool.map(card)
-      : content.cards,
+      : browsableCards(),
     () => {
       screen === "draft" ? renderDraft() : renderCollection();
     },

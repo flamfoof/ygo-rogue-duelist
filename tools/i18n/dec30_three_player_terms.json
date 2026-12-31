@@ -241,7 +241,8 @@
   "Earlier in this duel": "في وقت سابق من هذه المبارزة",
   "Attacks": "الهجمات",
   "Damage and LP": "الضرر ونقاط الحياة",
-  "Summons": "الاستدعاءات"
+  "Summons": "الاستدعاءات",
+  "Only in the boosters of Draft Onslaught (3 players).": "فقط في حزم التعزيز الخاصة باجتياح الاختيار (3 لاعبين)."
  },
  "de": {
   "Save and close": "Speichern und schließen",
@@ -485,7 +486,8 @@
   "Earlier in this duel": "Früher in diesem Duell",
   "Attacks": "Angriffe",
   "Damage and LP": "Schaden und LP",
-  "Summons": "Beschwörungen"
+  "Summons": "Beschwörungen",
+  "Only in the boosters of Draft Onslaught (3 players).": "Nur in den Boostern von Draft-Ansturm (3 Spieler)."
  },
  "es": {
   "Save and close": "Guardar y cerrar",
@@ -729,7 +731,8 @@
   "Earlier in this duel": "Antes en este duelo",
   "Attacks": "Ataques",
   "Damage and LP": "Daño y LP",
-  "Summons": "Invocaciones"
+  "Summons": "Invocaciones",
+  "Only in the boosters of Draft Onslaught (3 players).": "Solo en los sobres de Draft Arrollador (3 jugadores)."
  },
  "fr": {
   "Save and close": "Enregistrer et fermer",
@@ -973,7 +976,8 @@
   "Earlier in this duel": "Plus tôt dans ce duel",
   "Attacks": "Attaques",
   "Damage and LP": "Dommages et LP",
-  "Summons": "Invocations"
+  "Summons": "Invocations",
+  "Only in the boosters of Draft Onslaught (3 players).": "Uniquement dans les boosters de Draft Déferlant (3 joueurs)."
  },
  "id": {
   "Save and close": "Simpan dan tutup",
@@ -1217,7 +1221,8 @@
   "Earlier in this duel": "Sebelumnya di duel ini",
   "Attacks": "Serangan",
   "Damage and LP": "Damage dan LP",
-  "Summons": "Summon"
+  "Summons": "Summon",
+  "Only in the boosters of Draft Onslaught (3 players).": "Hanya ada di booster Draft Onslaught (3 pemain)."
  },
  "it": {
   "Save and close": "Salva e chiudi",
@@ -1461,7 +1466,8 @@
   "Earlier in this duel": "In precedenza in questo duello",
   "Attacks": "Attacchi",
   "Damage and LP": "Danni e LP",
-  "Summons": "Evocazioni"
+  "Summons": "Evocazioni",
+  "Only in the boosters of Draft Onslaught (3 players).": "Solo nelle buste di Draft Assalto (3 giocatori)."
  },
  "ja": {
   "Save and close": "保存して閉じる",
@@ -1705,7 +1711,8 @@
   "Earlier in this duel": "このデュエルのこれ以前",
   "Attacks": "攻撃",
   "Damage and LP": "ダメージとLP",
-  "Summons": "召喚"
+  "Summons": "召喚",
+  "Only in the boosters of Draft Onslaught (3 players).": "ドラフト・オンスロート（3人）のブースターでのみ入手できます。"
  },
  "ko": {
   "Save and close": "저장하고 닫기",
@@ -1949,7 +1956,8 @@
   "Earlier in this duel": "이 듀얼의 이전 기록",
   "Attacks": "공격",
   "Damage and LP": "데미지와 LP",
-  "Summons": "소환"
+  "Summons": "소환",
+  "Only in the boosters of Draft Onslaught (3 players).": "드래프트 온슬로트 (3명)의 부스터에서만 나옵니다."
  },
  "pt": {
   "Save and close": "Salvar e fechar",
@@ -2193,7 +2201,8 @@
   "Earlier in this duel": "Antes neste duelo",
   "Attacks": "Ataques",
   "Damage and LP": "Dano e LP",
-  "Summons": "Invocações"
+  "Summons": "Invocações",
+  "Only in the boosters of Draft Onslaught (3 players).": "Somente nos pacotes da Investida de Draft (3 jogadores)."
  },
  "tr": {
   "Save and close": "Kaydet ve kapat",
@@ -2437,7 +2446,8 @@
   "Earlier in this duel": "Bu düelloda daha önce",
   "Attacks": "Saldırılar",
   "Damage and LP": "Hasar ve LP",
-  "Summons": "Çağırmalar"
+  "Summons": "Çağırmalar",
+  "Only in the boosters of Draft Onslaught (3 players).": "Yalnızca Draft Akını (3 oyuncu) takviye paketlerinde."
  },
  "zh": {
   "Save and close": "保存并关闭",
@@ -2681,7 +2691,8 @@
   "Earlier in this duel": "本次决斗更早的记录",
   "Attacks": "攻击",
   "Damage and LP": "伤害与基本分",
-  "Summons": "召唤"
+  "Summons": "召唤",
+  "Only in the boosters of Draft Onslaught (3 players).": "仅在轮抽大乱斗（3人）的补充包中获得。"
  },
  "zh-tw": {
   "Save and close": "儲存並關閉",
@@ -2925,6 +2936,7 @@
   "Earlier in this duel": "本次決鬥更早的記錄",
   "Attacks": "攻擊",
   "Damage and LP": "傷害與基本分",
-  "Summons": "召喚"
+  "Summons": "召喚",
+  "Only in the boosters of Draft Onslaught (3 players).": "僅在輪抽大亂鬥（3人）的補充包中獲得。"
  }
 }
