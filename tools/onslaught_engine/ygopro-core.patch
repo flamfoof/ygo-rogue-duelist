@@ -1,9 +1,9 @@
 diff --git a/bench.cpp b/bench.cpp
 new file mode 100644
-index 0000000..27bb2cf
+index 0000000..4499b12
 --- /dev/null
 +++ b/bench.cpp
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,229 @@
 +/*
 + * SPDX-License-Identifier: AGPL-3.0-or-later
 + *
@@ -224,14 +224,13 @@ index 0000000..27bb2cf
 +	}
 +}
 +
-+// A player at 0 LP or out of cards does not end a three-player duel: say so once and end the turn.
++// A player at 0 LP or out of cards does not end a three-player duel: say so once. The turn goes on.
 +bool field::should_report_win(uint32_t winner) {
 +	if(!rotation.enabled)
 +		return true;
 +	if(rotation.reported_winner == winner)
 +		return false;
 +	rotation.reported_winner = static_cast<uint8_t>(winner);
-+	core.force_turn_end = true;
 +	return true;
 +}
 diff --git a/card.cpp b/card.cpp

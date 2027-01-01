@@ -45,6 +45,7 @@ export const CARDS = {
   finalCountdown: 95308449,
   geminiElf: 69140098,
   gravityBind: 85742772,
+  inabaWhiteRabbit: 77084837,
   megamorph: 22046459,
   mysticalElf: 15025844,
   snatchSteal: 45986603,

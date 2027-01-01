@@ -42,11 +42,13 @@ describe.skipIf(!engine)("leaving a three-player duel midway", () => {
     duel.destroy();
   });
 
-  it("ends the turn when the opponent leaves, and the turn player draws", () => {
+  it("lets the turn player finish the turn when the opponent leaves, and draws for them", () => {
     const duel = duelWith(elves);
-    passUntil(duel, 1);
+    const prompt = passUntil(duel, 1);
     const hand = handSize(duel, A);
     duel.leave(B);
+    expect(duel.run().prompt).toBe(prompt);
+    expect(duel.game.turn).toBe(1);
     passUntil(duel, 2);
     expect(duel.game.fight).toEqual([C, A]);
     expect(handSize(duel, A)).toBe(hand + 1);

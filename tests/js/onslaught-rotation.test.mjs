@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   OcgLocation as L,
+  OcgMessageType as M,
   OcgPosition as P,
   OcgResponseType as R,
   SelectBattleCMDAction as B,
@@ -27,6 +28,7 @@ import {
 
 const [A, B_SEAT, C] = [0, 1, 2];
 const BENCH = 4;
+const END_PHASE = 0x200;
 // The engine side of each seat before the first turn; C starts on the bench.
 const SIDE = [0, 1, BENCH];
 
@@ -347,6 +349,104 @@ e:SetOperation(function() Duel.Recover(0,${LP_CAP},REASON_RULE) end) Duel.Regist
     expect(handSize(duel, B_SEAT)).toBe(7);
     passUntil(duel, 6);
     expect(duel.game.fight).not.toContain(A);
+    finish(duel);
+  });
+
+  // Turn 2: B's Inaba White Rabbit attacks A directly for the last LP. Returns the Battle Phase prompt after it.
+  const knockOutWithRabbit = (...cards) => {
+    const duel = duelWith((d) => {
+      board(
+        monster(B_SEAT, 1),
+        [B_SEAT, CARDS.inabaWhiteRabbit, L.HAND],
+        ...cards,
+      )(d);
+      d.lua("Debug.SetPlayerInfo(0,500,5,1)");
+      d.lifePoints[A] = 500;
+    });
+    const main = summon(duel, passUntil(duel, 2), CARDS.inabaWhiteRabbit);
+    const index = attacks(duel, main).findIndex(
+      (card) => card.code === CARDS.inabaWhiteRabbit,
+    );
+    duel.respond({
+      type: R.SELECT_BATTLECMD,
+      action: B.SELECT_BATTLE,
+      index,
+    });
+    return { duel, battle: passToPrompt(duel, M.SELECT_BATTLECMD) };
+  };
+  const passToPrompt = (duel, type) => {
+    for (;;) {
+      const { prompt } = duel.run();
+      if (prompt.type === type) return prompt;
+      duel.respond(passAnswer(prompt));
+    }
+  };
+  const toMain2 = (duel) => {
+    duel.respond({ type: R.SELECT_BATTLECMD, action: B.TO_M2, index: null });
+    return passToPrompt(duel, M.SELECT_IDLECMD);
+  };
+
+  it("lets the player who knocked someone out finish the turn", () => {
+    const { duel, battle } = knockOutWithRabbit(monster(A), monster(C));
+    expect(duel.game.alive).toEqual([false, true, true]);
+    // The other monster can still attack.
+    expect(battle.attacks.map((card) => card.code)).toEqual([CARDS.geminiElf]);
+    const main2 = toMain2(duel);
+    expectTurn(duel, 2, B_SEAT, A, C);
+    expect(duel.seatOn(main2.player)).toBe(B_SEAT);
+    // The rabbit returns to the hand in the End Phase.
+    passUntil(duel, 3);
+    expectTurn(duel, 3, C, B_SEAT, A);
+    expect(find(duel, B_SEAT, L.HAND, CARDS.inabaWhiteRabbit)).toBeDefined();
+    finish(duel);
+  });
+
+  it("activates nothing more for a player who was knocked out", () => {
+    const { duel } = knockOutWithRabbit(
+      [A, CARDS.sangan, L.MZONE, 0, P.FACEUP_ATTACK],
+      [B_SEAT, CARDS.darkHole, L.HAND],
+    );
+    const before = duel.messages.length;
+    activate(duel, toMain2(duel), CARDS.darkHole);
+    const activated = duel.messages
+      .slice(before)
+      .filter((message) => message.type === M.CHAINING)
+      .map((message) => message.code);
+    // Sangan is destroyed without its search.
+    expect(find(duel, A, L.GRAVE, CARDS.sangan)).toBeDefined();
+    expect(activated).toEqual([CARDS.darkHole]);
+    finish(duel);
+  });
+
+  it("runs the End Phase too when the turn player is the one knocked out", () => {
+    const duel = duelWith((d) => {
+      board(
+        [A, CARDS.summonedSkull, L.MZONE, 0, P.FACEUP_ATTACK],
+        monster(B_SEAT),
+        monster(C),
+      )(d);
+      d.lua("Debug.SetPlayerInfo(1,500,5,1)");
+      d.lifePoints[B_SEAT] = 500;
+    });
+    // B attacks into a stronger monster.
+    expect(attacks(duel, passUntil(duel, 2)).length).toBe(1);
+    duel.respond({
+      type: R.SELECT_BATTLECMD,
+      action: B.SELECT_BATTLE,
+      index: 0,
+    });
+    const before = duel.messages.length;
+    passUntil(duel, 3);
+    expect(duel.game.alive).toEqual([true, false, true]);
+    const ended = duel.messages
+      .slice(before)
+      .filter(
+        (message) =>
+          message.type === M.NEW_PHASE && message.phase === END_PHASE,
+      );
+    expect(ended).toHaveLength(1);
+    expect(duel.game.turn).toBe(3);
+    expect(duel.bench).toBe(B_SEAT);
     finish(duel);
   });
 

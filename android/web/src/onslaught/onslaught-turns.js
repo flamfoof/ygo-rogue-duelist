@@ -174,7 +174,7 @@ export function eliminationReward(game, seat, out = [seat]) {
   return out.includes(facing) ? null : facing;
 }
 
-// The players in `seats` are out at the same moment. The caller then ends the turn.
+// The players in `seats` are out at the same moment. The turn under way goes on without them.
 export function eliminate(game, seats) {
   assertRunning(game);
   const out = seats.filter((seat) => game.alive[seat]);

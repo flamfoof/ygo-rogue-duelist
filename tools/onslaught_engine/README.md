@@ -50,8 +50,9 @@ The debug build is larger and needs its own JavaScript: to use it, copy `ENGINE_
 
 Out of turn time, surrendering or being left behind takes a player out in the middle of a duel
 (`OnslaughtDuel.leave`). Nothing is undone inside the engine. The player is out of the turn rules at once; if they
-were on the board, their remaining prompts are answered for them (`onslaught-leaver.js`), the turn ends at its next
-open moment and the player facing them draws. As after a knockout, their cards stay behind on the bench from the next
+were on the board, their remaining prompts are answered for them (`onslaught-leaver.js`), which ends their own turn, and
+the player facing them draws when the next turn starts. If it is the other player's turn, that player finishes it with
+all its phases, and the cards of the player who is out no longer activate. As after a knockout, their cards stay behind on the bench from the next
 turn start, and cards that had crossed sides are banished or returned.
 
 ## Reversing the turn order

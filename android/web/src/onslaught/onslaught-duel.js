@@ -8,9 +8,6 @@ import {
   OcgMessageType as M,
   OcgPosition,
   OcgProcessResult,
-  OcgResponseType as R,
-  SelectBattleCMDAction,
-  SelectIdleCMDAction,
 } from "../../vendor/package/dist/index.js";
 import { chainScript } from "../engine/chain-compat.js";
 import { trapReturnCompatibility } from "../engine/trap-return-compat.js";
@@ -75,6 +72,17 @@ e:SetTargetRange(1,1)
 e:SetReset(RESET_PHASE+PHASE_END,${turns})
 Duel.RegisterEffect(e,0)`;
 
+// Nothing of the player on `side` can be activated for the rest of the turn.
+const activationBan = (side) => `
+local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD)
+e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+e:SetCode(EFFECT_CANNOT_ACTIVATE)
+e:SetTargetRange(1,0)
+e:SetValue(aux.TRUE)
+e:SetReset(RESET_PHASE+PHASE_END)
+Duel.RegisterEffect(e,${side})`;
+
 export class OnslaughtDuel {
   // `decks` = [{ main, extra }] for seats 0, 1 and 2, already shuffled; `scripts` and `cardData` as engine.js has
   // them; `setup(duel)` runs before the duel starts, to place cards.
@@ -94,7 +102,6 @@ export class OnslaughtDuel {
     // What card scripts asked the driver for since the last look (onslaught-reversal.js).
     this.requests = [];
     this.messages = [];
-    this.turnOver = false;
     this.planned = null;
     this.pendingReward = null;
     // A player left while sitting out: their cards go when the next turn starts.
@@ -276,7 +283,6 @@ export class OnslaughtDuel {
     // What the screen needs as this turn begins, before anything in it changes.
     this.turnStartLifePoints = [...this.lifePoints];
     this.lifePointHistory.push(this.turnStartLifePoints);
-    this.turnOver = false;
     this.pendingReward = null;
     this.plan();
   }
@@ -296,13 +302,19 @@ export class OnslaughtDuel {
     const rewards = out.map((seat) => eliminationReward(this.game, seat, out));
     this.pendingReward = rewards.find((seat) => seat !== null) ?? null;
     this.game = eliminate(this.game, out);
-    this.turnOver = true;
+    this.silence(out);
     this.plan();
   }
 
+  // The turn goes on after a knockout, but the cards of the players who are out no longer activate.
+  silence(seats) {
+    if (this.game.result) return;
+    for (const seat of seats) this.lua(activationBan(this.sideOf(seat)));
+  }
+
   // Takes `seat` out in the middle of the duel (out of turn time, surrender, or gone). Call it at the same step on
-  // every client, while the engine waits for an answer. A player on the board ends the turn; their remaining prompts
-  // are answered for them, and their cards leave when the next turn starts.
+  // every client, while the engine waits for an answer. Their remaining prompts are answered for them, which ends their
+  // own turn, and their cards leave when the next turn starts.
   leave(seat) {
     if (this.game.result || !this.game.alive[seat]) return;
     const onBoard = isOnBoard(this.game, seat);
@@ -311,7 +323,7 @@ export class OnslaughtDuel {
     if (this.game.result) return;
     if (onBoard) {
       this.pendingReward = reward;
-      this.turnOver = true;
+      this.silence([seat]);
     } else this.benchLeft = true;
     this.plan();
   }
@@ -320,8 +332,6 @@ export class OnslaughtDuel {
   ownAnswer() {
     const { prompt, retry } = this.waiting;
     if (!retry) this.refusals = 0;
-    const ending = this.turnOver && !retry && endTurnAnswer(prompt);
-    if (ending) return ending;
     if (this.game.alive[this.seatOn(prompt.player)]) return null;
     return leaverAnswer(prompt, this.refusals++, this.cardData);
   }
@@ -389,21 +399,4 @@ export class OnslaughtDuel {
   destroy() {
     this.core.destroyDuel(this.handle);
   }
-}
-
-// After an elimination the turn is over: leave the Main or Battle Phase as soon as the engine asks what to do.
-function endTurnAnswer(prompt) {
-  if (prompt.type === M.SELECT_IDLECMD && prompt.to_ep)
-    return {
-      type: R.SELECT_IDLECMD,
-      action: SelectIdleCMDAction.TO_EP,
-      index: null,
-    };
-  if (prompt.type === M.SELECT_BATTLECMD && prompt.to_ep)
-    return {
-      type: R.SELECT_BATTLECMD,
-      action: SelectBattleCMDAction.TO_EP,
-      index: null,
-    };
-  return null;
 }
