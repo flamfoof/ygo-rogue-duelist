@@ -22,6 +22,8 @@
   "Shopping": "Kauft ein",
   "{0} coins left after this": "Danach noch {0} Münzen",
   "Last game:": "Letztes Spiel:",
+  "for your place,": "für deinen Platz,",
+  "for actions": "für Aktionen",
   "Tap an item to choose it. Hold it to read more.": "Tippe zum Auswählen. Halte gedrückt, um mehr zu lesen.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Verbote und Limits gelten ab dem nächsten Spiel für jedes Deck, auch deins. Tippe eine Karte an, um sie zu lesen.",
   "Ban a card": "Karte verbieten",
@@ -57,8 +59,7 @@
   "Between games": "Zwischen den Spielen",
   "Done shopping": "Einkauf beenden",
   "Skipped": "Übersprungen",
-  "Back to stock": "Zurück zum Angebot",
-  "for your place": "für deinen Platz"
+  "Back to stock": "Zurück zum Angebot"
  },
  "es": {
   "Up next": "Siguiente",
@@ -83,6 +84,8 @@
   "Shopping": "Comprando",
   "{0} coins left after this": "Te quedarán {0} monedas",
   "Last game:": "Última partida:",
+  "for your place,": "por tu puesto,",
+  "for actions": "por acciones",
   "Tap an item to choose it. Hold it to read more.": "Toca un artículo para elegirlo. Mantenlo pulsado para leer más.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Las prohibiciones y límites valen para todos los Decks desde la próxima partida, también el tuyo. Toca una carta para leerla.",
   "Ban a card": "Prohibir una carta",
@@ -118,8 +121,7 @@
   "Between games": "Entre partidas",
   "Done shopping": "Terminar compra",
   "Skipped": "Omitido",
-  "Back to stock": "Volver a los artículos",
-  "for your place": "por tu puesto"
+  "Back to stock": "Volver a los artículos"
  },
  "fr": {
   "Up next": "Ensuite",
@@ -144,6 +146,8 @@
   "Shopping": "Fait ses achats",
   "{0} coins left after this": "Il restera {0} pièces",
   "Last game:": "Dernière partie :",
+  "for your place,": "pour votre place,",
+  "for actions": "pour vos actions",
   "Tap an item to choose it. Hold it to read more.": "Touchez un article pour le choisir. Maintenez pour en savoir plus.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Interdictions et limites valent pour tous les Decks dès la prochaine partie, le vôtre aussi. Touchez une carte pour la lire.",
   "Ban a card": "Interdire une carte",
@@ -179,8 +183,7 @@
   "Between games": "Entre les parties",
   "Done shopping": "Terminer les achats",
   "Skipped": "Passé",
-  "Back to stock": "Retour aux articles",
-  "for your place": "pour votre place"
+  "Back to stock": "Retour aux articles"
  },
  "id": {
   "Up next": "Berikutnya",
@@ -205,6 +208,8 @@
   "Shopping": "Berbelanja",
   "{0} coins left after this": "Sisa {0} koin setelah ini",
   "Last game:": "Permainan terakhir:",
+  "for your place,": "untuk peringkatmu,",
+  "for actions": "untuk aksi",
   "Tap an item to choose it. Hold it to read more.": "Ketuk item untuk memilih. Tahan untuk membaca detail.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Larangan dan batas berlaku untuk semua Deck mulai permainan berikutnya, termasuk milikmu. Ketuk kartu untuk membacanya.",
   "Ban a card": "Larang kartu",
@@ -240,8 +245,7 @@
   "Between games": "Di antara permainan",
   "Done shopping": "Selesai belanja",
   "Skipped": "Dilewati",
-  "Back to stock": "Kembali ke barang",
-  "for your place": "untuk peringkatmu"
+  "Back to stock": "Kembali ke barang"
  },
  "it": {
   "Up next": "Prossimo",
@@ -266,6 +270,8 @@
   "Shopping": "Sta comprando",
   "{0} coins left after this": "Resteranno {0} monete",
   "Last game:": "Ultima partita:",
+  "for your place,": "per il tuo posto,",
+  "for actions": "per le azioni",
   "Tap an item to choose it. Hold it to read more.": "Tocca un oggetto per sceglierlo. Tieni premuto per saperne di più.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Divieti e limiti valgono per ogni Deck dalla prossima partita, anche il tuo. Tocca una carta per leggerla.",
   "Ban a card": "Proibisci una carta",
@@ -301,8 +307,7 @@
   "Between games": "Tra le partite",
   "Done shopping": "Fine acquisti",
   "Skipped": "Saltato",
-  "Back to stock": "Torna agli articoli",
-  "for your place": "per il tuo posto"
+  "Back to stock": "Torna agli articoli"
  },
  "pt": {
   "Up next": "A seguir",
@@ -327,6 +332,8 @@
   "Shopping": "Comprando",
   "{0} coins left after this": "Restarão {0} moedas",
   "Last game:": "Última partida:",
+  "for your place,": "pela sua colocação,",
+  "for actions": "por ações",
   "Tap an item to choose it. Hold it to read more.": "Toque em um item para escolher. Segure para ler mais.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Banimentos e limites valem para todos os Decks a partir do próximo jogo, inclusive o seu. Toque em uma carta para ler.",
   "Ban a card": "Banir uma carta",
@@ -362,8 +369,7 @@
   "Between games": "Entre os jogos",
   "Done shopping": "Encerrar compras",
   "Skipped": "Pulado",
-  "Back to stock": "Voltar aos itens",
-  "for your place": "pela sua colocação"
+  "Back to stock": "Voltar aos itens"
  },
  "tr": {
   "Up next": "Sıradaki",
@@ -388,6 +394,8 @@
   "Shopping": "Alışverişte",
   "{0} coins left after this": "Bundan sonra {0} jeton kalır",
   "Last game:": "Son oyun:",
+  "for your place,": "sıralaman için,",
+  "for actions": "hamlelerin için",
   "Tap an item to choose it. Hold it to read more.": "Seçmek için dokun. Ayrıntılar için basılı tut.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Yasaklar ve sınırlar bir sonraki oyundan itibaren seninki dahil her Deste için geçerlidir. Okumak için karta dokun.",
   "Ban a card": "Kart yasakla",
@@ -423,8 +431,7 @@
   "Between games": "Oyunlar arasında",
   "Done shopping": "Alışverişi bitir",
   "Skipped": "Atlandı",
-  "Back to stock": "Ürünlere dön",
-  "for your place": "sıralaman için"
+  "Back to stock": "Ürünlere dön"
  },
  "ja": {
   "Up next": "次の番",
@@ -449,6 +456,8 @@
   "Shopping": "買い物中",
   "{0} coins left after this": "購入後の残り{0}コイン",
   "Last game:": "前のゲーム：",
+  "for your place,": "（順位）、",
+  "for actions": "（行動）",
   "Tap an item to choose it. Hold it to read more.": "タップで選択、長押しで詳細を表示します。",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "禁止と制限は次のゲームから自分を含む全員のデッキに適用されます。カードをタップすると読めます。",
   "Ban a card": "カードを禁止する",
@@ -484,8 +493,7 @@
   "Between games": "ゲームの合間",
   "Done shopping": "買い物を終える",
   "Skipped": "スキップ",
-  "Back to stock": "商品に戻る",
-  "for your place": "（順位）"
+  "Back to stock": "商品に戻る"
  },
  "ko": {
   "Up next": "다음 차례",
@@ -510,6 +518,8 @@
   "Shopping": "쇼핑 중",
   "{0} coins left after this": "구매 후 {0}코인 남음",
   "Last game:": "지난 게임:",
+  "for your place,": "(순위),",
+  "for actions": "(행동)",
   "Tap an item to choose it. Hold it to read more.": "탭하면 선택, 길게 누르면 자세히 볼 수 있습니다.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "금지와 제한은 다음 게임부터 내 덱을 포함한 모든 덱에 적용됩니다. 카드를 탭하면 읽을 수 있습니다.",
   "Ban a card": "카드 금지",
@@ -545,8 +555,7 @@
   "Between games": "게임 사이",
   "Done shopping": "쇼핑 끝내기",
   "Skipped": "건너뜀",
-  "Back to stock": "상품으로 돌아가기",
-  "for your place": "(순위)"
+  "Back to stock": "상품으로 돌아가기"
  },
  "zh": {
   "Up next": "下一位",
@@ -571,6 +580,8 @@
   "Shopping": "购物中",
   "{0} coins left after this": "购买后剩余{0}金币",
   "Last game:": "上一局：",
+  "for your place,": "（名次），",
+  "for actions": "（行动）",
   "Tap an item to choose it. Hold it to read more.": "点按选择，长按查看详情。",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "禁止和限制从下一局起对所有卡组生效，包括你的。点按卡片可查看。",
   "Ban a card": "禁止一张卡",
@@ -606,8 +617,7 @@
   "Between games": "两局之间",
   "Done shopping": "结束购物",
   "Skipped": "已跳过",
-  "Back to stock": "返回商品",
-  "for your place": "（名次）"
+  "Back to stock": "返回商品"
  },
  "zh-tw": {
   "Up next": "下一位",
@@ -632,6 +642,8 @@
   "Shopping": "購物中",
   "{0} coins left after this": "購買後剩餘{0}金幣",
   "Last game:": "上一局：",
+  "for your place,": "（名次），",
+  "for actions": "（行動）",
   "Tap an item to choose it. Hold it to read more.": "點按選擇，長按查看詳情。",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "禁止和限制從下一局起對所有牌組生效，包括你的。點按卡片可查看。",
   "Ban a card": "禁止一張卡",
@@ -667,8 +679,7 @@
   "Between games": "兩局之間",
   "Done shopping": "結束購物",
   "Skipped": "已跳過",
-  "Back to stock": "返回商品",
-  "for your place": "（名次）"
+  "Back to stock": "返回商品"
  },
  "ar": {
   "Up next": "التالي",
@@ -693,6 +704,8 @@
   "Shopping": "يتسوق",
   "{0} coins left after this": "يتبقى {0} عملة بعد ذلك",
   "Last game:": "اللعبة الأخيرة:",
+  "for your place,": "لمركزك،",
+  "for actions": "للأفعال",
   "Tap an item to choose it. Hold it to read more.": "انقر على عنصر لاختياره. اضغط مطولًا لقراءة المزيد.",
   "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "يسري الحظر والتحديد على كل مجموعة ابتداءً من اللعبة التالية، ومنها مجموعتك. انقر على بطاقة لقراءتها.",
   "Ban a card": "احظر بطاقة",
@@ -728,7 +741,6 @@
   "Between games": "بين الألعاب",
   "Done shopping": "إنهاء التسوق",
   "Skipped": "تم التخطي",
-  "Back to stock": "العودة إلى المعروضات",
-  "for your place": "لمركزك"
+  "Back to stock": "العودة إلى المعروضات"
  }
 }

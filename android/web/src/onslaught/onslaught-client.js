@@ -254,6 +254,7 @@ function sendResult(ui, room, key) {
   const { result } = ui.game.duel.game;
   if (!result || ui.resultSent?.includes(key)) return;
   const { order } = room.onslaught;
+  const { actions } = ui.game;
   if (
     ui.hubSend({
       t: "result",
@@ -261,6 +262,7 @@ function sendResult(ui, room, key) {
       n: ui.applied,
       places: result.places.map((group) => group.map((seat) => order[seat])),
       reason: result.reason,
+      actions: order.map((_, seat) => actions[order.indexOf(seat)]),
     })
   )
     ui.resultSent = [...(ui.resultSent || []), key];

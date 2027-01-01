@@ -8109,6 +8109,8 @@
  "Shopping": "Alışverişte",
  "{0} coins left after this": "Bundan sonra {0} jeton kalır",
  "Last game:": "Son oyun:",
+ "for your place,": "sıralaman için,",
+ "for actions": "hamlelerin için",
  "Tap an item to choose it. Hold it to read more.": "Seçmek için dokun. Ayrıntılar için basılı tut.",
  "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Yasaklar ve sınırlar bir sonraki oyundan itibaren seninki dahil her Deste için geçerlidir. Okumak için karta dokun.",
  "Ban a card": "Kart yasakla",
@@ -8414,6 +8416,5 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "İlk Bekleme Aşamanda 3 kart çek. Sonraki 3 Kart Çekme Aşamanı atla.",
  "Table Flip": "Masayı Devir",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "Her Düelloda bir kez, tek bir turda 3 veya daha fazla kartın yok edildiğinde, sahadaki tüm kartları yok etmek için LP'nin %80'ini ödeyebilirsin.",
- "Back to stock": "Ürünlere dön",
- "for your place": "sıralaman için"
+ "Back to stock": "Ürünlere dön"
 }

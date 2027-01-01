@@ -8194,6 +8194,8 @@
  "Shopping": "買い物中",
  "{0} coins left after this": "購入後の残り{0}コイン",
  "Last game:": "前のゲーム：",
+ "for your place,": "（順位）、",
+ "for actions": "（行動）",
  "Tap an item to choose it. Hold it to read more.": "タップで選択、長押しで詳細を表示します。",
  "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "禁止と制限は次のゲームから自分を含む全員のデッキに適用されます。カードをタップすると読めます。",
  "Ban a card": "カードを禁止する",
@@ -8499,6 +8501,5 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "自分の最初のスタンバイフェイズに、３枚ドローする。その後、自分のドローフェイズを３回スキップする。",
  "Table Flip": "ちゃぶ台返し",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "１デュエルに１度、同じターンに自分のカードが３枚以上破壊された時、現在のＬＰの８０％を払ってフィールドのカードを全て破壊できる。",
- "Back to stock": "商品に戻る",
- "for your place": "（順位）"
+ "Back to stock": "商品に戻る"
 }

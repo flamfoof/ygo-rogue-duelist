@@ -5,6 +5,7 @@
 import { TagDuel, flipPerspective, seatLogs } from "../engine/tag-duel.js";
 import { FieldKnowledge } from "../ai/field-knowledge.js";
 import { M, L } from "../engine/duel.js";
+import { countAction, createActions } from "./onslaught-actions.js";
 import { BENCH, OnslaughtDuel } from "./onslaught-duel.js";
 import {
   canAttack,
@@ -81,6 +82,7 @@ export class OnslaughtView extends TagDuel {
     // The engine side each seat is on now or was last on: where they watch from.
     this.watchSide = [0, 1, 0];
     this.shownSides = [0, 1];
+    this.actions = createActions(SEATS);
     this.tagNames = [];
     this.tagFaces = [];
     for (const side of this.shownSides) this.showSeat(side, side);
@@ -141,6 +143,12 @@ export class OnslaughtView extends TagDuel {
     // The first message after a turn began with other players: their board is ready.
     if (this.lastMoves) this.endScene();
     if (message.type === M.NEW_TURN) this.seatSides();
+    countAction(
+      this.actions,
+      message,
+      this.shownSides,
+      (code) => Number(this.data[code]?.type) || 0,
+    );
     super.onMessage(message);
     if (message.type === M.NEW_TURN) {
       // Resolve the seat before cues are flipped for a player or moved to an earlier board.

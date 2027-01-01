@@ -8210,6 +8210,8 @@
  "Shopping": "購物中",
  "{0} coins left after this": "購買後剩餘{0}金幣",
  "Last game:": "上一局：",
+ "for your place,": "（名次），",
+ "for actions": "（行動）",
  "Tap an item to choose it. Hold it to read more.": "點按選擇，長按查看詳情。",
  "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "禁止和限制從下一局起對所有牌組生效，包括你的。點按卡片可查看。",
  "Ban a card": "禁止一張卡",
@@ -8515,6 +8517,5 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "在自己的第1個準備階段，抽3張卡。跳過自己接下來的3個抽牌階段。",
  "Table Flip": "掀桌",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "每場決鬥1次，同一個回合中自己的卡累計有3張以上被破壞時，可以支付自己目前LP的80%，破壞場上所有卡。",
- "Back to stock": "返回商品",
- "for your place": "（名次）"
+ "Back to stock": "返回商品"
 }

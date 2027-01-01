@@ -8190,6 +8190,8 @@
  "Shopping": "쇼핑 중",
  "{0} coins left after this": "구매 후 {0}코인 남음",
  "Last game:": "지난 게임:",
+ "for your place,": "(순위),",
+ "for actions": "(행동)",
  "Tap an item to choose it. Hold it to read more.": "탭하면 선택, 길게 누르면 자세히 볼 수 있습니다.",
  "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "금지와 제한은 다음 게임부터 내 덱을 포함한 모든 덱에 적용됩니다. 카드를 탭하면 읽을 수 있습니다.",
  "Ban a card": "카드 금지",
@@ -8495,6 +8497,5 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "자신의 첫 번째 스탠바이 페이즈에, 3장 드로우한다. 이후 자신의 드로우 페이즈를 3번 스킵한다.",
  "Table Flip": "밥상 뒤엎기",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "듀얼 중 1번, 같은 턴에 자신의 카드가 3장 이상 파괴되었을 때, 현재 LP의 80%를 지불하고 필드의 카드를 전부 파괴할 수 있다.",
- "Back to stock": "상품으로 돌아가기",
- "for your place": "(순위)"
+ "Back to stock": "상품으로 돌아가기"
 }
