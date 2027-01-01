@@ -37,6 +37,7 @@ Suggested:
 - Show character names (decided), with the players in their P1, P2 and P3 colors and the AI in one neutral color. Add the
   player number if two players chose the same character.
 - Mark your own name with "You", so everyone sees how soon they play.
+- The [recap menu](draft-onslaught.md#recap-menu) works here too. It matters more in this mode, because the wait is longer.
 - Read it from the duel itself instead of a fixed table. The client already tracks each team's active duelist
   (`activeSeats` in `tag-duel.js`).
 - Two-player Tag can use the same display, with four turns before it repeats. Like the shop colors, this is a small change

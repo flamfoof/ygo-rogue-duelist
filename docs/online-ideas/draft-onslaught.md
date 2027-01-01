@@ -70,6 +70,11 @@ directions. Waits are uneven: A always waits 2 turns, while B and C wait 1 or 3.
 **When a player is eliminated,** the survivor who did not just play goes next, and the two take turns from there. Only skipping
 the eliminated player would sometimes give someone two turns in a row.
 
+**Decided:** a knockout does not cut the turn short. If the turn player is still in, they play the whole turn, End Phase
+included, and may keep attacking the defeated player. That player can no longer activate anything.
+
+**Decided:** the dice are rolled again, and shown, before every duel of the match.
+
 ### Turn display
 
 **Decided:** the top of the screen always shows the current fight and the next one:
@@ -108,6 +113,41 @@ Suggested:
 - Mark a negated card as "Negated" instead of "In Effect".
 - Keep it visible while a player is choosing for that effect, and hide it when the chain ends.
 - Tapping a name opens the card.
+
+### Recap menu
+
+**Decided:** players can open a recap at any time and scroll back through the game: effects activated, attacks, damage and so
+on. Every mode can use it.
+
+The game already has a Duel log window with turn headings, activations, summons, attacks, lost and gained LP with their
+cause, dice and coins. Rows show card pictures, and tapping one opens the card. Three things are missing:
+
+| Today | Recap menu |
+|---|---|
+| Keeps only the newest 70 lines | Keeps the whole game |
+| Says "You" and "Opponent" | Says who, by character name and player color |
+| No way to jump or filter | Filters and turn jumps |
+
+Example:
+
+```
+Turn 9 · Joey Wheeler vs Seto Kaiba     (Yami Yugi sits out)
+  Joey Wheeler Normal Summons Gearfried the Iron Knight
+  Joey Wheeler attacks Battle Ox with Gearfried the Iron Knight
+  Battle Ox destroyed by battle
+  Seto Kaiba loses 100 LP (5200 left)
+```
+
+Suggested:
+
+- **Since your last turn** is the first view for a player who sat out, with a line that marks where they left.
+- **Filters:** All, Effects, Attacks, Damage and LP, Summons, and one button per player.
+- **Turn headings** show the fight and fold together. A turn picker jumps to any turn.
+- **Totals for each turn:** damage dealt, cards destroyed, LP left for each player.
+- **Hidden cards stay hidden:** "drew 1 card", "Set 1 card". The recap shows only what that player was allowed to see at the
+  time.
+- **After the game** it stays open to all three players until the next game starts.
+- **Three-player Tag** names each duelist in the same way, including the AI.
 
 ### First turns
 

@@ -132,6 +132,17 @@ Read from `multiplayer/cloudflare/hub.mjs` and `collector-rules.js`:
   offers and enforce the lists.
 - The lists belong to the room, so they are saved with the session.
 
+### Recap menu
+
+- The log is built in `android/web/src/engine/engine.js` (`addLog`) and `duel.js`, and drawn by
+  `android/web/src/duel/duel-log-ui.js`.
+- `LOG_LINES` in `engine.js` keeps 70 lines. The CPU viewer already keeps 1500 (`MAX_LOG_LINES` in `cpu-viewer.js`).
+- Lines are plain English text starting with "You" or "Opponent", and `LOG_SIDES` in `tag-duel.js` swaps those words for the
+  other seat. That cannot name three players. Store each entry as data instead (turn, kind, player, cards, amount) and
+  write the text when it is shown. Filters and totals then come from the same data.
+- Each client runs the duel itself, so the recap needs no server storage. A client that reconnects rebuilds it by replaying
+  the duel.
+
 ### Turn counters
 
 Pausing counters looks possible without rewriting cards. This comes from reading scripts, not from running them.
