@@ -58,6 +58,14 @@
       "theme": "Chance, risk, mind games and big swings"
     },
     {
+      "id": "CUSTOM-MIDNIGHT-GAMES",
+      "name": "Midnight Games",
+      "card": 190000606,
+      "boss": "Grandmother Midnight",
+      "tint": "#5d5a9c",
+      "theme": "Party games, coins, dice and the Midnight Festival"
+    },
+    {
       "id": "CUSTOM-STINKERS",
       "name": "Stinkers",
       "art": "poop",

@@ -168,6 +168,8 @@ export const PACK_DESCRIPTIONS = {
     "**Aqua**, **Fish** and **Thunder**. Builds **Umi** and **Legendary Ocean** decks. Good at **WATER** field power.",
   "CUSTOM-FORTUNES-GAMBIT":
     "**Luck** and **dice** cards. Builds **coin-toss**, **dice** and **Jar** decks. Good at **card draw** and **big swings**.",
+  "CUSTOM-MIDNIGHT-GAMES":
+    "**Party games** with **coins**, **dice** and secret choices. Builds **Midnight Festival** decks. Good at **surprises** and **big swings**.",
   "CUSTOM-STINKERS":
     "**Weak** and **odd** cards nobody plays. A fun **challenge** pack.",
 };
