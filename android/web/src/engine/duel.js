@@ -169,6 +169,15 @@ const FOLLOW_UPS = new Set([
   M.SELECT_POSITION,
 ]);
 const CHINT_CARD = 2; // CARD_HINT card_hint: the card's effect declared a card name
+// Custom HINT_MESSAGE values used by the Midnight Games scripts.
+const SECRET_ANSWER = 4400000000000;
+const HOLD_ANSWER = 4400000000001;
+const REVEAL_ANSWERS = 4400000000002;
+const MONSTER_ROLL = 5000000000000;
+const ROLL_CODE_FACTOR = 10;
+const MAX_MONSTER_CODE = 0xffffffff;
+const DIE_SIDES = 6;
+
 // One duel: the engine bridge (engine.js) plus everything the client and the CPU need to know about it. onMessage reads
 // every engine message to update the memory the CPU and the screens use (what is on the field, which cards were seen,
 // effect cues), snapshot() builds the state a screen draws, respond() sends an answer, and chooseDecision() is the
@@ -512,6 +521,8 @@ export class MobileDuel extends DuelEngine {
     this.pendingSummons = [];
     this.events = [];
     this.visuals = [];
+    this.nextChoiceVisibility = null;
+    this.heldChoices = null;
     this.selectionHint = null;
     this.peak = { peak_attack: 0, peak_defense: 0, peak_field: 0, turns: 0 };
     this.sleeveMetrics = null;
@@ -1076,7 +1087,63 @@ export class MobileDuel extends DuelEngine {
   // Called for every engine message `m`. Updates the duel memories and queues cues
   // (this.visuals, this.events) for the screen. HINT messages with hint_type 2 carry game data as large numbers in
   // m.hint: each range below belongs to one sender (passives.py, mod_events.py, prompt-sources.js).
+  // A choice that is still secret must stay out of both the public cues and the duel log.
+  showChoice(player, feedback) {
+    this.visuals.push(feedback);
+    this.addLog(
+      (player === 0 ? "You · " : "Opponent · ") + feedback.text,
+      (feedback.cards || []).map((c) => c.code),
+    );
+  }
+
+  recordChoice(message, response) {
+    const player = message.player;
+    const visibility = this.nextChoiceVisibility?.[player];
+    if (visibility) delete this.nextChoiceVisibility[player];
+    if (visibility === SECRET_ANSWER) return;
+    const feedback = effectChoiceCue(this, message, response, M);
+    if (!feedback) return;
+    if (visibility === HOLD_ANSWER)
+      (this.heldChoices ??= []).push({ player, feedback });
+    else this.showChoice(player, feedback);
+  }
+
+  midnightHint(player, hint) {
+    if (hint === SECRET_ANSWER || hint === HOLD_ANSWER) {
+      (this.nextChoiceVisibility ??= [])[player] = hint;
+      return true;
+    }
+    if (hint === REVEAL_ANSWERS) {
+      for (const { player, feedback } of this.heldChoices || [])
+        this.showChoice(player, feedback);
+      this.heldChoices = [];
+      return true;
+    }
+    const packed = hint - MONSTER_ROLL;
+    if (packed >= 0 && packed < (MAX_MONSTER_CODE + 1) * ROLL_CODE_FACTOR) {
+      const code = Math.floor(packed / ROLL_CODE_FACTOR);
+      const roll = packed % ROLL_CODE_FACTOR;
+      if (roll < 1 || roll > DIE_SIDES) return false;
+      const name = code ? this.name(code) : "Face-down monster";
+      this.addLog(
+        (player === 0 ? "You · " : "Opponent · ") +
+          name +
+          " · Dice roll: " +
+          roll,
+        code ? [code] : [],
+      );
+      return true;
+    }
+    return false;
+  }
+
   onMessage(m) {
+    if (
+      m.type === M.HINT &&
+      m.hint_type === 2 &&
+      this.midnightHint(m.player, Number(m.hint))
+    )
+      return;
     this.fusionMaterialCandidates ??= [];
     this.fusionMaterialCandidateKeys ??= new Set();
     // Changed stats on a hand card (passives.py "misprints"): hint 1950000000 + 2 * hand position (+1 while changed) says
@@ -2813,14 +2880,7 @@ export class MobileDuel extends DuelEngine {
         this.name(this.effect?.code) === "Ordeal of a Traveler"
       )
     ) {
-      const feedback = effectChoiceCue(this, m, response, M);
-      if (feedback) {
-        this.visuals.push(feedback);
-        this.addLog(
-          (m.player === 0 ? "You · " : "Opponent · ") + feedback.text,
-          (feedback.cards || []).map((c) => c.code),
-        );
-      }
+      this.recordChoice(m, response);
     }
     if (
       m?.type === M.SELECT_CHAIN &&

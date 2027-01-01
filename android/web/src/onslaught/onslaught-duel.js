@@ -149,7 +149,7 @@ export class OnslaughtDuel {
     this.lua(GLOBAL_WATCHERS);
     this.lua(seatRules);
     this.lua(reversalRules);
-    this.seatTurn(1, this.sides, this.sides[0]);
+    this.seatTurn(1, this.sides, this.sides[0], this.bench);
     decks.forEach(({ main, extra = [] }, seat) => {
       const side = seat === this.bench ? BENCH : seat;
       for (const code of main) this.addCard(side, code, OcgLocation.DECK);
@@ -184,8 +184,10 @@ export class OnslaughtDuel {
   }
 
   // Records for the scripts which seat is on each side in turn `turn`, and which one takes it.
-  seatTurn(turn, sides, actor) {
-    this.lua(`${SEATS_GLOBAL}[${turn}]={${sides.join(",")},actor=${actor}}`);
+  seatTurn(turn, sides, actor, bench) {
+    this.lua(
+      `${SEATS_GLOBAL}[${turn}]={${sides.join(",")},actor=${actor},[${BENCH + 1}]=${bench}}`,
+    );
   }
 
   lua(script) {
@@ -256,7 +258,7 @@ export class OnslaughtDuel {
     const rewardSide =
       this.pendingReward === null ? NO_SIDE : sides.indexOf(this.pendingReward);
     this.planned = { sides, bench: leaving ?? this.bench };
-    this.seatTurn(this.game.turn + 1, sides, next[0]);
+    this.seatTurn(this.game.turn + 1, sides, next[0], this.planned.bench);
     this.lua(
       `Debug.Rotate(${leavingSide},${sides.indexOf(next[0])},${rewardSide},${eliminated})`,
     );
