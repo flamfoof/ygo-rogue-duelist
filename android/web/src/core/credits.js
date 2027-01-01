@@ -8,7 +8,7 @@ export const CREDITS_HTML = `<div class="credits">
 <details class="set-group credits-group">
 <summary>Art</summary>
 <ul>
-  <li><strong>Deds</strong>: made and edited card sleeves and relic art.</li>
+  <li><strong>Deds</strong>: made and edited card sleeves, relic art and the frames of the early OCG cards.</li>
   <li><strong>Nori</strong>: relic art.</li>
   <li><strong>MOMMOS</strong>: anime style card frames.</li>
   <li><strong>9558able</strong> (DeviantArt): Rush Duel Template, used for the RUSH Duel cards.</li>

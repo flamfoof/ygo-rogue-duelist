@@ -844,8 +844,8 @@ export function installHandDrag(api) {
       if (!drop || !m || performance.now() > drop.until) return null;
       return dropTribute(m, drop, api);
     },
-    // Called by the move cue. When the held card leaves the hand: {el, same}. same: it lands on the zone it waits on, so
-    // the cue shows it there at once with no flight; otherwise the flight starts from the card's picture (its real size).
+    // Called by the move cue. When the held card leaves the hand: {el, same}. same: it lands on your field, so the cue
+    // shows it there at once with no flight; otherwise (discarded) the flight starts from the card's picture (its real size).
     // done() removes the copy.
     landing(cue) {
       const waiting = held;
@@ -857,10 +857,8 @@ export function installHandDrag(api) {
       )
         return null;
       const same =
-        !!waiting.zone &&
         cue.to?.controller === 0 &&
-        cue.to.location === waiting.zone.location &&
-        cue.to.sequence === waiting.zone.sequence;
+        [api.L.MZONE, api.L.SZONE].includes(cue.to.location);
       return {
         el: waiting.card.querySelector("img") || waiting.card,
         same,

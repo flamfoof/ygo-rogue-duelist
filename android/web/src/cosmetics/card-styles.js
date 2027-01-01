@@ -1,6 +1,7 @@
-// Card styles (Cosmetics › Card Style): anime style cards (user, 2026-12-25) and RUSH Duel cards (user, 2026-12-29).
+// Card styles (Cosmetics › Card Style): anime style cards (user, 2026-12-25) RUSH Duel cards (user, 2026-12-29)
+// and early OCG prints (user, 2026-12-30).
 // While one is chosen, every card picture the game shows through mobile.js's image(id) (duels, hand, deck editor, packs,
-// shop) becomes its picture in that style, drawn once by anime-card-art.js or rush-card-art.js and kept in Cache Storage,
+// shop) becomes its picture in that style, drawn once by its <style>-card-art.js and kept in Cache Storage,
 // so a device draws each card once. Until a picture is ready the standard one shows and is swapped on screen when it
 // lands. "Standard cards" (the default) does nothing here.
 // Cost: one card at a time in idle time, like localized-cards.js; a phone takes ~20-40 ms per card.
@@ -17,6 +18,7 @@ import {
   RUSH_NUMBER_FONT,
   rushFrameKind,
 } from "./rush-card-art.js";
+import { drawOcgCard } from "./ocg-card-art.js";
 import { printedText } from "../cards/localized-cards.js";
 import { cardFacesReady } from "../cards/randomized-card-art.js";
 import { currentLanguage } from "../core/i18n.js";
@@ -50,9 +52,23 @@ const STYLES = {
       ]),
     draw: drawRushCard,
   },
+  ocg: {
+    render: 1,
+    folder: "ocg-card-frames",
+    frameKind: rushFrameKind,
+    frameFile: (kind) => kind,
+    frameFrom: (image) => image,
+    printed: printedText,
+    fonts: () =>
+      Promise.all([
+        loadFont('20px "YGO Matrix Book"'),
+        cardFacesReady(currentLanguage()),
+      ]),
+    draw: drawOcgCard,
+  },
 };
 const loadFont = (spec) => document.fonts?.load(spec).catch(() => {});
-// The chosen style, or undefined for standard cards: <html> has the class "anime-cards" or "rush-cards" while it is on
+// The chosen style, or undefined for standard cards: <html> has the class "<style>-cards" while it is on
 // (display-options.js sets it from the saved setting).
 const chosenStyle = () =>
   Object.keys(STYLES).find((style) =>
@@ -91,9 +107,11 @@ const drawn = new Map(), // id -> {url, card, facts, look, picture}, see publish
   later = new Set(), // the run's deck, drawn in spare time
   frames = new Map(); // "style/kind", or "style/markers" -> Promise of its loaded image
 const MARKERS = "markers"; // a style's sheet of Attributes and Levels, loaded like a frame
-// A picture belongs to a style; RUSH cards also print text in the player's language.
+// A picture belongs to a style; styles that print the card's text also to the player's language.
 const lookOf = (style) =>
-  style === "rush" ? `${style}-${currentLanguage()}` : style;
+  STYLES[style]?.printed === printedText
+    ? `${style}-${currentLanguage()}`
+    : style;
 
 // mobile.js passes {card, source, standard}: the card record by id, the picture to take the art from (the scan, or a
 // mod's) and the picture shown without this look (the translated one in another language).

@@ -143,6 +143,7 @@ import {
   currentPair,
   recordDuel,
 } from "../../android/web/src/draft/rotating-rules.js";
+import { hasSlur } from "../../android/web/src/multiplayer/chat-filter.js";
 // Requests of the shop between Draft Onslaught games (DraftRegistry shopOp).
 const SHOP_OPS = ["shop-buy", "shop-reroll", "shop-done"];
 // Why a room ended when a player pressed Leave.
@@ -362,6 +363,9 @@ const WATCH_FIELDS = [
   "listed",
   "name",
 ];
+// The Draft rating a client joins with (draft-rating.js): a whole number, or 1000 for older clients.
+export const eloOf = (value) =>
+  Number.isInteger(value) ? Math.max(100, Math.min(4000, value)) : 1000;
 // One instance keeps all players and rooms in memory (this.data = {players, rooms}); the requests are queued through this.tail.
 export class CollectorRegistry {
   constructor(ctx, env) {
@@ -1122,6 +1126,7 @@ export class CollectorRegistry {
             typeof q.name !== "string" ||
             !q.name.trim() ||
             q.name.length > 32 ||
+            hasSlur(q.name) ||
             typeof v.token !== "string" ||
             v.token.length < 40
           )
@@ -1141,6 +1146,7 @@ export class CollectorRegistry {
               ? {
                   created: Date.now(),
                   packs: q.packs,
+                  elo: eloOf(q.elo),
                   packIds: q.packIds,
                   ...(draftProtocol(v) >= 2 ? { loop: true } : {}),
                   ...(q.randomBoosters?.length
@@ -1355,6 +1361,8 @@ export class CollectorRegistry {
                 ? advancedRules(v, roomSize(v))
                 : {}),
               // Quick Match (user, 2026-12-29): a player who drops has 3 minutes to come back instead of 5.
+              // Only Quick Match rooms count for the Draft rating (draft-rating.js; user, 2026-12-30).
+              ...(this.draftMode && v.quick === true ? { quick: true } : {}),
               ...(this.draftMode && v.quick === true && draftProtocol(v) >= 9
                 ? { allowance: QUICK_ALLOWANCE }
                 : {}),
@@ -1786,6 +1794,7 @@ export class CollectorRegistry {
                   id: x.id,
                   name: x.name,
                   character: x.character,
+                  ...(x.elo ? { elo: x.elo } : {}),
                   ...(x.sleeve ? { sleeve: x.sleeve } : {}),
                   ...(x.shiny ? { shiny: x.shiny } : {}),
                   ...(x.variant ? { variant: x.variant } : {}),

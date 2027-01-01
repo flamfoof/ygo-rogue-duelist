@@ -1,3 +1,4 @@
+// Skipped by a click or tap on the field (WhiteTetsu, Discord 2026-12-30).
 // Full-screen "legendary summon" effect for big monsters (imported by mobile.js): the monster's art fades in over the field
 // with a colour glow, its name is spoken and a theme plays. A monster with an official cut-out picture (cut-in-art.js)
 // bursts in over a slanted band of its colour instead of showing its card art (user, 2026-12-29).
@@ -98,6 +99,28 @@ export const legendarySummons = {
 const VOICE_AT = 500;
 // A small cut-out is drawn at most this many times its own size, so it does not turn blurry on a large screen.
 const MAX_UPSCALE = 2.2;
+// The click that ends the effect must not also press the card under it: clicks this soon after it are swallowed (ms).
+const SWALLOW_CLICK_MS = 400;
+// Calls `done` at the first click or tap on the field; returns the function that stops listening.
+function onSkip(field, done) {
+  const press = (event) => {
+    if (event.button) return;
+    event.stopPropagation();
+    const swallow = (click) => {
+      click.stopPropagation();
+      click.preventDefault();
+    };
+    document.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(
+      () => document.removeEventListener("click", swallow, { capture: true }),
+      SWALLOW_CLICK_MS,
+    );
+    done();
+  };
+  field.addEventListener("pointerdown", press, { capture: true });
+  return () =>
+    field.removeEventListener("pointerdown", press, { capture: true });
+}
 // The cut-in's parts for a loaded cut-out picture: its band, and the picture sized for the screen.
 function cutInParts(cutOut) {
   const band = document.createElement("div");
@@ -268,7 +291,7 @@ export async function playLegendarySummon(
   // The window is 3 s of wall time; fit the slowed animations inside it so nothing pops.
   const animations = [],
     span = wallMs(3000);
-  let timer, watch;
+  let timer, watch, stopListening;
   try {
     music(theme.hearts ? "summon-cute" : "summon-epic");
     sound("specialsummon", 0.3);
@@ -294,6 +317,7 @@ export async function playLegendarySummon(
     await new Promise((resolve) => {
       let remaining = 3000,
         last = performance.now();
+      stopListening = onSkip(field, resolve);
       watch = setInterval(() => {
         const now = performance.now();
         if (!paused()) remaining -= now - last;
@@ -310,6 +334,7 @@ export async function playLegendarySummon(
   } finally {
     clearTimeout(timer);
     clearInterval(watch);
+    stopListening?.();
     for (const a of animations) a.cancel();
     el.remove();
   }

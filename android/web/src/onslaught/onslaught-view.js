@@ -36,10 +36,12 @@ export class OnslaughtView extends TagDuel {
     return this;
   }
 
-  // `decks`, `names` and `numbers` (P1, P2 or P3 in the room) are by game seat; `order` is the turn order setting ("pairs" or "circle").
+  // `decks`, `names`, `faces` (character ids) and `numbers` (P1, P2 or P3 in the room) are by game seat; `order` is the
+  // turn order setting ("pairs" or "circle"), `reader` the seat whose screen this is (takeScenes).
   startOnslaught({
     decks,
     names,
+    faces = [],
     numbers = [1, 2, 3],
     seed,
     order,
@@ -47,9 +49,14 @@ export class OnslaughtView extends TagDuel {
     startingLP = 8000,
     relicScripts,
     curses = [],
+    reader = 0,
   }) {
+    this.reader = reader;
+    this.scenes = [];
+    this.lastMoves = null;
     this.seatNames = names;
-    // How the duel log names each seat: with the player's number when two play the same character.
+    this.seatFaces = faces;
+    // How the duel log names each seat: with the player's number when two go by the same name.
     this.logPlayers = names.map((name, seat) => ({
       name:
         names.indexOf(name) === names.lastIndexOf(name)
@@ -76,7 +83,9 @@ export class OnslaughtView extends TagDuel {
     this.watchSide = [0, 1, 0];
     this.shownSides = [0, 1];
     this.actions = createActions(SEATS);
-    this.tagNames = [[names[0]], [names[1]]];
+    this.tagNames = [];
+    this.tagFaces = [];
+    for (const side of this.shownSides) this.showSeat(side, side);
     return this.start(
       decks[0].main,
       decks[1].main,
@@ -131,6 +140,8 @@ export class OnslaughtView extends TagDuel {
   }
 
   onMessage(message) {
+    // The first message after a turn began with other players: their board is ready.
+    if (this.lastMoves) this.endScene();
     if (message.type === M.NEW_TURN) this.seatSides();
     countAction(
       this.actions,
@@ -145,15 +156,48 @@ export class OnslaughtView extends TagDuel {
   // whose player changed.
   seatSides() {
     const sides = [...this.duel.sides];
+    if (sides.some((seat, side) => seat !== this.shownSides[side]))
+      this.lastMoves = this.takeCues();
     for (const side of [0, 1]) {
       const seat = sides[side];
       this.watchSide[seat] = side;
       if (seat === this.shownSides[side]) continue;
-      this.tagNames[side] = [this.seatNames[seat]];
+      this.showSeat(side, seat);
       this.lp[side] = this.duel.turnStartLifePoints[seat];
       this.forgetSide(side);
     }
     this.shownSides = sides;
+  }
+
+  // What happened since the last call, in parts of { cues, board }: the cues play over the board on the screen, then the
+  // part's board is drawn. A turn with other players on the board starts a new part, so the last moves of the old players
+  // do not play on the new players' board, nor the new turn on the old one.
+  takeScenes() {
+    const cues = [...(this.lastMoves || []), ...this.takeCues()];
+    this.lastMoves = null;
+    return [
+      ...this.scenes.splice(0),
+      { cues, board: this.snapshotFor(this.reader) },
+    ];
+  }
+
+  endScene() {
+    // A question still noted here was answered by the rules themselves (step), and if the duel is already over in this
+    // step, its last part says so.
+    this.pending = null;
+    const board = { ...this.snapshotFor(this.reader), finished: null };
+    this.scenes.push({ cues: this.lastMoves, board });
+    this.lastMoves = null;
+  }
+
+  takeCues() {
+    return this.cuesFor(this.reader, this.visuals.splice(0));
+  }
+
+  // `seat`'s name and character belong to `side` of the board now.
+  showSeat(side, seat) {
+    this.tagNames[side] = [this.seatNames[seat]];
+    this.tagFaces[side] = [this.seatFaces[seat]];
   }
 
   forgetSide(side) {
@@ -281,9 +325,11 @@ export class OnslaughtView extends TagDuel {
     };
   }
 
+  // Cues belong to the players on the screen, whom a turn that is just beginning replaces (seatSides).
   cuesFor(seat, cues) {
-    const side = this.boardSide(seat);
-    if (side !== null) return super.cuesFor(side, cues);
+    const side = this.shownSides.indexOf(seat);
+    if (side >= 0 && this.duel.game.alive[seat])
+      return super.cuesFor(side, cues);
     return this.spectatorCues(super.cuesFor(this.watchSide[seat], cues));
   }
 

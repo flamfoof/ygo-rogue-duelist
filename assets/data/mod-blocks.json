@@ -539,6 +539,188 @@
             ]
           }
         }
+      },
+      "card_moved": {
+        "label": "A card moves from one place to another",
+        "text": "If {a_noun} {where} is [[to=grave: sent to the GY]][[to=banish: banished]][[to=hand: added or returned to the hand]][[to=deck: returned to the Deck]][[to=summon: Special Summoned]]",
+        "event": true,
+        "sel": "card",
+        "relic": false,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "from",
+            "default": "deck",
+            "options": [
+              ["deck", "Deck", "Deck"],
+              ["hand", "hand", "hand"],
+              ["mzone", "Monster Zones", "Monster Zones"],
+              ["st", "Spell & Trap Zones", "Spell & Trap Zones"],
+              ["field", "field", "field"],
+              ["gy", "GY", "GY"],
+              ["banished", "banished", "banished"],
+              ["extra", "Extra Deck", "Extra Deck"]
+            ]
+          },
+          "to": {
+            "type": "choice",
+            "label": "to",
+            "default": "grave",
+            "options": [
+              ["grave", "the GY", "the GY"],
+              ["banish", "banished", "banished"],
+              ["hand", "the hand", "the hand"],
+              ["deck", "the Deck", "the Deck"],
+              ["summon", "the field (Special Summoned)", "Special Summoned"]
+            ]
+          }
+        }
+      },
+      "activation_negated": {
+        "label": "An activation or effect is negated",
+        "text": "If the activation or effect of [[who=you: your {noun}]][[who=opp: your opponent's {noun}]][[who=any: {a_noun}]] is negated",
+        "event": true,
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [["you", "yours", "your"], ["opp", "your opponent's", "your opponent's"], ["any", "either player's", "a"]]
+          }
+        }
+      },
+      "effect_activated_of": {
+        "label": "A chosen kind of card or its effect is activated",
+        "text": "When {who} [[who=you: activate]][[who!=you: activates]] {a_noun} or its effect",
+        "event": true,
+        "sel": "card",
+        "relic": false,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [["you", "you", "you"], ["opp", "your opponent", "your opponent"], ["any", "either player", "a player"]]
+          }
+        }
+      },
+      "yours_destroys": {
+        "label": "Your card destroys an opponent's card",
+        "text": "If [[by=battle: {a_noun} you control destroys your opponent's monster by battle]][[by=effect: your opponent's card is destroyed by the effect of {a_noun} you activated]]",
+        "event": true,
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "by": {
+            "type": "choice",
+            "label": "by",
+            "default": "battle",
+            "options": [["battle", "battle", "battle"], ["effect", "its effect", "effect"]]
+          }
+        }
+      },
+      "attack_declared_on": {
+        "label": "An attack is declared on a kind of target",
+        "text": "When {a_noun} {where} declares [[on=any: an attack]][[on=direct: a direct attack]][[on=attack: an attack on a face-up Attack Position monster]][[on=defense: an attack on a face-up Defense Position monster]][[on=facedown: an attack on a face-down monster]]",
+        "event": true,
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose monster",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "on": {
+            "type": "choice",
+            "label": "attacks",
+            "default": "any",
+            "options": [
+              ["any", "anything", ""],
+              ["direct", "directly", ""],
+              ["attack", "a face-up Attack Position monster", ""],
+              ["defense", "a face-up Defense Position monster", ""],
+              ["facedown", "a face-down monster", ""]
+            ]
+          }
+        }
+      },
+      "flipped_up": {
+        "label": "A monster is flipped face-up",
+        "text": "If {a_noun} {where} is flipped face-up",
+        "event": true,
+        "sel": "monster",
+        "relic": false,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "both",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          }
+        }
+      },
+      "lp_moves": {
+        "label": "A player gains LP or takes damage",
+        "text": "If {who} [[what=gain: gain]][[what!=gain: take]][[who!=you:s]] {n} or more [[what=gain: LP]][[what=damage: damage]][[what=battle: battle damage]][[what=effect: effect damage]]",
+        "event": true,
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "you",
+            "options": [["you", "you", "you"], ["opp", "your opponent", "your opponent"], ["any", "either player", "a player"]]
+          },
+          "what": {
+            "type": "choice",
+            "label": "what",
+            "default": "damage",
+            "options": [
+              ["damage", "takes any damage", ""],
+              ["battle", "takes battle damage", ""],
+              ["effect", "takes effect damage", ""],
+              ["gain", "gains LP", ""]
+            ]
+          },
+          "n": {"type": "number", "label": "at least", "default": 1, "min": 1, "max": 100000}
+        }
+      },
+      "cards_drawn": {
+        "label": "A player draws",
+        "text": "If {who} [[who=you: draw]][[who!=you: draws]] a card[[extra:, except during the Draw Phase]]",
+        "event": true,
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [["you", "you", "you"], ["opp", "your opponent", "your opponent"], ["any", "either player", "a player"]]
+          },
+          "extra": {"type": "flag", "label": "only outside the Draw Phase", "default": false}
+        }
       }
     },
     "costs": {
@@ -655,6 +837,27 @@
           "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 20},
           "other": {"type": "flag", "label": "other than this card"}
         }
+      },
+      "banish_from": {
+        "label": "Banish cards from another place",
+        "text": "banish {cards} {from_zone}",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 20},
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "hand",
+            "options": [
+              ["hand", "hand", "hand"],
+              ["field", "field", "field"],
+              ["hand_gy", "hand or GY", "hand or GY"],
+              ["deck", "Deck", "Deck"],
+              ["extra", "Extra Deck", "Extra Deck"]
+            ]
+          }
+        }
       }
     },
     "acts": {
@@ -769,6 +972,16 @@
             ]
           },
           "this_turn": {"type": "flag", "label": "can be activated this turn", "default": false}
+        }
+      },
+      "discard_from_opp_hand": {
+        "label": "Discard a card you choose from your opponent's hand",
+        "text": "look at your opponent's hand and discard {cards} from it",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "n": { "type": "number", "label": "how many", "default": 1, "min": 1, "max": 20 },
+          "up_to": { "type": "flag", "label": "up to", "default": false }
         }
       },
       "place_faceup": {
@@ -1644,6 +1857,8 @@
               ],
               ["hand", "your hand", "using monsters from your hand as Fusion Material"],
               ["field", "your field", "using monsters on your field as Fusion Material"],
+              ["either_field", "either field (yours and your opponent's)", "using monsters on either field as Fusion Material"],
+              ["hand_either_field", "your hand or either field (yours and your opponent's)", "using monsters from your hand or either field as Fusion Material"],
               [
                 "deck",
                 "your hand, field or Deck",
@@ -1664,6 +1879,369 @@
                 "your hand, field or GY (shuffled into the Deck)",
                 "by shuffling Fusion Materials mentioned on it from your hand, field, and/or GY into the Deck"
               ]
+            ]
+          }
+        }
+      },
+      "skip_phases": {
+        "label": "A player skips their next phases",
+        "text": "[[who=you: skip your]][[who=opp: your opponent skips their]] next[[n!=1: {n}]] {phase}[[n!=1:s]]",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [["you", "you", "you"], ["opp", "your opponent", "your opponent"]]
+          },
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 10},
+          "phase": {
+            "type": "choice",
+            "label": "phase",
+            "default": "draw",
+            "options": [
+              ["draw", "Draw Phase", "Draw Phase"],
+              ["standby", "Standby Phase", "Standby Phase"],
+              ["main1", "Main Phase 1", "Main Phase 1"],
+              ["battle", "Battle Phase", "Battle Phase"],
+              ["main2", "Main Phase 2", "Main Phase 2"]
+            ]
+          }
+        }
+      },
+      "trap_monster_custom": {
+        "label": "Trap Monster: Summon this card as a monster",
+        "text": "Special Summon this card{position} as [[mon_kind=normal: a Normal]][[mon_kind=effect: an Effect]] Monster ({mon_race}/{mon_attr}/Level {level}/ATK {atk}/DEF {def}) (this card is also still a Trap Card)",
+        "relic": false,
+        "params": {
+          "mon_kind": {
+            "type": "choice",
+            "label": "kind",
+            "default": "normal",
+            "options": [["normal", "Normal Monster", "Normal"], ["effect", "Effect Monster", "Effect"]]
+          },
+          "mon_race": {"type": "race", "label": "Type", "default": "Warrior"},
+          "mon_attr": {"type": "attr", "label": "Attribute", "default": "EARTH"},
+          "level": {"type": "number", "label": "Level", "default": 4, "min": 1, "max": 12},
+          "atk": {"type": "number", "label": "ATK", "default": 1000, "min": 0, "max": 100000},
+          "def": {"type": "number", "label": "DEF", "default": 1000, "min": 0, "max": 100000},
+          "position": {
+            "type": "choice",
+            "label": "position",
+            "default": "either",
+            "options": [
+              ["either", "either position", ""],
+              ["attack", "Attack Position", " in Attack Position"],
+              ["defense", "Defense Position", " in Defense Position"]
+            ]
+          }
+        }
+      },
+      "stats_of_chosen": {
+        "label": "Change ATK/DEF of up to N monsters you choose",
+        "text": "[[mode=plus: increase]][[mode=minus: decrease]][[mode=set: change]] the {stat} of up to {cards} {where} [[mode!=set: by]][[mode=set: to]] {amount}{duration}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 5},
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "mode": {
+            "type": "choice",
+            "label": "change",
+            "default": "plus",
+            "options": [["plus", "increase", ""], ["minus", "decrease", ""], ["set", "becomes", ""]]
+          },
+          "stat": {
+            "type": "choice",
+            "label": "stat",
+            "default": "ATK",
+            "options": [["ATK", "ATK", "ATK"], ["DEF", "DEF", "DEF"], ["both", "ATK and DEF", "ATK/DEF"]]
+          },
+          "amount": {"type": "number", "label": "amount", "default": 500, "min": 0, "max": 100000},
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              ["opp_turn", "until the end of your opponent's turn", " until the end of your opponent's turn"],
+              ["battle_phase", "until the end of the Battle Phase", " until the end of the Battle Phase"],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              ["your_next_turn", "until the end of your next turn", " until the end of your next turn"],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "target_attacks": {
+        "label": "A target can attack several times",
+        "text": "it can make up to {n} attacks during each Battle Phase{duration}",
+        "tclause": "target 1 face-up {noun} {where}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "n": {"type": "number", "label": "attacks", "default": 2, "min": 2, "max": 5},
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              ["opp_turn", "until the end of your opponent's turn", " until the end of your opponent's turn"],
+              ["battle_phase", "until the end of the Battle Phase", " until the end of the Battle Phase"],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              ["your_next_turn", "until the end of your next turn", " until the end of your next turn"],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "target_cannot": {
+        "label": "A target cannot attack, be Tributed...",
+        "text": "it cannot [[what=attack: attack]][[what=position: change its battle position]][[what=tribute: be Tributed]][[what=effects: activate its effects]]{duration}",
+        "tclause": "target 1 face-up {noun} {where}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "what": {
+            "type": "choice",
+            "label": "cannot",
+            "default": "attack",
+            "options": [
+              ["attack", "attack", ""],
+              ["position", "change its battle position", ""],
+              ["tribute", "be Tributed", ""],
+              ["effects", "activate its effects", ""]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              ["opp_turn", "until the end of your opponent's turn", " until the end of your opponent's turn"],
+              ["battle_phase", "until the end of the Battle Phase", " until the end of the Battle Phase"],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              ["your_next_turn", "until the end of your next turn", " until the end of your next turn"],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "summon_to_opponent": {
+        "label": "Special Summon to your opponent's field",
+        "text": "Special Summon {cards} {from_zone} to your opponent's field{position}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 5},
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "deck",
+            "options": [
+              ["hand", "hand", "hand"],
+              ["deck", "Deck", "Deck"],
+              ["gy", "GY", "GY"],
+              ["banished", "banished", "banished"],
+              ["deck_hand", "hand or Deck", "hand or Deck"],
+              ["deck_gy", "Deck or GY", "Deck or GY"],
+              ["hand_gy", "hand or GY", "hand or GY"],
+              ["deck_hand_gy", "hand, Deck or GY", "hand, Deck or GY"]
+            ]
+          },
+          "position": {
+            "type": "choice",
+            "label": "position",
+            "default": "either",
+            "options": [
+              ["either", "either position", ""],
+              ["attack", "Attack Position", " in Attack Position"],
+              ["defense", "Defense Position", " in Defense Position"],
+              ["facedown", "face-down Defense Position", " in face-down Defense Position"]
+            ]
+          }
+        }
+      },
+      "summon_ignoring": {
+        "label": "Special Summon, ignoring Summoning conditions",
+        "text": "Special Summon {cards} {from_zone}{position}, ignoring the Summoning conditions",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 5},
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "hand",
+            "options": [
+              ["hand", "hand", "hand"],
+              ["deck", "Deck", "Deck"],
+              ["gy", "GY", "GY"],
+              ["banished", "banished", "banished"],
+              ["deck_hand", "hand or Deck", "hand or Deck"],
+              ["deck_gy", "Deck or GY", "Deck or GY"],
+              ["hand_gy", "hand or GY", "hand or GY"],
+              ["deck_hand_gy", "hand, Deck or GY", "hand, Deck or GY"]
+            ]
+          },
+          "position": {
+            "type": "choice",
+            "label": "position",
+            "default": "either",
+            "options": [
+              ["either", "either position", ""],
+              ["attack", "Attack Position", " in Attack Position"],
+              ["defense", "Defense Position", " in Defense Position"],
+              ["facedown", "face-down Defense Position", " in face-down Defense Position"]
+            ]
+          }
+        }
+      },
+      "reorder_deck_top": {
+        "label": "Look at the top of a Deck and reorder it",
+        "text": "look at the top {n} cards of [[who=you: your]][[who=opp: your opponent's]] Deck and place them on the top in any order",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "whose Deck",
+            "default": "opp",
+            "options": [["you", "yours", "your"], ["opp", "your opponent's", "your opponent's"]]
+          },
+          "n": {"type": "number", "label": "cards", "default": 3, "min": 2, "max": 10}
+        }
+      },
+      "lp_becomes": {
+        "label": "A player's LP become N",
+        "text": "[[who=you: your]][[who=opp: your opponent's]] LP become {n}",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [["you", "yours", "your"], ["opp", "your opponent's", "your opponent's"]]
+          },
+          "n": {"type": "number", "label": "LP", "default": 1000, "min": 1, "max": 100000}
+        }
+      },
+      "lp_per_card": {
+        "label": "Damage or LP for each card",
+        "text": "[[what=damage: inflict {n} damage to your opponent]][[what=gain: gain {n} LP]] for each {noun} {where}",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "what": {
+            "type": "choice",
+            "label": "what",
+            "default": "damage",
+            "options": [["damage", "damage to your opponent", ""], ["gain", "you gain LP", ""]]
+          },
+          "n": {"type": "number", "label": "amount each", "default": 200, "min": 1, "max": 100000},
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "gy",
+            "options": [
+              ["mzone", "Monster Zones", "Monster Zones"],
+              ["st", "Spell & Trap Zones", "Spell & Trap Zones"],
+              ["field", "field", "field"],
+              ["hand", "hand", "hand"],
+              ["gy", "GY", "GY"],
+              ["banished", "banished", "banished"]
+            ]
+          }
+        }
+      },
+      "banish_deck_top": {
+        "label": "Banish the top cards of a Deck",
+        "text": "banish the top [[n=1: card]][[n!=1: {n} cards]] of [[who=you: your]][[who=opp: your opponent's]] Deck",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "whose Deck",
+            "default": "opp",
+            "options": [["you", "yours", "your"], ["opp", "your opponent's", "your opponent's"]]
+          },
+          "n": {"type": "number", "label": "cards", "default": 1, "min": 1, "max": 20}
+        }
+      },
+      "search_mentioning": {
+        "label": "Add a card that mentions a card",
+        "text": "add 1 {noun} that mentions \"{card_name}\" {from_zone} to your hand",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "card_code": {"type": "card", "label": "mentions", "default": 0, "name": "card_name"},
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "deck",
+            "options": [
+              ["deck", "Deck", "Deck"],
+              ["gy", "GY", "GY"],
+              ["deck_gy", "Deck or GY", "Deck or GY"],
+              ["banished", "banished", "banished"]
             ]
           }
         }
@@ -1833,6 +2411,127 @@
             "options": [["this", "this card", "this card"], ["field", "the field", "the field"]]
           }
         }
+      },
+      "no_summons_of": {
+        "label": "Players cannot Summon a kind of monster",
+        "text": "[[who!=both: {who} cannot]][[who=both: neither player can]] {summon} {nouns}",
+        "always": true,
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [["both", "each player", "each player"], ["opp", "your opponent", "your opponent"], ["you", "you", "you"]]
+          },
+          "summon": {
+            "type": "choice",
+            "label": "Summon",
+            "default": "special",
+            "options": [["special", "Special Summon", "Special Summon"], ["normal", "Normal Summon", "Normal Summon"]]
+          }
+        }
+      },
+      "no_activations_of": {
+        "label": "Players cannot activate a kind of card",
+        "text": "[[who!=both: {who} cannot]][[who=both: neither player can]] activate {nouns} or their effects",
+        "always": true,
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [["both", "each player", "each player"], ["opp", "your opponent", "your opponent"], ["you", "you", "you"]]
+          }
+        }
+      },
+      "normal_summon_free": {
+        "label": "Normal Summon a kind of monster without Tributing",
+        "text": "you can Normal Summon {nouns} without Tributing",
+        "always": true,
+        "sel": "monster",
+        "relic": true,
+        "params": {}
+      },
+      "normal_summons_per_turn": {
+        "label": "N Normal Summons per turn",
+        "text": "{who} can conduct {n} Normal Summons/Sets each turn",
+        "always": true,
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "you",
+            "options": [["both", "each player", "each player"], ["opp", "your opponent", "your opponent"], ["you", "you", "you"]]
+          },
+          "n": {"type": "number", "label": "Summons", "default": 2, "min": 2, "max": 10}
+        }
+      },
+      "gy_to_banish": {
+        "label": "Cards sent to the GY are banished instead",
+        "text": "{nouns} sent to [[who=you: your]][[who=opp: your opponent's]][[who=both: the]] GY are banished instead",
+        "always": true,
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "whose GY",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "your"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "the"]
+            ]
+          }
+        }
+      },
+      "cards_protected": {
+        "label": "Protect a kind of card",
+        "text": "{nouns} {where} cannot be [[from=battle: destroyed by battle]][[from=effect: destroyed by card effects]][[from=target: targeted by your opponent's card effects]][[from=attack: targeted for attacks]]",
+        "always": true,
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"], ["field", "field", "field"]]
+          },
+          "from": {
+            "type": "choice",
+            "label": "from",
+            "default": "effect",
+            "options": [
+              ["battle", "being destroyed by battle", ""],
+              ["effect", "being destroyed by card effects", ""],
+              ["target", "being targeted by your opponent's effects", ""],
+              ["attack", "being attacked", ""]
+            ]
+          }
+        }
+      },
+      "must_summoned_by": {
+        "label": "Can only be Special Summoned by a card's effect",
+        "text": "this card can only be Special Summoned by the effect of \"{card_name}\"",
+        "always": true,
+        "relic": false,
+        "params": {"card_code": {"type": "card", "label": "card", "default": 0, "name": "card_name"}}
       }
     },
     "limits": {
@@ -3815,6 +4514,8 @@
               ],
               ["hand", "your hand", "using monsters from your hand as Fusion Material"],
               ["field", "your field", "using monsters on your field as Fusion Material"],
+              ["either_field", "either field (yours and your opponent's)", "using monsters on either field as Fusion Material"],
+              ["hand_either_field", "your hand or either field (yours and your opponent's)", "using monsters from your hand or either field as Fusion Material"],
               [
                 "deck",
                 "your hand, field or Deck",

@@ -59,8 +59,32 @@ TRIES_PER_CARD = 40  # card makings tried per card wanted before giving up
 COMPRESSION_LEVEL = 6  # zlib level of the saved card store
 
 
+# Relics that give randomized cards or only work with them, never offered while Settings > Gameplay > Randomized Cards is off.
+RANDOM_CARD_RELICS = frozenset(
+    {
+        "absolute_random",
+        "reprint_order",
+        "chimera_cards",
+        "cursed_corrupted_ink",
+        "cursed_mystery_party",
+    }
+)
+
+
 def allowed(run: Run, profile: Profile | None = None) -> bool:
-    return True
+    """Whether new randomized cards may appear in the run: the player's setting (user, 2026-12-30), for single player only.
+    A run already built on them (Copycat's Randomizer) keeps them, as do relics the run owns.
+    """
+    if run.get("history_mode") == "tag" or has_pool(run):
+        return True
+    import storage
+
+    return storage.settings()["randomizedCards"]
+
+
+def relic_allowed(run: Run, key: str) -> bool:
+    """False for a relic of randomized cards when the run may not get any."""
+    return key not in RANDOM_CARD_RELICS or team_allowed(run)
 
 
 def team_allowed(run: Run):

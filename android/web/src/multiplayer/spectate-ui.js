@@ -43,6 +43,7 @@ import {
   receiveChatFrame,
 } from "./online-chat.js";
 import { CHAT_HISTORY, hubChatSender } from "./chat-core.js";
+import { playerLabel } from "../draft/draft-nickname.js";
 // A duel's seed may be an array or hold BigInts: compared by value.
 // (Used to tell whether a duel start is the same duel as the one already being replayed.)
 const keyOf = (seed) =>
@@ -684,11 +685,10 @@ export class SpectateUI {
         mode: map.team ? "team" : "pvp",
         rules: 2,
         names: order.map((seats) =>
-          seats.map(
-            (seat) =>
-              this.content.characters[room.players[seat].character]?.name ||
-              room.players[seat].name,
-          ),
+          seats.map((seat) => playerLabel(room.players[seat], this.content)),
+        ),
+        faces: order.map((seats) =>
+          seats.map((seat) => room.players[seat].character),
         ),
         ...setup,
       });

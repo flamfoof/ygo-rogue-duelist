@@ -2,6 +2,7 @@
 // It keeps an OnslaughtView in step with the hub's answer log. An answer of ours is applied only when the hub sends it
 // back, so a surrender or time-out that reaches the hub first cannot split the three clients.
 // Wire seat numbers are room seats; the duel's seats are room.onslaught.order.
+import { playerLabel } from "../draft/draft-nickname.js";
 import { play3DToss } from "../duel/toss-3d.js";
 import { loadDuelResources } from "../engine/engine.js";
 import { decode } from "../multiplayer/tag-session.js";
@@ -10,6 +11,7 @@ import { OnslaughtView } from "./onslaught-view.js";
 import { onslaughtCardList } from "./onslaught-cards.js";
 import { createOnslaughtCore } from "./onslaught-engine-core.js";
 import { drawOnslaughtHud } from "./onslaught-hud.js";
+import { seatName } from "./onslaught-lobby.js";
 
 const DICE_RESULT_MS = 2500;
 const NOTICE_SECONDS = 6;
@@ -26,12 +28,8 @@ const OUT_REASONS = {
 
 const duelKey = (room) => room.code + ":" + room.game;
 const gameSeat = (room, roomSeat) => room.onslaught.order.indexOf(roomSeat);
-const characterName = (ui, room, roomSeat) =>
-  ui.content.characters[room.players[roomSeat].character].name;
 const playerName = (ui, room, roomSeat) =>
-  roomSeat === ui.seat
-    ? "You"
-    : room.players[roomSeat].name || characterName(ui, room, roomSeat);
+  roomSeat === ui.seat ? "You" : seatName(room, roomSeat);
 
 // The dice that set the seats: every round of rolls, then who goes first.
 export async function rollForSeats(ui, room) {
@@ -96,11 +94,13 @@ async function createView(ui, room) {
   view.startOnslaught({
     relicScripts: relics.scripts,
     decks: order.map((seat) => room.decks[seat]),
-    names: order.map((seat) => characterName(ui, room, seat)),
+    names: order.map((seat) => playerLabel(room.players[seat], ui.content)),
+    faces: order.map((seat) => room.players[seat].character),
     numbers: order.map((seat) => seat + 1),
     seed: room.seed,
     order: turnOrder,
     turnLimit,
+    reader: gameSeat(room, ui.seat),
     startingLP: room.lp || undefined,
     // Relics that cost an opening card do it as the Thin Ranks hex does.
     curses: [
@@ -271,8 +271,7 @@ function sendResult(ui, room, key) {
 // Brings the duel up to the confirmed log, draws it, and reports the clock and the result.
 export async function updateOnslaughtDuel(ui, room) {
   if (!ui.alive || room?.phase !== "duel" || room !== ui.room) return;
-  const key = duelKey(room),
-    seat = gameSeat(room, ui.seat);
+  const key = duelKey(room);
   let fresh = false;
   if (ui.gameKey !== key || !ui.game) {
     ui.game?.destroy();
@@ -290,13 +289,13 @@ export async function updateOnslaughtDuel(ui, room) {
   if (fresh || ui.shown !== ui.applied) {
     // The duel can move on while this step is being shown (followOnslaughtDuel).
     const step = ui.applied;
-    const visuals = ui.game.visuals.splice(0),
-      cues =
-        ui.restoring || (fresh && ui.applied)
-          ? []
-          : ui.game.cuesFor(seat, visuals);
-    await ui.onDuel(ui.game.snapshotFor(seat), cues);
-    if (!ui.alive) return;
+    const scenes = ui.game.takeScenes(),
+      silent = ui.restoring || (fresh && ui.applied);
+    for (const { cues, board } of silent ? scenes.slice(-1) : scenes) {
+      await ui.onDuel(board, silent ? [] : cues);
+      if (!ui.alive) return;
+      drawOnslaughtHud(ui);
+    }
     ui.shown = step;
   }
   if (!ui.alive || ui.gameKey !== key || !ui.game) return;

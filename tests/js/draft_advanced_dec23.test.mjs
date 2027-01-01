@@ -1,7 +1,7 @@
 // Draft Duels, 2026-12-23 (user): spectators see the draft (spectate-ui.js applyPick / draftMarkup), and the Host window's
 // folding Tournament rules and Advanced settings sections (draft-ui.js hostMarkup). The Worker side is in
 // multiplayer/cloudflare/draft-advanced.test.mjs.
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The client modules touch the page when they load: a bare stand-in is enough to read their markup.
 const el = () => ({
@@ -43,6 +43,8 @@ globalThis.Audio ??= class {
 const { SpectateUI } =
   await import("../../android/web/src/multiplayer/spectate-ui.js");
 const { DraftUI } = await import("../../android/web/src/draft/draft-ui.js");
+const { QuickMatch } =
+  await import("../../android/web/src/multiplayer/quick-match.js");
 
 const content = {
   artifacts: {
@@ -303,5 +305,40 @@ describe("Host window, opened again after Close", () => {
       /data-key="size" data-value='4' aria-pressed="true"/,
     );
     expect(modal.html).toContain("Deck building time");
+  });
+});
+
+describe("Quick Match after the other player left", () => {
+  it("hosts its next match with the same registered duelist", async () => {
+    const ui = Object.create(DraftUI.prototype),
+      calls = [];
+    Object.assign(ui, {
+      content,
+      session: {},
+      queued: (task) => task(),
+      variantFor: () => 0,
+      save() {},
+      schedule() {},
+      sync: async () => {},
+      resetSelection() {
+        ui.duelist = ui.room = null;
+      },
+      accept: async () => {
+        ui.room = { code: "ABCDE", phase: "waiting" };
+      },
+      api: async (op) => calls.push(`${op} ${ui.duelist.id}`),
+    });
+    const start = vi
+      .spyOn(QuickMatch.prototype, "start")
+      .mockImplementation(() => {});
+    ui.startQuickMatch(0);
+    start.mockRestore();
+    const { id } = await ui.quick.ticket();
+    await ui.quick.host();
+    await ui.quick.abandon();
+    await ui.quick.host();
+    expect(calls).toEqual(
+      ["register", "host", "leave", "host"].map((op) => `${op} ${id}`),
+    );
   });
 });

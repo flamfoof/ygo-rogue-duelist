@@ -3,6 +3,10 @@
 import { alternateUnlocked } from "../campaign/difficulty-preference.js";
 import { randomCharacterButton } from "../multiplayer/random-character.js";
 import { officialBuild } from "../generated/official-build.js";
+import { relicArtwork, relicImage } from "../cosmetics/ui-art.js";
+import { nicknameField } from "./draft-nickname.js";
+import { draftRating, ratingBadge } from "./draft-rating.js";
+import { STARTER_RANDOM } from "./draft-starters.js";
 // HTML-escape text before it goes into the markup strings below.
 const STARTING_PACKS = 4; // a loadout without its own pack list opens with this many of its pack
 const ROSTER_COLUMNS = 6;
@@ -43,12 +47,21 @@ export const draftCharacterOpen = (character, unlocked) =>
   !character.engine_deck &&
   !modDuelistOffServer(character) &&
   (!character.copycat || (!!character.alternate && unlocked));
+// The relic this loadout brings to rooms with Starter relics (draft-starters.js: not always the campaign's), as Tag shows it.
+function starterRelic(content, key) {
+  const relic = content.artifacts?.[key];
+  if (!relic && key !== STARTER_RANDOM) return "";
+  const art = relic
+    ? relicArtwork(relicImage(content.artifactInfo[key]?.art))
+    : '<img class="random-relic" src="assets/card-back.jpg" alt="">';
+  return `<div class="starting-relic draft-starting-relic"><div class="starting-relic-art">${art}</div><div><h3>${esc(relic?.[0] || "Random starter relic")}</h3><p>${esc(relic?.[2] || "Drawn when the draft starts.")}</p><small>Only in rooms with starter relics.</small></div></div>`;
+}
 export function draftCharacterSelect(
   content,
   selected,
   image,
   profile = {},
-  { variant = 0, unlocked = false } = {},
+  { variant = 0, unlocked = false, starter = null } = {},
 ) {
   const base = content.characters[selected],
     loadout =
@@ -75,12 +88,12 @@ export function draftCharacterSelect(
     })
     .join(
       "",
-    )}</div><div class="duelist-selection"><aside class="char-details"><div class="duelist-hero" style="background-image:url('assets/${esc(loadout.background || `character-backgrounds/${selected}.jpg`)}')"><img src="assets/${esc(loadout.sprite)}" alt="${esc(loadout.name)}"><h2>${esc(loadout.name)}</h2></div>${base.alternate ? `<div class="variant-selector"><button data-collector="choose-variant" data-variant="0" class="${variant ? "" : "active"}" ${draftBlocked(base, 0) ? "disabled" : ""}>${esc(base.loadout_name || "Standard")}</button><button data-collector="choose-variant" data-variant="1" class="${variant ? "active" : ""}" ${unlocked && !draftBlocked(base, 1) ? "" : "disabled"}>${esc(base.alternate.name)}</button>${unlocked || draftBlocked(base, 1) ? "" : "<small>Beat Challenge LVL 2 or LVL -1</small>"}</div>` : ""}<div class="duelist-loadout"><div class="draft-pack-fan">${packArt}</div><div class="signature-cards${loadout.cards.length > 4 ? " two-rows" : ""}" style="--sig-cols:${Math.ceil(loadout.cards.length / 2)}">${loadout.cards
+    )}</div><div class="duelist-selection"><aside class="char-details"><div class="duelist-hero" style="background-image:url('assets/${esc(loadout.background || `character-backgrounds/${selected}.jpg`)}')"><img src="assets/${esc(loadout.sprite)}" alt="${esc(loadout.name)}"><h2>${esc(loadout.name)}</h2>${ratingBadge(draftRating())}</div>${base.alternate ? `<div class="variant-selector"><button data-collector="choose-variant" data-variant="0" class="${variant ? "" : "active"}" ${draftBlocked(base, 0) ? "disabled" : ""}>${esc(base.loadout_name || "Standard")}</button><button data-collector="choose-variant" data-variant="1" class="${variant ? "active" : ""}" ${unlocked && !draftBlocked(base, 1) ? "" : "disabled"}>${esc(base.alternate.name)}</button>${unlocked || draftBlocked(base, 1) ? "" : "<small>Beat Challenge LVL 2 or LVL -1</small>"}</div>` : ""}<div class="duelist-loadout"><div class="draft-pack-fan">${packArt}</div><div class="signature-cards${loadout.cards.length > 4 ? " two-rows" : ""}" style="--sig-cols:${Math.ceil(loadout.cards.length / 2)}">${loadout.cards
     .map((name) => {
       const id = content.cards.find((card) => card.name === name)?.id;
       return `<button data-collector="inspect" data-id="${id}" aria-label="Inspect ${esc(name)}"><img src="${image(id)}" alt="${esc(name)}"></button>`;
     })
     .join(
       "",
-    )}</div></div><div class="draft-rules"><strong>Draft Duels · First to 3 wins</strong><p>Quick Match: 1v1, relics on, no starter relics. Host lets you choose the room's settings.</p></div></aside><div class="draft-connect-actions">${blocked ? `<button class="start-run start-run-unlock" disabled>${esc(blocked)}</button>` : '<button class="start-run quick-match-button" data-collector="draft-quick">Quick Match</button><button class="start-run" data-collector="draft-join">Join</button><button class="start-run" data-collector="draft-host">Host</button>'}</div></div></div></div>`;
+    )}</div></div>${starterRelic(content, starter)}<div class="draft-rules"><strong>Draft Duels · First to 3 wins</strong><p>Quick Match: 1v1, relics on, no starter relics. Host lets you choose the room's settings.</p></div></aside><div class="draft-connect-actions">${nicknameField()}${blocked ? `<button class="start-run start-run-unlock" disabled>${esc(blocked)}</button>` : '<button class="start-run quick-match-button" data-collector="draft-quick">Quick Match</button><button class="start-run" data-collector="draft-join">Join</button><button class="start-run" data-collector="draft-host">Host</button>'}</div></div></div></div>`;
 }

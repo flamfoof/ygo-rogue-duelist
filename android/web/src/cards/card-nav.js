@@ -13,6 +13,7 @@ import { matches, capturing } from "../ui/hotkeys.js";
 const CARD_TILES = [
   [".cardbtn[data-pick]", "pick"], // solo deck editor (renderDraft)
   ['.cardbtn[data-tag="card"][data-id]', "tag"], // Tag deck editor
+  ['.cardbtn[data-tag="partner-card"][data-id]', "id"], // the teammate's cards in it
   ['[data-collector="toggle"][data-id]', "id"], // Draft Duels deck editor
   ['[data-tag="trade-card"][data-id]', "id"],
   ['[data-tag="inspect"][data-id]', "id"],

@@ -9,7 +9,7 @@
 //   without recursing. Below the cap it returns the same number, so nothing else changes.
 // - Damage: one EFFECT_CHANGE_DAMAGE on both players. Battle damage goes through the same step as effect damage, so no
 //   single instance takes more than the cap. Registered after the passives, it runs after the relics' own changes.
-// - LP gain: Duel.Recover never adds more than the 10,000,000 LP cap at once (lp-cap.js locks a player there anyway),
+// - LP gain: Duel.Recover never adds more than the LP cap at once (lp-cap.js locks a player there anyway),
 //   so a huge gain cannot overflow the 32-bit LP total.
 // Cost: one small Lua call per ATK or DEF read of a face-up monster and per damage instance; no polling.
 import { LP_CAP } from "./lp-cap.js";

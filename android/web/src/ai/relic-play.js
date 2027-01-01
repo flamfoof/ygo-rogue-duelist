@@ -4,14 +4,22 @@
 // makes wrong. Each rule reads only what the deciding seat can see: relics are public, hidden cards stay hidden.
 // Rules switch per seat for the paired deck sims: e.cpuRelicRules[name] = [seat0, seat1] (or true/false for both);
 // otherwise the default below applies. A rule is here only if the CPU won as often or more often with it on two seed
-// sets; rules tried for Kamikaze Attack, Reversed Duel and Bloodletting lost and were removed.
+// sets; rules tried for Reversed Duel, Bloodletting and The Dimensional Sovereign lost and were removed.
 import { L, M, R, I, B } from "../engine/engine.js";
 import { ruleFired } from "./human-rules.js";
+import { answerRelicPrompt } from "./relic-prompts.js";
 
 export const RELIC_RULES = {
   // The bounded lethal battle search in duel.js chooseDecision also runs for the player's seat (Puzzlebox).
   autopilotLethal: true,
   defenseAttacks: true,
+  // relic-combos.js: coin, dice and Field Spell cards a relic makes better.
+  relicCombos: true,
+  // relic-holds.js: attacks and Fusions a relic makes a bad idea.
+  kamikazeHold: true,
+  wildFusionHold: true,
+  // relic-prompts.js answers the questions relics ask.
+  relicPrompts: true,
 };
 
 // Defense Position monsters attack with their DEF; under Shield Bash, Attack Position monsters cannot attack at all.
@@ -43,6 +51,13 @@ const owns = (duel, side, key) =>
 /** The CPU's move with its relics in mind: `decision` itself, or the move a relic rule prefers. */
 export function relicPlay(duel, m, decision, smartFor) {
   if (!m || !decision) return decision;
+  if (m.relic && relicRule(duel, m.player, "relicPrompts")) {
+    const answer = answerRelicPrompt(duel, m, smartFor());
+    if (answer) {
+      ruleFired(duel, "relicPrompts", m.player);
+      return answer;
+    }
+  }
   if (m.type === M.SELECT_BATTLECMD)
     return defenseBattle(duel, m, decision, smartFor);
   if (m.type === M.SELECT_CARD)

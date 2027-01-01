@@ -101,6 +101,7 @@ export class TagDuel extends MobileDuel {
     seed,
     passives = "",
     names,
+    faces = null, // character ids in the order of `names`, for duels where a player may go by a nickname (Draft)
     mode = "tag",
     rules = null,
   }) {
@@ -123,6 +124,7 @@ export class TagDuel extends MobileDuel {
     // Human engine seats (time-wizard-growth.js): Tag's team 0; PvP and 2v2 are humans on both sides.
     this.humanSeats = this.pvp ? [0, 1] : [0];
     this.activeSeats = [0, 0];
+    this.tagFaces = faces;
     this.tagNames = names || [
       ["Host", "Partner"],
       ["Opponent 1", "Opponent 2"],
@@ -194,6 +196,7 @@ export class TagDuel extends MobileDuel {
         activeSeats: [...this.activeSeats],
         fieldSeats: { ...this.fieldSeats },
         names: this.tagNames,
+        faces: this.tagFaces,
         responseNumber: this.responseNumber,
       },
     };
@@ -437,6 +440,7 @@ export class TagDuel extends MobileDuel {
       state.players.reverse();
       state.lp.reverse();
       state.tag.names.reverse();
+      state.tag.faces?.reverse();
     }
     if (state.pending) delete state.pending.wire;
     state.tag.waitingForOpponent =

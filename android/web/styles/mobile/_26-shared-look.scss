@@ -1252,7 +1252,12 @@ body.reward-text-stage-on .floating-chain-control {
 
 /* Card Style (2026-12-25, card-styles.js): one upright card per style, the preview card in each. */
 .cosmetics .card-styles {
-  grid-template-columns: repeat(3, minmax(0, 130px));
+  grid-template-columns: repeat(4, minmax(0, 130px));
+}
+@media (max-width: 480px) {
+  .cosmetics .card-styles {
+    grid-template-columns: repeat(2, minmax(0, 130px));
+  }
 }
 
 .set-card-style .card-style-credit {

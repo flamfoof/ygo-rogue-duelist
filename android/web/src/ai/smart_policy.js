@@ -33,7 +33,17 @@ import { acceptedReplayRules } from "./replay-rules.js";
 import { deckPolicy, GADGETS } from "./deck_policy.js";
 import { fusionGain } from "./fusion-gain.js";
 import { cpuHints, hasCpuHints } from "./cpu-hints.js";
-import { activatedThisDuel, deckNotes } from "./deck-notes.js";
+import {
+  attacksBurn,
+  battleHit,
+  battlesReversed,
+  curseCopies,
+  cursesAmplified,
+  effectHit,
+  healShare,
+} from "./relic-damage.js";
+import { choosesRolls, fieldSpellOf, relicActivation } from "./relic-combos.js";
+import { activatedThisDuel, deckNoteOn, deckNotes } from "./deck-notes.js";
 import { STAT_CAP } from "../engine/stat-cap.js";
 import {
   humanRule,
@@ -190,9 +200,24 @@ const TYPE_STAYS_ON_FIELD = 0xe0000; // TYPE_CONTINUOUS | TYPE_EQUIP | TYPE_FIEL
 const RACE_DINOSAUR = 0x10000;
 const RACE_REPTILE = 0x80000;
 // EDOPro archetype set codes (setMatch).
+// Score of an attack that wins the Duel through Reversed Duel's swapped battle damage.
+const REVERSED_WIN_SCORE = 5000;
+// The A. Forces: ATK each Warrior gains for every Warrior and Spellcaster its controller has.
+const A_FORCES_BOOST = 200;
+// Monsters Spell effects do not touch while "Umi" is face-up.
+const UMI_SPELL_PROOF = new Set(["Cannonball Spear Shellfish", "Torpedo Fish"]);
+const GATE_PIECES = new Set(["Sanga of the Thunder", "Kazejin", "Suijin"]);
+// Highest original ATK of the monsters Blissfully Unaware and The Weak United protect.
+const WEAK_ATTACK = 500;
 const SET_AMAZONESS = 0x4;
 const SET_DARK_SCORPION = 0x1a;
 const SET_NINJA = 0x2b;
+// The Clown Party relic's clowns: the cards its script lists, and the archetype Name Changer gives.
+const SET_CLOWN = 0x9c1;
+const CLOWNS = new Set([
+  13215230, 17511156, 42647539, 47060154, 52624755, 66602787, 77581312,
+  92667214, 93889755,
+]);
 const SET_GRAVEKEEPERS = 0x2e;
 const SET_LV = 0x41;
 const SET_AGENT = 0x44;
@@ -443,6 +468,13 @@ const GUARDIAN_EQUIPS = {
   46037213: 21900719,
 };
 // cpu-decks forum review Dec 24 (g8): numbers and names the rules for that group's cards use.
+// Sacrifices Must Be Made: how the cost of giving up a card differs from its cost as a discard (upkeepLoss).
+const UPKEEP_STAPLE = 1500; // Pot of Greed, Heavy Storm...
+const UPKEEP_TRAP = 400; // a Trap still works on their turn once Set, a Set Spell mostly does not
+const UPKEEP_COPY = 300;
+const UPKEEP_IDLE_SPELL = 600;
+const UPKEEP_TOKEN = 100;
+const UPKEEP_FLOATER = 500;
 const MASS_DRIVER_DAMAGE = 400; // Mass Driver burns this much per Tribute
 const MASS_DRIVER_KEEP_ATK = 2000; // a Warrior with this much ATK or more is never Mass Driver's Tribute (creator's note)
 const MASS_DRIVER_MIN_BOARD = 3; // Mass Driver Tributes an EARTH Warrior only while two other monsters stay
@@ -558,6 +590,9 @@ const TABLE_KINDS = new Set([
   "union_equip_atk",
   "fused_union_buster",
   "fused_masterwork_blade",
+  "approved_straight_field",
+  "fused_clown_party",
+  "fused_grandmasters_scroll",
   "fused_giant_killers_cradle",
   "fused_titans_covenant",
   "fused_undying_legion",
@@ -666,6 +701,7 @@ export function smartContext(e, p, L, prompt = null) {
   // Reversed Remedy (either owner) and base Effect Reverser: effect damage heals and healing hurts, for both players.
   // Amplified Effect Reverser only flips what the player does to the CPU, so the CPU's own plans stay the same.
   // Reversed Remedy and the base Effect Reverser cancel out.
+  const hasCurse = (key) => curseCopies(e.aiModifiers, key) > 0;
   const remedyRelic = !!(
       relic(0, "cursed_reversed_remedy") || relic(1, "cursed_reversed_remedy")
     ),
@@ -712,39 +748,19 @@ export function smartContext(e, p, L, prompt = null) {
       )
     )
       return 0;
-    const count = (side, key) =>
-      relics(side).filter((relicKey) => relicKey === key).length;
-    /* Retribution Ward (fused relic): their effect damage is 400 lower (CPU sees the new relics, Dec 12). */ const reduction =
-      (e.aiModifiers?.statRelics?.[1 - p] || [])
-        .filter((entry) => entry.effect === "reduce")
-        .reduce((sum, entry) => sum + (entry.amount || 0), 0) +
-      400 * count(1 - p, "retribution_ward");
-    const dealt = Math.floor(
-      Math.max(0, raw - reduction) *
-        1.5 **
-          (count(1 - p, "cursed_hollow_chalice") +
-            count(p, "burn_proficiency")) *
-        0.5 ** count(1 - p, "cursed_defense_proficiency"),
-    );
-    return remedy ? -dealt : dealt;
+    const dealt = effectHit(e.aiModifiers, raw, 1 - p);
+    return effectsReversed(p, 1 - p) ? -dealt : dealt;
   };
-  // The same for effect damage we take (CPU sees the new relics, Dec 12: Funeral Pyre / Inferno Crown burn; our Retribution Ward lowers it).
-  const burnTaken = (raw) => {
-    const count = (side, key) =>
-        relics(side).filter((relicKey) => relicKey === key).length,
-      reduction =
-        (e.aiModifiers?.statRelics?.[p] || [])
-          .filter((entry) => entry.effect === "reduce")
-          .reduce((sum, entry) => sum + (entry.amount || 0), 0) +
-        400 * count(p, "retribution_ward");
-    const taken = Math.floor(
-      Math.max(0, raw - reduction) *
-        1.5 **
-          (count(p, "cursed_hollow_chalice") +
-            count(1 - p, "burn_proficiency")) *
-        0.5 ** count(p, "cursed_defense_proficiency"),
-    );
-    return remedy ? -taken : taken;
+  // True when effect damage `source` inflicts on `victim` heals instead: Reversed Remedy or Effect Reverser (which from
+  // Challenge Level 2 flips only what the player does to the CPU); the two cancel out.
+  const effectsReversed = (source, victim) =>
+    remedyRelic !==
+    (hasCurse("effect_reverser") &&
+      (!cursesAmplified(e.aiModifiers) || (source === 0 && victim === 1)));
+  // The same for effect damage we take, inflicted by `source` (our own card's damage gets no Burn Proficiency or echo).
+  const burnTaken = (raw, source = 1 - p) => {
+    const taken = effectHit(e.aiModifiers, raw, p, source);
+    return effectsReversed(source, p) ? -taken : taken;
   };
   // A face-up Bad Reaction to Simochi or Nurse Reficule the Fallen One on the other side turns this side's healing into
   // damage (user, 2026-11-23, after Twist on Discord saw the CPU heal itself to death under Simochi): every heal rule asks here.
@@ -762,39 +778,33 @@ export function smartContext(e, p, L, prompt = null) {
         !c.is_disabled &&
         name(c) === "Nurse Reficule the Fallen One",
     );
-  // Whether `side` may count on healing at all (no Zombie's Bargain, no reversal).
+  // Whether `side` may count on healing at all (no Zombie's Bargain, no amplified Withered Hope, no reversal).
   const healingAllowed = (side) =>
-    !relic(side, "cursed_zombies_bargain") &&
-    !remedy &&
-    !healTurnedToDamage(side);
+    healShare(e.aiModifiers, side) > 0 && !remedy && !healTurnedToDamage(side);
   // The Iron Silence shadow relic turns off all card effects for its owner.
   const effectsEnabled = (side) => !relic(side, "cursed_iron_silence");
-  // Battle damage after every relic multiplier that changes it (see Scorching Strikes below); `attacker` is the attacking player.
-  const battleDamage = (raw, attacker = p) => {
-    const defender = 1 - attacker;
-    let factor = 1;
-    /* Scorching Strikes deals half of it, as effect damage (2026-11-25), and replaces it before battle damage changes apply (itch.io 2026-12-07). */ const scorch =
-      relics(attacker).includes("cursed_scorching_strikes");
-    for (const side of [0, 1])
-      for (const key of relics(side)) {
-        if (key === "cursed_duelists_wager" && !scorch) factor *= 1.5;
-        if (key === "cursed_hollow_chalice" && side === defender) factor *= 1.5;
-        if (key === "battle_proficiency" && side === attacker && !scorch)
-          factor *= 1.5;
-        if (
-          key === "cursed_defense_proficiency" &&
-          (!scorch || side === defender)
-        )
-          factor *= 0.5;
-        /* Retribution Ward halves the battle damage its owner takes (CPU sees the new relics, Dec 12). */ if (
-          key === "retribution_ward" &&
-          side === defender &&
-          !scorch
-        )
-          factor *= 0.5;
-      }
-    if (scorch) factor *= 0.5;
-    return Math.floor(Math.max(0, raw) * factor);
+  // Battle damage after every relic and curse that changes it (relic-damage.js); `attacker` is the player who deals it.
+  const battleDamage = (raw, attacker = p) =>
+    battleHit(e.aiModifiers, raw, 1 - attacker);
+  // Reversed Duel sends battle damage to the other player, except from direct attacks (either owner).
+  const reversedBattles = battlesReversed(e.aiModifiers);
+  // What `raw` battle damage from a battle between two monsters does to the attacker's opponent: nothing when reversed.
+  const monsterBattleDamage = (raw, attacker = p) =>
+    reversedBattles ? 0 : battleDamage(raw, attacker);
+  // True when `side`'s once-per-turn relic already saved something this turn (duel.js marks it).
+  const shieldSpent = (side, key) =>
+    e.relicShieldTurns?.[side]?.[key] === `${e.presentationDuel}:${e.turn}`;
+  // True while `side`'s Straw Doll will still absorb the first battle damage of its opponent's turn (duel.js marks it used).
+  const strawDollReady = (side) =>
+    relic(side, "straw_doll") &&
+    (e.player === side || !shieldSpent(side, "straw_doll"));
+  // The sum of `hits`, less the smallest one when the Straw Doll of the side taking them absorbs it.
+  const totalHits = (hits, victim) => {
+    const landed = hits.filter((hit) => hit > 0),
+      sum = landed.reduce((total, hit) => total + hit, 0);
+    return landed.length && strawDollReady(victim)
+      ? sum - Math.min(...landed)
+      : sum;
   };
   // Zones of the deciding player (own, hand, grave, back = Spell/Trap zone) and of the opponent (enemy, theirBack).
   const own = q(p, L.MZONE),
@@ -2875,10 +2885,14 @@ export function smartContext(e, p, L, prompt = null) {
   const danger =
     battleDamage(enemyPower, 1 - p) >= e.lp[p] || enemyPower > ownPower + 1000;
   // True for a face-up, un-negated card whose owner's effects are on (monsters need effectsEnabled).
-  const enabled = (c) =>
-    face(c) &&
-    !c.is_disabled &&
-    (!(data(c).type & TYPE_MONSTER) || effectsEnabled(c.controller ?? p));
+  // A declaration, not a const: the Field Spell bonus already asks it while this context is still being built.
+  function enabled(c) {
+    return (
+      face(c) &&
+      !c.is_disabled &&
+      (!(data(c).type & TYPE_MONSTER) || effectsEnabled(c.controller ?? p))
+    );
+  }
   // The deck builder's notes for eight community decks (deck-notes.js, flags of Dec 26).
   const notes = deckNotes({
     e,
@@ -3177,7 +3191,7 @@ export function smartContext(e, p, L, prompt = null) {
     const spellTrapSafe =
       destroy &&
       (effectKind === "spell" || effectKind === "trap") &&
-      /cannot be destroyed by (?:battle or )?(non-targeting )?(spell\/trap|spell|trap) effects/i.exec(
+      /cannot be destroyed by (?:battle or )?(non-targeting )?(spell\/trap|spell|trap) effects?/i.exec(
         text,
       );
     if (
@@ -3745,6 +3759,19 @@ export function smartContext(e, p, L, prompt = null) {
       )
     );
   }
+  // A monster our Snatch Steal holds stays with us: paying it for a Set wall is a real loss (flag 4733013d: Mobius the Frost
+  // Monarch was Tributed to Set Morinphen).
+  function keptForGood(x) {
+    return (
+      deckNoteOn(e, p, "snatchedKept") &&
+      back.some(
+        (card) =>
+          enabled(card) &&
+          name(card) === "Snatch Steal" &&
+          same(card.equipCard || card.equip_card, x),
+      )
+    );
+  }
   function tributeWorth(c, setting = false) {
     // review Dec 22 (4b0a951b replay): a hand card from the prompt carries no Level; the hand's own copy has the current one, so
     // Cost Down's -2 counts (Van'Dalgyon at Level 6 stayed in hand after Cost Down, its single Tribute on the field).
@@ -3870,10 +3897,20 @@ export function smartContext(e, p, L, prompt = null) {
         paid.some(
           (x) =>
             !freed(x) &&
-            !borrowedMonster(x) &&
+            (!borrowedMonster(x) || (setting && keptForGood(x))) &&
             (setting
               ? newDef < Math.max(atk(x), x.defense ?? 0)
               : newAtk < atk(x)),
+        )
+      )
+        return false;
+      // Flag bf56e510: Strike Ninja under Ninjitsu Art of Decoy went for a Roc from the Valley of Haze their monster destroys.
+      if (
+        deckNoteOn(e, p, "guardedNotTributed") &&
+        paid.some((x) => face(x) && !freed(x) && guardedByLinkedCard(x)) &&
+        enemy.some(
+          (x) =>
+            face(x) && atk(x) > Math.max(newAtk, setting ? newDef : newAtk),
         )
       )
         return false;
@@ -4267,12 +4304,26 @@ export function smartContext(e, p, L, prompt = null) {
   function grantedBattleProof(c) {
     return (
       oceanAegis(c) ||
+      relicSavesInBattle(c) ||
       guardedByLinkedCard(c) ||
       !!(
         c.location === L.MZONE &&
         data(c).type & TYPE_TRAP &&
         relic(c.controller ?? 1 - p, "cursed_trapbound_idol")
       )
+    );
+  }
+  // Clown Party and Safety Net save one "Clown" from destruction by battle each turn, Harpie's Nest the first Harpies.
+  function relicSavesInBattle(c) {
+    if (c.location !== L.MZONE || !face(c)) return false;
+    const side = c.controller ?? 1 - p,
+      saves = (key) => relic(side, key) && !shieldSpent(side, key);
+    return (
+      ((saves("clown_party") || saves("safety_net")) &&
+        (CLOWNS.has(c.code) || setMatch(c, SET_CLOWN))) ||
+      (relic(side, "harpie_nest") &&
+        setMatch(c, SET_HARPIE) &&
+        (e.attacksThisTurn?.size || 0) <= (e.attackCard ? 1 : 0))
     );
   }
   // flag a00021fa (Dec 26): a face-up Continuous Spell or Trap that targets the monster and says it cannot be destroyed by battle
@@ -4292,6 +4343,14 @@ export function smartContext(e, p, L, prompt = null) {
     const cardName = name(c);
     if (grantedBattleProof(c)) return true;
     if (cardName === "Rocket Warrior") return turn === (c.controller ?? p);
+    // Giant Killer's Cradle: Level 3 or lower monsters survive battles with Level 5 or higher ones.
+    if (
+      attacker &&
+      relic(c.controller ?? 1 - p, "giant_killers_cradle") &&
+      lvl(c) <= 3 &&
+      lvl(attacker) >= 5
+    )
+      return true;
     if (attacker) {
       if (cardName === "Obnoxious Celtic Guard") return atk(attacker) >= 1900;
       if (cardName === "Different Dimension Dragon")
@@ -4482,6 +4541,31 @@ export function smartContext(e, p, L, prompt = null) {
       reflip = bounce && data(live).type & TYPE_FLIP ? 3000 : 0;
     return HARD_VETO + reflip - targetValue(live);
   }
+  // What we lose when Sacrifices Must Be Made (upkeep-guard.js) sends this card of our field or hand to the GY: higher =
+  // keep (user, 2026-12-31: "always sacrifices his most useless card", a spare Spell before anything that still helps).
+  function upkeepLoss(c) {
+    const type = data(c).type || 0;
+    if (type & TYPE_SPELL_OR_TRAP) {
+      if (c.location === L.SZONE && face(c)) return backValue(c);
+      const copies = [...hand, ...back].filter((x) => name(x) === name(c)),
+        playable = (prompt?.activates || []).some((x) => same(x, c));
+      return (
+        handLoss(c) +
+        (MONK_KEEP.has(name(c)) ? UPKEEP_STAPLE : 0) +
+        (type & TYPE_TRAP ? UPKEEP_TRAP : 0) -
+        (copies.length > 1 ? UPKEEP_COPY : 0) -
+        // A Spell with nothing to do this turn is the spare one.
+        (type & TYPE_SPELL && !playable ? UPKEEP_IDLE_SPELL : 0)
+      );
+    }
+    if (type & TYPE_TOKEN) return UPKEEP_TOKEN;
+    if (c.location !== L.MZONE) return handLoss(c);
+    // A monster that pays for its own trip to the GY (Sangan, Dandylion) costs less than its body.
+    const paid = expendable(c);
+    return paid <= UPKEEP_FLOATER && paid !== Math.max(0, atk(c))
+      ? paid
+      : Math.max(paid, targetValue(c));
+  }
   // flag Dec 7 (30e268f94c): their face-up monster one of our ready attackers destroys in battle this turn is the last pick
   // for removal: Old Vindictive Magician destroyed a 0 DEF Goblin Attack Force in Defense Position (its own 450 ATK beat it)
   // and left the 2700 Archfiend Soldier. Public information only: a Set monster's DEF is a guess, so it never counts here.
@@ -4569,7 +4653,10 @@ export function smartContext(e, p, L, prompt = null) {
       if (index < 0) return 0;
       strikers.splice(index, 1);
     }
-    return strikers.reduce((sum, x) => sum + battleDamage(x, 1 - p), 0);
+    return totalHits(
+      strikers.map((x) => battleDamage(x, 1 - p)),
+      p,
+    );
   }
   // Battle damage they can still deal us this turn, from attackers that have not attacked: each of our blockers absorbs their weakest attacker that beats it.
   function incomingBattleDamage(extra = null) {
@@ -4589,14 +4676,17 @@ export function smartContext(e, p, L, prompt = null) {
       })),
       ...(extra === null ? [] : [{ v: extra, atk: true }]),
     ].sort((a, b) => b.v - a.v);
-    let damage = 0;
+    const hits = [];
     for (const t of blockers) {
       const i = strikers.findIndex((v) => v > t.v);
-      if (i < 0) return damage;
-      if (t.atk) damage += battleDamage(strikers[i] - t.v, 1 - p);
+      if (i < 0) return totalHits(hits, p);
+      if (t.atk) hits.push(monsterBattleDamage(strikers[i] - t.v, 1 - p));
       strikers.splice(i, 1);
     }
-    return damage + strikers.reduce((v, x) => v + battleDamage(x, 1 - p), 0);
+    return totalHits(
+      [...hits, ...strikers.map((x) => battleDamage(x, 1 - p))],
+      p,
+    );
   }
   // flag Dec 20 (5afa706a): the battle damage still to come this turn with `removed` gone, the attack in progress kept on
   // its declared target (it cannot switch): it hits that target first, then their other attackers take our blockers as in
@@ -4604,7 +4694,7 @@ export function smartContext(e, p, L, prompt = null) {
   function damageAfterAttack(removed) {
     if (e.battleProtected?.[p]) return 0;
     const cur = e.attackCard && enemy.find((x) => same(x, e.attackCard));
-    let damage = 0;
+    const hits = [];
     let blockers = own.map((c) => ({
       c,
       v: power(c),
@@ -4613,11 +4703,12 @@ export function smartContext(e, p, L, prompt = null) {
     if (cur && !same(cur, removed)) {
       const t = e.attackTarget && own.find((x) => same(x, e.attackTarget)),
         a = atk(cur);
-      if (!t) damage += battleDamage(a, 1 - p);
+      if (!t) hits.push(battleDamage(a, 1 - p));
       else {
         const v = power(t);
         if (a > v) {
-          if (face(t) && t.position & 1) damage += battleDamage(a - v, 1 - p);
+          if (face(t) && t.position & 1)
+            hits.push(monsterBattleDamage(a - v, 1 - p));
           blockers = blockers.filter((b) => !same(b.c, t));
         }
       }
@@ -4635,13 +4726,14 @@ export function smartContext(e, p, L, prompt = null) {
     blockers.sort((a, b) => b.v - a.v);
     for (const blocker of blockers) {
       const index = strikers.findIndex((attack) => attack > blocker.v);
-      if (index < 0) return damage;
+      if (index < 0) return totalHits(hits, p);
       if (blocker.atk)
-        damage += battleDamage(strikers[index] - blocker.v, 1 - p);
+        hits.push(monsterBattleDamage(strikers[index] - blocker.v, 1 - p));
       strikers.splice(index, 1);
     }
-    return (
-      damage + strikers.reduce((sum, x) => sum + battleDamage(x, 1 - p), 0)
+    return totalHits(
+      [...hits, ...strikers.map((x) => battleDamage(x, 1 - p))],
+      p,
     );
   }
   // Lethal battle plan (2026-10-28 replay review): each blocker is taken by the weakest attacker that beats
@@ -4660,6 +4752,18 @@ export function smartContext(e, p, L, prompt = null) {
         !!(target.position & POS_FACEUP_ATTACK))
     );
   }
+  // The attackers planDamage counts, and what each strikes with: a Defense Position monster that a relic lets attack too.
+  function strikeStat(c) {
+    return defenseAttack(c) ?? atk(c) + feralBonus(c, p);
+  }
+  function strikers(side) {
+    return [
+      ...activeAttackers(side),
+      ...q(side, L.MZONE).filter(
+        (c) => face(c) && defenseAttack(c) > 0 && !attackBlocked(c, side),
+      ),
+    ];
+  }
   // Damage our remaining attackers can deal this turn if we attack as well as possible: blockers are taken by the weakest
   // attacker that clears them, the rest go direct. extra = ATK of monsters we may still add, removed = their monsters taken
   // away first, spent = our monsters that must not attack. Returns 0 when it is not our Battle Phase window or a blocker survives.
@@ -4672,7 +4776,8 @@ export function smartContext(e, p, L, prompt = null) {
         target.position & POS_FACEUP_ATTACK &&
         !attackLocked(target) &&
         !attackBackfires(c, target) &&
-        battleDamage(combatPower(c, target) - atk(target)) >= e.lp[1 - p],
+        monsterBattleDamage(combatPower(c, target) - atk(target)) >=
+          e.lp[1 - p],
     );
   }
   function planDamage(extra = [], removed = [], spent = []) {
@@ -4690,35 +4795,35 @@ export function smartContext(e, p, L, prompt = null) {
     // v: ATK, f: share of battle damage it deals (Susa Soldier halves it), d: can it still attack directly afterwards.
     // Asura Priest either attacks every monster once each (never directly after that) or makes one ordinary attack,
     // which can go direct once the others cleared the way: both are tried (replay review 2026-11-22).
-    const all = activeAttackers(p).filter(
+    const all = strikers(p).filter(
       (c) =>
         attackAllowed(c, !blockers.length) &&
         !c.attack_disabled &&
         !spent.some((x) => same(x, c)),
     );
+    // Kamikaze Attack: every attack is a burn for the attacker's ATK, whatever it attacks.
+    if (attacksBurn(e.aiModifiers, p))
+      return [
+        ...all.map((c) => (c.attack_count ? 0 : atk(c))),
+        ...extra,
+      ].reduce((sum, attack) => sum + Math.max(0, burnDamage(attack)), 0);
     // Monsters that attack directly over the blockers deal their damage whatever the blockers are (directCapable).
     const over = blockers.length ? all.filter((c) => directCapable(c)) : [],
       ready = all.filter((c) => !over.includes(c));
-    const overDamage = over.reduce(
-      (sum, c) =>
-        sum +
-        Math.floor(
-          battleDamage(atk(c) + feralBonus(c, p)) * (halfDamage(c) ? 0.5 : 1),
-        ) *
-          Math.max(0, swings(c) - (c.attack_count || 0)),
-      0,
+    const overHits = over.flatMap((c) =>
+      Array(Math.max(0, swings(c) - (c.attack_count || 0))).fill(
+        Math.floor(battleDamage(strikeStat(c)) * (halfDamage(c) ? 0.5 : 1)),
+      ),
     );
+    const total = (hits) => totalHits([...overHits, ...hits], 1 - p);
     if (blockers.length && theyPick(blockers))
-      return overDamage + patricianSum(ready, blockers, extra);
+      return total(patricianHits(ready, blockers, extra));
     const sweep =
       ready.some((c) => attacksAll(c) && !c.attack_count) &&
       blockers.length > 1;
-    return (
-      overDamage +
-      Math.max(
-        battleSum(ready, blockers, extra, false),
-        sweep ? battleSum(ready, blockers, extra, true) : 0,
-      )
+    return Math.max(
+      total(battleHits(ready, blockers, extra, false)),
+      sweep ? total(battleHits(ready, blockers, extra, true)) : 0,
     );
   }
   // Patrician of Darkness (Discord 2026-11-24): its controller picks the target of each attack. Strongest attacks go
@@ -4728,22 +4833,22 @@ export function smartContext(e, p, L, prompt = null) {
   function theyPick(side) {
     return side.some((c) => enabled(c) && name(c) === "Patrician of Darkness");
   }
-  // planDamage for Patrician of Darkness: strongest attackers first, one that cannot clear every monster left is held back.
-  function patricianSum(ready, blockers, extra) {
+  // The hits of planDamage for Patrician of Darkness: strongest attackers first, one that cannot clear every monster left is held back.
+  function patricianHits(ready, blockers, extra) {
     const strikers = [
       ...ready.flatMap((c) =>
         Array(Math.max(0, swings(c) - (c.attack_count || 0))).fill({
-          v: atk(c) + feralBonus(c, p),
+          v: strikeStat(c),
           f: halfDamage(c) ? 0.5 : 1,
         }),
       ),
       ...extra.map((attack) => ({ v: attack, f: 1 })),
     ].sort((a, b) => b.v - a.v);
-    const left = [...blockers];
-    let damage = 0;
+    const left = [...blockers],
+      hits = [];
     for (const x of strikers) {
       if (!left.length) {
-        damage += Math.floor(battleDamage(x.v) * x.f);
+        if (!directBanned(p)) hits.push(Math.floor(battleDamage(x.v) * x.f));
         continue;
       }
       if (
@@ -4761,26 +4866,26 @@ export function smartContext(e, p, L, prompt = null) {
       left.forEach((blocker, index) => {
         const cost =
           face(blocker) && blocker.position & POS_FACEUP_ATTACK
-            ? Math.floor(battleDamage(x.v - power(blocker)) * x.f)
+            ? Math.floor(monsterBattleDamage(x.v - power(blocker)) * x.f)
             : 0;
         if (cost < least) {
           least = cost;
           pick = index;
         }
       });
-      damage += least;
+      hits.push(least);
       left.splice(pick, 1);
     }
-    return damage;
+    return hits;
   }
-  // planDamage for the normal case. `sweep` tries Asura Priest attacking every monster once; strikers carry v = ATK, f = damage factor and d = can still attack directly.
-  function battleSum(ready, blockers, extra, sweep) {
+  // The hits of planDamage for the normal case. `sweep` tries Asura Priest attacking every monster once; strikers carry v = ATK, f = damage factor and d = can still attack directly.
+  function battleHits(ready, blockers, extra, sweep) {
     const strikers = [
       ...ready.flatMap((c) => {
         const one = {
-          v: atk(c) + feralBonus(c, p),
+          v: strikeStat(c),
           f: halfDamage(c) ? 0.5 : 1,
-          d: true,
+          d: !directBanned(p),
           again: rampager(c, p),
         };
         // Once it has attacked, Asura Priest can only go on through the monsters left.
@@ -4791,18 +4896,18 @@ export function smartContext(e, p, L, prompt = null) {
           .fill(0)
           .map(() => ({ ...one }));
       }),
-      ...extra.map((attack) => ({ v: attack, f: 1, d: true })),
+      ...extra.map((attack) => ({ v: attack, f: 1, d: !directBanned(p) })),
     ].sort((a, b) => a.v - b.v);
     const direct = (x) => (x.d ? x.v * x.f : 0);
-    let damage = 0,
-      rampaged = false;
+    const hits = [];
+    let rampaged = false;
     for (const blocker of blockers) {
       if (
         face(blocker) &&
         (resilient(blocker) ||
           ["Newdoria", "Reflect Bounder"].includes(name(blocker)))
       )
-        return 0;
+        return [];
       // The attacker that clears it at the least cost to the direct attacks: the weakest, or one whose damage is halved
       // or that cannot attack directly anyway (players sent Susa Soldier and Asura Priest into the blockers).
       let best = -1;
@@ -4812,10 +4917,13 @@ export function smartContext(e, p, L, prompt = null) {
           (best < 0 || direct(strikers[j]) < direct(strikers[best]))
         )
           best = j;
-      if (best < 0) return 0;
+      if (best < 0) return [];
       if (face(blocker) && blocker.position & POS_FACEUP_ATTACK)
-        damage += Math.floor(
-          battleDamage(strikers[best].v - power(blocker)) * strikers[best].f,
+        hits.push(
+          Math.floor(
+            monsterBattleDamage(strikers[best].v - power(blocker)) *
+              strikers[best].f,
+          ),
         );
       // Stampede / Pack of Tyrants: once per turn the Dinosaur that destroyed it attacks again in a row.
       const used = strikers.splice(best, 1)[0];
@@ -4824,13 +4932,10 @@ export function smartContext(e, p, L, prompt = null) {
         strikers.push({ ...used, again: false });
       }
     }
-    return (
-      damage +
-      strikers.reduce(
-        (sum, x) => sum + (x.d ? Math.floor(battleDamage(x.v) * x.f) : 0),
-        0,
-      )
-    );
+    return [
+      ...hits,
+      ...strikers.map((x) => (x.d ? Math.floor(battleDamage(x.v) * x.f) : 0)),
+    ];
   }
   // Susa Soldier: "The Battle Damage this card inflicts to your opponent's Life Points is halved."
   // A face-up Attack Position monster that can still attack in this Main Phase 1 is worth its attack too: players paid
@@ -4924,11 +5029,35 @@ export function smartContext(e, p, L, prompt = null) {
     );
   }
   // planLethal: true when the planned damage covers the opponent's Life Points.
+  // The DEF a Defense Position monster attacks with (Shield Bash, Labyrinth Bastion), or null for any other monster.
+  function defenseAttack(c) {
+    const side = c.controller ?? p;
+    return c.location === L.MZONE &&
+      c.position & POS_DEFENSE &&
+      (relic(side, "cursed_shield_bash") || relic(side, "labyrinth_bastion"))
+      ? def(c)
+      : null;
+  }
+  // True when `side`'s monsters cannot attack directly (Anime Rule #2).
+  function directBanned(side) {
+    return relic(side, "cursed_anime_rule_2");
+  }
   const planLethal = (extra = [], removed = []) =>
     planDamage(extra, removed) >= e.lp[1 - p];
   // Attacks a monster makes each Battle Phase. Players won with Hayabusa Knight swinging twice where the CPU counted
   // one attack and summoned something else (replay review 2026-11-18: d0a3dc3f7b74@11, 35b2a28ae2fb@5).
   function swings(c) {
+    const side = c.controller ?? p,
+      // Tyrant's Throne: its owner's only monster attacks twice. Berserker's Pact: one more attack than otherwise.
+      alone =
+        relic(side, "tyrants_throne") &&
+        q(side, L.MZONE).filter((x) => !same(x, c)).length === 0;
+    return (
+      (alone ? 2 : cardSwings(c)) +
+      (relic(side, "cursed_berserkers_pact") ? 1 : 0)
+    );
+  }
+  function cardSwings(c) {
     return (["Hayabusa Knight", "Mataza the Zapper"].includes(name(c)) &&
       effectsEnabled(c.controller ?? p) &&
       !c.is_disabled) ||
@@ -6153,12 +6282,15 @@ export function smartContext(e, p, L, prompt = null) {
           .sort((a, b) => power(b) - power(a));
         const opensLethal =
           ours.length > 0 &&
-          battleSum([], left, ours, false) >= e.lp[1 - p] &&
-          battleSum(
-            [],
-            [...enemy].sort((a, b) => power(b) - power(a)),
-            ours,
-            false,
+          totalHits(battleHits([], left, ours, false), 1 - p) >= e.lp[1 - p] &&
+          totalHits(
+            battleHits(
+              [],
+              [...enemy].sort((a, b) => power(b) - power(a)),
+              ours,
+              false,
+            ),
+            1 - p,
           ) < e.lp[1 - p];
         pressure =
           strongest >= 3000 ||
@@ -6703,6 +6835,14 @@ export function smartContext(e, p, L, prompt = null) {
     )
       return false;
     if (requiredAttribute && !hasAttribute(target, requiredAttribute))
+      return false;
+    // Equip only to "Dark Magician" or "Dark Magician Girl": Magic Formula went on their Dark Magician, with neither on
+    // our field (Puzzlebox review, 2026-12-30).
+    const named = /^Equip only to ((?:"[^"]+"(?: or |, )?)+)\./.exec(
+      e.cards.get(source.code)?.desc || "",
+    );
+    const targetNames = [name(target), e.name(data(target).alias)];
+    if (named && !targetNames.some((n) => n && named[1].includes(`"${n}"`)))
       return false;
     // Ritual Weapon: "Equip only to a Level 6 or lower Ritual Monster" (Ethan Shark deck review, 2026-11-28).
     if (
@@ -8322,6 +8462,7 @@ export function smartContext(e, p, L, prompt = null) {
     if (!v) return null;
     if (enemy.length && q(p, L.GRAVE).some((x) => name(x) === "Proton Blast"))
       return v[3];
+    if (choosesRolls(e.aiModifiers, p)) return v[3];
     const odds = [1, 3, 3, 1].map((x) => x / 8),
       mean = odds.reduce((s, o, h) => s + o * v[h], 0);
     // coinRedo's own choice: Gambler of Legend redoes 0 or 1 heads, Sand Gambler any result below the average.
@@ -8533,6 +8674,24 @@ export function smartContext(e, p, L, prompt = null) {
   let cardDestructionCheck = false; // flag Dec 20 (1e89e60b): no re-entry while Card Destruction scores the other hand cards
   // Entry point for "should the CPU activate this card or effect now?". Returns a score: -1 = no, 60 to 150 = yes, higher is
   // more urgent. First the global vetoes (LP cost, activation cap, negated, Tower of Babel, mod hints), then activationValue.
+  // The score a relic of ours gives to activating `c` in our Main Phase (relic-combos.js), or null.
+  function relicCombo(c) {
+    return e.player !== p || !e.aiModifiers?.activeRelics?.[p]?.length
+      ? null
+      : relicActivation(
+          e,
+          p,
+          { name: name(c), type: data(c).type },
+          {
+            theirMonsters: enemy.length,
+            theirBackrow: theirBack.length,
+            theirLp: e.lp[1 - p],
+            deck: myDeck,
+            burn: burnDamage,
+            ownFieldSpell: fieldSpellOf(back),
+          },
+        );
+  }
   function activation(c, chain = false) {
     if (lethalCost(c)) return -1;
     if (wanghuTokens(c)) return -1;
@@ -8639,6 +8798,8 @@ export function smartContext(e, p, L, prompt = null) {
       const hinted = modHints().activation(c, chain);
       if (hinted !== null) return hinted;
     }
+    const comboScore = chain ? null : relicCombo(c);
+    if (comboScore !== null) return comboScore;
     const value = activationValue(c, chain);
     // Not with a Spell that could take the Tower away first.
     if (
@@ -18703,17 +18864,7 @@ export function smartContext(e, p, L, prompt = null) {
         [...own, ...enemy].some((x) => face(x) && hasAttribute(x, "FIRE"))
       )
         result += 500;
-      if (
-        monsterName === "The Agent of Force - Mars" &&
-        e.lp[p] > e.lp[1 - p] &&
-        back.some(
-          (x) =>
-            x.sequence === 5 &&
-            enabled(x) &&
-            name(x) === "The Sanctuary in the Sky",
-        )
-      )
-        result += e.lp[p] - e.lp[1 - p];
+      result += marsBonus(c);
     }
     if (effectsEnabled(p)) result += selfStat(c, "attack");
     // Only face-up field cards affect a future summon; do not copy equipped monsters' bonuses.
@@ -18729,6 +18880,7 @@ export function smartContext(e, p, L, prompt = null) {
         "Star Boy": ["WATER", 500, "FIRE", -400],
         Bladefly: ["WIND", 500, "EARTH", -400],
         "Milus Radiant": ["EARTH", 500, "WIND", -400],
+        "Harpie Lady 1": ["WIND", 300, "", 0],
       };
       const aura = auras[cardName];
       if (aura)
@@ -18765,6 +18917,7 @@ export function smartContext(e, p, L, prompt = null) {
           "Star Boy": ["WATER", 500, "FIRE", -400],
           Bladefly: ["WIND", 500, "EARTH", -400],
           "Milus Radiant": ["EARTH", 500, "WIND", -400],
+          "Harpie Lady 1": ["WIND", 300, "", 0],
         }[monsterName];
       if (aura)
         result +=
@@ -18776,6 +18929,20 @@ export function smartContext(e, p, L, prompt = null) {
         own.filter((x) => enabled(x) && name(x) === "Command Knight").length +
         (c.location !== L.MZONE && monsterName === "Command Knight" ? 1 : 0);
       result += 400 * knights;
+      const forces = back.filter(
+        (x) => enabled(x) && name(x) === "The A. Forces",
+      ).length;
+      if (forces)
+        result +=
+          A_FORCES_BOOST *
+          forces *
+          (own.filter(
+            (x) =>
+              face(x) &&
+              !same(x, c) &&
+              ["Warrior", "Spellcaster"].includes(race(x)),
+          ).length +
+            1);
     }
     // The core caps ATK at 1,000,000 (stat-cap.js), so a forecast never goes past it either.
     return Math.min(
@@ -18830,6 +18997,18 @@ export function smartContext(e, p, L, prompt = null) {
         : 300 * curseCount("hunger") + 200 * curseCount("brittle"));
     return -(relic(side, "stand_tall") ? Math.ceil(loss / 2) : loss);
   }
+  // The Agent of Force - Mars gains the LP lead as ATK and DEF beside our The Sanctuary in the Sky.
+  function marsBonus(c) {
+    return name(c) === "The Agent of Force - Mars" &&
+      back.some(
+        (x) =>
+          x.sequence === 5 &&
+          enabled(x) &&
+          name(x) === "The Sanctuary in the Sky",
+      )
+      ? Math.max(0, e.lp[p] - e.lp[1 - p])
+      : 0;
+  }
   // DEF a monster will have once summoned (the DEF counterpart of projectedAttack).
   function projectedDefense(c, { equips = true } = {}) {
     if (c.location === L.MZONE) return def(c);
@@ -18851,7 +19030,7 @@ export function smartContext(e, p, L, prompt = null) {
       relicDefense(c, p) +
       curseStat(p, "defense") +
       fieldSpellBonus(c, "defense") +
-      (effectsEnabled(p) ? selfStat(c, "defense") : 0);
+      (effectsEnabled(p) ? selfStat(c, "defense") + marsBonus(c) : 0);
     // Dec 24: Fairy King Truesdale's 500 DEF for Plants (ownMonsterAura).
     for (const x of own.filter(enabled))
       result += ownMonsterAura(x, fieldAttributes(c, p), race(c), "defense");
@@ -18985,6 +19164,8 @@ export function smartContext(e, p, L, prompt = null) {
           );
         case "Goblin King":
           return goblinKingStat(c);
+        case "Botanical Lion":
+          return 300 * mine.filter((x) => race(x) === "Plant").length;
       }
     if (stat === "defense" && cardName === "Muka Muka") return 300 * handAfter;
     if (stat === "defense" && cardName === "Goblin King")
@@ -19078,6 +19259,14 @@ export function smartContext(e, p, L, prompt = null) {
       Umiiruka: "WATER",
       "Gaia Power": "EARTH",
     };
+    // Cannonball Spear Shellfish and Torpedo Fish are unaffected by Spell effects under Umi, its own boost included.
+    if (
+      UMI_SPELL_PROOF.has(name(c)) &&
+      [...back, ...theirBack].some(
+        (x) => enabled(x) && ["Umi", "A Legendary Ocean"].includes(name(x)),
+      )
+    )
+      return 0;
     const future = fieldAttributes(c, p);
     let total = 0;
     for (const field of fields ||
@@ -19107,6 +19296,15 @@ export function smartContext(e, p, L, prompt = null) {
         bonus += 500;
       if (fieldName === "Jurassic World" && race(c) === "Dinosaur")
         bonus += 300;
+      // The relic stat check of Dec 30: these two Field Spells were missing too.
+      if (fieldName === "Harpies' Hunting Ground" && race(c) === "Winged Beast")
+        bonus += 200;
+      if (
+        fieldName === "Amazoness Village" &&
+        stat === "attack" &&
+        setMatch(c, SET_AMAZONESS)
+      )
+        bonus += 200;
       if (attributes[fieldName] && future.has(attributes[fieldName]))
         bonus += stat === "attack" ? 500 : -400;
       if (bonus > 0)
@@ -19425,6 +19623,15 @@ export function smartContext(e, p, L, prompt = null) {
             value = q(side, L.SZONE).some((x) => x.sequence === 5 && face(x))
               ? Math.floor((Math.max(0, data(c).defense || 0) * 3) / 10)
               : 0;
+            break;
+          case "approved_straight_field":
+            value = 100 * level;
+            break;
+          case "fused_clown_party":
+            value = CLOWNS.has(c.code) || setMatch(c, SET_CLOWN) ? 600 : 0;
+            break;
+          case "fused_grandmasters_scroll":
+            value = setMatch(c, SET_NINJA) ? 500 : 0;
             break;
           case "variant_village_banner":
             value = lvl(c) === 4 ? 200 : 0;
@@ -19772,6 +19979,16 @@ export function smartContext(e, p, L, prompt = null) {
             break;
           case "fused_masterwork_blade":
             value = 800;
+            break;
+          // Straight Field (Dec 26), Clown Party (Dec 24) and The Grandmaster's Scroll were missing from the forecast.
+          case "approved_straight_field":
+            value = 100 * level;
+            break;
+          case "fused_clown_party":
+            value = CLOWNS.has(c.code) || setMatch(c, SET_CLOWN) ? 600 : 0;
+            break;
+          case "fused_grandmasters_scroll":
+            value = setMatch(c, SET_NINJA) ? 500 : 0;
             break;
           case "fused_giant_killers_cradle":
             value = level <= 3 ? 1000 : 0;
@@ -20221,12 +20438,25 @@ export function smartContext(e, p, L, prompt = null) {
       )
     );
   }
+  // Waboku in hand or Set keeps a small monster safe on their next turn, so it is Summoned face-up when our other attackers
+  // clear the way for its direct attack (flag cfda77b8: Gradius was Set beside Mechanicalchaser).
+  function openLaneSummon(c) {
+    return (
+      deckNoteOn(e, p, "openLaneSummon") &&
+      c.location === L.HAND &&
+      tributeNeed(c) === 0 &&
+      !(data(c).type & TYPE_FLIP) &&
+      [...hand, ...back].some((x) => name(x) === "Waboku") &&
+      clearedLane(c)
+    );
+  }
   // True when monster `c` should be Set face-down instead of Summoned face-up. The chain of checks goes from special cases (the
   // listed cards, flip monsters, summon-for-attack, safer position) to general rules (defence beats attack, Flip effects).
   function preferSet(c) {
     const cardName = name(c);
     if (wanghuDestroys(c)) return true;
     if (notes.preferSet(c)) return true;
+    if (openLaneSummon(c)) return false;
     // review Dec 25b (flags 893e9d86, e7d32db3): under Barbarian's Rage a Normal Summoned 2200 had to attack a 4350 monster.
     if (forcedLoserFromHand(c)) return true;
     if (riryokuSummon(c)) return false;
@@ -23603,7 +23833,10 @@ export function smartContext(e, p, L, prompt = null) {
         forecastExarion: enabled(x) && name(x) === "Exarion Universe",
         forecastAttack: swing(x),
       }));
-    if (relic(1 - p, "cursed_berserkers_pact"))
+    if (
+      relic(1 - p, "cursed_berserkers_pact") ||
+      (relic(1 - p, "tyrants_throne") && enemy.length === 1)
+    )
       attackers.push(
         ...attackers
           .slice(0, Math.max(0, 6 - attackers.length))
@@ -23629,25 +23862,35 @@ export function smartContext(e, p, L, prompt = null) {
           .map((x) => ({ ...x })),
       );
     }
+    if (attacksBurn(e.aiModifiers, 1 - p))
+      return attackers.reduce(
+        (sum, x) => sum + Math.max(0, burnTaken(x.forecastAttack)),
+        0,
+      );
     const memo = new Map();
-    function visit(attackerMask, defenderMask) {
-      const key = attackerMask + ":" + defenderMask;
+    // `doll`: our Straw Doll still absorbs the first damage of their turn.
+    function visit(attackerMask, defenderMask, doll) {
+      const key = attackerMask + ":" + defenderMask + ":" + doll,
+        after = (damage, defenders) =>
+          (doll ? 0 : damage) + visit(next, defenders, doll && damage <= 0);
+      let next = 0;
       if (memo.has(key)) return memo.get(key);
       let best = 0;
       for (let i = 0; i < attackers.length; i++)
         if (attackerMask & (1 << i)) {
           const attacker = attackers[i],
-            next = attackerMask & ~(1 << i),
             attackPower = attacker.forecastAttack;
-          best = Math.max(best, visit(next, defenderMask));
+          next = attackerMask & ~(1 << i);
+          best = Math.max(best, visit(next, defenderMask, doll));
           if (!defenderMask) {
             if (
-              !["Zombyra the Dark", "Giant Rex"].includes(name(attacker)) ||
-              drawbackOff(attacker)
+              !directBanned(1 - p) &&
+              (!["Zombyra the Dark", "Giant Rex"].includes(name(attacker)) ||
+                drawbackOff(attacker))
             )
               best = Math.max(
                 best,
-                battleDamage(attackPower, 1 - p) + visit(next, defenderMask),
+                after(battleDamage(attackPower, 1 - p), defenderMask),
               );
             continue;
           }
@@ -23681,17 +23924,21 @@ export function smartContext(e, p, L, prompt = null) {
               )
                 raw = Math.max(raw, attackPower - 400 - defensePower, 0);
               // Amazoness Swords Woman sends battle damage from her battles to the opponent (behaviour flag 2026-11-19).
-              if (swordsWoman(defender)) raw = 0;
-              best = Math.max(
-                best,
-                battleDamage(raw, 1 - p) + visit(next, left),
-              );
+              if (swordsWoman(defender) || sparesController(defender)) raw = 0;
+              // Reversed Duel: we take what their attacker loses by instead.
+              else if (reversedBattles)
+                raw = Math.max(0, defensePower - attackPower);
+              best = Math.max(best, after(battleDamage(raw, 1 - p), left));
             }
         }
       memo.set(key, best);
       return best;
     }
-    return visit((1 << attackers.length) - 1, (1 << defenders.length) - 1);
+    return visit(
+      (1 << attackers.length) - 1,
+      (1 << defenders.length) - 1,
+      strawDollReady(p),
+    );
   }
   // Safer position for a monster against piercing: true = Attack Position takes less damage, false = Defense, null = no difference or Flip monster. Cached per card.
   // Face-up, `c` cannot be attacked (attackLocked), and the attackers it lets past do not end the duel.
@@ -23919,6 +24166,7 @@ export function smartContext(e, p, L, prompt = null) {
   function forcedAttacks() {
     return (
       relic(1 - p, "gaias_bulwark") ||
+      relic(p, "cursed_berserkers_pact") ||
       relic(0, "cursed_barbarians_rage") ||
       relic(1, "cursed_barbarians_rage")
     );
@@ -23996,6 +24244,99 @@ export function smartContext(e, p, L, prompt = null) {
             (relic(side, "bedrock") ? 1 : 0))
       : 1;
   }
+  // Jin Trio and Ultimate Gate Combination: a monster attacked by their owner's Sanga, Kazejin or Suijin (with Ultimate Gate
+  // Combination also Gate Guardian) has 0 ATK in that battle. Only in the owner's turn, when those monsters attack.
+  function zeroedByGate(c, attacker) {
+    const side = attacker?.controller ?? p;
+    return (
+      !!attacker &&
+      e.player === side &&
+      (c.controller ?? p) !== side &&
+      ((relic(side, "jin_trio") && GATE_PIECES.has(name(attacker))) ||
+        (relic(side, "ultimate_gate_combination") &&
+          (GATE_PIECES.has(name(attacker)) ||
+            name(attacker) === "Gate Guardian")))
+    );
+  }
+  // A monster of 1 to 500 original ATK, as Blissfully Unaware and The Weak United count them.
+  function weakMonster(c) {
+    const attack = data(c).attack ?? 0;
+    return attack > 0 && attack <= WEAK_ATTACK;
+  }
+  // The Sanctuary in the Sky: a battling Fairy's controller takes no battle damage from that battle.
+  function sanctuaryUp() {
+    return [...back, ...theirBack].some(
+      (x) => enabled(x) && name(x) === "The Sanctuary in the Sky",
+    );
+  }
+  // True when a relic or the Field Spell spares monster `c`'s controller the battle damage of its battles.
+  function sparesController(c) {
+    const side = c.controller ?? p;
+    return (
+      walledFromBattle(side) ||
+      (relic(side, "blissfully_unaware") && weakMonster(c)) ||
+      (race(c) === "Fairy" && sanctuaryUp()) ||
+      (relic(side, "the_weak_united") &&
+        q(side, L.MZONE).every((x) => weakMonster(x)))
+    );
+  }
+  // combatPower of an attack, by DEF when a relic lets `c` attack from Defense Position.
+  function strikePower(c, target = null) {
+    const defense = defenseAttack(c);
+    return combatPower(c, target) + (defense === null ? 0 : defense - atk(c));
+  }
+  // The battle damage of `attacker` against `target` (null = a direct attack) as the core will apply it: what the attacker's
+  // opponent takes and what its own controller takes, with every relic and curse of both sides.
+  function battleOutcome(attacker, target) {
+    const side = attacker.controller ?? p,
+      power = strikePower(attacker, target);
+    // Kamikaze Attack: no battle happens, the Tributed attacker burns for its ATK.
+    if (attacksBurn(e.aiModifiers, side))
+      return {
+        dealt: Math.max(
+          0,
+          side === p ? burnDamage(atk(attacker)) : burnTaken(atk(attacker)),
+        ),
+        taken: 0,
+      };
+    if (!target)
+      return {
+        dealt: Math.floor(
+          battleDamage(power, side) *
+            (halfDamage(attacker) ? 0.5 : 1) *
+            (walledFromBattle(1 - side) ? 0 : 1),
+        ),
+        taken: 0,
+      };
+    const upright = !!(target.position & POS_FACEUP_ATTACK),
+      margin =
+        power -
+        (upright
+          ? combatPower(target, attacker)
+          : face(target)
+            ? def(target)
+            : hiddenDefense(target)),
+      won =
+        margin > 0 && (upright || pierce(attacker))
+          ? margin * (halfDamage(attacker) ? 0.5 : 1)
+          : 0,
+      lost = Math.max(0, -margin),
+      [onThem, onUs] = reversedBattles ? [lost, won] : [won, lost],
+      // Vampiric Contact: its owner also loses LP equal to the ATK of its monster destroyed by battle.
+      dies =
+        upright && margin <= 0 && power > 0 && !battleProof(attacker, target),
+      bled = dies && relic(side, "cursed_vampiric_contact") ? atk(attacker) : 0;
+    return {
+      dealt: sparesController(target)
+        ? 0
+        : battleDamage(onThem, side) * bedrockFactor(attacker),
+      taken:
+        bled +
+        (sparesController(attacker)
+          ? 0
+          : battleDamage(onUs, 1 - side) * bedrockFactor(target)),
+    };
+  }
   // null without the relics or outside our turn; else {losers, loss, flipRisk, gain} for the Battle Phase ahead.
   function forcedBattle() {
     if (!forcedAttacks() || e.player !== p) return null;
@@ -24072,6 +24413,7 @@ export function smartContext(e, p, L, prompt = null) {
       : 0;
   }
   function combatPower(attacker, target = null) {
+    if (zeroedByGate(attacker, target)) return 0;
     // cpu-decks forum review Dec 24 (g7, Curator Kanekura): 8-Claws Scorpion attacks a face-down Defense Position monster
     // with 2400 ATK (damage calculation only).
     if (
@@ -24139,6 +24481,10 @@ export function smartContext(e, p, L, prompt = null) {
   function drawbackOff(c) {
     if (!effectsEnabled(c.controller ?? p)) return true;
     if (c.location === L.MZONE) return negated(c);
+    return skillDrainUp();
+  }
+  // True while a face-up Skill Drain negates the effects of face-up monsters on the field.
+  function skillDrainUp() {
     return [...back, ...theirBack].some(
       (x) => face(x) && !negated(x) && name(x) === "Skill Drain",
     );
@@ -24334,6 +24680,7 @@ export function smartContext(e, p, L, prompt = null) {
     )
       return false;
     if (attackBlocked(attacker, attacker.controller ?? p)) return false;
+    if (direct && directBanned(attacker.controller ?? p)) return false;
     if (
       ["Zombyra the Dark", "Giant Rex"].includes(attackerName) &&
       direct &&
@@ -24366,7 +24713,10 @@ export function smartContext(e, p, L, prompt = null) {
   ]);
   // True when `c` attacks the player directly even with monsters on their side (ALWAYS_DIRECT, Toons beside Toon World, Amphibious Bugroth MK-3 under Umi, Black Tyranno / Rocket Jumper / Shadowslayer against Defense-only boards).
   function directCapable(c) {
-    if (!c || !effectsEnabled(p)) return false;
+    if (!c || directBanned(p)) return false;
+    // Reckless Spear: every monster its owner controls can attack directly.
+    if (relic(p, "cursed_reckless_spear")) return true;
+    if (!effectsEnabled(p)) return false;
     const cardName = name(c);
     if (ALWAYS_DIRECT.has(cardName)) return true;
     // cpu-decks forum review Dec 24 (g3, Villager 1): our face-up Opti-Camouflage Armor lets its Level 1 holder attack directly.
@@ -24474,6 +24824,14 @@ export function smartContext(e, p, L, prompt = null) {
       others = side.filter((x) => !same(x, target)),
       field = side === own ? back : theirBack,
       targetName = name(target);
+    // Sacrifice the Weak: with 2 or more monsters, its owner's face-up monster with the highest ATK cannot be attacked.
+    if (
+      relic(mine ? p : 1 - p, "sacrifice_the_weak") &&
+      side.length > 1 &&
+      face(target) &&
+      others.every((x) => !face(x) || atk(x) < atk(target))
+    )
+      return true;
     const guard = (card, covers) =>
       covers && others.some((x) => name(x) === card && enabled(x));
     if (!face(target))
@@ -24566,6 +24924,21 @@ export function smartContext(e, p, L, prompt = null) {
   function attackScore(attacker, target, ctx) {
     const hint = theirHint(target)?.attack_it;
     if (hint === "never") return HARD_VETO;
+    if (target && reversedBattles) {
+      const { dealt, taken } = battleOutcome(attacker, target);
+      if (dealt >= e.lp[1 - p]) return REVERSED_WIN_SCORE;
+      if (taken >= e.lp[p]) return HARD_VETO;
+      ctx = { ...ctx, dmg: dealt };
+    } else if (target && ctx?.dmg && sparesController(target))
+      ctx = { ...ctx, dmg: 0 };
+    else if (target && ctx?.dmg && bedrockFactor(attacker) > 1)
+      ctx = { ...ctx, dmg: ctx.dmg * bedrockFactor(attacker) };
+    if (
+      relic(p, "cursed_vampiric_contact") &&
+      target &&
+      battleOutcome(attacker, target).taken >= e.lp[p]
+    )
+      return HARD_VETO;
     if (!trapNegated && notes.halvedAttackLoses(attacker, target))
       return HARD_VETO;
     const score = printedAttackScore(attacker, target, ctx);
@@ -24790,10 +25163,13 @@ export function smartContext(e, p, L, prompt = null) {
     }
     if (dmg <= 0 && target && gaiaPlateHolds(attacker, target))
       return HARD_VETO;
+    // Flag 6d00b0a8 (Dec 30): the attack flips a Set monster, and a face-up Skill Drain then negates it. The CPU let a known
+    // Set Marshmallon stand under its own Skill Drain until it decked out.
     const protectedByEffect =
       known &&
       (grantedBattleProof(target) ||
         (!target.is_disabled &&
+          !(!face(target) && skillDrainUp()) &&
           effectsEnabled(target.controller ?? 1 - p) &&
           battleProof(known, attacker)));
     if (
@@ -28088,6 +28464,7 @@ export function smartContext(e, p, L, prompt = null) {
     wallPayment,
     destroysByDieLevel,
     dieLevelValue,
+    backValue,
     necrossPlan: necross,
     sparePiece /* Dec 24 (4d1c9246) */,
     necrossSetFirst,
@@ -28140,6 +28517,14 @@ export function smartContext(e, p, L, prompt = null) {
     incomingDamage,
     saferPosition,
     battleDamage,
+    battleOutcome,
+    strawDollReady,
+    defenseAttack,
+    directBanned: directBanned(p),
+    reversedBattles,
+    attacksBurn: attacksBurn(e.aiModifiers, p),
+    burnDamage,
+    burnTaken,
     healingAllowed,
     effectsEnabled,
     reaperDirectReady,
@@ -28165,6 +28550,7 @@ export function smartContext(e, p, L, prompt = null) {
     projectedAttributes: (c) => [...fieldAttributes(c, p)],
     activation,
     expendable,
+    upkeepLoss,
     ritualReady,
     fusionReady,
     threat,

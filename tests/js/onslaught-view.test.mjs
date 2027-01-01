@@ -27,6 +27,9 @@ const DUELS = 12;
 const MAX_STEPS = 600;
 const LEAVE_CHANCE = 0.005;
 const DECK_SIZE = 40;
+// The character each seat plays, by game seat.
+const FACES = [7, 3, 11];
+const NAMES = ["Yugi", "Kaiba", "Joey"];
 
 const content = engineBuilt() ? json("android/web/public/content.json") : null;
 const data = () => [
@@ -54,7 +57,9 @@ async function clientsFor(seed, order) {
         main: shuffled(pool, random).slice(0, DECK_SIZE),
         extra: [],
       })),
-      names: ["Yugi", "Kaiba", "Joey"],
+      names: NAMES,
+      faces: FACES,
+      reader: (seed + i) % SEATS.length,
       seed,
       order,
     });
@@ -87,12 +92,40 @@ function checkViews(view) {
     else {
       // Their own side is player 0.
       expect(state.tag.names[0]).toEqual([table.names[seat]]);
+      expect(state.tag.faces[0]).toEqual([FACES[seat]]);
       expect(state.lp[0]).toBe(
         game.result ? state.lp[0] : table.lifePoints[seat],
       );
       expect(!!state.pending).toBe(view.actorSeat === seat);
     }
   }
+}
+
+// The cues of a turn that only began.
+const TURN_START = ["turn", "phase", "draw"];
+
+// What a screen plays after a step. Each part but the last ends on the board of the turn's new players, before they
+// drew; the turn itself plays in the next part. Returns how often the players changed.
+function checkScenes(view) {
+  const parts = view.takeScenes();
+  for (const [i, { board }] of parts.slice(0, -1).entries()) {
+    const { sides, turn } = board.tag.onslaught;
+    expect(board.pending).toBeNull();
+    expect(board.finished).toBeNull();
+    expect(board.turn).toBe(turn);
+    expect(board.tag.names.flat().sort()).toEqual(
+      sides.map((seat) => NAMES[seat]).sort(),
+    );
+    if (board.tag.spectator) expectNothingHidden(board);
+    const { cues, board: after } = parts[i + 1];
+    expect(cues[0].kind).toBe("turn");
+    const draw = cues.find((cue) => cue.kind === "draw");
+    if (!draw || !cues.every((cue) => TURN_START.includes(cue.kind))) continue;
+    const hand = ({ players }) => players[draw.to.controller].hand.length;
+    expect(hand(after)).toBe(hand(board) + draw.count);
+  }
+  expect(parts.at(-1).board).toEqual(view.snapshotFor(view.reader));
+  return parts.length - 1;
 }
 
 // The seat sitting out on turn 1: where a player who is missing when the duel starts is put (onslaught-room.mjs).
@@ -136,6 +169,7 @@ describe.skipIf(!content)("the three-player duel view", () => {
   it("shows each seat its own side and two clients the same duel", async () => {
     let turns = 0;
     let left = 0;
+    let changes = 0;
     for (let seed = 1; seed <= DUELS; seed++) {
       const clients = await clientsFor(seed, seed % 2 ? "pairs" : "circle");
       const [view, other] = clients;
@@ -143,6 +177,7 @@ describe.skipIf(!content)("the three-player duel view", () => {
       for (let step = 0; step < MAX_STEPS && !view.finished; step++) {
         expect(view.checksum()).toBe(other.checksum());
         checkViews(view);
+        for (const client of clients) changes += checkScenes(client);
         if (random() < LEAVE_CHANCE) {
           const alive = SEATS.filter((s) => view.duel.game.alive[s]);
           const seat = alive[Math.floor(random() * alive.length)];
@@ -174,5 +209,7 @@ describe.skipIf(!content)("the three-player duel view", () => {
     }
     expect(turns).toBeGreaterThan(DUELS * 5);
     expect(left).toBeGreaterThan(0);
+    // Two clients, and the players change about every second turn until one is out.
+    expect(changes).toBeGreaterThan(turns / 2);
   }, 600000);
 });

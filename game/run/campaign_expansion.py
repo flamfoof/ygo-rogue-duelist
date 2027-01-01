@@ -268,8 +268,8 @@ def shop_relic_eligible(run: Run, key: str):
         return False
     if key == "deck_thinning" and run.get("secret_challenge"):
         return False
-    # Absolute Random above challenge level 3 waits until this character has beaten that level (random_cards.allowed).
-    if key == "absolute_random" and not random_cards.team_allowed(run):
+    # Relics of randomized cards wait while the player has those cards turned off (random_cards.allowed).
+    if not random_cards.relic_allowed(run, key):
         return False
     # Tag (DwayneHardt on itch, user 2026-12-07): the shared shop offers a relic that either player's cards or character can
     # use; the host's alone decided before, so a Yugi host never saw his Seto partner's Blue-Eyes relics.
@@ -1275,7 +1275,7 @@ def install(g) -> None:
                         and k not in cursed
                         and k not in relic_fusions.KEYS
                         and k not in owned
-                        and (k != "absolute_random" or random_cards.allowed(r))
+                        and random_cards.relic_allowed(r, k)
                     ],
                     1,
                     r,

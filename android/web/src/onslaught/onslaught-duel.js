@@ -14,11 +14,11 @@ import {
 } from "../../vendor/package/dist/index.js";
 import { chainScript } from "../engine/chain-compat.js";
 import { trapReturnCompatibility } from "../engine/trap-return-compat.js";
-import { lpCapRules } from "../engine/lp-cap.js";
 import {
   COUNTDOWN_GLOBAL,
   SEATS_GLOBAL,
   onslaughtScript,
+  seatLpCapRules,
   seatRules,
 } from "./onslaught-scripts.js";
 import { curseRules } from "./onslaught-curses.js";
@@ -161,7 +161,7 @@ export class OnslaughtDuel {
     this.lua("Debug.SetGlobalScope(true)");
     for (const script of [
       trapReturnCompatibility,
-      lpCapRules,
+      seatLpCapRules,
       winSourceRules,
       battleLockRules,
       statCapRules,

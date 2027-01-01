@@ -167,6 +167,7 @@ import {
   changesStats,
   mergeStatSources,
 } from "./src/cards/active-effects.js";
+import { lastingTrapChips } from "./src/duel/lasting-traps.js";
 import { openDuelCard } from "./src/campaign/duel-loading.js";
 import { relicEyeIcon } from "./src/relics/relic-eye-icon.js";
 import { installRelicSiteBridge } from "./src/relics/relic-site-bridge.js";
@@ -531,6 +532,7 @@ import {
   setOnlineResultSink,
   onlineRecordMarkup,
 } from "./src/multiplayer/online-record.js";
+import { setDraftRatingSource } from "./src/draft/draft-rating.js";
 
 import {
   openEmotePicker,
@@ -966,6 +968,7 @@ import {
 import {
   effectChoices,
   procedureChoices,
+  relicSummonWays,
   optionChoices,
 } from "./src/duel/effect-chooser.js";
 import { systemStrings } from "./src/generated/system-strings.js";
@@ -1373,7 +1376,7 @@ const card = (id) => replayRandom?.randomCard(id) || cardsById.get(Number(id));
 const cardSource = (id) =>
   cardImages.get(Number(id)) || `assets/cards/${id}.jpg`;
 const standardImage = (id) => localizedImage(Number(id)) || cardSource(id);
-// Anime style and RUSH Duel cards (Cosmetics) come before the standard picture once card-styles.js has drawn them.
+// The styled cards (Cosmetics › Card Style) come before the standard picture once card-styles.js has drawn them.
 const image = (id) =>
   replayRandom?.randomPicture(id) ||
   styledImage(Number(id)) ||
@@ -8059,6 +8062,12 @@ document.addEventListener("change", async (e) => {
   applyDisplayOptions(state.settings);
   await command("settings", state.settings);
 });
+// Randomized Cards checkbox (random_cards.py allowed).
+document.addEventListener("change", async (e) => {
+  if (!e.target.matches("[data-randomized-cards]")) return;
+  state.settings.randomizedCards = e.target.checked;
+  await command("settings", state.settings);
+});
 // Notch Space checkbox.
 document.addEventListener("change", async (e) => {
   if (!e.target.matches("[data-notch-space]")) return;
@@ -8542,20 +8551,21 @@ function duelLookChoice([id, name]) {
 // The "Duel Look" picker row (previews from display-options.js).
 const duelThemeSetting = () =>
   `<div class="set-row set-looks"><span class="set-text"><b>Duel Look</b></span><div class="duel-looks" role="radiogroup" aria-label="Duel Look">${DUEL_THEMES.map(duelLookChoice).join("")}</div></div>`;
-// Card Style: Standard cards, Anime style cards (user, 2026-12-25; frames by MOMMOS on Discord) or RUSH Duel cards (user,
-// 2026-12-29; template by 9558able on DeviantArt), drawn by card-styles.js. Each choice shows the preview card in its own
-// style; those two are drawn when Cosmetics opens.
+// Card Style: Standard cards, Anime style cards (user, 2026-12-25; frames by MOMMOS on Discord), RUSH Duel cards (user,
+// 2026-12-29; template by 9558able on DeviantArt) or early OCG cards (user, 2026-12-30; frames by Deds on Discord), drawn
+// by card-styles.js. Each choice shows the preview card in its own style; the drawn ones appear when Cosmetics opens.
 const CARD_STYLE_PREVIEW = 46986414; // Dark Magician
 const CARD_STYLES = [
   ["standard", "Standard cards"],
   ["anime", "Anime style cards"],
   ["rush", "RUSH Duel cards"],
+  ["ocg", "Early OCG cards"],
 ];
 const cardStyleSetting = () =>
-  `<div class="set-row set-looks set-card-style"><span class="set-text"><b>Card Style</b><small class="card-style-credit">Anime frames by MOMMOS</small><small class="card-style-credit">RUSH Duel template by 9558able</small></span><div class="duel-looks card-styles" role="radiogroup" aria-label="Card Style">${CARD_STYLES.map(([id, name]) => `<label class="duel-look card-style"><input type="radio" name="card-style" value="${id}" ${id === (state.settings.cardStyle || "standard") ? "checked" : ""}><img src="${standardImage(CARD_STYLE_PREVIEW)}" alt="" data-card-style-preview="${id}"><span>${esc(name)}</span></label>`).join("")}</div></div>`;
+  `<div class="set-row set-looks set-card-style"><span class="set-text"><b>Card Style</b><small class="card-style-credit">Anime frames by MOMMOS</small><small class="card-style-credit">RUSH Duel template by 9558able</small><small class="card-style-credit">OCG frames by Deds</small></span><div class="duel-looks card-styles" role="radiogroup" aria-label="Card Style">${CARD_STYLES.map(([id, name]) => `<label class="duel-look card-style"><input type="radio" name="card-style" value="${id}" ${id === (state.settings.cardStyle || "standard") ? "checked" : ""}><img src="${standardImage(CARD_STYLE_PREVIEW)}" alt="" data-card-style-preview="${id}"><span>${esc(name)}</span></label>`).join("")}</div></div>`;
 // Puts the drawn previews into the Card Style row.
 async function fillCardStylePreviews() {
-  for (const style of ["anime", "rush"]) {
+  for (const [style] of CARD_STYLES.slice(1)) {
     const url = await cardStylePreview(CARD_STYLE_PREVIEW, style).catch(
       () => null,
     );
@@ -8668,6 +8678,13 @@ setOnlineResultSink((entries) =>
     if (record && state?.profile) state.profile.online_record = record;
   }),
 );
+setDraftRatingSource({
+  read: () => state?.profile?.draft_rating,
+  send: async (report) => {
+    const record = await command("draft-rating", report);
+    if (record && state?.profile) state.profile.draft_rating = record;
+  },
+});
 // Card sleeve radio buttons: saves the chosen sleeve.
 document.addEventListener("change", async (e) => {
   if (e.target.name !== "card-sleeve") return;
@@ -8862,6 +8879,12 @@ function gameplaySettings() {
       !!state.settings.sharedMarks,
     ) +
     settingToggle(
+      "Randomized Cards",
+      "Single player: Random Packs and relics that give randomized cards can appear.",
+      "data-randomized-cards",
+      state.settings.randomizedCards !== false,
+    ) +
+    settingToggle(
       "Double-Click to Play",
       "Double-click a card of yours to Summon, Set or attack with it.",
       "data-double-play",
@@ -9017,6 +9040,21 @@ function duelSettingsMarkup() {
 }
 // Character settings (character-settings.js): saved card marks per character, from the character select gear or the
 // duel's Character tab. The duel's character is the run's (in Tag, this player's own run).
+// The turns left of Final Countdown and of the Traps that keep working from the Graveyard, in a row under the turn number.
+function countdownChips() {
+  const chips =
+    finalCountdownChips(
+      engine?.finalCountdowns,
+      engine?.turn || 0,
+      engine?.countdownTurns,
+    ) +
+    lastingTrapChips(engine?.lastingTraps || [], {
+      image,
+      name: (code) => card(code)?.name || "",
+      esc,
+    });
+  return chips ? `<div class="final-countdowns">${chips}</div>` : "";
+}
 // Index of the duelist whose run is on screen (Tag room's run when in Tag), or null.
 const duelCharacter = () => {
   const run = snapshot?.tag ? tagUI?.view?.run : state.run;
@@ -11183,14 +11221,10 @@ let summonProcedure = null;
 // Summon procedures a monster offers (its own condition, or granted by another card) for the chooser.
 function procedureOptions(pending) {
   const procedure = summonProcedure;
-  if (
-    !procedure ||
-    !pending ||
-    pending.type !== M.SELECT_OPTION ||
-    pending.player !== 0 ||
-    procedure.turn !== engine?.turn
-  )
-    return null;
+  if (pending?.type !== M.SELECT_OPTION || pending.player !== 0) return null;
+  // Forgotten with a reload: two Fusion Summon relics were only "Effect 1" and "Effect 2" (SimonAAU, Discord Dec 30).
+  if (!procedure) return relicSummonWays(pending.options, chooserContext(0));
+  if (procedure.turn !== engine?.turn) return null;
   // In Tag Duel every redraw brings a new prompt object, so the prompt is known by its key. The menu can list the card
   // more often than there are ways (one the core drops on asking), so the numbers are not compared (flag Dec 29, 1b982224).
   procedure.prompt ??= promptKey();
@@ -12360,7 +12394,7 @@ function renderDuel() {
   app.querySelectorAll(".hand-temp").forEach((node) => node.remove());
   renderDuelDOM(
     app,
-    `<div class="duel"><aside class="inspection">${/* Bounty List: the current Bounty above the card details (real birb on Discord, Dec 16; user, Dec 19) */ bountyBanner(run).replace('class="bounty-banner"', 'class="bounty-banner duel-bounty"')}${previewMarkup()}</aside><div class="portrait-relics">${duelRelicRail()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(board.lp[0])}</strong><span>${esc(own.name + (tagUI?.seatTag?.(0) ?? ""))}</span></div><div class="turn">TURN<b>${displayTurn}</b>${tagUI?.room?.turnLimit ? `<small class="turn-limit" title="Turn limit">/${tagUI.room.turnLimit}</small>` : ""}</div>${finalCountdownChips(engine?.finalCountdowns, engine?.turn || 0, engine?.countdownTurns)}<div class="life enemy"><span>${run.encore_active && !angryGrandpa(run) ? "World Champion" : esc(opponent.name + (tagUI?.seatTag?.(1) ?? ""))}</span><strong>${lpText(board.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${board.players[1].hand.map((entry, i) => (engine.handRevealed?.(0, entry) ? `<button data-inspect="${entry.code}" data-preview="${entry.code}" data-location="1,${L.HAND},${i}" aria-label="Inspect revealed card"><img src="${image(entry.code)}" alt="${esc(engine.name(entry.code))}"></button>` : `<img src="${enemyBack}" alt="Hidden card">`)).join("")}</div><img class="field-character" src="assets/${opponent.sprite}">${run.fallen_routes?.[run.opponent] ? '<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>' : ""}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join("")}</div></div>${promptMarkup(pending)}<div class="hand"${handStyle}>${board.players[0].hand
+    `<div class="duel"><aside class="inspection">${/* Bounty List: the current Bounty above the card details (real birb on Discord, Dec 16; user, Dec 19) */ bountyBanner(run).replace('class="bounty-banner"', 'class="bounty-banner duel-bounty"')}${previewMarkup()}</aside><div class="portrait-relics">${duelRelicRail()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(board.lp[0])}</strong><span>${esc((own.playerName || own.name) + (tagUI?.seatTag?.(0) ?? ""))}</span></div><div class="turn">TURN<b>${displayTurn}</b>${tagUI?.room?.turnLimit ? `<small class="turn-limit" title="Turn limit">/${tagUI.room.turnLimit}</small>` : ""}</div>${countdownChips()}<div class="life enemy"><span>${run.encore_active && !angryGrandpa(run) ? "World Champion" : esc((opponent.playerName || opponent.name) + (tagUI?.seatTag?.(1) ?? ""))}</span><strong>${lpText(board.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${board.players[1].hand.map((entry, i) => (engine.handRevealed?.(0, entry) ? `<button data-inspect="${entry.code}" data-preview="${entry.code}" data-location="1,${L.HAND},${i}" aria-label="Inspect revealed card"><img src="${image(entry.code)}" alt="${esc(engine.name(entry.code))}"></button>` : `<img src="${enemyBack}" alt="Hidden card">`)).join("")}</div><img class="field-character" src="assets/${opponent.sprite}">${run.fallen_routes?.[run.opponent] ? '<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>' : ""}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join("")}</div></div>${promptMarkup(pending)}<div class="hand"${handStyle}>${board.players[0].hand
       .map((entry, i) => {
         if (!entry) return "";
         if (!entry.code)
@@ -13771,7 +13805,8 @@ async function playBoardCue(
       );
   }
   if (cue.kind === "move" || cue.kind === "draw") {
-    // A card dropped on the field by hand-drag.js lands where it was dropped: no flight from the hand (user, 2026-11-23).
+    // A card dropped on the field by hand-drag.js appears on its zone: no flight, wherever it was let go (user, 2026-11-23
+    // and 2026-12-30).
     // Dec 12 hand audit: a card leaving a hand flew from the middle of the row and stayed in it until it landed, so it showed
     // twice. On a board drawn before this step it now flies from its own slot, which is hidden while it flies (patchHand
     // removes it when it lands).
@@ -14674,7 +14709,7 @@ function promptMarkup(pending) {
       sortPrompt = pending;
       sortOrder = pending.cards.map((_, i) => i);
     }
-    body = `<p>Top card first. Use the arrows to change the order, then press ✓.</p><div class="sort-cards">${sortOrder.map((i, pos) => `<div><button data-inspect="${pending.cards[i].code}"><img src="${image(pending.cards[i].code)}" alt="${esc(engine.name(pending.cards[i].code))}"></button><span>${pos + 1}. ${esc(engine.name(pending.cards[i].code))}</span>${btn("↑", "sort-up", `data-index="${pos}" ${pos ? "" : "disabled"} aria-label="Move up"`)}${btn("↓", "sort-down", `data-index="${pos}" ${pos < sortOrder.length - 1 ? "" : "disabled"} aria-label="Move down"`)}</div>`).join("")}</div>`;
+    body = `<p>Top card first. Use the arrows to change the order, then press ✓.</p><div class="sort-cards">${sortOrder.map((i, pos) => `<div><button data-inspect="${pending.cards[i].code}"><img src="${image(pending.cards[i].code)}" alt="${esc(engine.name(pending.cards[i].code))}"></button><span>${pos + 1}. <bdi>${esc(engine.name(pending.cards[i].code))}</bdi></span>${btn("↑", "sort-up", `data-index="${pos}" ${pos ? "" : "disabled"} aria-label="Move up"`)}${btn("↓", "sort-down", `data-index="${pos}" ${pos < sortOrder.length - 1 ? "" : "disabled"} aria-label="Move down"`)}</div>`).join("")}</div>`;
     controls = duelConfirm("Confirm order", "sort-confirm");
   } else if (
     [M.ANNOUNCE_RACE, M.ANNOUNCE_ATTRIB, M.SELECT_COUNTER].includes(
@@ -16223,9 +16258,9 @@ document.addEventListener(
   true,
 );
 
-// Mouse hover over a card previews it (touch does not).
+// Hovering a card with the mouse or a stylus previews it (touch does not; jTiKey, Discord 2026-12-30: the stylus did not).
 document.addEventListener("pointerover", (e) => {
-  if (e.pointerType && e.pointerType !== "mouse") return;
+  if (e.pointerType === "touch") return;
   const x = e.target.closest("[data-preview]");
   if (x && screen === "duel") setPreview(x.dataset.preview, x);
 });
@@ -20749,6 +20784,7 @@ async function openTag() {
   }
 
   tagUI = new TagUI({
+    variants: selectedVariants,
     askCopycat: (run) => askCopycat(run),
     onSpectate: (spec) => openSpectator(spec),
     spinOff,
@@ -20963,6 +20999,11 @@ async function showTagDuel(board, cues, owner = tagUI) {
 async function drawTagDuel(board, cues, owner, card) {
   const resumedPresentation =
     !engine?.tagFacade && (board.tag.responseNumber || 0) > 0 && !cues.length;
+  // The cues play over the board the player was looking at, as in a solo duel; only a duel's first step is drawn before
+  // them. Drawn first, a played card had already left the hand: a dragged one flew back there, and every flight started
+  // from the middle of the hand (user, 2026-12-30).
+  const drawFirst =
+    !!card || !engine?.tagFacade || !document.querySelector(".duel");
   snapshot = board;
   screen = "duel";
   duelEnding = false;
@@ -21023,15 +21064,11 @@ async function drawTagDuel(board, cues, owner, card) {
   });
   if (board.tag.pvp && !engine.aiModifiers)
     engine.aiModifiers = pvpStatModifiers(owner.view);
-  if (
-    !document.querySelector(".duel") ||
-    !cues.some((cue) => cue.kind === "coin" || cue.kind === "dice")
-  )
-    renderDuel();
+  if (drawFirst) renderDuel();
   await card?.close();
 
   if (resumedPresentation) await updateCoinMilestones(true);
-  await playDuelCues(board.player === 0);
+  await playDuelCues(board.player === 0, !drawFirst);
   if (tagUI !== owner || owner.view?.phase !== "duel") return;
   renderDuel();
   if (board.finished && !engine.polishFinished && !owner.spectating) {

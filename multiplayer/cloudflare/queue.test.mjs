@@ -1,8 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FakeContext } from "../../android/net_test_harness.mjs";
-const { MatchQueue, readTicket, matchSettings, HOST_WAIT, QUEUE_MAX, SILENT } =
-  await import("./queue.mjs");
+const {
+  MatchQueue,
+  readTicket,
+  matchSettings,
+  HOST_WAIT,
+  QUEUE_MAX,
+  RATING_STEP_TIME,
+  RATING_WAIT_MAX,
+  SILENT,
+} = await import("./queue.mjs");
 const worker = (await import("./worker.mjs")).default;
 
 let clock = 1_000_000;
@@ -130,6 +138,49 @@ test("Draft Quick Match is always 1v1 with relics and no starter relics, whateve
     ]),
     { size: 2, noRelics: false, starterRelics: false },
   );
+});
+
+test("Draft meets the closest rating in range first (user, 2026-12-30)", async () => {
+  const { join } = setup("draft");
+  const strong = await join({ elo: 1400 }),
+    near = await join({ elo: 1220 }),
+    closest = await join({ elo: 1110 }),
+    player = await join({ elo: 1160 });
+  assert.ok(player.last("match") || player.last("host"));
+  assert.equal(strong.last("host"), undefined, "240 points away: waits");
+  assert.ok(near.last("host"), "waited longer than the closest one: hosts");
+  assert.equal(near.last("host").players[1].name, player.id && "P4");
+  assert.equal(closest.last("match"), undefined);
+});
+
+test("Draft's rating range grows while waiting, and after a minute anyone will do", async () => {
+  const { join, queue, ctx } = setup("draft");
+  const first = await join({ elo: 1000 });
+  assert.equal(ctx.storage.alarm ?? null, null, "one player: no alarm");
+  clock += 2000;
+  const second = await join({ elo: 1190 });
+  assert.equal(first.last("host"), undefined);
+  assert.equal(ctx.storage.alarm, 1_000_000 + 2 * RATING_STEP_TIME);
+  clock = ctx.storage.alarm;
+  await queue.alarm();
+  assert.ok(first.last("host"));
+  assert.ok(second.last("match"));
+
+  const far = setup("draft");
+  const start = clock,
+    low = await far.join({ elo: 600 }),
+    high = await far.join({ elo: 2400 });
+  assert.equal(far.ctx.storage.alarm, start + RATING_WAIT_MAX);
+  clock = start + RATING_WAIT_MAX;
+  await far.queue.alarm();
+  assert.ok(low.last("host") && high.last("match"));
+});
+
+test("a Draft ticket without a rating counts as 1000 and still meets new players at once", async () => {
+  const { join } = setup("draft");
+  const older = await join();
+  await join({ elo: 1016 });
+  assert.ok(older.last("host"));
 });
 
 test("Ultimate Collector matches anyone on the same build; names are cleaned", async () => {

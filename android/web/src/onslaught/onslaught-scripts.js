@@ -1,5 +1,7 @@
 // Cards that need a change for three players: their official scripts, rewritten as the engine reads them.
 
+import { lpCapRules } from "../engine/lp-cap.js";
+
 // Set by the driver before each turn to the turns a counting card needs if it is used now.
 export const COUNTDOWN_GLOBAL = "ONSLAUGHT_COUNTDOWN";
 
@@ -10,7 +12,8 @@ export const SEATS_GLOBAL = "ONSLAUGHT_SEATS";
 const USED_ON_FLAG = 902000000;
 export const seatRules = `
 ${SEATS_GLOBAL}={}
-function Auxiliary.OnslaughtSeat(p) return ${SEATS_GLOBAL}[Duel.GetTurnCount()][p+1] end
+-- Cards can act on the opening hands, before turn 1: its players already sit there.
+function Auxiliary.OnslaughtSeat(p) return ${SEATS_GLOBAL}[math.max(Duel.GetTurnCount(),1)][p+1] end
 -- The seat's last turn as turn player before this one, 0 for none.
 function Auxiliary.OnslaughtPreviousTurn(seat)
 	for turn=Duel.GetTurnCount()-1,1,-1 do
@@ -24,6 +27,12 @@ end
 function Auxiliary.OnslaughtIsUsedOn(c,p)
 	return c:GetFlagEffectLabel(${USED_ON_FLAG})==Auxiliary.OnslaughtSeat(p)
 end`;
+
+// The Life Point cap locks whoever reached it: the player, not the side the next one takes over.
+export const seatLpCapRules = lpCapRules.replaceAll(
+  "locked[p]",
+  "locked[Auxiliary.OnslaughtSeat(p)]",
+);
 
 // Life Absorbing Machine heals from what its controller paid in their own last turn.
 const LAST_TURN_PAID = "s[Auxiliary.OnslaughtSeat(tp)+2]";

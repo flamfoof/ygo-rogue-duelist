@@ -166,6 +166,13 @@
     > img {
     object-view-box: inset(9.7% 7.8% 29% 7.8%);
   }
+  /* Early OCG cards: the art window, x 14.8-86.8%, y 23-76.8%. */
+  :root.ocg-cards[data-duel-theme="pixel-art"]
+    .duel
+    :is(.zone, .hand > button)[data-frame]
+    > img {
+    object-view-box: inset(23.3% 15.1% 24% 15.1%);
+  }
   /* Randomized cards keep a rainbow edge: four solid colours round the frame (their ? marker sits in the art box). */
   :root[data-duel-theme="pixel-art"] .duel [data-frame~="random"] > img {
     border: 3px solid;

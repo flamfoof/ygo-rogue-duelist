@@ -1,4 +1,4 @@
-// Final Countdown's turns left, shown under the turn number on the duel screen (mobile.js; styles .final-countdowns).
+// Final Countdown's turns left, shown under the turn number on the duel screen (mobile.js countdownChips).
 // The activation turn counts as turn 1, so the last turn shows 1. A count longer than the printed 20 (three-player
 // Tag, long-countdown.js) is red and its tooltip says why.
 import { PRINTED_COUNTDOWN } from "../engine/long-countdown.js";
@@ -21,5 +21,5 @@ export function finalCountdownChips(
       classes = `${mine ? "own" : "enemy"}${long ? " long" : ""}${left <= URGENT_TURNS ? " urgent" : ""}`;
     return `<span class="final-countdown ${classes}" title="${label}" aria-label="${label}"><i aria-hidden="true">⌛</i>${left}</span>`;
   });
-  return `<div class="final-countdowns">${chips.join("")}</div>`;
+  return chips.join("");
 }

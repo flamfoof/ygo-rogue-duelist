@@ -131,7 +131,9 @@ describe("Sacrifices Must Be Made with one strong monster (Discord, Dec 27)", ()
         { controller: 1, location: L.SZONE, sequence: 0 },
       ],
     };
-    const pick = pickSacrifice(duel, prompt, null, (c) => c.attack);
+    const SPARE_SPELL = 400;
+    const rate = (c) => c.attack ?? SPARE_SPELL;
+    const pick = pickSacrifice(duel, prompt, null, rate);
     expect(pick.indicies).toEqual([1]);
   });
 });

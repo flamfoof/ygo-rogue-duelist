@@ -8,6 +8,7 @@ import {
   OcgResponseType as R,
   SelectBattleCMDAction as B,
 } from "../../android/web/vendor/package/dist/index.js";
+import { LP_CAP } from "../../android/web/src/engine/lp-cap.js";
 import {
   CARDS,
   activate,
@@ -278,6 +279,39 @@ describeEngine("rotating three players", () => {
     // A takes turn 7 against B.
     passUntil(duel, 8);
     expect(duel.lifePoints).toEqual([8000, 7500, 8000]);
+    finish(duel);
+  });
+
+  it("knows who sits where before the first turn", () => {
+    // Exodia checks the hand as soon as it is drawn, before turn 1.
+    const duel = duelWith(board([A, CARDS.exodiaHead, L.DECK]));
+    passUntil(duel, 1);
+    expect(find(duel, A, L.HAND, CARDS.exodiaHead)).toBeDefined();
+    finish(duel);
+  });
+
+  it("keeps the Life Point cap with the player who reached it", () => {
+    const toTheCap = `local e=Effect.GlobalEffect()
+e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_MAIN1)
+e:SetCondition(function() return Duel.GetTurnCount()==1 end)
+e:SetOperation(function() Duel.Recover(0,${LP_CAP},REASON_RULE) end) Duel.RegisterEffect(e,0)`;
+    const duel = duelWith((d) => {
+      board(monster(C))(d);
+      d.lua(toTheCap);
+    });
+    const attackWith = (prompt) => {
+      expect(attacks(duel, prompt).length).toBe(1);
+      duel.respond({
+        type: R.SELECT_BATTLECMD,
+        action: B.SELECT_BATTLE,
+        index: 0,
+      });
+    };
+    // On turn 3 C stands where A stood and hits B; on turn 5 C hits A, who no longer loses any.
+    attackWith(passUntil(duel, 3));
+    attackWith(passUntil(duel, 5));
+    passUntil(duel, 7);
+    expect(duel.lifePoints).toEqual([LP_CAP, 6100, 8000]);
     finish(duel);
   });
 

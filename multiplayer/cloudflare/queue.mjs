@@ -16,12 +16,16 @@
 //  - Tag: Easy only meets Easy (LVL -1 and mod modes are kept apart too); otherwise the room plays the LOWER of the
 //    chosen LVLs. Draft: 1v1 meets 1v1, 2v2 meets 2v2; No relics and Starter relics are on only if every matched player
 //    ticked them. Ultimate Collector: anyone.
+//  - Draft pairs players by rating (user, 2026-12-30): the closest rating within RATING_RANGE first, a wider range the
+//    longer someone waits (ratingRange), and anyone after RATING_WAIT_MAX, so nobody is left waiting for an equal.
 //  - The player who queued first hosts.
 //  - The client stops waiting after 10 minutes; a ticket older than QUEUE_MAX is closed here when anyone else connects.
 //
 // Failures: a matched player who leaves before the code is sent puts the others back in the queue, keeping their
 // place ({t:'requeue'}). A host that does not send a code within HOST_WAIT, or says it failed ({t:'fail'}), is closed
-// (4005) and the others go back in the queue. A short alarm runs only while a match waits for its host.
+// (4005) and the others go back in the queue. An alarm runs only while a match waits for its
+// host, or for the moment two waiting Draft players come within each other's rating range.
+import { eloOf } from "./collector.mjs";
 const reply = (status, data) =>
   new Response(JSON.stringify(data), {
     status,
@@ -37,6 +41,12 @@ export const QUEUE_MAX = 600000,
   SILENT = 90000,
   QUEUE_LIMIT = 2000,
   FRAME_MAX = 512;
+// Draft rating search: how many points apart may meet at once, the points added every RATING_STEP_TIME ms of waiting, and
+// the wait (ms) after which any rating will do.
+export const RATING_RANGE = 100,
+  RATING_STEP = 50,
+  RATING_STEP_TIME = 5000,
+  RATING_WAIT_MAX = 60000;
 // CODE: a room code, 5 characters from an alphabet without the look-alikes I, O, 0 and 1.
 const NAME_MAX = 24,
   CODE = /^[A-HJ-NP-Z2-9]{5}$/;
@@ -143,7 +153,13 @@ export function readTicket(mode, raw, build = "") {
   // Draft Quick Match always plays one setup (user, 2026-12-14: "Best of 5, no starting relics, relics on, 1v1"): whatever a
   // ticket's room boxes say, it waits for one opponent and the room has relics and no starter relics. Best of 5 is the
   // Draft loop's first to 3 (collector.mjs, target 3). Host and Join keep every room option.
-  if (mode === "draft") return { ...base, ...DRAFT_QUICK, group: "draft2" };
+  if (mode === "draft")
+    return {
+      ...base,
+      ...DRAFT_QUICK,
+      group: "draft2",
+      elo: eloOf(fields.elo),
+    };
   return { ...base, size: 2, group: "collector" };
 }
 export const DRAFT_QUICK = Object.freeze({
@@ -151,6 +167,13 @@ export const DRAFT_QUICK = Object.freeze({
   noRelics: false,
   starterRelics: false,
 });
+// When (ms) two Draft tickets may meet; the one who waited longer decides.
+export function meetTime(first, second) {
+  const tooFar = Math.abs(first.elo - second.elo) - RATING_RANGE;
+  if (tooFar <= 0) return 0;
+  const wait = Math.ceil(tooFar / RATING_STEP) * RATING_STEP_TIME;
+  return Math.min(first.at, second.at) + Math.min(wait, RATING_WAIT_MAX);
+}
 // Tickets only match when this key is equal: mode, signed build, room version and group (see readTicket).
 export const ticketKey = (mode, ticket) =>
   [mode, ticket.build, ticket.version, ticket.group].join("|");
@@ -277,14 +300,46 @@ export class MatchQueue {
           (this.info(x).id < this.info(y).id ? -1 : 1),
       );
   }
+  // Takes the next full match out of `queue` (oldest first), or null. Draft players meet the closest rating in range.
+  nextGroup(queue, now) {
+    if (!queue.length) return null;
+    const { kind, size } = this.info(queue[0]);
+    if (queue.length < size) return null;
+    if (kind !== "draft") return queue.splice(0, size);
+    for (const [place, first] of queue.entries()) {
+      const ticket = this.info(first),
+        apart = (ws) => Math.abs(this.info(ws).elo - ticket.elo);
+      const [opponent] = queue
+        .slice(place + 1)
+        .filter((ws) => meetTime(ticket, this.info(ws)) <= now)
+        .sort((x, y) => apart(x) - apart(y));
+      if (!opponent) continue;
+      queue.splice(queue.indexOf(opponent), 1);
+      queue.splice(place, 1);
+      return [first, opponent];
+    }
+    return null;
+  }
+  // The next moment two of these waiting Draft players come within range, or Infinity.
+  nextMeeting(queue) {
+    const tickets = queue
+      .map((ws) => this.info(ws))
+      .filter((ticket) => ticket.kind === "draft");
+    // Neighbours by rating are enough for the closest pairs, but an older ticket further away can open first: look at all.
+    let next = Infinity;
+    for (const [place, first] of tickets.entries())
+      for (const second of tickets.slice(place + 1))
+        next = Math.min(next, meetTime(first, second));
+    return next;
+  }
   // Forms as many full matches as the waiting sockets for `key` allow: the first of each group is told to host, the
-  // others who they meet. Arms the HOST_WAIT alarm when a match started.
+  // others who they meet. Arms the alarm for a match's host and for the next two Draft players to come within range.
   async match(key, now) {
     const queue = this.waiting(key, now);
-    let started = false;
-    while (queue.length && queue.length >= this.info(queue[0]).size) {
-      const group = queue.splice(0, this.info(queue[0]).size),
-        tickets = group.map((ws) => this.info(ws)),
+    let started = false,
+      group;
+    while ((group = this.nextGroup(queue, now))) {
+      const tickets = group.map((ws) => this.info(ws)),
         match = matchId();
       const players = tickets.map((ticket, i) => ({
         name: ticket.name,
@@ -308,7 +363,11 @@ export class MatchQueue {
       });
       started = true;
     }
-    if (started) await this.schedule(now + HOST_WAIT);
+    const wake = Math.min(
+      started ? now + HOST_WAIT : Infinity,
+      this.nextMeeting(queue),
+    );
+    if (wake < Infinity) await this.schedule(wake);
   }
   // Sets the alarm to `at` unless an earlier one is already set.
   async schedule(at) {
@@ -378,7 +437,8 @@ export class MatchQueue {
     if (!this.info(ws).gone)
       await this.leave(ws, 1011, "Queue connection error");
   }
-  // Hosts that never sent a code: closed, and their matches go back in the queue.
+  // Hosts that never sent a code: closed, and their matches go back in the queue. Draft players whose range has grown
+  // enough meet.
   async alarm() {
     const now = Date.now();
     let next = Infinity;
@@ -389,6 +449,16 @@ export class MatchQueue {
       if (now - attachment.matchedAt >= HOST_WAIT)
         await this.leave(ws, CLOSE_HOST_FAILED, "Could not host", now);
       else next = Math.min(next, attachment.matchedAt + HOST_WAIT);
+    }
+    const draftKeys = new Set(
+      this.live()
+        .map((ws) => this.info(ws))
+        .filter(({ state, kind }) => state === "waiting" && kind === "draft")
+        .map((ticket) => ticket.key),
+    );
+    for (const key of draftKeys) {
+      await this.match(key, now);
+      next = Math.min(next, this.nextMeeting(this.waiting(key, now)));
     }
     for (const ws of this.live()) {
       const attachment = this.info(ws);

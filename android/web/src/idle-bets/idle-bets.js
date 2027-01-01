@@ -15,7 +15,7 @@
 // The settings gear is the game's own (mobile.js navigationIcons.settings), copied so this file stays self-contained.
 // Self-contained: mobile.js only opens it (openDuelBets) and gives it the content and a volume reader.
 import * as M from "./idle-bets-model.js";
-import { DuelSupply } from "./idle-bets-library.js";
+import { DuelSupply, UPDATED } from "./idle-bets-library.js";
 import { assetURL } from "../core/startup-assets.js";
 import { secretCodeMarkup } from "../core/secret-code.js";
 // The phone app (WebView on appassets.androidplatform.net, or any Android WebView) never runs in the background.
@@ -3080,6 +3080,7 @@ export class DuelBets {
       const board = this.boards[Number(el.dataset.slot) - 1];
       return board?.bet(Number(el.dataset.seat));
     }
+    if (command === "duel-reload") return location.reload();
     if (command === "duel-retry") {
       this.supply.retry();
       for (const b of this.boards)
@@ -6070,9 +6071,13 @@ class Board {
       return;
     }
     if (this.phase === "error") {
+      const [command, label] =
+        this.error === UPDATED
+          ? ["duel-reload", "Reload"]
+          : ["duel-retry", "Retry"];
       view.clear();
       view.show(
-        `<div class="db-wait db-fail" role="alert"><span>${esc("The duels could not start.")}<small>${esc(this.error || "")}</small></span><button type="button" data-db="duel-retry">${esc("Retry")}</button></div>`,
+        `<div class="db-wait db-fail" role="alert"><span>${esc("The duels could not start.")}<small>${esc(this.error || "")}</small></span><button type="button" data-db="${command}">${esc(label)}</button></div>`,
       );
       return;
     }

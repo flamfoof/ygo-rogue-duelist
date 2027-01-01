@@ -350,7 +350,7 @@ export function applyDisplayOptions({
 } = {}) {
   globalThis.frameCap?.set(fpsCap);
   // Cosmetics › Card Style: card-styles.js draws a style's pictures while <html> has its class.
-  for (const style of ["anime", "rush"])
+  for (const style of ["anime", "rush", "ocg"])
     document.documentElement.classList.toggle(
       `${style}-cards`,
       cardStyle === style,

@@ -1256,6 +1256,10 @@ def eligible(run: Run, key: str) -> bool:
         return False
     if not mod_shop.relic_for(run, key):
         return False
+    import random_cards
+
+    if not random_cards.relic_allowed(run, key):
+        return False
     from content import CHARACTERS, copies_deck, fixed_deck
 
     character = CHARACTERS[run.get("character", 0)]

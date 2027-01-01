@@ -360,6 +360,13 @@
   -webkit-mask-image: linear-gradient(#000 60%, transparent 80%);
   mask-image: linear-gradient(#000 60%, transparent 80%);
 }
+/* Early OCG cards: the glow around their taller art window (ocg-card-art.js). */
+.ocg-cards .shiny-foil > b::before {
+  top: 23%;
+  left: 14.8%;
+  width: 72%;
+  height: 53.8%;
+}
 .shiny-foil > b::after {
   top: -25%;
   bottom: -25%;

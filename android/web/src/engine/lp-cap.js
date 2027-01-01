@@ -1,11 +1,12 @@
 // Life Points cap (user, 2026-11-23, after Simochi and Ra loops on Discord reached millions of LP and the number pickers
-// broke): 10,000,000 LP is the most a player can have. Reaching it locks that player at the cap for the rest of the Duel:
+// broke; lowered from 10,000,000 on 2026-12-31 to match ATK and DEF, stat-cap.js): 1,000,000 LP is the most a player can
+// have. Reaching it locks that player at the cap for the rest of the Duel:
 // damage, LP costs and effects that lower LP no longer take any, so they cannot lose by LP (Exodia, deck-out and other
 // win conditions still work). The client shows the locked total as ∞.
 // Loaded by engine.js into every duel (solo, Tag, Draft, CPU viewer), like trap-return-compat.js. Cheap: one EVENT_ADJUST
 // check of two numbers; the lock's four player effects are registered once, when the cap is first reached.
 // Highest LP anyone can have; also the number the Lua rules below use.
-export const LP_CAP = 10000000;
+export const LP_CAP = 1000000;
 // LP as shown to the player: the infinity sign at the cap, the plain number otherwise.
 export const lpText = (lp) => (Number(lp) >= LP_CAP ? "∞" : String(lp));
 // Lua source run inside every duel by engine.js. The four effects in lock() make the player take no damage (change damage,

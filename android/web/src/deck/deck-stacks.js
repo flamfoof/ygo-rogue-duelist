@@ -52,11 +52,15 @@ export function setStacks(on) {
 // Most copies a stack shows as dots; more show as a count (Discord Dec 19 #12, stackButton).
 export const STACK_PIP_MAX = 5;
 
-// Stack identity: pool cards with the same id stack together, but a card with card_mods (a misprint) is its own stack.
+// Whether pool index i is one of the Tag teammate's cards, which partner-cards.js adds from run.partner_from on.
+export const isPartnerCopy = (run, i) => i >= (run?.partner_from ?? Infinity);
+
+// Stack identity: pool cards with the same id stack together, but a card with card_mods (a misprint) is its own stack,
+// and the teammate's copies stack apart from this player's.
 const keyOf = (run, i) =>
   run.card_mods && run.card_mods[i] !== undefined
     ? `${run.pool[i]}#${i}`
-    : String(run.pool[i]);
+    : `${run.pool[i]}${isPartnerCopy(run, i) ? "@partner" : ""}`;
 
 // `order` is the editor's visible order; returns the first index of each stack in that order, plus its copies.
 // `limit` is the copy limit (copyLimit in deck-minimum.js; null = none): a stack at the limit counts as full, so its
@@ -67,7 +71,8 @@ export function groupStacks(order, run, selected, limit = DEFAULT_COPY_LIMIT) {
     reps = [],
     perCard = new Map();
   for (const i of selected)
-    perCard.set(run.pool[i], (perCard.get(run.pool[i]) || 0) + 1);
+    if (!isPartnerCopy(run, i))
+      perCard.set(run.pool[i], (perCard.get(run.pool[i]) || 0) + 1);
   for (const i of order) {
     const key = keyOf(run, i);
     let group = groups.get(key);
@@ -80,11 +85,13 @@ export function groupStacks(order, run, selected, limit = DEFAULT_COPY_LIMIT) {
     (inDeck.has(i) ? group.in : group.out).push(i);
   }
   // A function limit (Ultimate Collector: limits per card name, counted across Main, Side and Fusion) answers per card.
+  // The teammate's copies are requested, not added to the Deck, so no limit stops them.
   for (const group of groups.values())
     group.atLimit =
-      typeof limit === "function"
+      !isPartnerCopy(run, group.rep) &&
+      (typeof limit === "function"
         ? !!limit(run.pool[group.rep])
-        : limit != null && (perCard.get(run.pool[group.rep]) || 0) >= limit;
+        : limit != null && (perCard.get(run.pool[group.rep]) || 0) >= limit);
   const byRep = new Map(
     [...groups.values()].map((group) => [group.rep, group]),
   );
@@ -119,11 +126,15 @@ export function steadyStackOrder(pane, order, run) {
 
 // Rewrites one card button for its stack. `attr` is the host's toggle attribute name ('data-pick' or 'data-index'),
 // `extra` the other attributes the host's tap handler needs on the − (e.g. data-tag="card"). `pane` is 'deck',
-// 'collection' or '' for the single grid.
+// 'collection' or '' for the single grid. `words`: the labels for screen readers.
+const DECK_WORDS = {
+  minus: "Take one copy out of the Deck",
+  count: (inDeck, total) => `${inDeck} of ${total} copies in the Deck`,
+};
 export function stackButton(
   html,
   group,
-  { attr, extra = "", pane = "", locked = false },
+  { attr, extra = "", pane = "", locked = false, words = DECK_WORDS },
 ) {
   if (!group) return html;
   const total = group.all.length,
@@ -157,11 +168,9 @@ export function stackButton(
       .replace(/aria-pressed="\w+"/, `aria-pressed="${inDeck > 0}"`);
   const minus =
     single && inDeck && !locked
-      ? `<span class="stack-minus" role="button" aria-label="Take one copy out of the Deck" ${attr}="${group.in[group.in.length - 1]}" data-stack-op="remove" ${extra}>−</span>`
+      ? `<span class="stack-minus" role="button" aria-label="${words.minus}" ${attr}="${group.in[group.in.length - 1]}" data-stack-op="remove" ${extra}>−</span>`
       : "";
-  const label = single
-    ? `${inDeck} of ${total} copies in the Deck`
-    : `${total} copies`;
+  const label = single ? words.count(inDeck, total) : `${total} copies`;
   // Discord Dec 19 #12 (Broken Limiter, 30 Pots of Greed): past STACK_PIP_MAX copies the dots ran off the tile. The
   // user's pick (Dec 19): from 6 copies the stack shows ONE dot with the number in it: "4/9" (in the Deck / owned) in the
   // single grid, filled while a copy is in the Deck; the copy count in a split-view pane. Up to 5 copies keep their dots.

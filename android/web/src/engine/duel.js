@@ -7,6 +7,7 @@ import {
   activatingCard,
   trackEffectTargets,
 } from "../duel/selection-feedback.js";
+import { trapResolved, turnEnded } from "../duel/lasting-traps.js";
 import { forcedSourceCode, battleLockState } from "./prompt-sources.js";
 import { attackLine, battleCause } from "./log-lines.js";
 import { relicGrants } from "../duel/effect-chooser.js";
@@ -20,6 +21,9 @@ import {
 import { earthshakerPick } from "../ai/earthshaker-policy.js";
 import { keepSacrifice, pickSacrifice } from "../ai/upkeep-guard.js";
 import { relicPlay, relicRule } from "../ai/relic-play.js";
+import { relicHolds } from "../ai/relic-holds.js";
+import { handSizeLimit } from "../ai/relic-combos.js";
+import { relicCopies } from "../ai/relic-damage.js";
 import { effectMessageCue, effectChoiceCue } from "../duel/effect-feedback.js";
 import { planBattle } from "../ai/battle-planner.js";
 import {
@@ -97,6 +101,22 @@ function moveReason(m) {
     ) >>> 0
   );
 }
+const POS_FACEUP_ATTACK = 0x1,
+  POS_FACEUP_DEFENSE = 0x4;
+const EMPTY_HAND = "cursed_empty_hand_pact"; // +1000 ATK while the hand is empty
+// The lists of the Main Phase and Battle Phase menus a decision's index points into, by action.
+const MENU_LISTS = {
+  [M.SELECT_IDLECMD]: {
+    [I.SELECT_SUMMON]: "summons",
+    [I.SELECT_SPECIAL_SUMMON]: "special_summons",
+    [I.SELECT_MONSTER_SET]: "monster_sets",
+    [I.SELECT_SPELL_SET]: "spell_sets",
+    [I.SELECT_ACTIVATE]: "activates",
+  },
+  [M.SELECT_BATTLECMD]: { [B.SELECT_BATTLE]: "attacks" },
+};
+// Relics that save their owner from one battle's damage or destruction each turn.
+const TURN_SHIELDS = new Set(["straw_doll", "clown_party", "safety_net"]);
 // Relic cue hints from passives.py: RELIC_HINT + relic index (the relic acted), RELIC_ASK_HINT + index (it is about to
 // ask something); one band of RELIC_HINT_BAND per kind of cue, up to RELIC_HINT_END.
 const RELIC_HINT = 1800000000;
@@ -111,6 +131,9 @@ const RETRY_TOSS_PROMPT = 0x7f34a1;
 const ATTACK_VETO = -99999;
 // What the ATK of a Defense Position target counts less than an Attack Position one's: beating it deals no damage.
 const DEFENSE_KILL_DISCOUNT = 500;
+// Battle damage divided by this decides between targets that are otherwise equal (flag ec77f7b6: the attack went to a Sheep
+// Token in Defense Position beside the one Enemy Controller had just turned to Attack Position).
+const DAMAGE_TIE_BREAK = 1000;
 // Added to an attack or target score that wins the duel, so it outranks every other score.
 const LETHAL_BONUS = 100000000;
 // Kuriboh is summoned as a Crush Card Virus Tribute only above this LP (cpu-decks forum review Dec 24, g2).
@@ -438,6 +461,8 @@ export class MobileDuel extends DuelEngine {
     this.solvingMoves = null;
     this.ritualScarSummons = 0;
     this.finalCountdowns = [];
+    this.lastingTraps = [];
+    this.turnOwner = null;
     this.halfOrNothingTurn = null; // review Dec 23 (744c9bfe)
     this.normalSummonTurn = null;
     this.ordealKnown = [[], []];
@@ -653,7 +678,8 @@ export class MobileDuel extends DuelEngine {
       foe = 1 - p;
     if (
       m.attacks.length < 2 ||
-      this.strawDollTurns?.[foe] === this.presentationDuel + ":" + this.turn ||
+      this.relicShieldTurns?.[foe]?.straw_doll ===
+        this.presentationDuel + ":" + this.turn ||
       !(this.aiModifiers?.activeRelics?.[foe] || []).includes("straw_doll")
     )
       return r;
@@ -1141,15 +1167,15 @@ export class MobileDuel extends DuelEngine {
       if (lock) this.battleLock = lock.kind ? lock : null;
     }
     this.trackReborn(m);
-    // Straw Doll's hint: its owner's (m.player) once-per-turn battle damage shield is used up this turn (strawDollProbeFirst).
-    if (
-      m.type === M.HINT &&
-      m.hint_type === 2 &&
-      this.aiModifiers?.relicFeedback?.[Number(m.hint) - 1800000000] ===
-        "straw_doll"
-    )
-      (this.strawDollTurns ??= [null, null])[m.player] =
-        this.presentationDuel + ":" + this.turn;
+    // The hint of a once-per-turn battle shield: its owner's (m.player) is used up this turn (strawDollProbeFirst and the
+    // policy's battle forecasts).
+    if (m.type === M.HINT && m.hint_type === 2) {
+      const shield =
+        this.aiModifiers?.relicFeedback?.[Number(m.hint) - RELIC_HINT];
+      if (TURN_SHIELDS.has(shield))
+        (this.relicShieldTurns ??= [{}, {}])[m.player][shield] =
+          this.presentationDuel + ":" + this.turn;
+    }
     // Relic cues: hint 1800000000 + relic index = the relic acted; 1850000000 + index = it is about to ask the player something.
     // flag Dec 7 (05f83c7b2d): the cue says whose relic acted. Relic Mirror gives the CPU copies of the player's relics and their
     // hints go to player 1; the player's own Solemn relic used to flash (and count as spent) when the CPU's copy negated a card.
@@ -1890,6 +1916,13 @@ export class MobileDuel extends DuelEngine {
           player: link.player,
           turn: this.turn,
         });
+      if (link && !link.inactive)
+        this.lastingTraps = trapResolved(this.lastingTraps || [], link);
+    }
+    if (m.type === M.NEW_TURN) {
+      if (this.turnOwner != null)
+        this.lastingTraps = turnEnded(this.lastingTraps || [], this.turnOwner);
+      this.turnOwner = m.player;
     }
     // Time Limit (curse, 2026-12-08): the opponent's Final Countdown applies without a chain, so its script sends the cursed
     // player hint 900000200 + the turns already passed (approved_relic_effects.time_limit; 5 when amplified).
@@ -3201,18 +3234,25 @@ export class MobileDuel extends DuelEngine {
         if (index >= 0 && (this.cards.get(code)?.level || 0) <= 4)
           decision = { ...decision, action: I.SELECT_SUMMON, index };
       }
-      // Watch CPU duel notes, Dec 27 (2fd8ee4e): a wall that stays in Defense is no choice for a position change.
+      // Watch CPU duel notes, Dec 27 (2fd8ee4e): a wall that stays in Defense is no choice for a position change. Nor is one
+      // that could not attack once turned: a Sheep Token went to Attack Position under their Wall of Revealing Light and was
+      // attacked for the last LP (Puzzlebox review, 2026-12-30).
       if (
         m?.type === M.SELECT_IDLECMD &&
         decision?.action === I.SELECT_POS_CHANGE
       ) {
+        const smart = smartContext(this, m.player, L, m),
+          field = this.query(m.player, L.MZONE);
+        const lockedOnceTurned = (c) =>
+          c?.position === POS_FACEUP_DEFENSE &&
+          smart.attackBlocked(
+            { ...c, position: POS_FACEUP_ATTACK, controller: m.player },
+            m.player,
+          );
         const movable = m.pos_changes.filter(
           (c) =>
-            !noteStaysInDefense(
-              this,
-              this.query(m.player, L.MZONE)[c.sequence],
-              m.player,
-            ),
+            !noteStaysInDefense(this, field[c.sequence], m.player) &&
+            !lockedOnceTurned(field[c.sequence]),
         );
         if (!movable.includes(m.pos_changes[decision.index])) {
           decision = this.chooseDecision({ ...m, pos_changes: movable });
@@ -3274,32 +3314,21 @@ export class MobileDuel extends DuelEngine {
       // flag Dec 20b (1ce1895d): a card played from the hand that drops our face-up Slifer the Sky Dragon (or Muka Muka) to or
       // below their strongest face-up monster is held: choose again without the hand cards (smart_policy handFloor).
       if (m?.type === M.SELECT_IDLECMD && decision?.index != null) {
-        const keys = {
-            [I.SELECT_SUMMON]: "summons",
-            [I.SELECT_SPECIAL_SUMMON]: "special_summons",
-            [I.SELECT_MONSTER_SET]: "monster_sets",
-            [I.SELECT_SPELL_SET]: "spell_sets",
-            [I.SELECT_ACTIVATE]: "activates",
-          },
-          key = keys[decision.action];
-        const smart = key ? smartContext(this, m.player, L, m) : null;
+        const key = MENU_LISTS[m.type][decision.action],
+          smart = key ? smartContext(this, m.player, L, m) : null;
         if (
           key &&
           smart.handFloor?.(m[key][decision.index], key === "activates")
-        ) {
-          const sub = { ...m };
-          for (const k of Object.values(keys))
-            sub[k] = (m[k] || []).filter(
-              (c) => !smart.handFloor(c, k === "activates"),
-            );
-          const next = this.chooseDecision(sub),
-            nk = keys[next?.action];
-          decision =
-            nk && next.index != null
-              ? { ...next, index: m[nk].indexOf(sub[nk][next.index]) }
-              : next;
-        }
+        )
+          decision = this.chooseWithout(m, (kind, c) =>
+            smart.handFloor(c, kind === "activates"),
+          );
       }
+      // A relic of ours that makes this Summon or attack a bad idea (relic-holds.js): choose again without it.
+      const held = relicHolds(this, m, decision, () =>
+        smartContext(this, m.player, L, m),
+      );
+      if (held) decision = this.chooseWithout(m, held);
       if (m?.type === M.SELECT_IDLECMD)
         decision = this.potOfGreedFirst(m, decision);
       if (
@@ -3325,16 +3354,28 @@ export class MobileDuel extends DuelEngine {
       decision = relicPlay(this, m, decision, () =>
         smartContext(this, m.player, L, m),
       );
-      // Sacrifices Must Be Made: never end the turn with an empty field while a card can still go there.
-      decision = keepSacrifice(this, m, decision);
-      decision = pickSacrifice(this, m, decision, (card) =>
-        smartContext(this, m.player, L, m).expendable(card),
-      );
+      // Sacrifices Must Be Made: give up the least useful card, and Set a spare one for it before the turn ends.
+      const upkeepLoss = (card) =>
+        smartContext(this, m.player, L, m).upkeepLoss(card);
+      decision = keepSacrifice(this, m, decision, upkeepLoss);
+      decision = pickSacrifice(this, m, decision, upkeepLoss);
       return decision;
     } finally {
       this.decisionQueries = previous;
       this.decisionViewer = previousViewer;
     }
+  }
+  // The policy's choice from menu `m` without the entries `drop(list name, card)` rejects; its index is one of `m`'s own.
+  chooseWithout(m, drop) {
+    const lists = MENU_LISTS[m.type],
+      sub = { ...m };
+    for (const kind of Object.values(lists))
+      sub[kind] = (m[kind] || []).filter((c) => !drop(kind, c));
+    const next = this.chooseDecision(sub),
+      kind = lists[next?.action];
+    return kind && next.index != null
+      ? { ...next, index: m[kind].indexOf(sub[kind][next.index]) }
+      : next;
   }
   // Discord 2026-12-14 (Phazon): with only Pot of Greed and Dark Core in hand, the CPU discarded Pot of Greed to Dark Core.
   // Pot of Greed is two free cards: it goes before any other main-phase play, unless the policy rejects it (drawing 2 would
@@ -4954,6 +4995,11 @@ export class MobileDuel extends DuelEngine {
             this.name(x.code) === "Anti-Spell Fragrance",
         ),
       );
+      // A card more than the End Phase lets us keep, or any card under Empty Hand Pact, is better Set than held.
+      const handCount = this.query(p, L.HAND).filter(Boolean).length,
+        overHandLimit =
+          handCount > handSizeLimit(this.aiModifiers, p) ||
+          (handCount > 0 && relicCopies(this.aiModifiers, p, EMPTY_HAND) > 0);
       const sanctuary =
           fragrance ||
           (this.aiModifiers?.activeRelics?.[p] || []).includes(
@@ -4966,8 +5012,7 @@ export class MobileDuel extends DuelEngine {
             jarSet ||
             !handSpell ||
             ((this.phase === 0x100 || !m.to_bp) &&
-              this.query(p, L.HAND).filter(Boolean).length >
-                6) /* review Dec 22 (fea8ae7a, 5349fc57): no slot is kept for a Spell when the End Phase would discard a card anyway */
+              overHandLimit) /* review Dec 22 (fea8ae7a, 5349fc57): no slot is kept for a Spell when the End Phase would discard a card anyway */
               ? 0
               : 1);
       const setCandidates = m.spell_sets
@@ -5179,19 +5224,22 @@ export class MobileDuel extends DuelEngine {
     if (m.type === M.SELECT_BATTLECMD) {
       // Expert opponents (aiModifiers.expertOpponent) are the CPU's seat; the player's seat follows the search only for lethal.
       const expert = p === 1 && !!this.aiModifiers?.expertOpponent,
+        // Kamikaze Attack and Reversed Duel damage them without winning a battle: the search decides.
+        relicBattle = smart.attacksBurn || smart.reversedBattles,
         lethalReach =
-          m.attacks.length > 1 &&
-          smart.battleDamage(
-            own.reduce(
-              (n, c) =>
-                n +
-                Math.max(0, atk(c)) *
-                  (smart.attacksAll(c)
-                    ? Math.max(1, enemy.length)
-                    : smart.swings(c)),
-              0,
-            ),
-          ) >= this.lp[1 - p];
+          relicBattle ||
+          (m.attacks.length > 1 &&
+            smart.battleDamage(
+              own.reduce(
+                (n, c) =>
+                  n +
+                  Math.max(0, atk(c)) *
+                    (smart.attacksAll(c)
+                      ? Math.max(1, enemy.length)
+                      : smart.swings(c)),
+                0,
+              ),
+            ) >= this.lp[1 - p]);
       // The player's seat uses the search too when the CPU plays it (Millennium Puzzlebox, relic-play.js autopilotLethal).
       if (
         (p === 1 || relicRule(this, p, "autopilotLethal")) &&
@@ -5881,6 +5929,7 @@ export class MobileDuel extends DuelEngine {
           candidate.score =
             base +
             adjustment +
+            damage / DAMAGE_TIE_BREAK +
             Math.min(9999, Math.max(0, smart.targetValue(field))) / 10000;
           /* flag Dec 13 (8b33ef8d): an equal kill takes the more valuable monster: Dark Blade hit a Sheep Token beside a Thousand-Eyes Restrict that Book of Moon had turned into a 0/0 Set card */ continue;
         }

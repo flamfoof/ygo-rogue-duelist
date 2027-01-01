@@ -56,6 +56,7 @@ const RUNS = {
   lich: { artifacts: ["cursed_lichs_mastery"] },
   straight: { artifacts: ["cursed_straight_field"] },
   sacrifices: { artifacts: [SACRIFICE_RELIC] },
+  sacrificesSecond: { artifacts: [SACRIFICE_RELIC], first_player: 1 },
   bonz: { artifacts: ["cursed_bonz_voyage"] },
   bonzTwice: { artifacts: ["cursed_bonz_voyage", "cursed_bonz_voyage"] },
   reversed: { artifacts: ["cursed_reversed_duel"] },
@@ -300,9 +301,21 @@ describe("Dec 26 wish shadow relics in the core", () => {
     expect(Number(duel.finished?.reason)).toBe(SACRIFICE_WIN);
   });
 
+  it("Sacrifices Must Be Made: the skipped turn 1 of a player who goes second costs nothing (Discord, Dec 30)", () => {
+    play("sacrificesSecond", { turns: 1 });
+    expect(duel.finished).toBeFalsy();
+    // The opponent's own first End Phase still counts, and then the player's.
+    play("sacrificesSecond", { turns: 2 });
+    expect(duel.finished?.player).toBe(0);
+    play("sacrificesSecond", { setup: toField(KURIBOH, 1), turns: 3 });
+    expect(count(KURIBOH, 1, L.GRAVE)).toBe(1);
+    expect(duel.finished?.player).toBe(1);
+  });
+
   it("Sacrifices Must Be Made: the CPU Sets a card instead of ending with an empty field", () => {
     const stub = {
       aiModifiers: { activeRelics: [[], [SACRIFICE_RELIC]] },
+      data: {},
       query: () => [],
     };
     const idle = {

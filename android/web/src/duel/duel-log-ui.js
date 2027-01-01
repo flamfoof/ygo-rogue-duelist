@@ -102,7 +102,9 @@ function logRow(logs, i, { cards, image, codes, players }) {
   const text = logs[i];
   const loss = lossPart(text);
   if (loss) return lossRow(logs, i, loss, players);
-  const ids = logCards(text, cards, codes?.[i]);
+  // A nickname may be a card's name, so the player's name is left out of the search.
+  const actor = namedPlayer(text, players)?.name || "";
+  const ids = logCards(text.slice(actor.length), cards, codes?.[i]);
   const kind = `data-kind="${lineKind(text)}"`;
   return ids.length
     ? `<button class="log-action${side(text, players)}" ${kind} data-do="log-action" data-cards="${ids.join(",")}">${image ? thumbs(ids, image) : ""}<span class="log-text">${esc(text)}</span><small>›</small></button>`

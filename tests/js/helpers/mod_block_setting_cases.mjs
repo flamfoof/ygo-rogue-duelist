@@ -1020,6 +1020,22 @@ const ACTIONS = [
         bottom: !has(r.after.you.hand, CELTIC) && !has(r.after.you.gy, CELTIC),
       }[after],
   })),
+  // One Blue-Eyes White Dragon of ours, the other two on the opponent's field (Farn Magi, Discord, Dec 31).
+  ...[
+    ["either_field", { monsters: [BLUE_EYES] }],
+    ["hand_either_field", { hand: [BLUE_EYES] }],
+  ].map(([materials, ours]) => ({
+    name: `fusion_summon_from [materials=${materials}]`,
+    ...act({ k: "fusion_summon_from", materials }),
+    says: "either field as Fusion Material",
+    you: {
+      ...ours,
+      hand: [TEST_CARD, ...(ours.hand || []), 23995346],
+    },
+    opponent: { monsters: [BLUE_EYES, BLUE_EYES] },
+    expect: ({ after }) =>
+      has(after.you.monsters, 23995346) && !has(after.opp.monsters, BLUE_EYES),
+  })),
   {
     name: "fusion_summon_from [materials=hand_field]",
     ...act({ k: "fusion_summon_from" }),

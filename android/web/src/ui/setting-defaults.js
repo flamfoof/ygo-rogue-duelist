@@ -41,6 +41,7 @@ const SAVED_CONTROLS = {
   "[data-simple-backgrounds]": "simpleBackgrounds",
   "[data-spin-effects]": "spinEffects",
   "[data-legacy-animations]": "legacyAnimations",
+  "[data-randomized-cards]": "randomizedCards",
 };
 // Switches saved another way (browser storage, a list, the launcher), with their defaults. Without a default, so never
 // marked: Cloud Save and Preload Game Assets (the game asks on the first start), Language and Fullscreen.

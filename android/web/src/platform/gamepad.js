@@ -163,20 +163,22 @@ const center = (rect) => ({
   y: rect.top + rect.height / 2,
 });
 // A text that identifies a control across re-renders (its tag, data-* attributes, or its start of text) so the
-// selection can find "the same" control after the screen is rebuilt.
+// selection can find "the same" control after the screen is rebuilt. A control whose data-* attributes change with each
+// press names itself with data-pad-id instead (the teammate's cards, partner-cards.js).
 const signature = (el) =>
+  el.dataset?.padId ||
   el.tagName +
-  [...el.attributes]
-    .filter(
-      (attribute) =>
-        attribute.name.startsWith("data-") &&
-        attribute.name !== "data-pad-focus",
-    )
-    .map((attribute) => attribute.name + "=" + attribute.value)
-    .join("|") +
-  (el.dataset && Object.keys(el.dataset).length
-    ? ""
-    : "#" + (el.textContent || "").trim().slice(0, 40));
+    [...el.attributes]
+      .filter(
+        (attribute) =>
+          attribute.name.startsWith("data-") &&
+          attribute.name !== "data-pad-focus",
+      )
+      .map((attribute) => attribute.name + "=" + attribute.value)
+      .join("|") +
+    (el.dataset && Object.keys(el.dataset).length
+      ? ""
+      : "#" + (el.textContent || "").trim().slice(0, 40));
 
 // The active layer: the topmost open dialog, else the page (with any card action pop-up on top of it).
 // Top-layer order follows showModal calls, not DOM order (an inspection opens over a pack dialog appended later).

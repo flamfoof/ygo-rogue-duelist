@@ -2,6 +2,7 @@
 // IndexedDB (up to LIBRARY_CAP) so a phone that can't record as fast as nine boards play reuses older duels,
 // and every recorded result feeds the per-deck stats that settle unwatched bracket duels.
 import { loadDuelResources } from "../engine/engine.js";
+import { replayVersion } from "../generated/replay-version.js";
 // Most recorded duels kept in IndexedDB; the oldest are deleted first.
 export const LIBRARY_CAP = 300;
 // Identity of a recorded duel (seed plus both decks), used so one duel never plays on two boards at once.
@@ -36,6 +37,27 @@ function within(promise, ms, message) {
     timer = setTimeout(() => reject(Error(message)), ms);
   });
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+// What the boards say when the worker's file does not load. A release removes the old version's files from the site, so a
+// window opened before it cannot start the worker any more (Xarthon, Discord 2026-12-30, during the 0.2.73 release).
+export const UPDATED = "The game was updated. Reload to play.";
+export const BLOCKED =
+  "The duel engine could not load. An ad blocker or browser extension may be blocking it.";
+const VERSION_WAIT_MS = 4000;
+// True when the site already serves another version than this window runs. Builds without live-version.json (the itch.io
+// page, the apps) answer false.
+async function siteWasUpdated() {
+  try {
+    const response = await within(
+      fetch("live-version.json?t=" + Date.now(), { cache: "no-store" }),
+      VERSION_WAIT_MS,
+      "no answer",
+    );
+    const { version } = await response.json();
+    return !!version && version !== replayVersion;
+  } catch {
+    return false;
+  }
 }
 // The per-deck stats are saved this long after the last finished duel.
 const STATS_SAVE_MS = 2000;
@@ -229,8 +251,9 @@ export class DuelSupply {
       e?.preventDefault?.();
       if (this.worker === worker)
         this.crash(
-          "The duel engine could not load" +
-            (e?.message ? " (" + e.message + ")" : ""),
+          e?.message
+            ? "The duel engine could not load (" + e.message + ")"
+            : BLOCKED,
         );
     };
   }
@@ -260,7 +283,13 @@ export class DuelSupply {
       this.sendInit();
       return;
     }
-    this.fail(reason);
+    if (reason === BLOCKED) void this.failToLoad();
+    else this.fail(reason);
+  }
+  // The worker's file never arrived: because of an update (reload helps) or because something blocks it.
+  async failToLoad() {
+    const reason = (await siteWasUpdated()) ? UPDATED : BLOCKED;
+    if (!this.closed && !this.worker) this.fail(reason);
   }
   // A real failure: every board waiting for a duel gets an older stored one if there is one, else the error (Board shows it
   // with a Retry button). Nothing hangs on "Shuffling decks…".

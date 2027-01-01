@@ -53,7 +53,9 @@ globalThis.document?.addEventListener?.(
 export function activeTagCharacters(content, view, tag) {
   return [0, 1].map((side) => {
     const seat = tag.activeSeats?.[side] ?? 0,
-      name = tag.names?.[side]?.[seat];
+      name = tag.names?.[side]?.[seat],
+      face = content.characters[tag.faces?.[side]?.[seat]];
+    if (face) return { ...face, playerName: name };
     const match = Object.values(content.characters).find(
       (c) => c.name === name,
     );

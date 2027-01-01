@@ -35,12 +35,14 @@ import {
 import {
   stacksOn,
   groupStacks,
+  isPartnerCopy,
   stackButton,
   steadyStackOrder,
 } from "./deck-stacks.js";
 import { pagedGrid } from "./deck-paging.js";
 import { soleFilter } from "./deck-filters.js";
 import {
+  cardMark,
   cardMarkVersion,
   noMarksLast,
   yesMarksFirst,
@@ -192,15 +194,34 @@ export function deckOrder(
         a - b,
     );
   } else if (ed.deckSort === "Newest") order.reverse();
-  order = noMarksLast(order, run, (i) => pool[i]);
+  const byMarks = (cards) => {
+    const sorted = noMarksLast(cards, run, (i) => pool[i]);
+    return ed.deckStatus === "Marked"
+      ? yesMarksFirst(sorted, run, (i) => pool[i])
+      : sorted;
+  };
+  const theirs = byMarks(order.filter((i) => isPartnerCopy(run, i)));
+  order = byMarks(order.filter((i) => !isPartnerCopy(run, i)));
   // Deck first keeps the chosen sort inside each group.
-  if (ed.deckStatus === "First")
+  const deckFirst = ed.deckStatus === "First";
+  if (deckFirst)
     order = [
       ...order.filter((i) => inDeck.has(i)),
       ...order.filter((i) => !inDeck.has(i)),
     ];
-  else if (ed.deckStatus === "Marked")
-    order = yesMarksFirst(order, run, (i) => pool[i]);
+  // The Tag teammate's cards (partner-cards.js) are one block in the chosen sort: after this player's own cards, before
+  // the ones marked No (CaptDarkMatter on Discord, 2026-12-30). With Deck first, a No card in the Deck stays at the top of
+  // the single grid; in the split it would pull its other copies to the top of the Collection (steadyStackOrder).
+  if (theirs.length) {
+    const unwanted = (i) =>
+      cardMark(run, pool[i]) === -1 &&
+      !(deckFirst && !ed.deckSplit && inDeck.has(i));
+    order = [
+      ...order.filter((i) => !unwanted(i)),
+      ...theirs,
+      ...order.filter(unwanted),
+    ];
+  }
   ed.deckOrderKey = key;
   ed.deckOrder = order;
   ed.deckOrderContents = contents;
@@ -224,12 +245,15 @@ export function deckToolbar(ed, { searchKey, sorts, action, idPrefix }) {
 }
 
 // The card area: one grid, or Deck and Collection panes when the screen is wide enough.
-// `stack` ({run, attr, extra, locked}) collapses copies when the player stacks them (deck-stacks.js).
+// `stack` ({run, attr, extra, locked}) collapses copies when the player stacks them (deck-stacks.js). In Tag its run can
+// also hold the teammate's cards (partner-cards.js): `requested` lists the ones asked for, `partner` has their options.
 // Returns the card grid HTML for the editor; cardMarkup(poolIndex) draws one card.
 export function deckCardsArea(ed, order, selected, cardMarkup, stack = null) {
   // Big collections draw in pages (deck-paging.js); the page count holds while the order does.
   const inDeck = new Set(selected),
     stacking = stack && stacksOn(),
+    chosen = stack?.requested ? [...selected, ...stack.requested] : selected,
+    isPartners = (i) => !!stack && isPartnerCopy(stack.run, i),
     page = {
       id: "shared-editor",
       key: `${ed.deckPageKey ?? ed.deckOrderKey}|${!!stacking}`,
@@ -240,9 +264,10 @@ export function deckCardsArea(ed, order, selected, cardMarkup, stack = null) {
       rest = order.filter((i) => !inDeck.has(i)),
       markup = cardMarkup;
     const isExtra = ed.deckIsExtra || null,
+      owned = rest.filter((i) => !isPartners(i)),
       counts = isExtra
-        ? splitCounts(deckSide, rest, isExtra)
-        : { "deck-pane": deckSide.length, "collection-pane": rest.length };
+        ? splitCounts(deckSide, owned, isExtra)
+        : { "deck-pane": deckSide.length, "collection-pane": owned.length };
     // A stack keeps its place in each pane when one copy moves across (Discord Dec 20, steadyStackOrder).
     if (stacking) {
       const deckStacks = groupStacks(
@@ -254,7 +279,7 @@ export function deckCardsArea(ed, order, selected, cardMarkup, stack = null) {
         restStacks = groupStacks(
           steadyStackOrder(rest, order, stack.run),
           stack.run,
-          selected,
+          chosen,
           stack.limit,
         );
       deckSide = deckStacks.order;
@@ -263,15 +288,19 @@ export function deckCardsArea(ed, order, selected, cardMarkup, stack = null) {
         stackButton(cardMarkup(i), deckStacks.stack(i) || restStacks.stack(i), {
           ...stack,
           pane: inDeck.has(i) ? "deck" : "collection",
+          ...(isPartners(i) ? stack.partner : null),
         });
     }
     return `<div class="draft-card-scroll deck-split" ${splitStyle(ed.deckSplit)}>${splitDeckMarkup(deckSide, rest, markup, ed.deckFilter === "Extra" || !!ed.deckExtraView, page, counts, isExtra)}</div>`;
   }
   let cards;
   if (stacking) {
-    const stacks = groupStacks(order, stack.run, selected, stack.limit);
+    const stacks = groupStacks(order, stack.run, chosen, stack.limit);
     cards = pagedGrid(page.id, page.key, stacks.order, (i) =>
-      stackButton(cardMarkup(i), stacks.stack(i), stack),
+      stackButton(cardMarkup(i), stacks.stack(i), {
+        ...stack,
+        ...(isPartners(i) ? stack.partner : null),
+      }),
     );
   } else cards = pagedGrid(page.id, page.key, order, cardMarkup);
   return `<div class="draft-card-scroll"><div class="cardgrid">${cards || (ed.deckFilter === "Extra" || ed.deckExtraView ? '<p class="muted">No Extra Deck cards yet. Fusion Monsters you get will appear here.</p>' : "")}</div></div>`;

@@ -27,6 +27,7 @@ def test_muted_lines_remember_their_level(save_dir):
 
 def test_card_style_keeps_only_known_styles(save_dir):
     for saved, kept in {
+        "ocg": "ocg",
         "rush": "rush",
         "anime": "anime",
         "neon": "standard",

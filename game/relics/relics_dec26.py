@@ -259,12 +259,18 @@ Duel.RegisterEffect(e,0) end"""
 def sacrifices() -> str:
     """Sacrifices Must Be Made: at the end of each End Phase, after every other effect there and the hand size discard (user,
     2026-12-30), the turn player sends 1 card they control to the GY (by the rules, so nothing protects it), or loses when
-    they control none. Both players' End Phases, once per Duel however many copies there are.
+    they control none. Both players' End Phases, once per Duel however many copies there are. The turn's end counts only
+    after a real End Phase: when the opponent goes first, the player's turn 1 has every phase skipped but still ends, and
+    the empty field lost the Duel at once (Discord, 2026-12-30).
     """
     return _once(
         "SR_SACRIFICES",
-        f"""local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_TURN_END)
-e:SetOperation(function() local p=Duel.GetTurnPlayer() local g=Duel.GetFieldGroup(p,LOCATION_ONFIELD,0) --[[relic-hint]]
+        f"""local ending=false
+local s=Effect.GlobalEffect() s:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) s:SetCode(EVENT_PHASE_START|PHASE_END)
+s:SetOperation(function() ending=true end) Duel.RegisterEffect(s,0)
+local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_TURN_END)
+e:SetCondition(function() return ending end)
+e:SetOperation(function() ending=false local p=Duel.GetTurnPlayer() local g=Duel.GetFieldGroup(p,LOCATION_ONFIELD,0) --[[relic-hint]]
  if #g==0 then Duel.Win(1-p,{SACRIFICE_WIN_REASON},"none") return end
  Duel.Hint(HINT_SELECTMSG,p,HINTMSG_TOGRAVE) local s=g:Select(p,1,1,nil) Duel.SendtoGrave(s,REASON_RULE) end)
 Duel.RegisterEffect(e,0)""",

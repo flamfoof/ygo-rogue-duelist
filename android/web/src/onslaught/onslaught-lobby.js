@@ -113,11 +113,16 @@ export function onslaughtRulesLine(
   return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${hex ? "Hex a rival · " : ""}${noRelics ? "No relics" : shadow ? "Relics and shadow relics" : "Relics"}`;
 }
 
-// " (P2)" when another player has the same character (and so, by default, the same name), otherwise nothing.
+// Whether two players look alike: the same character, or the same name (some screens show names in capitals).
+const alike = (one, other) =>
+  one.character === other.character ||
+  one.name?.toLowerCase() === other.name?.toLowerCase();
+
+// " (P2)" when another player looks like this one, otherwise nothing.
 export function seatMark(room, seat) {
-  const { character } = room.players[seat] || {};
+  const player = room.players[seat];
   const twin = room.players.some(
-    (other, i) => i !== seat && other?.character === character,
+    (other, i) => i !== seat && player && other && alike(player, other),
   );
   return twin ? ` (P${seat + 1})` : "";
 }

@@ -11,12 +11,31 @@ const DAMAGE_TIEBREAK = 100000; // damage / this: the smallest tie-breaker
 const REFUSED_ATTACK = -99999; // attackScore's "never make this attack"
 const KILL_SCORE = 5000; // removing a monster in a line that is not lethal
 const KILL_ATTACK_SHARE = 0.3; // plus this share of the destroyed face-up monster's ATK
+// Kamikaze Attack: each attack burns for the attacker's ATK and nothing blocks it, so the strongest go first when all of them
+// together win. null when they do not.
+function kamikazeLine(engine, seat, L, prompt, smart) {
+  const field = engine.query(seat, L.MZONE),
+    target = engine.query(1 - seat, L.MZONE).find(Boolean),
+    burns = (prompt.attacks || [])
+      .map((attack, index) => ({
+        index,
+        attacker: attack.sequence,
+        burn: smart.burnDamage(field[attack.sequence]?.attack || 0),
+      }))
+      .sort((a, b) => b.burn - a.burn);
+  if (
+    burns.reduce((sum, x) => sum + Math.max(0, x.burn), 0) < engine.lp[1 - seat]
+  )
+    return null;
+  return { ...burns[0], target: target?.sequence ?? null, lethal: true };
+}
 // Searches attack orders for the CPU. engine = engine state, seat = CPU player, L = location constants, prompt = the attack
 // prompt ({attacks:[...]}), smart = the CPU policy helpers (damage, protection and hidden-DEF guesses). Returns the first attack
 // of the best line ({index, target (sequence or null for direct), attacker, lethal}) or null when there is no line
 // worth changing the plain choice for (needs at least two attackers). Called from duel.js.
 export function planBattle(engine, seat, L, prompt, smart) {
   if (engine.battleProtected?.[1 - seat]) return null;
+  if (smart.attacksBurn) return kamikazeLine(engine, seat, L, prompt, smart);
   const own = engine.query(seat, L.MZONE).filter(Boolean),
     enemy = engine.query(1 - seat, L.MZONE).filter(Boolean);
   // A monster that attacks twice (Hayabusa Knight) takes two places in the search. Asura Priest is searched both ways:
@@ -47,6 +66,14 @@ export function planBattle(engine, seat, L, prompt, smart) {
     if (!(target.position & FACE_UP)) return smart.hiddenDefense(target);
     return target.defense ?? GUESSED_DEFENSE;
   };
+  // The battle damage of each pairing, asked once (relics and curses of both sides included).
+  const outcomes = new Map(),
+    outcomeOf = (attacker, target) => {
+      const pairing = `${attacker.sequence}:${target?.sequence ?? ""}`;
+      if (!outcomes.has(pairing))
+        outcomes.set(pairing, smart.battleOutcome(attacker, target));
+      return outcomes.get(pairing);
+    };
   // A lethal line's score: fewest attacks first (each is a chance for a trap), then the most ATK to spare over the
   // guessed DEF of any face-down monster it attacks, then damage. Players send their biggest monster into an unknown
   // Set card and let the small one finish; the CPU sent the small one, the Set card was a wall and lethal was gone
@@ -63,8 +90,9 @@ export function planBattle(engine, seat, L, prompt, smart) {
     ) +
     damage / DAMAGE_TIEBREAK;
   // Depth-first over attack orders: `left` = attackers still to swing, `targets` = opposing monsters still standing,
-  // `damage` = battle damage so far. Returns the best {score, line, lethal, margin}; a score of 1,000,000+ means lethal.
-  function walk(left, targets, damage) {
+  // `damage` = battle damage so far, `doll` = their Straw Doll still absorbs the next damage. Returns the best
+  // {score, line, lethal, margin}; a score of 1,000,000+ means lethal.
+  function walk(left, targets, damage, doll) {
     if (damage >= engine.lp[1 - seat])
       return {
         score: lethalScore(left.length, Infinity, damage),
@@ -79,22 +107,32 @@ export function planBattle(engine, seat, L, prompt, smart) {
       "|" +
       targets.map((target) => target.sequence).join(",") +
       "|" +
-      damage;
+      damage +
+      (doll ? "|doll" : "");
     if (memo.has(key)) return memo.get(key);
     let best = { score: damage, line: [], margin: Infinity };
     for (const swing of left) {
       const rest = left.filter((other) => other !== swing),
-        power = Math.max(0, swing.c.attack || 0);
+        power = Math.max(
+          0,
+          smart.defenseAttack?.(swing.c) ?? (swing.c.attack || 0),
+        );
       for (const target of targets.length
         ? swing.direct
           ? [null, ...targets]
           : targets
-        : swing.monsterOnly
+        : swing.monsterOnly || smart.directBanned
           ? []
           : [null]) {
         // Equal ATK against a face-up Attack Position monster destroys both: a trade that still clears it (flag 2026-11-22).
+        // Under Reversed Duel a lost battle damages them instead, so it is searched too.
+        const outcome = outcomeOf(swing.c, target),
+          loses = !!target && power < defense(target);
+        if (loses && !outcome.dealt) continue;
+        if (outcome.taken >= engine.lp[seat]) continue;
         if (
           target &&
+          !loses &&
           power <= defense(target) &&
           !(
             power > 0 &&
@@ -104,19 +142,12 @@ export function planBattle(engine, seat, L, prompt, smart) {
         )
           continue;
         // Susa Soldier deals half the battle damage, so it is the one to send into a blocker (replay 154fab82cece@7).
-        const dealt = Math.floor(
-          smart.battleDamage(
-            target
-              ? target.position & POS_FACEUP_ATTACK
-                ? power - defense(target)
-                : smart.pierce(swing.c)
-                  ? Math.max(0, power - defense(target))
-                  : 0
-              : power,
-          ) * (smart.halfDamage?.(swing.c) ? 0.5 : 1),
-        );
+        // Straw Doll absorbs the first damage of the turn.
+        const dealt = doll ? 0 : outcome.dealt,
+          dollLeft = doll && !outcome.dealt;
         if (
-          smart.attackScore(swing.c, target, { dmg: dealt }) <= REFUSED_ATTACK
+          smart.attackScore(swing.c, target, { dmg: outcome.dealt }) <=
+          REFUSED_ATTACK
         )
           continue;
         // Avoid assuming battle immunity or floating monsters vanish for a future direct attack.
@@ -134,12 +165,12 @@ export function planBattle(engine, seat, L, prompt, smart) {
           target &&
           /destroyed by battle.*(?:special summon|destroy|return)/is.test(text);
         const remaining =
-          target && !immune && !floats
+          target && !immune && !floats && !loses
             ? targets.filter((other) => other !== target)
             : targets;
-        const next = walk(rest, remaining, damage + dealt),
+        const next = walk(rest, remaining, damage + dealt, dollLeft),
           gain =
-            target && !immune && !floats
+            target && !immune && !floats && !loses
               ? KILL_SCORE +
                 (target.position & FACE_UP
                   ? Math.max(0, target.attack || 0)
@@ -182,10 +213,11 @@ export function planBattle(engine, seat, L, prompt, smart) {
     ? [false, true]
     : [false]) {
     const attackers = expand(sweep);
-    if (attackers.length < 2) continue;
+    // Under Reversed Duel one lost battle can win, which the plain attack choice does not see.
+    if (attackers.length < 2 && !smart.reversedBattles) continue;
     visited = 0;
     memo = new Map();
-    const found = walk(attackers, enemy, 0);
+    const found = walk(attackers, enemy, 0, !!smart.strawDollReady?.(1 - seat));
     if (found.line[0] && (!result || found.score > result.score))
       result = found;
   }

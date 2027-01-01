@@ -37,6 +37,7 @@ const WORD_SLOTS = [
   "position",
   "who",
   "counter",
+  "phase",
 ];
 const SHAPES = {
   cards: `\\d+ ${CARD}`,
@@ -44,6 +45,9 @@ const SHAPES = {
   card: CARD,
   all_cards: CARD,
   number: "\\d+",
+  level: "\\d+",
+  atk: "\\d+",
+  def: "\\d+",
   type: TYPES,
   attribute: ATTRIBUTES,
   name: `"[^"]*"`,
@@ -92,6 +96,9 @@ const normal = (text) =>
     .replace(/the top card of your Deck$/i, (top) =>
       /^excavate/i.test(text) ? "the top 1 cards of your Deck" : top,
     )
+    .replace(/^banish the top card of/i, "banish the top 1 cards of")
+    // "their next 2 Draw Phases": the language files name one phase
+    .replace(/( next \d+ .*Phase(?: 1| 2)?)s$/, "$1")
     .replace(
       /^(discard|return|send) (\d+ .+) that are banished/i,
       "$1 $2 that is banished",
@@ -102,7 +109,7 @@ const normal = (text) =>
       "Special Summon 2 times per turn",
     )
     .replace(
-      /^(your opponent|a player) (takes|pays) /i,
+      /^(your opponent|a player) (takes|pays|gains|activates|draws(?= a card)) /i,
       (_, who, verb) => `${who} ${verb.slice(0, -1)} `,
     )
     .replace(/(Counter)s /g, "$1 ");
@@ -278,6 +285,9 @@ class Translator {
       case "all_cards":
         return this.card(text, "many", form);
       case "number":
+      case "level":
+      case "atk":
+      case "def":
         return this.tools.digits(text);
       case "type":
         return this.table.types[text] ?? text;

@@ -21,6 +21,7 @@ export const SETTINGS_RESET_KEYS = {
     "pauseWhenHidden",
     "holdToRead",
     "sharedMarks",
+    "randomizedCards",
     "doubleClickPlay",
     "legacyChainSometimes",
     "autoToss",

@@ -1023,8 +1023,9 @@ class TagCampaign:
 
     @staticmethod
 
-    # requests[seat]: copies (indices into the teammate's pool) that seat asked for (Nemu on Discord, user 2026-11-20). Only a
-    # wish list: the owner still picks what to send. Checkpoints saved before it have no 'requests' (trade_requests).
+    # requests[seat]: copies in the teammate's pool that seat asked for, each as [pool index, card id] (requested_copies). Only a
+    # wish list: the owner still picks what to send (Nemu on Discord, user 2026-11-20). They can be made from the deck editor
+    # before a trade starts (CaptDarkMatter on Discord, 2026-12-30). Checkpoints saved before it have no 'requests' (trade_requests).
     def new_trade(size=2):
         def lists():
             return [[] for _ in range(size)]
@@ -1055,23 +1056,50 @@ class TagCampaign:
             available=not self.trio
             and not any(content.fixed_deck(player) for player in self.players),
         )
-        # While both pick cards, each screen also gets the teammate's collection and deck, so it can show them and request copies.
-        if trade["status"] == "select":
+        # The deck editor and the trade screen also show the teammate's collection, where copies can be requested.
+        if (
+            view["available"]
+            and self.trading_allowed()
+            and trade["status"] in ("idle", "select")
+        ):
             other = self.players[1 - seat]
-            requests = self.trade_requests()
             view.update(
                 partner=dict(
                     pool=other["pool"][:],
                     deck=other.get("selected", [])[:],
-                    mods=sorted(int(i) for i in (other.get("card_mods") or {})),
+                    card_mods=deepcopy(other.get("card_mods") or {}),
                 ),
-                requested=requests[seat][:],
-                requestedMine=requests[1 - seat][:],
+                requested=self.requested_copies(seat),
+                requestedMine=self.requested_copies(1 - seat),
             )
         return view
 
+    def trading_allowed(self) -> bool:
+        """Cards can be traded in the shop's and the opponent screen's deck editor, once the first duel is played."""
+        return self.phase in ("shop", "draft") and self.shared.get("round", 0) >= 1
+
     def trade_requests(self):
         return self.trade.setdefault("requests", [[], []])
+
+    def requested_copies(self, seat: int) -> list[int]:
+        """Indices into the teammate's pool of the copies `seat` asked for. A request can outlive changes to that pool, so a
+        copy that is no longer at its index counts for another copy of the same card, and one the teammate no longer has drops out.
+        """
+        pool = self.players[1 - seat]["pool"]
+        copies: list[int] = []
+        for index, card in self.trade_requests()[seat]:
+            if index in copies or index >= len(pool) or pool[index] != card:
+                index = next(
+                    (
+                        i
+                        for i, other in enumerate(pool)
+                        if other == card and i not in copies
+                    ),
+                    None,
+                )
+            if index is not None:
+                copies.append(index)
+        return copies
 
     def trade_command(self, seat, action, value):
 
@@ -1079,7 +1107,7 @@ class TagCampaign:
         # trade['status'] goes idle -> select -> received -> idle; trade-cancel is only possible while selecting.
         # Trading opens in the shop's deck editor too (user, 2026-11-23), from the first shop on. While a trade runs, shopping
         # waits (apply refuses every other action), so a purchase never renumbers a collection mid-trade.
-        if self.phase not in ("shop", "draft") or self.shared.get("round", 0) < 1:
+        if not self.trading_allowed():
             raise ValueError(
                 "Trading is available in the deck editor after your first duel."
             )
@@ -1134,28 +1162,30 @@ class TagCampaign:
             return
 
         if action == "trade-request":
-            if trade["status"] != "select":
+            if trade["status"] not in ("idle", "select"):
                 raise ValueError("This trade has changed. Please try again.")
             if trade["sent"][1 - seat]:
                 raise ValueError("Your teammate has already sent their cards.")
             wanted = value.get("cards")
-            size = len(self.players[1 - seat]["pool"])
+            pool = self.players[1 - seat]["pool"]
             if (
                 not isinstance(wanted, list)
-                or any(type(i) != int or not 0 <= i < size for i in wanted)
+                or any(type(i) != int or not 0 <= i < len(pool) for i in wanted)
                 or len(set(wanted)) != len(wanted)
             ):
                 raise ValueError(
                     "Choose valid, distinct copies from your teammate's collection."
                 )
-            self.trade_requests()[seat] = wanted[:]
+            self.trade_requests()[seat] = [[i, pool[i]] for i in wanted]
             return
         # Either player can back out before the cards change hands: the window only had Send, so a trade opened by mistake
-        # could not be left (Chinese-channel players on Discord, 2026-11-25). Nothing has moved yet, so both go back to the editor.
+        # could not be left (Chinese-channel players on Discord, 2026-11-25). Nothing has moved yet, so both go back to the editor,
+        # where the requests stay marked.
         if action == "trade-cancel":
             if trade["status"] != "select":
                 raise ValueError("This trade has changed. Please try again.")
-            self.trade = self.new_trade()
+            requests = self.trade_requests()
+            self.trade = dict(self.new_trade(), requests=requests)
             return
         if action == "trade-ack":
             if trade["status"] != "received":
@@ -1297,6 +1327,18 @@ class TagCampaign:
         ):
             setattr(self, key, deepcopy(data[key]))
         self.cpu = list(data.get("cpu") or [])
+
+        # Requests of a trade saved before 2026-12-30 hold the pool index alone. One past the end of the pool is dropped: that
+        # save was made after the cards changed hands.
+        pools = [run["pool"] for run in reversed(self.players)]
+        self.trade["requests"] = [
+            [
+                entry if isinstance(entry, list) else [entry, pool[entry]]
+                for entry in requests
+                if isinstance(entry, list) or entry < len(pool)
+            ]
+            for requests, pool in zip(self.trade_requests(), pools)
+        ]
 
         def tuples(x):
             return tuple(tuples(v) for v in x) if isinstance(x, list) else x

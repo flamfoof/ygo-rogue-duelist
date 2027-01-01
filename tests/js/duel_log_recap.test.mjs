@@ -58,6 +58,16 @@ describe("the recap of a three-player duel", () => {
     expect(html).toMatch(/log-p2"[^>]*>.*Yugi Normal Summons/);
   });
 
+  it("does not take a nickname for the card of that name", () => {
+    const logPlayers = [{ name: "Dark Magician", number: 1 }];
+    const log = (line) =>
+      duelLogMarkup([line], CARDS, null, [], { ...TABLE, logPlayers, seat: 0 });
+    expect(log("Dark Magician recovers 400 LP.")).not.toContain("data-cards");
+    expect(log("Dark Magician activates Dark Magician.")).toContain(
+      `data-cards="${CARDS[0].id}"`,
+    );
+  });
+
   it("colors lost LP by the player whose attack it was", () => {
     expect(recap(YUGI)).toMatch(/log-loss log-p1"[^>]*>.*Yugi loses 500 LP/);
   });

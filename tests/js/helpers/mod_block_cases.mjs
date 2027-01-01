@@ -1,6 +1,7 @@
 // One duel (or more) for every Mod Maker block of data/mod-blocks.json: the board, the test card's blocks and what must
 // be true afterwards. mod_blocks.test.mjs plays them; block_duel.mjs explains the fields.
 import { TEST_CARD, L, M, R, I } from "./block_duel.mjs";
+import { newCases } from "./mod_block_dec31_cases.mjs";
 
 const BLUE_EYES = 89631139; // Level 8 LIGHT Dragon, 3000/2500
 const DARK_MAGICIAN = 46986414; // Level 7 DARK Spellcaster, 2500/2100
@@ -344,6 +345,15 @@ const FIELD = {
 const mine = (r) => find(r.after.you.monsters, CELTIC);
 const onMine = { side: "you", race: "Warrior" };
 const ACTIONS = [
+  {
+    name: "discard_from_opp_hand",
+    ...act({ k: "discard_from_opp_hand", kind: "monster" }),
+    you: { hand: HAND },
+    opponent: { hand: [POT, CELTIC] },
+    expect: ({ after }) =>
+      codes(after.opp.gy).includes(CELTIC) &&
+      codes(after.opp.hand).includes(POT),
+  },
   {
     name: "excavate_cards",
     ...act({ k: "excavate_cards", dig: 3, kind: "monster" }),
@@ -928,6 +938,7 @@ const LIMITS = [
 ];
 
 export const CASES = [
+  ...newCases({ moment, cost, act, always }),
   ...CONDITIONS,
   ...MOMENTS,
   ...COSTS,

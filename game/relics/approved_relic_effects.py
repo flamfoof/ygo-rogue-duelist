@@ -956,11 +956,18 @@ Duel.RegisterEffect(e,0) end"""
         )
     elif key == "titans_charge":
         # Duel.ChainAttack, as cards that "can make a second attack in a row" use; the attack itself stays the player's choice.
-        out.append("""do local used=-1
+        # The core counts that attack against the one Berserker's Pact gives, so with the Pact the monster gets an extra
+        # attack of its own instead and the Pact adds 1 to it: 3 attacks (user, 2026-12-30).
+        out.append(f"""do local used=-1
+local function extra(c) local pact,most=false,0 for _,x in ipairs({{c:GetCardEffect(EFFECT_EXTRA_ATTACK)}}) do
+  if x:GetLabel()=={BERSERK_LABEL} then pact=true else local v=x:GetValue() if type(v)=='function' then v=v(x,c) end if type(v)=='number' and v>most then most=v end end end
+ return pact,most end
 local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_BATTLE_DESTROYING)
 e:SetCondition(function(e,tp,eg) local a,d=Duel.GetAttacker(),Duel.GetAttackTarget()
  return used~=Duel.GetTurnCount() and a~=nil and d~=nil and eg:IsContains(a) and a:IsControler(0) and a:IsLevelAbove(7) and a:IsRelateToBattle() and (d:IsPreviousControler(1) or d:IsControler(1)) end)
-e:SetOperation(function(e) used=Duel.GetTurnCount() --[[relic-hint]] Duel.ChainAttack() end)
+e:SetOperation(function(e) used=Duel.GetTurnCount() --[[relic-hint]] local a=Duel.GetAttacker() local pact,most=extra(a)
+ if not pact then Duel.ChainAttack() return end
+ local x=Effect.CreateEffect(a) x:SetType(EFFECT_TYPE_SINGLE) x:SetCode(EFFECT_EXTRA_ATTACK) x:SetProperty(EFFECT_FLAG_CANNOT_DISABLE) x:SetValue(most+1) x:SetReset(RESET_EVENT|RESETS_STANDARD|RESET_PHASE|PHASE_END) a:RegisterEffect(x) end)
 Duel.RegisterEffect(e,0) end""")
     elif key == "mulligans_offer":
         # Once per Duel, your first Standby Phase (user's Discord approval, 2026-11-17). Choosing no cards keeps the hand.

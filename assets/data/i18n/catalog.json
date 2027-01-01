@@ -46507,6 +46507,114 @@
  },
  {
   "group": "ui",
+  "en": "Reload",
+  "kind": "exact",
+  "ctx": "Shadow Betting errors / Virus turn counter (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "The game was updated. Reload to play.",
+  "kind": "exact",
+  "ctx": "Shadow Betting errors / Virus turn counter (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "The duel engine could not load. An ad blocker or browser extension may be blocking it.",
+  "kind": "exact",
+  "ctx": "Shadow Betting errors / Virus turn counter (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "{0} (yours): {1} turns left",
+  "kind": "pattern",
+  "ctx": "Shadow Betting errors / Virus turn counter (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "{0} (opponent): {1} turns left",
+  "kind": "pattern",
+  "ctx": "Shadow Betting errors / Virus turn counter (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Randomized Cards",
+  "kind": "exact",
+  "ctx": "randomized cards setting / Draft character select (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Single player: Random Packs and relics that give randomized cards can appear.",
+  "kind": "exact",
+  "ctx": "randomized cards setting / Draft character select (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Nickname",
+  "kind": "exact",
+  "ctx": "randomized cards setting / Draft character select (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Drawn when the draft starts.",
+  "kind": "exact",
+  "ctx": "randomized cards setting / Draft character select (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Only in rooms with starter relics.",
+  "kind": "exact",
+  "ctx": "randomized cards setting / Draft character select (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Further duels don’t change your rating.",
+  "kind": "exact",
+  "ctx": "randomized cards setting / Draft character select (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Early OCG cards",
+  "kind": "exact",
+  "ctx": "randomized cards setting / Draft character select (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "OCG frames by Deds",
+  "kind": "exact",
+  "ctx": "randomized cards setting / Draft character select (2026-12-30)"
+ },
+ {
+  "group": "ui",
+  "en": "Request from teammate",
+  "kind": "exact",
+  "ctx": "partner-cards.js"
+ },
+ {
+  "group": "ui",
+  "en": "Request one copy fewer",
+  "kind": "exact",
+  "ctx": "partner-cards.js"
+ },
+ {
+  "group": "ui",
+  "en": "{0} of {1} copies requested",
+  "kind": "pattern",
+  "ctx": "partner-cards.js"
+ },
+ {
+  "group": "ui",
+  "en": "Partner’s Card",
+  "kind": "exact",
+  "ctx": "partner-cards.js"
+ },
+ {
+  "group": "ui",
+  "en": "Card Requested",
+  "kind": "exact",
+  "ctx": "partner-cards.js"
+ },
+ {
+  "group": "ui",
   "en": "In Effect",
   "kind": "exact",
   "ctx": "duel effect list"

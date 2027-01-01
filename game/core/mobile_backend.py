@@ -854,6 +854,12 @@ def dispatch(raw):
         p = storage.profile()
         result = storage.add_online_results(p, value)
         storage.write(storage.ROOT / "profile.json", p)
+    elif action == "draft-rating":
+        import draft_rating
+
+        p = storage.profile()
+        result = draft_rating.update(p, value)
+        storage.write(storage.ROOT / "profile.json", p)
     elif action == "sleeve-mark":
         import sleeve_progress
 
@@ -958,7 +964,7 @@ def dispatch(raw):
     }:
         return partial(result)
     # Only the profile changed; the reply is the new tally, and the saves folder is stored as usual.
-    if action == "online-result":
+    if action in {"online-result", "draft-rating"}:
         return partial(result, persist=True)
     if (
         run

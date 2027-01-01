@@ -10,6 +10,7 @@
 - 2026-12-29 (user): Dark Magic Attack joins Yami Yugi's pack (Rare, like his other Dark Magician support).
 - 2026-12-30 (user): Noah Kaiba's pack gains Negate Attack, Magic Jammer and Giant Rex (Common, as in the other duelist
   packs) and loses Hydro Pressure Cannon and the two Ritual Spells his only Ritual Monster, the LIGHT Shinato, cannot use.
+  Yomi Ship joins the same day (Staruniva on Discord; user).
 
 Each card also joins data/character-pack-coverage-additions.json, so _legacy/tests/game/test_character_pack_coverage.py
 checks that it can be pulled. Re-running changes nothing. The Draft catalog (multiplayer/cloudflare/draft-catalog.json)
@@ -29,7 +30,12 @@ ADDITIONS = {
     "DRAFT-MARIK-ISHTAR": ("Marik Ishtar", [("Obelisk the Tormentor", RARE)]),
     "DRAFT-NOAH-KAIBA": (
         "Noah Kaiba",
-        [("Negate Attack", COMMON), ("Magic Jammer", COMMON), ("Giant Rex", COMMON)],
+        [
+            ("Negate Attack", COMMON),
+            ("Magic Jammer", COMMON),
+            ("Giant Rex", COMMON),
+            ("Yomi Ship", COMMON),
+        ],
     ),
 }
 # Pack id -> card names taken out of it.

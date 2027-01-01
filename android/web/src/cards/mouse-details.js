@@ -1,9 +1,9 @@
-// Hover tooltips and card grow-on-hover for desktop mouse users.
+// Hover tooltips and card grow-on-hover for a mouse or a stylus held over the screen.
 import { pageRect, pageWidth, pageHeight } from "../ui/ui-zoom.js";
 // Delegated pointer events keep touch taps/dragging and existing click handlers unchanged.
 // showTip can turn the tooltip off while the hovered card still grows.
 // `root` is the screen container, `describe(element)` returns the tooltip HTML for a hovered element (or nothing), and
-// `showTip(element)` can veto the tooltip. Mouse only (pointerType "mouse"); returns the clear function. Imported by mobile.js.
+// `showTip(element)` can veto the tooltip. Never for touch; returns the clear function. Imported by mobile.js.
 const HOVER_DELAY_MS = 160; // steady hover before the tooltip appears
 const SCREEN_MARGIN = 8; // the tooltip keeps this far from the screen edges
 const LINUX_APP_PROTOCOL = "ygo:"; // only the Linux app (WebKitGTK) serves the game from this scheme
@@ -30,7 +30,7 @@ export function installMouseDetails(root, describe, showTip = () => true) {
     tip = null;
   }
   root.addEventListener("pointerover", (event) => {
-    if (event.pointerType !== "mouse" || event.buttons) return;
+    if (!["mouse", "pen"].includes(event.pointerType) || event.buttons) return;
     const hovered =
       event.target.closest(growSelector) || event.target.closest(selector);
     if (!hovered || hovered === active) return;

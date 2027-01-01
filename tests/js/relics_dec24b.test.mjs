@@ -33,6 +33,8 @@ const KEYS = [
   "rapid_morph",
   "rapid_morph+instant_morph",
   "super_metamorphosis",
+  "super_metamorphosis+fusion_gate",
+  "fusion_gate+super_metamorphosis",
   "instant_morph",
   "regenerating_limbs",
   "gun",
@@ -221,6 +223,26 @@ describe("Second set of Dec 24 relics in the core", () => {
 
   it("Super Metamorphosis: +500, and GY monsters equipped with their full original ATK", () => {
     expect(swordsman("super_metamorphosis")).toEqual([[1800 + 500 + 1100], 0]);
+  });
+
+  // Discord, Dec 30 (the user: yes): with Fusion Gate the 1 Tribute may be any monster, not only a listed Fusion Material.
+  it.each([
+    "super_metamorphosis+fusion_gate",
+    "fusion_gate+super_metamorphosis",
+  ])("%s: any monster is the 1 Tribute", (key) => {
+    const byBattleOx = (relics) => {
+      play(relics, {
+        deck: fill(KURIBOH),
+        extra: [FLAME_SWORDSMAN],
+        setup: onField(BATTLE_OX),
+        turns: 1,
+        plan: tributeFusion,
+      });
+      return mine(FLAME_SWORDSMAN).map((c) => c.attack);
+    };
+    expect(byBattleOx("super_metamorphosis")).toEqual([]);
+    // 1800, both relics' 500, and the Tributed Battle Ox (1700) equipped from the GY.
+    expect(byBattleOx(key)).toEqual([1800 + 500 + 500 + 1700]);
   });
 
   // Discord, Dec 29: the game froze. Its script destroys it once anything is equipped, and each equip was destroyed in its

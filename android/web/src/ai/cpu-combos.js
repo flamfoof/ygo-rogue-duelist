@@ -17,6 +17,11 @@ import { ritualLevelsReady } from "./cpu-card-plans.js";
 // Every card treated as "Harpie Lady" (Harpie Lady 2 and 3 were missing, 2026-11-29).
 // EDOPro card type bit TYPE_TOKEN (constant.lua).
 const TYPE_TOKEN = 0x4000;
+// Monarchs whose Tribute Summon effect must hit a monster, their own when there is no other.
+const MUST_HIT_MONARCHS = new Set([
+  "Zaborg the Thunder Monarch",
+  "Caius the Shadow Monarch",
+]);
 const HARPIES = new Set([
   "Harpie Lady",
   "Harpie Lady 1",
@@ -634,6 +639,8 @@ export function comboPlanner(x) {
     for (const card of hand) {
       const need = tributes(card);
       if (!need || !normalSummonable(card)) continue;
+      // Flag ace3e651: Gilasaurus paid for a Zaborg that had only itself to destroy.
+      if (!enemy.length && MUST_HIT_MONARCHS.has(name(card))) continue;
       if (need <= own.length) {
         // The bodies are out: Tribute them now, unless better ones would be paid.
         const paid = cheapest().slice(0, need),

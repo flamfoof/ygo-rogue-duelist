@@ -18185,6 +18185,31 @@ dialog:has(.reward-screen)::backdrop {
   flex: none;
 }
 
+.draft-nickname {
+  grid-column: 1/-1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 16px;
+  text-align: center;
+  box-sizing: border-box;
+  color: #ffffff;
+  background: #0b2430;
+  border: 1px solid #bcdff6;
+}
+
+.draft-nickname::placeholder {
+  color: #bcdff6;
+}
+
+.draft-starting-relic {
+  flex: none;
+}
+
+.draft-starting-relic small {
+  color: #bcdff6;
+}
+
 .draft-connect-actions > .start-run {
   min-width: 0;
   width: 100%;
@@ -18329,6 +18354,51 @@ dialog:has(.reward-screen)::backdrop {
 .draft-character-select {
   padding-bottom: calc(12px + var(--safe-bottom));
   box-sizing: border-box;
+}
+
+/* The Elo rating: a plain number at the top right of a duelist's picture. */
+.draft-elo {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(11, 36, 48, 0.8666666667);
+  color: #ffffff;
+  font: 700 16px/1.2 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones: below the "Not ready" label, which is wider in some languages. */
+@media (max-width: 480px) {
+  .tag-player-portrait .draft-elo {
+    top: 34px;
+  }
+}
+/* The new rating and its change on a set's result screen. */
+.draft-elo-change {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-family: Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.draft-elo-change strong {
+  font-size: clamp(40px, 8vw, 72px);
+  line-height: 1;
+}
+
+.draft-elo-change span {
+  font-size: clamp(18px, 3vw, 26px);
+  font-weight: 700;
+  color: #ff8fa3;
+}
+
+.draft-elo-change.up span {
+  color: #7ee0a5;
 }
 
 .draft-character-select .duelist-hero {
@@ -27698,9 +27768,14 @@ body.reward-text-stage-on .floating-chain-control {
 
 /* Card Style (2026-12-25, card-styles.js): one upright card per style, the preview card in each. */
 .cosmetics .card-styles {
-  grid-template-columns: repeat(3, minmax(0, 130px));
+  grid-template-columns: repeat(4, minmax(0, 130px));
 }
 
+@media (max-width: 480px) {
+  .cosmetics .card-styles {
+    grid-template-columns: repeat(2, minmax(0, 130px));
+  }
+}
 .set-card-style .card-style-credit {
   display: block;
   margin: 2px 0 8px;
@@ -32810,6 +32885,10 @@ textarea) {
   :root.rush-cards[data-duel-theme=pixel-art] .duel :is(.zone, .hand > button)[data-frame] > img {
     object-view-box: inset(9.7% 7.8% 29% 7.8%);
   }
+  /* Early OCG cards: the art window, x 14.8-86.8%, y 23-76.8%. */
+  :root.ocg-cards[data-duel-theme=pixel-art] .duel :is(.zone, .hand > button)[data-frame] > img {
+    object-view-box: inset(23.3% 15.1% 24% 15.1%);
+  }
   /* Randomized cards keep a rainbow edge: four solid colours round the frame (their ? marker sits in the art box). */
   :root[data-duel-theme=pixel-art] .duel [data-frame~=random] > img {
     border: 3px solid;
@@ -34649,6 +34728,14 @@ button.start-run.start-run-unlock:disabled {
   background: rgba(58, 11, 11, 0.9411764706);
 }
 
+/* Crush Card Virus and Deck Devastation Virus: the card's picture instead of the hourglass (lasting-traps.js). */
+.lpbar .lasting-trap img {
+  width: 14px;
+  height: 20px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
 .lpbar .final-countdown i {
   font-style: normal;
   font-size: 11px;
@@ -35928,6 +36015,109 @@ html.compatibility-mode .shop-product.shop-deck::before {
   background: var(--ui-accent);
   color: #2a1600;
   font-weight: bold;
+}
+
+/* The teammate's cards in the Tag deck editor (partner-cards.js): a blue layer where the player's own cards outside the Deck
+   have a dark one (_28-deck-filters.scss), and the trade mark in the ★ button's place, lit once the card is requested. */
+.draft-card-scroll .cardbtn.partner-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 90, 220, 0.42);
+  pointer-events: none;
+}
+
+/* Requested: no larger like a card in the Deck, and no filter on the picture, which would lift it above the blue layer. */
+.draft-card-scroll .cardbtn.partner-card.selected {
+  scale: none;
+}
+
+.draft-card-scroll .cardbtn.partner-card.selected > img {
+  outline: 3px solid #7fc4ff;
+  outline-offset: -3px;
+  filter: none;
+}
+
+.cardbtn .card-mark.trade-mark {
+  border-color: #7fc4ff;
+  color: #bfe2ff;
+  background: rgba(7, 38, 77, 0.9333333333);
+}
+
+.cardbtn .card-mark.trade-mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cardbtn.partner-card.selected .trade-mark {
+  background: #7fc4ff;
+  border-color: #ffffff;
+  color: #06203f;
+  box-shadow: 0 0 8px #7fc4ff;
+}
+
+/* Text over the art, outlined in white: "Card Requested" for as long as a copy is, "Partner’s Card" on one that is not while
+   the mouse, the controller or the keyboard is on it. It follows the tile's width, which starts at 58px on an upright phone. */
+.cardbtn.partner-card .partner-label {
+  position: absolute;
+  z-index: 3;
+  top: 42%;
+  left: 0;
+  right: 0;
+  display: none;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.cardbtn.partner-card .partner-label em {
+  /* Shadows on every side: older WebViews draw -webkit-text-stroke over the letters, whatever paint-order says. */
+  --stroke: max(1px, 1.6cqw);
+  display: block;
+  padding: 0 1px;
+  color: #000000;
+  font: 900 max(9px, 15cqw)/1.1 Arial, sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-shadow: var(--stroke) 0 0 #ffffff, calc(-1 * var(--stroke)) 0 0 #ffffff, 0 var(--stroke) 0 #ffffff, 0 calc(-1 * var(--stroke)) 0 #ffffff, var(--stroke) var(--stroke) 0 #ffffff, calc(-1 * var(--stroke)) var(--stroke) 0 #ffffff, var(--stroke) calc(-1 * var(--stroke)) 0 #ffffff, calc(-1 * var(--stroke)) calc(-1 * var(--stroke)) 0 #ffffff;
+}
+
+.cardbtn.partner-card .partner-label.asked em {
+  color: #c00010;
+}
+
+.cardbtn.partner-card.selected .partner-label.asked,
+.cardbtn.partner-card:not(.selected):is([data-pad-focus], :focus-visible) .partner-label.owner {
+  display: block;
+}
+
+/* Not .mouse-card-hover: mouse-details.js takes that off when a tap's redraw scrolls the grid back to its place. While a
+   controller is in use, only its own card counts, not the one an idle mouse was left on. */
+@media (hover: hover) {
+  :root:not(.pad-active) .cardbtn.partner-card:not(.selected):hover .partner-label.owner {
+    display: block;
+  }
+}
+/* How many of this player's cards the teammate asked for, in the Trade button's corner so the button keeps its width. */
+button.tag-trade-vote {
+  position: relative;
+}
+
+.trade-request-count {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #0b4a94;
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
 }
 
 /* ★ Marked Yes and ? Randomized only in the search window (user, 2026-11-20), drawn like the effect icons. */
@@ -45665,6 +45855,14 @@ textarea) {
   clip-path: polygon(0 0, 83% 0, 90% 7%, 100% 7%, 100% 100%, 0 100%);
   -webkit-mask-image: linear-gradient(#000 60%, transparent 80%);
   mask-image: linear-gradient(#000 60%, transparent 80%);
+}
+
+/* Early OCG cards: the glow around their taller art window (ocg-card-art.js). */
+.ocg-cards .shiny-foil > b::before {
+  top: 23%;
+  left: 14.8%;
+  width: 72%;
+  height: 53.8%;
 }
 
 .shiny-foil > b::after {

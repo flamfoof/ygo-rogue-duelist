@@ -23,10 +23,16 @@ globalThis.Blockly = createRequire(import.meta.url)(
   path.join(ROOT, "mod-maker/vendor/blockly/blockly_compressed.js"),
 );
 
-// {game, editor, studio, edopro, text, schemas}: the Maker's modules with the game's data in them.
+// {game, store, editor, studio, edopro, text, families}: the Maker's modules with the game's data in them.
 export async function loadMaker() {
   const game = JSON.parse(
     fs.readFileSync(path.join(ROOT, "mod-maker/data/game-data.json"), "utf8"),
+  );
+  const familyList = JSON.parse(
+    fs.readFileSync(
+      path.join(ROOT, "mod-maker/data/block-families.json"),
+      "utf8",
+    ),
   );
   const store = await import("../../../mod-maker/store.js");
   store.project.files = {
@@ -36,12 +42,13 @@ export async function loadMaker() {
   store.project.assets = {};
   const schemas = await import("../../../mod-maker/schemas.js");
   schemas.setGame(game);
-  const [editor, studio, edopro, text] = await Promise.all([
+  const [editor, studio, edopro, text, families] = await Promise.all([
     import("../../../mod-maker/blocks-editor.js"),
     import("../../../mod-maker/card-studio.js"),
     import("../../../mod-maker/edopro.js"),
     import("../../../mod-maker/mod-block-text.js"),
+    import("../../../mod-maker/block-families.js"),
   ]);
-  editor.setupBlocks(game);
-  return { game, store, editor, studio, edopro, text };
+  editor.setupBlocks(game, familyList);
+  return { game, store, editor, studio, edopro, text, families };
 }

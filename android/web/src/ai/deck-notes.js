@@ -13,6 +13,7 @@ const TYPE_MONSTER = 0x1,
   TYPE_RITUAL = 0x80;
 const TYPE_SPELL = 0x2,
   TYPE_NORMAL = 0x10,
+  TYPE_EFFECT = 0x20,
   TYPE_EQUIP = 0x40000,
   TYPE_FIELD = 0x80000;
 const FACEUP_ATTACK = 0x1;
@@ -66,6 +67,34 @@ const SMALL_EQUIPS = {
   "Power of Kaishin": 300,
   "Stim-Pack": 700,
 };
+// The Equip Spells for one Type that give 300 ATK and DEF.
+const TYPE_WEAPON_BONUS = 300;
+const TYPE_WEAPONS = new Set([
+  "Silver Bow and Arrow",
+  "Legendary Sword",
+  "Beast Fangs",
+  "Book of Secret Arts",
+  "Dragon Treasure",
+  "Dark Energy",
+  "Violet Crystal",
+  "Laser Cannon Armor",
+  "Electro-Whip",
+  "Vile Germs",
+  "Power of Kaishin",
+  "Raise Body Heat",
+  "Machine Conversion Factory",
+  "Mystical Moon",
+  "Follow Wind",
+]);
+// A Normal Monster weaker than this is not worth half our LP while they are high (Solemn Judgment).
+const SOLEMN_WORTHY_ATTACK = 1900;
+const SOLEMN_HIGH_LP = 4000;
+// A direct attack that costs at most this share of our LP can go through while a stronger attacker still waits.
+const SMALL_HIT_SHARE = 0.25;
+// ATK divided by this only breaks ties between target scores.
+const ATTACK_TIE_BREAK = 100;
+// Bounce effects that let the CPU choose the monster.
+const BOUNCES = new Set(["Hane-Hane", "Penguin Soldier"]);
 const FUSILIER = "Fusilier Dragon, the Dual-Mode Beast";
 // Spells that target a monster to turn it or stop it; Frontier Wiseman negates and destroys them when that is a Warrior.
 const TARGETING_SPELLS = new Set([
@@ -412,6 +441,77 @@ export function deckNotes(board) {
     [...q(p, L.GRAVE), ...back].some(
       (x) => x && name(x) === cardName && activatedThisTurn(e, p, x.code),
     );
+  const links = () => (e.activeChain || []).filter((x) => !x.inactive);
+  // The CPU goes first on turn 2 of the engine when it starts the Duel: no attack is allowed then.
+  const noAttackYet = () =>
+    e.turn <= 1 || (e.aiModifiers?.firstPlayer === 1 && e.turn === 2);
+  // Their Normal Summon of a plain, small monster (flag 7d0ff474: 4000 LP for a 1500 ATK Dragon).
+  const plainSummon = () => {
+    if (e.chainDepth || e.lp[p] <= SOLEMN_HIGH_LP) return false;
+    const summoned = enemy.filter((x) =>
+      (e.lastSummoned || []).some((card) => same(x, card)),
+    );
+    return (
+      summoned.length > 0 &&
+      summoned.every(
+        (x) =>
+          face(x) &&
+          !!(data(x).type & TYPE_NORMAL) &&
+          atk(x) < SOLEMN_WORTHY_ATTACK,
+      ) &&
+      enemy.reduce((sum, x) => sum + atk(x), 0) < e.lp[p]
+    );
+  };
+  // Their small Equip Spell that changes no battle against the monsters we have (flag 32e617df: Mystical Space Typhoon on
+  // Silver Bow and Arrow).
+  const harmlessWeapon = () => {
+    const link = links().at(-1);
+    if (link?.player !== 1 - p || !TYPE_WEAPONS.has(e.name(link.code)))
+      return false;
+    const worn = enemy.find((x) =>
+      (link.targets || []).some((target) => same(x, target)),
+    );
+    if (!worn || atk(worn) + TYPE_WEAPON_BONUS >= e.lp[p]) return false;
+    return own.every((x) => {
+      const stat =
+        !face(x) || !(x.position & FACEUP_ATTACK) ? (x.defense ?? 0) : atk(x);
+      return stat < atk(worn) || stat > atk(worn) + TYPE_WEAPON_BONUS;
+    });
+  };
+  // A small direct attack while a stronger attacker still waits (flag 55d630a7: Book of Moon on a 900 ATK Mask of Darkness
+  // with D.D. Warrior Lady to come).
+  const smallHitFirst = () => {
+    const attacker = enemy.find((x) => same(x, e.attackCard));
+    if (e.player === p || !attacker || e.attackTarget || own.length)
+      return false;
+    return (
+      atk(attacker) <= e.lp[p] * SMALL_HIT_SHARE &&
+      enemy.some(
+        (x) =>
+          face(x) &&
+          !!(x.position & FACEUP_ATTACK) &&
+          !x.attack_disabled &&
+          !(x.attack_count > 0) &&
+          atk(x) > atk(attacker),
+      )
+    );
+  };
+  // Every Ritual Monster in the hand has no effect and loses to their strongest monster in either position (flag 1b1cf38f:
+  // three cards for a 1900 ATK Dokurorider facing 2300).
+  const ritualLoses = () => {
+    const rituals = hand.filter(
+      (x) => isMonster(x) && !!(data(x).type & TYPE_RITUAL),
+    );
+    const threat = Math.max(0, ...enemy.filter(face).map((x) => atk(x)));
+    return (
+      rituals.length > 0 &&
+      rituals.every(
+        (x) =>
+          !(data(x).type & TYPE_EFFECT) &&
+          Math.max(data(x).attack ?? 0, data(x).defense ?? 0) < threat,
+      )
+    );
+  };
   // Score for activating `c`, or undefined when the notes say nothing about it now.
   function activation(c, chain) {
     const cardName = name(c);
@@ -428,6 +528,37 @@ export function deckNotes(board) {
       on("fieldLeavesAnyway") &&
       theirBack.some(leavesAnyway) &&
       theirBack.every(leavesAnyway)
+    )
+      return NO;
+    if (cardName === "Overpowering Eye" && on("noAttackYet") && noAttackYet())
+      return NO;
+    if (
+      cardName === "Solemn Judgment" &&
+      chain &&
+      on("solemnKeepsLp") &&
+      plainSummon()
+    )
+      return NO;
+    if (
+      chain &&
+      BACK_ROW_REMOVAL.includes(cardName) &&
+      on("harmlessWeapon") &&
+      harmlessWeapon()
+    )
+      return NO;
+    if (
+      cardName === "Book of Moon" &&
+      chain &&
+      on("smallHitFirst") &&
+      smallHitFirst()
+    )
+      return NO;
+    if (
+      !chain &&
+      data(c).type & TYPE_SPELL &&
+      data(c).type & TYPE_RITUAL &&
+      on("ritualLoses") &&
+      ritualLoses()
     )
       return NO;
     if (
@@ -574,6 +705,26 @@ export function deckNotes(board) {
       on("penguinStopsAttackers")
     )
       return STILL_ATTACKS;
+    // A Spirit that has attacked goes back to the hand by itself (Discord, Dec 30: Hane-Hane on Asura Priest).
+    if (
+      BOUNCES.has(effectName) &&
+      cand.location === L.MZONE &&
+      cand.controller !== p &&
+      cand.attack_count > 0 &&
+      own.every((x) => name(x) === effectName) &&
+      on("spiritsLeave") &&
+      e.spiritReturns?.(cand)
+    )
+      return LAST_PICK;
+    // Two monsters of equal worth: the discard goes for the one with more ATK (flag 2f661ec6: Yellow Gadget over Drillago).
+    if (
+      effectName === "Tribute to the Doomed" &&
+      cand.location === L.MZONE &&
+      cand.controller !== p &&
+      face(cand) &&
+      on("doomedByAttack")
+    )
+      return atk(cand) / ATTACK_TIE_BREAK;
     if (
       BLAST_REVIVALS.includes(effectName) &&
       cand.location === L.GRAVE &&

@@ -104,6 +104,110 @@
   color: #2a1600;
   font-weight: bold;
 }
+/* The teammate's cards in the Tag deck editor (partner-cards.js): a blue layer where the player's own cards outside the Deck
+   have a dark one (_28-deck-filters.scss), and the trade mark in the ★ button's place, lit once the card is requested. */
+.draft-card-scroll .cardbtn.partner-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 90, 220, 0.42);
+  pointer-events: none;
+}
+/* Requested: no larger like a card in the Deck, and no filter on the picture, which would lift it above the blue layer. */
+.draft-card-scroll .cardbtn.partner-card.selected {
+  scale: none;
+}
+.draft-card-scroll .cardbtn.partner-card.selected > img {
+  outline: 3px solid #7fc4ff;
+  outline-offset: -3px;
+  filter: none;
+}
+.cardbtn .card-mark.trade-mark {
+  border-color: #7fc4ff;
+  color: #bfe2ff;
+  background: #07264dee;
+}
+.cardbtn .card-mark.trade-mark svg {
+  width: 14px;
+  height: 14px;
+}
+.cardbtn.partner-card.selected .trade-mark {
+  background: #7fc4ff;
+  border-color: #ffffff;
+  color: #06203f;
+  box-shadow: 0 0 8px #7fc4ff;
+}
+/* Text over the art, outlined in white: "Card Requested" for as long as a copy is, "Partner’s Card" on one that is not while
+   the mouse, the controller or the keyboard is on it. It follows the tile's width, which starts at 58px on an upright phone. */
+.cardbtn.partner-card .partner-label {
+  position: absolute;
+  z-index: 3;
+  top: 42%;
+  left: 0;
+  right: 0;
+  display: none;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+  container-type: inline-size;
+}
+.cardbtn.partner-card .partner-label em {
+  /* Shadows on every side: older WebViews draw -webkit-text-stroke over the letters, whatever paint-order says. */
+  --stroke: max(1px, 1.6cqw);
+  display: block;
+  padding: 0 1px;
+  color: #000000;
+  font:
+    900 max(9px, 15cqw) / 1.1 Arial,
+    sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-shadow:
+    var(--stroke) 0 0 #ffffff,
+    calc(-1 * var(--stroke)) 0 0 #ffffff,
+    0 var(--stroke) 0 #ffffff,
+    0 calc(-1 * var(--stroke)) 0 #ffffff,
+    var(--stroke) var(--stroke) 0 #ffffff,
+    calc(-1 * var(--stroke)) var(--stroke) 0 #ffffff,
+    var(--stroke) calc(-1 * var(--stroke)) 0 #ffffff,
+    calc(-1 * var(--stroke)) calc(-1 * var(--stroke)) 0 #ffffff;
+}
+.cardbtn.partner-card .partner-label.asked em {
+  color: #c00010;
+}
+.cardbtn.partner-card.selected .partner-label.asked,
+.cardbtn.partner-card:not(.selected):is([data-pad-focus], :focus-visible)
+  .partner-label.owner {
+  display: block;
+}
+/* Not .mouse-card-hover: mouse-details.js takes that off when a tap's redraw scrolls the grid back to its place. While a
+   controller is in use, only its own card counts, not the one an idle mouse was left on. */
+@media (hover: hover) {
+  :root:not(.pad-active)
+    .cardbtn.partner-card:not(.selected):hover
+    .partner-label.owner {
+    display: block;
+  }
+}
+/* How many of this player's cards the teammate asked for, in the Trade button's corner so the button keeps its width. */
+button.tag-trade-vote {
+  position: relative;
+}
+.trade-request-count {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #0b4a94;
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 15px;
+  text-align: center;
+}
 /* ★ Marked Yes and ? Randomized only in the search window (user, 2026-11-20), drawn like the effect icons. */
 .effect-icon-grid .search-flag span {
   display: block;

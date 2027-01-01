@@ -6,7 +6,7 @@ const resources = vi.hoisted(() => ({ load: null }));
 vi.mock("../../android/web/src/engine/engine.js", () => ({
   loadDuelResources: () => resources.load(),
 }));
-const { DuelSupply } =
+const { BLOCKED, DuelSupply, UPDATED } =
   await import("../../android/web/src/idle-bets/idle-bets-library.js");
 
 const DECKS = {
@@ -132,5 +132,29 @@ it("says why when the start data cannot be sent", async () => {
   await vi.advanceTimersByTimeAsync(3000);
   await duel;
   expect(supply.failed).toContain("could not be cloned");
+  supply.close();
+});
+
+// The browser gives no reason when a worker's file does not load.
+class MissingWorker {
+  constructor() {
+    setTimeout(() => this.onerror?.({}), 0);
+  }
+  terminate() {
+    this.onerror = null;
+  }
+}
+it.each([
+  ["asks to reload when the site has a newer version", "9.9.9", UPDATED],
+  ["names a possible blocker when the site did not change", null, BLOCKED],
+])("%s", async (_, version, message) => {
+  vi.stubGlobal("Worker", MissingWorker);
+  vi.stubGlobal("fetch", async () => ({ json: async () => ({ version }) }));
+  const supply = newSupply();
+  void supply.start();
+  const duel = expect(supply.take()).rejects.toMatchObject({ failed: true });
+  await vi.advanceTimersByTimeAsync(1000);
+  await duel;
+  expect(supply.failed).toBe(message);
   supply.close();
 });

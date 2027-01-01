@@ -411,6 +411,7 @@ def settings(saved=None):
         ),
         reduceMotion=bool(saved.get("reduceMotion", False)),
         legacyAnimations=bool(saved.get("legacyAnimations", False)),
+        randomizedCards=bool(saved.get("randomizedCards", True)),
         japaneseNames=bool(saved.get("japaneseNames", False)),
         duelMusic=(
             lambda v: (
@@ -517,10 +518,10 @@ def settings(saved=None):
         cpuDelay=bounded("cpuDelay", 0, 0, 1000),
         sleeve=sleeve_setting(saved.get("sleeve")),
         sleeveUnlockedFirst=bool(saved.get("sleeveUnlockedFirst", False)),
-        # Cosmetics › Card Style (2026-12-25; "rush" 2026-12-29).
+        # Cosmetics › Card Style (2026-12-25; "rush" 2026-12-29, "ocg" 2026-12-30).
         cardStyle=(
             saved.get("cardStyle")
-            if saved.get("cardStyle") in ("anime", "rush")
+            if saved.get("cardStyle") in ("anime", "rush", "ocg")
             else "standard"
         ),
         characterSettings=character_settings(saved.get("characterSettings")),
@@ -1032,6 +1033,12 @@ def merge_room_profile(incoming, current=None):
     ]
     if seen:
         merged["online_seen"] = seen[-ONLINE_SEEN_MAX:]
+    if incoming.get("draft_rating") or current.get("draft_rating"):
+        import draft_rating
+
+        merged["draft_rating"] = draft_rating.merge(
+            incoming.get("draft_rating"), current.get("draft_rating")
+        )
     rows = incoming.get("run_history")
     old = current.get("run_history")
     if isinstance(rows, list) and isinstance(old, list):

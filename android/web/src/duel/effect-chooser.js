@@ -610,6 +610,16 @@ export function procedureChoices(options, ctx) {
     return { own: false, source: "", text: "" };
   });
 }
+// Descriptions from here on name the relic that gives a summon procedure (passives.py RELIC_SUMMON).
+const RELIC_SUMMON = 1870000000;
+/** The ways to Summon when the card is not known any more (the duel was reopened at the question): the relics still name
+ *  themselves. Null when no option is a relic's summon procedure. */
+export function relicSummonWays(options, ctx) {
+  const byRelic = (options || []).some(
+    (desc) => Number(desc) >= RELIC_SUMMON && ctx.granted?.(desc)?.length === 1,
+  );
+  return byRelic ? procedureChoices(options, ctx) : null;
+}
 // How well a relic text (one that Special Summons) fits a card: +5 its quoted name, +2 per matching Type, +1 Attribute,
 // +2 Fusion/Ritual frame, +1 for a satisfied "Level N or higher/lower"; 0 when it cannot apply.
 export function relicFit(

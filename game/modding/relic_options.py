@@ -64,6 +64,24 @@ _EVENT_CODES = {
     "searched_from_deck": "EVENT_TO_HAND",
     "lp_paid": "EVENT_PAY_LPCOST",
     "used_as_material": "EVENT_BE_MATERIAL",
+    "attack_declared_on": "EVENT_ATTACK_ANNOUNCE",
+    "cards_drawn": "EVENT_DRAW",
+}
+# The same for a moment whose event depends on one of its settings: block -> (setting, value -> events).
+_EVENT_CODES_BY = {
+    "yours_destroys": (
+        "by",
+        {"battle": ["EVENT_BATTLE_DESTROYED"], "effect": ["EVENT_DESTROYED"]},
+    ),
+    "lp_moves": (
+        "what",
+        {
+            "gain": ["EVENT_RECOVER"],
+            "damage": ["EVENT_DAMAGE"],
+            "battle": ["EVENT_DAMAGE"],
+            "effect": ["EVENT_DAMAGE"],
+        },
+    ),
 }
 _MONSTER = {"kind": "monster"}
 _ST = {"kind": "st"}
@@ -274,14 +292,20 @@ def moment_words(when, words: str) -> str:
 def card_moment(piece, me) -> tuple[list, str]:
     """(event codes, Lua condition) of a card moment block ("If a card is returned to your Deck") in a relic."""
     key = piece["k"]
+    moment = f"Randomizer.RelicMoment({_lua(piece)},e,{me},eg,ep,ev,re,r,rp)"
     if key == "rolled":
         code = "EVENT_TOSS_COIN" if piece["what"] == "coin" else "EVENT_TOSS_DICE"
     elif key == "becomes_target":
         attack = piece["by"] == "attack"
         code = "EVENT_BE_BATTLE_TARGET" if attack else "EVENT_BECOME_TARGET"
+    elif key == "activation_negated":
+        return ["EVENT_CHAIN_NEGATED", "EVENT_CHAIN_DISABLED"], moment
+    elif key in _EVENT_CODES_BY:
+        setting, codes = _EVENT_CODES_BY[key]
+        return codes[piece[setting]], moment
     else:
         code = _EVENT_CODES[key]
-    return [code], f"Randomizer.RelicMoment({_lua(piece)},e,{me},eg,ep,ev,re,r,rp)"
+    return [code], moment
 
 
 # ---- actions that pick cards
