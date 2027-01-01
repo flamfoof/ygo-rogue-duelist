@@ -1210,6 +1210,7 @@ import { installRouteRelicHover } from "./src/campaign/route-relic-hover.js";
 import { runRowMarkup, toggleRunDetails } from "./src/campaign/run-history.js";
 import { installHandDrag, resetHandDrag } from "./src/duel/hand-drag.js";
 import { installHoldToRead, rightClickCard } from "./src/cards/hold-to-read.js";
+import { installPromptTapGuard } from "./src/duel/prompt-tap-guard.js";
 import { restartPress } from "./src/campaign/restart-presses.js";
 import { relicSkipAsks } from "./src/relics/relic-skip.js";
 import {
@@ -12409,6 +12410,7 @@ function renderDuel() {
 
   decorateEffectTargets(app, board.effectTargets);
   decorateCardPicks(app, board.activating);
+  promptTapGuard.drawn(app, promptKey());
 
   const inspection = document.querySelector(".duel>.inspection");
   if (inspection) inspection.scrollTop = inspectionScroll;
@@ -16368,6 +16370,8 @@ const changeScreen = (name, change) =>
     ? withHexagonCurtain({ app, dialog: modal, change })
     : change();
 
+// Before the click router below, so a leftover tap never reaches it.
+const promptTapGuard = installPromptTapGuard();
 // The main click router: finds the button, data-do element or inspect target under the click and passes its data-do value to action().
 document.addEventListener("click", async (e) => {
   if (e.detail > 0 && e.target.closest('[data-do="toggle-chain"]')) return;
