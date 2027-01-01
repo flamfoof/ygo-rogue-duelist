@@ -8103,8 +8103,6 @@
  "Shopping": "Kauft ein",
  "{0} coins left after this": "Danach noch {0} Münzen",
  "Last game:": "Letztes Spiel:",
- "for your place,": "für deinen Platz,",
- "for actions": "für Aktionen",
  "Tap an item to choose it. Hold it to read more.": "Tippe zum Auswählen. Halte gedrückt, um mehr zu lesen.",
  "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Verbote und Limits gelten ab dem nächsten Spiel für jedes Deck, auch deins. Tippe eine Karte an, um sie zu lesen.",
  "Ban a card": "Karte verbieten",
@@ -8410,5 +8408,6 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "Während deiner ersten Standby Phase: Ziehe 3 Karten. Überspringe deine nächsten 3 Draw Phasen.",
  "Table Flip": "Tisch umwerfen",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "Einmal pro Duell, wenn 3 oder mehr deiner Karten in einem einzigen Spielzug zerstört wurden: Du kannst 80 % deiner LP zahlen, um alle Karten auf dem Spielfeld zu zerstören.",
- "Back to stock": "Zurück zum Angebot"
+ "Back to stock": "Zurück zum Angebot",
+ "for your place": "für deinen Platz"
 }

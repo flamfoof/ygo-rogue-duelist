@@ -16,7 +16,6 @@ import {
   followOnslaughtDuel,
   updateOnslaughtDuel,
 } from "../../android/web/src/onslaught/onslaught-client.js";
-import { actionCoins } from "../../android/web/src/onslaught/onslaught-coins.js";
 import { HEX_CURSES } from "../../android/web/src/onslaught/onslaught-hex.js";
 import { withinLists } from "../../android/web/src/onslaught/onslaught-lists.js";
 import { listedName } from "../../multiplayer/cloudflare/onslaught-bans.mjs";
@@ -75,8 +74,7 @@ const resources = () =>
 
 const SEATS = [0, 1, 2];
 const PLACE_POINTS = [3, 2, 1];
-const PLACE_COINS = [160, 190, 220];
-const ACTION_LIMIT = 40;
+const PLACE_COINS = [150, 225, 300];
 const TARGET = 9;
 const OWNER_COINS = 30;
 const MAX_STEPS = 3000;
@@ -242,7 +240,6 @@ const stateOf = ({ game }) =>
     game.duel.game,
     game.duel.lifePoints,
     game.duel.sides,
-    game.actions,
     game.actorSeat,
   ]);
 
@@ -443,17 +440,13 @@ async function playGame(match, during) {
   const game = room.game;
   const result = await playDuel(match, during);
   match.played++;
-  const views = match.online()[0].game;
   const expected = expectedScore(result, order, forfeit ?? null);
   match.points = match.points.map((total, s) => total + expected.points[s]);
   expect(room.onslaught.match.points).toEqual(match.points);
   expect(room.games.at(-1).game).toBe(game);
   for (const seat of SEATS) {
-    const actions =
-      seat === forfeit ? 0 : actionCoins(views.actions[order.indexOf(seat)]);
-    expect(actions).toBeLessThanOrEqual(ACTION_LIMIT);
     expect((player(match, seat).gold || 0) - gold[seat]).toBe(
-      inShop(match) ? expected.coins[seat] + actions : 0,
+      inShop(match) ? expected.coins[seat] : 0,
     );
   }
   expect(room.relics).toEqual(relics);

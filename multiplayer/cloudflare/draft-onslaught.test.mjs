@@ -18,7 +18,6 @@ import {
   eliminate,
   endTurn,
 } from "../../android/web/src/onslaught/onslaught-turns.js";
-import { ACTIONS } from "../../android/web/src/onslaught/onslaught-coins.js";
 import { listErrors } from "../../android/web/src/onslaught/onslaught-lists.js";
 import {
   buyItems,
@@ -80,10 +79,10 @@ function duelOf(room, clients) {
       duel.game = eliminate(duel.game, [order.indexOf(seat)]);
     },
     // Every online client reports the same finishing places (room seats).
-    async finish(places, reason = "last-standing", actions) {
+    async finish(places, reason = "last-standing") {
       for (const i of duel.seatsOnline)
         await clients[i].say(
-          duel.frame({ t: "result", places, reason, actions, n: duel.n }),
+          duel.frame({ t: "result", places, reason, n: duel.n }),
         );
     },
   };
@@ -456,13 +455,7 @@ test("the two others can continue without a player whose offline time is used up
   assert.deepEqual(hub.meta.out, []);
 });
 
-// What a client's engine counted for one player (onslaught-actions.js).
-const counted = (counts = {}) => ({
-  ...Object.fromEntries(ACTIONS.map((action) => [action, 0])),
-  ...counts,
-});
-
-test("the shop setting: coins by place and actions, own stocks, buying, rerolls and the time limit", async (t) => {
+test("the shop setting: coins by place, own stocks, buying, rerolls and the time limit", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
   const w = await world(),
     room = await lobby(w, { between: "shop" }),
@@ -470,16 +463,11 @@ test("the shop setting: coins by place and actions, own stocks, buying, rerolls 
   await buildDecks(w, room);
   const clients = await clientsOf(w),
     duel = duelOf(room, clients);
-  // Seat 0: summons 1 and 3 pay 2 + 4. Seat 2 reaches the limit of 40.
-  await duel.finish(places(0, 1, 2), "last-standing", [
-    counted({ summons: 3 }),
-    counted(),
-    counted({ summons: 20, spells: 20, damage: 9000 }),
-  ]);
+  await duel.finish(places(0, 1, 2));
   assert.equal(room.phase, "shopping");
   assert.deepEqual(
     [0, 1, 2].map((i) => wallet(i).gold),
-    [166, 190, 260],
+    [150, 225, 300],
   );
 
   const { record, room: seen } = await w.call(0, "poll");
@@ -492,11 +480,11 @@ test("the shop setting: coins by place and actions, own stocks, buying, rerolls 
   assert.ok(!stock.some(({ kind }) => kind === "relic"), "a room without them");
   const cardsBefore = wallet(0).pool.length;
   await w.call(0, "shop-buy", { stockId, items: [single, pack] });
-  assert.equal(wallet(0).gold, 166 - price);
+  assert.equal(wallet(0).gold, 150 - price);
   assert.equal(wallet(0).pool.length, cardsBefore + 10);
   await w.call(0, "shop-buy", { stockId, items: [single] }, 400);
   await w.call(0, "shop-reroll");
-  assert.equal(wallet(0).gold, 156 - price);
+  assert.equal(wallet(0).gold, 140 - price);
   assert.equal(wallet(0).shop.rerollPrice, 20);
   await w.call(0, "shop-buy", { stockId, items: [1] }, 400);
   await w.call(1, "shop-buy", { stockId: "", items: [0] }, 400);
@@ -508,7 +496,7 @@ test("the shop setting: coins by place and actions, own stocks, buying, rerolls 
   t.mock.timers.tick(SHOP_TIME + SHOP_TIME_GRACE);
   await w.registry.alarm();
   assert.equal(room.phase, "drafting");
-  assert.equal(wallet(2).gold, 260, "unspent coins carry over");
+  assert.equal(wallet(2).gold, 300, "unspent coins carry over");
   await buildDecks(w, room);
   assert.equal(room.phase, "duel");
 });

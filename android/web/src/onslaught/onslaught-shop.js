@@ -152,7 +152,7 @@ function playersMarkup({ room }) {
 function earnedMarkup({ room, seat }) {
   const earned = room.games?.at(-1)?.coins?.[seat];
   if (!earned) return "";
-  return `<p class="shop-earned">Last game: <b>+${earned.place}</b> for your place, <b>+${earned.actions}</b> for actions</p>`;
+  return `<p class="shop-earned">Last game: <b>+${earned.place}</b> for your place</p>`;
 }
 
 function nextButton(ui, total) {

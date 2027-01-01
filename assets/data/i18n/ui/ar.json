@@ -8124,8 +8124,6 @@
  "Shopping": "يتسوق",
  "{0} coins left after this": "يتبقى {0} عملة بعد ذلك",
  "Last game:": "اللعبة الأخيرة:",
- "for your place,": "لمركزك،",
- "for actions": "للأفعال",
  "Tap an item to choose it. Hold it to read more.": "انقر على عنصر لاختياره. اضغط مطولًا لقراءة المزيد.",
  "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "يسري الحظر والتحديد على كل مجموعة ابتداءً من اللعبة التالية، ومنها مجموعتك. انقر على بطاقة لقراءتها.",
  "Ban a card": "احظر بطاقة",
@@ -8431,5 +8429,6 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "خلال مرحلة استعدادك الأولى، اسحب 3 بطاقات. تخطَّ مراحل السحب الثلاث التالية لك.",
  "Table Flip": "قلب الطاولة",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "مرة واحدة في كل مبارزة، عندما تُدمَّر 3 بطاقات من بطاقاتك أو أكثر في دور واحد، يمكنك دفع 80% من نقاط حياتك لتدمير جميع البطاقات في الساحة.",
- "Back to stock": "العودة إلى المعروضات"
+ "Back to stock": "العودة إلى المعروضات",
+ "for your place": "لمركزك"
 }

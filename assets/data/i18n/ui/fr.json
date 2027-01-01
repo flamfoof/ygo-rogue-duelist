@@ -8136,8 +8136,6 @@
  "Shopping": "Fait ses achats",
  "{0} coins left after this": "Il restera {0} pièces",
  "Last game:": "Dernière partie :",
- "for your place,": "pour votre place,",
- "for actions": "pour vos actions",
  "Tap an item to choose it. Hold it to read more.": "Touchez un article pour le choisir. Maintenez pour en savoir plus.",
  "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Interdictions et limites valent pour tous les Decks dès la prochaine partie, le vôtre aussi. Touchez une carte pour la lire.",
  "Ban a card": "Interdire une carte",
@@ -8443,5 +8441,6 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "Durant votre première Standby Phase : Piochez 3 cartes. Sautez vos 3 prochaines Draw Phases.",
  "Table Flip": "Table Renversée",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "Une fois par Duel, lorsque 3 de vos cartes ou plus ont été détruites au cours d'un seul tour : Vous pouvez payer 80% de vos LP pour détruire toutes les cartes sur le Terrain.",
- "Back to stock": "Retour aux articles"
+ "Back to stock": "Retour aux articles",
+ "for your place": "pour votre place"
 }

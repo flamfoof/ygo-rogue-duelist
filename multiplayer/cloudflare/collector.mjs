@@ -2395,14 +2395,13 @@ export class DraftRegistry extends CollectorRegistry {
     const agreed = cleanResult(report);
     if (!agreed) return;
     const { forfeit } = room.onslaught;
-    const { actions, ...result } =
-      forfeit == null ? agreed : withForfeit(agreed, forfeit);
+    const result = forfeit == null ? agreed : withForfeit(agreed, forfeit);
     room.turn = report.turns;
     if (room.onslaught.between === "shop") {
-      result.coins = gameCoins({ ...result, actions });
-      for (const [seat, { place, actions: earned }] of result.coins.entries()) {
+      result.coins = gameCoins(result);
+      for (const [seat, { place }] of result.coins.entries()) {
         const player = this.data.players[room.players[seat]];
-        player.gold = (player.gold || 0) + place + earned;
+        player.gold = (player.gold || 0) + place;
       }
     }
     room.games ??= [];

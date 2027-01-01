@@ -46753,18 +46753,6 @@
  },
  {
   "group": "ui",
-  "en": "for your place,",
-  "kind": "exact",
-  "ctx": "between three-player online games: rewards screen, shop, ban list"
- },
- {
-  "group": "ui",
-  "en": "for actions",
-  "kind": "exact",
-  "ctx": "between three-player online games: rewards screen, shop, ban list"
- },
- {
-  "group": "ui",
   "en": "Tap an item to choose it. Hold it to read more.",
   "kind": "exact",
   "ctx": "between three-player online games: rewards screen, shop, ban list"
@@ -48434,6 +48422,12 @@
  {
   "group": "ui",
   "en": "Back to stock",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "for your place",
   "kind": "exact",
   "ctx": "between three-player online games: rewards screen, shop, ban list"
  }

@@ -8113,8 +8113,6 @@
  "Shopping": "Berbelanja",
  "{0} coins left after this": "Sisa {0} koin setelah ini",
  "Last game:": "Permainan terakhir:",
- "for your place,": "untuk peringkatmu,",
- "for actions": "untuk aksi",
  "Tap an item to choose it. Hold it to read more.": "Ketuk item untuk memilih. Tahan untuk membaca detail.",
  "Bans and limits apply to every Deck from the next game on, yours too. Tap a card to read it.": "Larangan dan batas berlaku untuk semua Deck mulai permainan berikutnya, termasuk milikmu. Ketuk kartu untuk membacanya.",
  "Ban a card": "Larang kartu",
@@ -8420,5 +8418,6 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "Selama Fase Siaga pertama Anda: Tarik 3 kartu. Lewati 3 Fase Tarik Anda berikutnya.",
  "Table Flip": "Balik Meja",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "Sekali per Duel, ketika 3 kartu Anda atau lebih telah dihancurkan dalam satu giliran: Anda dapat membayar 80% LP Anda untuk menghancurkan semua kartu di arena.",
- "Back to stock": "Kembali ke barang"
+ "Back to stock": "Kembali ke barang",
+ "for your place": "untuk peringkatmu"
 }
