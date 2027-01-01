@@ -151,6 +151,10 @@ import {
   listingFields,
   RoomBrowser,
 } from "../multiplayer/room-list.js";
+import {
+  closeOutEditor,
+  pressInOutEditor,
+} from "../onslaught/onslaught-out-editor.js";
 import { syncOnlineChat, chatSlot } from "../multiplayer/online-chat.js";
 import {
   draftStarter,
@@ -195,6 +199,8 @@ const REQUEST_TIMEOUT_MS = 15000;
 const DRAG_START_PX = 8;
 // Main Deck minimum of a full deck (outside the draft loop and from the third draft on).
 const FULL_DECK_MIN = 40;
+// What each draft adds to the minimum until then (draft-pool.mjs DECK_MINIMUM_STEP).
+const DECK_MIN_STEP = 10;
 // Wins the goal grows by when every player votes to continue the match.
 const GOAL_STEP = 3;
 const esc = (value) =>
@@ -389,7 +395,8 @@ export class DraftUI extends CollectorUI {
       this.onResize = () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
-          if (this.alive && this.mode === "editor") this.checkDeckSplit();
+          if (this.alive && (this.mode === "editor" || this.outEditor))
+            this.checkDeckSplit();
         }, RESIZE_DEBOUNCE_MS);
       };
       window.addEventListener("resize", this.onResize, { passive: true });
@@ -416,9 +423,19 @@ export class DraftUI extends CollectorUI {
   roomCards() {
     return [...this.content.cards, ...this.ownCards()];
   }
-  // Smallest Main Deck allowed this round (the room says; 40 outside the draft loop).
+  // Smallest Main Deck allowed this round (the room says; 40 outside the draft loop). A player who is out of the duel
+  // already builds for the next round.
   minDeck() {
-    return this.room?.loop ? this.room.minDeck || FULL_DECK_MIN : FULL_DECK_MIN;
+    if (!this.room?.loop) return FULL_DECK_MIN;
+    const min = this.room.minDeck || FULL_DECK_MIN;
+    return this.outEditor ? Math.min(FULL_DECK_MIN, min + DECK_MIN_STEP) : min;
+  }
+  // Where the deck editor is drawn.
+  get editorRoot() {
+    return this.outEditor || this.root;
+  }
+  press(action, element) {
+    if (!pressInOutEditor(this, action, element)) super.press(action, element);
   }
   // Deck-building time (tournament rule room.deckTime): a clock over every screen of the draft (boosters, editor, lobby).
   // At 0:00 the client readies itself with its deck, filled up from the pool where it is short (autoDraftDeck); the
@@ -1122,6 +1139,7 @@ export class DraftUI extends CollectorUI {
   // Handles every Worker answer { room, seat, record, now }: stores the room, links the hub, and shows the screen that fits room.phase.
   // result.now is the Worker clock, used (serverOffset) to judge who is connected.
   async accept(result) {
+    if (result.room?.phase !== "duel") closeOutEditor(this);
     // A three-player match names its winners, not one winner: the screens here read room.winner.
     const winners = result.room?.onslaught?.match.winners;
     if (winners?.length)
@@ -2030,6 +2048,7 @@ export class DraftUI extends CollectorUI {
   // Closes the pack screen and the resize listener on top of CollectorUI.destroy().
   destroy() {
     super.destroy();
+    closeOutEditor(this);
     this.closePacks?.();
     this.closePacks = null;
     if (this.onResize) window.removeEventListener("resize", this.onResize);
@@ -2096,11 +2115,23 @@ export class DraftUI extends CollectorUI {
   }
   // Redraws the editor when the window width crosses the split-view threshold.
   checkDeckSplit() {
-    if (updateDeckSplit(this, this.root.querySelector(".draft-online-scroll")))
+    if (
+      updateDeckSplit(
+        this,
+        this.editorRoot.querySelector(".draft-online-scroll"),
+      )
+    )
       this.renderEditor();
   }
   // The deck editor between duels (shared pieces in deck-editor-view.js).
   renderEditor() {
+    const root = this.editorRoot,
+      // The arrow leads back to the shop or the duel; otherwise it says that the player is ready.
+      returnTo = this.outEditor
+        ? "duel"
+        : this.room?.phase === "shopping"
+          ? "shop"
+          : null;
     const pool = this.duelist.pool,
       picked = (this.picked ||= this.pickedFromDeck()),
       run = this.deckRun(),
@@ -2134,23 +2165,23 @@ export class DraftUI extends CollectorUI {
         attrs: 'data-collector="toggle"',
         extra: cardLimitMark(this, this.listedName(pool[i])),
       });
-    const scroller = this.root.querySelector(".draft-online-scroll"),
+    const scroller = root.querySelector(".draft-online-scroll"),
       keep = scroller ? saveDeckScroll(scroller) : null;
-    this.root.innerHTML = `<div class="page draft-deck-page"><header><h2>Draft Duels</h2>${chatSlot()}<div class="tools">${button("Back", "back")}</div></header><div class="scroll draft-scroll draft-online-scroll"><div class="draft-summary"><div><p class="draft-count">${main} / ${min}+ minimum main ${deckKindsMarkup(
+    root.innerHTML = `<div class="page draft-deck-page"><header><h2>Draft Duels</h2>${this.outEditor ? "" : chatSlot()}<div class="tools">${button("Back", "back")}</div></header><div class="scroll draft-scroll draft-online-scroll"><div class="draft-summary"><div><p class="draft-count">${main} / ${min}+ minimum main ${deckKindsMarkup(
       picked
         .map((i) => lookup(pool[i]))
         .filter((c) => c && !isExtraDeckCard(c))
         .map((c) => Number(c.data.type)),
-    )} · ${extraDeckMarkup(extra)}${/* 50K survey, Dec 10: Attribute/Type counts as in solo */ deckTraitsLine(picked.map((i) => lookup(pool[i])).filter((card) => card && !isExtraDeckCard(card)))}</p><p class="draft-inspect-help">Tap to select · Hold to inspect</p>${this.room?.relics?.[this.seat]?.length ? `<div class="draft-editor-relics draft-relic-set">${this.relicIcons(this.seat)}</div>` : ""}</div><button class="tag-choose-opponent draft-next deck-count-arrow" ${this.room?.phase === "shopping" ? `data-collector="home" aria-label="${main}/${min}+ main deck cards — Back to the shop"` : `data-collector="ready-draft" ${ok && this.paired() ? "" : "disabled"} aria-label="${main}/${min}+ main deck cards — Ready for Duel"`}><span><span class="tag-next-label"><strong>${main}/${min}+</strong></span></span></button></div>${deckToolbar(this, { searchKey: DECK_SEARCH, sorts: DRAFT_DECK_SORTS, idPrefix: "draft-online", action: (label, name, attrs) => button(label, name, attrs) })}${deckCardsArea(this, order, picked, cardMarkup, { run: { ...run, card_mods: undefined }, attr: "data-index", extra: 'data-collector="toggle"' })}</div></div>`;
+    )} · ${extraDeckMarkup(extra)}${/* 50K survey, Dec 10: Attribute/Type counts as in solo */ deckTraitsLine(picked.map((i) => lookup(pool[i])).filter((card) => card && !isExtraDeckCard(card)))}</p><p class="draft-inspect-help">Tap to select · Hold to inspect</p>${this.room?.relics?.[this.seat]?.length ? `<div class="draft-editor-relics draft-relic-set">${this.relicIcons(this.seat)}</div>` : ""}</div><button class="tag-choose-opponent draft-next deck-count-arrow" ${returnTo ? `data-collector="home" aria-label="${main}/${min}+ main deck cards — Back to the ${returnTo}"` : `data-collector="ready-draft" ${ok && this.paired() ? "" : "disabled"} aria-label="${main}/${min}+ main deck cards — Ready for Duel"`}><span><span class="tag-next-label"><strong>${main}/${min}+</strong></span></span></button></div>${deckToolbar(this, { searchKey: DECK_SEARCH, sorts: DRAFT_DECK_SORTS, idPrefix: "draft-online", action: (label, name, attrs) => button(label, name, attrs) })}${deckCardsArea(this, order, picked, cardMarkup, { run: { ...run, card_mods: undefined }, attr: "data-index", extra: 'data-collector="toggle"' })}</div></div>`;
     if (keep)
-      restoreDeckScroll(this.root.querySelector(".draft-online-scroll"), keep);
-    wireDeckToolbar(this.root, this, {
+      restoreDeckScroll(root.querySelector(".draft-online-scroll"), keep);
+    wireDeckToolbar(root, this, {
       searchKey: DECK_SEARCH,
       cards: () => pool.map(lookup),
       idPrefix: "draft-online",
       render: () => this.renderEditor(),
     });
-    deckReadyFeedback(this.root, main, min, this);
+    deckReadyFeedback(root, main, min, this);
     this.checkDeckSplit();
   }
   // Adds or removes one pool card. Limits: three copies of a name (Random Pack cards exempt), Fusion Deck 0-15, Main Deck up to 60.
@@ -2229,6 +2260,48 @@ export class DraftUI extends CollectorUI {
       ),
     );
   }
+  // Loads the saved deck into the editor. Filters are cleared once per round.
+  startEditor() {
+    this.picked = this.pickedFromDeck();
+    this.draft = this.deckFromPicked();
+    this.deckOrderKey = null;
+    const round = this.room?.round || 0;
+    if (this.editorRound !== round) {
+      this.editorRound = round;
+      resetDeckFilters(this, DECK_SEARCH, false);
+    }
+  }
+  // The deck editor's own buttons. False for any other.
+  editorAction(action, el) {
+    if (action === "toggle") {
+      if (el.dataset.stackClear)
+        for (const i of el.dataset.stackClear.split(",").map(Number))
+          this.toggleCard(i);
+      else this.toggleCard(+el.dataset.index);
+      this.renderEditor();
+      return true;
+    }
+    if (action === "deck-filter") {
+      this.deckFilter = el.dataset.filter;
+      this.renderEditor();
+      return true;
+    }
+    if (action === "deselect-all") {
+      this.dialog(
+        "Deselect all?",
+        `<p>Take every card out of your deck?</p>${button("Deselect all", "deselect-all-confirm", 'class="primary"')}`,
+      );
+      return true;
+    }
+    if (action === "deselect-all-confirm") {
+      document.querySelector("dialog[open]")?.close();
+      this.picked = [];
+      this.saveDeck();
+      this.renderEditor();
+      return true;
+    }
+    return false;
+  }
   // Every data-collector button lands here. Guards first (both players must be connected, the draft must be running), then the
   // editor actions, the host options, character select, Quick Match, host/join, packs, picking, match end and leaving.
   // Unknown actions go to CollectorUI.action().
@@ -2281,47 +2354,12 @@ export class DraftUI extends CollectorUI {
     )
       throw Error("Wait until both players are ready to open boosters.");
     if (action === "edit") {
-      this.picked = this.pickedFromDeck();
-      this.draft = this.deckFromPicked();
-      this.deckOrderKey = null;
-      const round = this.room?.round || 0;
-      if (this.editorRound !== round) {
-        this.editorRound = round;
-        resetDeckFilters(this, DECK_SEARCH, false);
-      }
+      this.startEditor();
       this.mode = "editor";
       this.render();
       return;
     }
-    if (this.mode === "editor") {
-      if (action === "toggle") {
-        if (el.dataset.stackClear)
-          for (const i of el.dataset.stackClear.split(",").map(Number))
-            this.toggleCard(i);
-        else this.toggleCard(+el.dataset.index);
-        this.renderEditor();
-        return;
-      }
-      if (action === "deck-filter") {
-        this.deckFilter = el.dataset.filter;
-        this.renderEditor();
-        return;
-      }
-      if (action === "deselect-all") {
-        this.dialog(
-          "Deselect all?",
-          `<p>Take every card out of your deck?</p>${button("Deselect all", "deselect-all-confirm", 'class="primary"')}`,
-        );
-        return;
-      }
-      if (action === "deselect-all-confirm") {
-        document.querySelector("dialog[open]")?.close();
-        this.picked = [];
-        this.saveDeck();
-        this.renderEditor();
-        return;
-      }
-    }
+    if (this.mode === "editor" && this.editorAction(action, el)) return;
     if (action === "help") {
       this.dialog(
         "Draft Duels",

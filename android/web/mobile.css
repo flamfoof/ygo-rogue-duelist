@@ -44379,7 +44379,7 @@ button.deck-bar-box.on {
   .draft-deck-page {
     position: relative;
   }
-  #app .draft-deck-page > header {
+  :is(#app, #onslaught-out-editor) .draft-deck-page > header {
     position: absolute;
     top: max(6px, var(--safe-top, 0px));
     right: max(12px, var(--safe-right, 0px));
@@ -44395,7 +44395,7 @@ button.deck-bar-box.on {
     border: 0;
     box-shadow: none;
   }
-  #app .draft-deck-page > header > h2 {
+  :is(#app, #onslaught-out-editor) .draft-deck-page > header > h2 {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -44403,11 +44403,11 @@ button.deck-bar-box.on {
     overflow: hidden;
     clip-path: inset(50%);
   }
-  #app .draft-deck-page > header .tools {
+  :is(#app, #onslaught-out-editor) .draft-deck-page > header .tools {
     flex-wrap: nowrap;
     gap: 5px;
   }
-  #app .draft-deck-page > header button {
+  :is(#app, #onslaught-out-editor) .draft-deck-page > header button {
     width: auto;
     height: 30px;
     min-width: 34px;
@@ -44415,7 +44415,7 @@ button.deck-bar-box.on {
     padding: 0 9px;
     font-size: 12px;
   }
-  #app .draft-deck-page > header button:has(svg, img) {
+  :is(#app, #onslaught-out-editor) .draft-deck-page > header button:has(svg, img) {
     width: 34px;
     padding: 0;
   }
@@ -44521,7 +44521,7 @@ button.deck-bar-box.on {
   }
 }
 @media (max-height: 500px) {
-  #app .draft-deck-page > header button {
+  :is(#app, #onslaught-out-editor) .draft-deck-page > header button {
     height: 26px;
     min-height: 26px !important;
     padding: 0 7px;
@@ -47513,6 +47513,19 @@ img.card-loading {
 }
 #onslaught-players .onslaught-absent button + button {
   margin-left: 8px;
+}
+
+#onslaught-out-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 3100;
+  box-sizing: border-box;
+  padding: var(--screen-top) var(--screen-right) var(--screen-bottom) var(--screen-left);
+  background: radial-gradient(ellipse at 50% 70%, #173846, #06121a 85%);
+}
+#onslaught-out-editor > .page {
+  width: 100%;
+  height: 100%;
 }
 
 body.onslaught-duel .duel .inspection {

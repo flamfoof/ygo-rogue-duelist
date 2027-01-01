@@ -219,22 +219,21 @@ export class CollectorUI {
         this.held = false;
         return;
       }
-      this.enqueue(() =>
-        this.action(
-          el.dataset.collector ||
-            (el.dataset.do === "collector-select" ? "select" : "import"),
-          el,
-        ),
+      this.press(
+        el.dataset.collector ||
+          (el.dataset.do === "collector-select" ? "select" : "import"),
+        el,
       );
     };
     document.addEventListener("click", this.click, true);
     this.down = (e) => {
+      // Only the click that ends a hold is ignored, not the next press.
+      this.held = false;
       const card = e.target.closest(
         "[data-collector=toggle][data-id],[data-collector=prize]",
       );
       if (!card || e.button !== 0) return;
       this.origin = [e.clientX, e.clientY];
-      this.held = false;
       this.hold = setTimeout(() => {
         this.held = true;
         this.inspect(+card.dataset.id);
@@ -252,6 +251,10 @@ export class CollectorUI {
     document.addEventListener("pointermove", this.move);
     document.addEventListener("pointerup", this.cancelHold);
     document.addEventListener("pointercancel", this.cancelHold);
+  }
+  // A button of this screen was pressed.
+  press(action, element) {
+    this.enqueue(() => this.action(action, element));
   }
   // Runs `task` in this screen's action queue and hands back its result or error (Quick Match drivers, quick-match.js).
   queued(task) {

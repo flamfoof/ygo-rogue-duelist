@@ -4,6 +4,9 @@
    Attribute/Type counts; in the split view that row sits over the Collection and the Deck pane starts beside it.
    Colours come from each Look's own button variables. Flat fills and borders only: nothing here adds a filter or a
    shadow to the scrolling card grids. */
+// Where the online deck editor is drawn: the page, or over a running duel (onslaught-out-editor.js).
+$deck-hosts: ":is(#app, #onslaught-out-editor)";
+
 :root {
   --deck-box: 48px;
   --deck-box-gap: clamp(6px, 1.4vw, 20px);
@@ -982,7 +985,7 @@ button.deck-bar-box.on {
   .draft-deck-page {
     position: relative;
   }
-  #app .draft-deck-page > header {
+  #{$deck-hosts} .draft-deck-page > header {
     position: absolute;
     top: max(6px, var(--safe-top, 0px));
     right: max(12px, var(--safe-right, 0px));
@@ -998,7 +1001,7 @@ button.deck-bar-box.on {
     border: 0;
     box-shadow: none;
   }
-  #app .draft-deck-page > header > h2 {
+  #{$deck-hosts} .draft-deck-page > header > h2 {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1006,11 +1009,11 @@ button.deck-bar-box.on {
     overflow: hidden;
     clip-path: inset(50%);
   }
-  #app .draft-deck-page > header .tools {
+  #{$deck-hosts} .draft-deck-page > header .tools {
     flex-wrap: nowrap;
     gap: 5px;
   }
-  #app .draft-deck-page > header button {
+  #{$deck-hosts} .draft-deck-page > header button {
     width: auto;
     height: 30px;
     min-width: 34px;
@@ -1018,7 +1021,7 @@ button.deck-bar-box.on {
     padding: 0 9px;
     font-size: 12px;
   }
-  #app .draft-deck-page > header button:has(svg, img) {
+  #{$deck-hosts} .draft-deck-page > header button:has(svg, img) {
     width: 34px;
     padding: 0;
   }
@@ -1131,7 +1134,7 @@ button.deck-bar-box.on {
   }
 }
 @media (max-height: 500px) {
-  #app .draft-deck-page > header button {
+  #{$deck-hosts} .draft-deck-page > header button {
     height: 26px;
     min-height: 26px !important;
     padding: 0 7px;

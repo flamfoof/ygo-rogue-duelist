@@ -4,6 +4,7 @@
 // Rotating 1v1v1 rooms fill the same two boxes with their own text (draft/rotating-hud.js).
 import { esc } from "../survey/survey-common.js";
 import { activeCurses } from "./onslaught-hex-panel.js";
+import { canEditWhileOut, openOutEditor } from "./onslaught-out-editor.js";
 import { saveControlsMarkup } from "./onslaught-save-controls.js";
 
 const TURNS_ID = "onslaught-turns";
@@ -98,13 +99,23 @@ function turnsMarkup(ui, table, room) {
     ${ui.showTurns ? `<ol class="onslaught-ahead">${table.ahead.map((fight, i) => `<li>Turn ${table.turn + i + 1}: ${fightLine(table, room, fight)}</li>`).join("")}</ol>` : ""}`;
 }
 
+// For a player who is out: something to do until the next game.
+const editButton = (ui) =>
+  canEditWhileOut(ui)
+    ? '<button type="button" class="primary" data-onslaught-edit>Edit deck</button>'
+    : "";
+
 const playersMarkup = (ui, table, room) =>
-  `<ul class="onslaught-life">${lifeLine(ui, table, room)}</ul>${absentPrompts(ui, table, room)}${saveControlsMarkup(room)}`;
+  `<ul class="onslaught-life">${lifeLine(ui, table, room)}</ul>${editButton(ui)}${absentPrompts(ui, table, room)}${saveControlsMarkup(room)}`;
 
 function onClick(ui, event) {
   const relic = event.target.closest("[data-relic]");
   if (relic) {
     ui.inspectRelic(relic.dataset.relic, Number(relic.dataset.seat));
+    return;
+  }
+  if (event.target.closest("[data-onslaught-edit]")) {
+    openOutEditor(ui);
     return;
   }
   const absent = event.target.closest("[data-onslaught-absent]");

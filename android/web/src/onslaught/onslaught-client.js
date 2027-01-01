@@ -11,6 +11,7 @@ import { OnslaughtView } from "./onslaught-view.js";
 import { onslaughtCardList } from "./onslaught-cards.js";
 import { createOnslaughtCore } from "./onslaught-engine-core.js";
 import { drawOnslaughtHud } from "./onslaught-hud.js";
+import { closeOutEditor } from "./onslaught-out-editor.js";
 import { seatName } from "./onslaught-lobby.js";
 
 const DICE_RESULT_MS = 2500;
@@ -235,6 +236,7 @@ function applyEvents(ui, room) {
       return false;
     }
   }
+  if (ui.game.finished) closeOutEditor(ui);
   return true;
 }
 
