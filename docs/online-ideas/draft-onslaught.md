@@ -168,6 +168,26 @@ game first still scores, but nobody can reach the top without winning at least o
 - **Between games.** Everyone keeps their draft pool and picks more. Last place picks first, then second, then first. The
   dice are rolled again for the turn order. Suggested: players tied for a place roll for who picks first.
 
+### Rewards screen for three players
+
+**Decided:** the draft pick screen between games (the default, without the shop) is redesigned for three players, because
+it now shows more relics and packs: 5 of each.
+
+Suggested:
+
+- **One screen without scrolling** on a desktop: relics in one row of 5, packs in one row of 5 below. On phones each row
+  scrolls sideways, and the next tile stays partly visible so it is clear that there is more.
+- **A pick order strip at the top** with the three players in their colors: who has picked, who is picking now, who is next,
+  and the pick timer.
+- **Taken tiles stay in place,** dimmed, with the color and P1, P2 or P3 of the player who took them.
+- **A bar at the bottom** shows your own choice, one relic and one pack, with the Confirm button. It says "Your pick" only
+  when it is your turn. While you wait, you can already mark what you want; if someone takes it, the mark is removed.
+- **Details:** hovering or holding a tile shows the relic's text or what is in the pack, without covering the row.
+- **The last game's result** is one short line: places and points. The full table opens on request.
+- Rooms without relics show only the packs, larger.
+- 1v1 and 2v2 Draft Duels keep today's screen for now. The new layout should take the number of offers and players from the
+  room, so they can use it later.
+
 ### Playing on
 
 **Decided:** after a match is won, the players can continue. Everyone's points go back to 0, and they keep their relics and
@@ -282,7 +302,8 @@ Suggested limits:
 
 How players get the cards is open: as rare cards in the draft packs, or one offered to everyone.
 
-More cards and relics of this kind, including monsters, are in [card-ideas.md](card-ideas.md).
+The Spell and the Trap are now called Time Roulette Reversed and Fairy Ring Detour. They belong to a full set of reversal cards
+with its own story and art, in [hourfae-cards.md](hourfae-cards.md). More ideas are in [card-ideas.md](card-ideas.md).
 
 ## Session rules
 
@@ -515,6 +536,33 @@ A player earns about 160-260 coins a game and a relic often costs about 100, so 
 
 - **One ban and one limit** per player in each shop (decided). Otherwise two players could take apart a third player's Deck
   at once.
+
+### Shop screen with the ban menu
+
+**Decided:** the shop screen is redesigned a little so that the ban menu fits in.
+
+Suggested: two tabs above the stock, **Stock** and **Ban list**. Only the left side changes between them. The right side, with
+the coins, Buy, Edit Deck and Next, stays the same, so a ban uses the same wallet and the same Buy button as a card.
+
+```
+[ Stock ] [ Ban list ]                          | 186 coins
+------------------------------------------------|
+Ban a card, 120 coins              [Reroll 10]  | Edit Deck
+[card] [card] [card]                            | Buy
+Limit a card                       [Reroll 10]  | Next
+[card] [card] [card]    x2: 50     x1: 80       |
+On the list now                                 | Relics
+Banned: ...   1 copy: ...   2 copies: ...       | [ ] [ ] [ ]
+```
+
+- Offers use the same card tiles, price badges and check boxes as the stock.
+- Under a card in the limit row, two small buttons choose 2 copies or 1 copy.
+- An offer that would remove a card from a list is marked "Lift the ban" or "Lift the limit".
+- After a ban is bought, the ban row shows it and closes until the next shop. The limit row works the same way.
+- The shop's big Reroll button changes only the stock. The two small ones change only their own row.
+- The tab shows a dot when it has something the player can still buy.
+- On phones, the tabs stay at the top and each row scrolls sideways.
+- Without the shop setting there are no tabs, and solo and Tag shops keep today's screen.
 
 Suggested:
 

@@ -4,6 +4,9 @@ Ideas to choose from, for cards and relics that exist only in [Draft Onslaught](
 suggestions**, with placeholder names and numbers. Only the reversing Spell and Trap and the wish for more cards like them are
 decided.
 
+The reversing cards are now their own set with a story and art: see [hourfae-cards.md](hourfae-cards.md). It replaces Turnabout
+Decree, Turnabout Snare, Clockwork Turncoat, Carousel Knight and the suggested first set below.
+
 ## Turn-order effects
 
 Each card uses one of these effects. Examples use Pairs, with the change made on turn 8 (B v A). Without it, turns 9 to 12
