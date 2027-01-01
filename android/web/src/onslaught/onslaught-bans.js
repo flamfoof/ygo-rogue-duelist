@@ -41,9 +41,8 @@ const changeLabel = ({ limit, lift }) => {
   return limit ? LIMIT_NAMES[limit] : "Ban";
 };
 
-// "Ban Pot of Greed" and so on, for the list of marked things.
-export const changeSummary = (change) =>
-  `${changeLabel(change)}: ${change.name}`;
+// "Ban Pot of Greed" and so on.
+const changeSummary = (change) => `${changeLabel(change)}: ${change.name}`;
 
 function choiceButton(ui, row, offer, limit, closed) {
   const price = LIST_PRICES[limit];

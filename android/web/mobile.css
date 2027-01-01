@@ -48395,380 +48395,169 @@ body.team-duel .duel .inspection {
   opacity: 1;
 }
 
-.onslaught-shop {
+.onslaught-shop .product-art {
+  cursor: pointer;
+}
+.onslaught-shop .sold .product-art {
+  cursor: default;
+}
+.onslaught-shop .price-badge {
+  flex-direction: row-reverse;
+}
+.onslaught-shop .shop-reference-buttons .onslaught-away {
+  display: flex;
   flex: 1;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 8px 16px;
-  width: 100%;
-  max-width: 1560px;
-  min-height: 0;
-  margin: 0 auto;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
 }
-.onslaught-shop .offer-detail {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  min-height: 2.8em;
-  max-height: 2.8em;
-  line-height: 1.4;
+.onslaught-shop .shop-reference-buttons .onslaught-away button {
+  flex: 1;
+  height: 100%;
 }
-.onslaught-shop .price-coin {
+.onslaught-shop .list-price .price-coin {
   width: 1em;
   height: 1em;
   object-fit: contain;
 }
-
-.shop-goods {
-  display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  grid-auto-flow: column;
-  gap: 8px 18px;
-  min-height: 0;
+.onslaught-shop > header .tools > button {
+  min-width: 72px;
 }
-
-.shop-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-height: 0;
-}
-.shop-row h3 {
-  margin: 0;
-  padding-bottom: 3px;
-  border-bottom: 1px solid rgba(188, 223, 246, 0.28);
-  font-size: 16px;
-}
-
-.shop-row-pack:last-child {
-  grid-row: 1/3;
-}
-
-.shop-tiles {
-  flex: 1;
-  display: grid;
-  grid-template-rows: fit-content(100%);
-  grid-template-columns: repeat(var(--offers), minmax(0, 1fr));
-  gap: 10px;
-  min-height: 0;
-}
-
-.shop-tile {
-  border: 1px solid rgba(188, 223, 246, 0.34);
-  border-radius: 0 10px 0 10px;
-  background: linear-gradient(160deg, rgba(23, 48, 62, 0.9490196078), rgba(10, 23, 33, 0.9607843137));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 0;
-  padding: 6px;
-  color: inherit;
-  white-space: normal;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.shop-tile .offer-art {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: 0;
-}
-.shop-tile .offer-art img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: contain;
-  pointer-events: none;
-}
-.shop-tile.is-card .offer-art {
-  flex: 0 1 auto;
-  aspect-ratio: 421/614;
-}
-.shop-tile > b {
-  font-size: 13px;
-  line-height: 1.2;
-}
-.shop-tile .price-badge {
-  position: static;
-  order: 1;
-  align-self: flex-end;
-  padding: 4px 7px;
-  font-size: 15px;
-}
-.shop-tile .limit-mark {
-  right: auto;
-  left: 4px;
-}
-.shop-tile:hover {
-  border-color: #bcdff6;
-}
-.shop-tile.selected {
-  border-color: #ffd66e;
-  background: linear-gradient(160deg, #40473a, #16242b);
-  box-shadow: inset 0 0 0 2px #ffd66e, 0 0 14px rgba(255, 206, 97, 0.55);
-}
-.shop-tile.too-dear .price-badge {
-  color: #ff9c9c;
-}
-.shop-tile.too-dear .offer-art {
-  opacity: 0.6;
-}
-.shop-tile.sold {
-  cursor: default;
-}
-.shop-tile.sold .offer-art {
-  opacity: 0.25;
-}
-
-.shop-side {
-  border: 1px solid rgba(188, 223, 246, 0.34);
-  border-radius: 0 10px 0 10px;
-  background: linear-gradient(160deg, rgba(23, 48, 62, 0.9490196078), rgba(10, 23, 33, 0.9607843137));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  display: flex;
-  flex-direction: column;
-  grid-row: 1/4;
-  grid-column: 2;
-  gap: 10px;
-  min-height: 0;
-  padding: 14px;
-}
-.shop-side p {
-  margin: 0;
-  font-size: 14px;
-}
-
-.shop-wallet {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.shop-wallet time {
+.onslaught-shop time[data-screen-clock] {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(7, 16, 24, 0.82);
+  color: #fff;
   font-size: 20px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.shop-wallet time.low {
+.onslaught-shop time[data-screen-clock].low {
   color: #ff9c9c;
 }
-
-.shop-coins {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #ffdc75;
-  font-size: 32px;
+.onslaught-shop .shop-next.is-waiting {
+  filter: saturate(0.35);
 }
-
-.shop-left {
-  min-height: 1.3em;
-  color: #ffe9b0;
-}
-
-.shop-buy-marked,
-.shop-finish {
-  min-height: 56px;
-  font-size: 20px;
-  font-weight: 800;
-}
-
-.shop-buy-marked,
-.shop-tools button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-.shop-buy-marked span,
-.shop-tools button span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.shop-tools {
-  display: grid;
-  gap: 8px;
-}
-.shop-tools button {
-  min-height: 46px;
+.onslaught-shop .shop-next.has-basket {
+  opacity: 0.7;
 }
 
 .shop-players {
-  display: grid;
-  gap: 6px;
-  margin: auto 0 0;
+  display: flex;
+  gap: 4px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .shop-players li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 7px;
+  position: relative;
+  opacity: 0.55;
 }
-.shop-players b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
+.shop-players .is-done {
+  opacity: 1;
 }
-.shop-players small {
-  font-size: 13px;
-  color: #b9cdd6;
+.shop-players .is-done::after {
+  content: "✓";
+  position: absolute;
+  right: -4px;
+  bottom: -8px;
+  color: #8dffb0;
+  font-size: 15px;
+  font-weight: 900;
+  text-shadow: 0 0 3px #000;
 }
-.shop-players .is-done small::before {
-  content: "✓ ";
+.shop-players .is-skipped {
+  text-decoration: line-through;
 }
 
-@media (max-height: 520px) and (min-width: 701px) {
-  .onslaught-shop {
-    grid-template-columns: minmax(0, 1fr) 186px;
-    gap: 4px 10px;
-  }
-  .shop-goods {
-    gap: 4px 10px;
-  }
-  .shop-row h3 {
-    font-size: 13px;
-  }
-  .shop-tiles {
-    gap: 6px;
-  }
-  .shop-tile {
-    padding: 3px;
-  }
-  .shop-tile .price-badge {
-    position: absolute;
-    padding: 2px 4px;
-    font-size: 12px;
-  }
-  .shop-tile > b {
+.shop-earned {
+  position: absolute;
+  top: 104px;
+  right: 8px;
+  z-index: 3;
+  max-width: 150px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(7, 16, 24, 0.78);
+  font-size: 12px;
+  text-align: right;
+}
+.shop-earned b {
+  color: #ffdc75;
+}
+
+.shop-bans-button {
+  position: relative;
+  border-color: #e0202b;
+  background: linear-gradient(#7d1f2a, #4a1119);
+  color: #fff;
+  font-weight: 800;
+}
+.onslaught-shop .shop-bans-button {
+  font-size: 15px;
+}
+.is-bans .shop-bans-button {
+  border-color: #bcdff6;
+  background: linear-gradient(#cfe9fa, #9fcbe6);
+  color: #07141c;
+}
+
+.bans-dot,
+.bans-marked {
+  display: inline-block;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: #ffd66e;
+  color: #14181b;
+  font-style: normal;
+}
+
+.bans-dot {
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 6px #ffd66e;
+}
+
+.bans-marked {
+  min-width: 20px;
+  padding: 0 5px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.shop-notes {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin-bottom: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(7, 16, 24, 0.88);
+  font-size: 14px;
+}
+.shop-notes p {
+  margin: 0;
+}
+
+@media (max-height: 520px), (max-width: 700px) {
+  .shop-earned {
     display: none;
-  }
-  .shop-side {
-    gap: 5px;
-    padding: 7px;
-  }
-  .shop-side .shop-earned {
-    display: none;
-  }
-  .shop-side .shop-basket {
-    display: none;
-  }
-  .shop-side .shop-left,
-  .shop-side .onslaught-away {
-    font-size: 12px;
-  }
-  .shop-side .onslaught-away ~ .shop-players {
-    display: none;
-  }
-  .shop-coins {
-    font-size: 22px;
-  }
-  .shop-buy-marked,
-  .shop-finish {
-    min-height: 44px;
-    font-size: 16px;
-  }
-  .shop-tools {
-    gap: 5px;
-  }
-  .shop-tools button {
-    min-height: 40px;
-    padding: 4px;
-    font-size: 13px;
-  }
-  .shop-players {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .shop-players li {
-    grid-template-columns: auto;
-    justify-items: center;
-    gap: 1px;
-  }
-  .shop-players b {
-    display: none;
-  }
-  .shop-players small {
-    font-size: 11px;
   }
 }
 @media (max-width: 700px) {
-  .onslaught-shop {
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 8px;
-  }
-  .onslaught-shop > *,
-  .onslaught-shop .shop-side > * {
-    grid-row: auto;
-    grid-column: 1/-1;
-  }
-  .onslaught-shop .offer-detail {
-    order: 2;
-  }
-  .onslaught-shop .shop-side > .shop-finish,
-  .onslaught-shop .shop-side > .shop-buy-marked {
-    grid-column: auto;
-    min-height: 52px;
-    font-size: 17px;
-  }
-  .shop-goods {
-    order: 1;
-    display: block;
-    overflow: hidden auto;
-  }
-  .shop-row {
-    margin-bottom: 10px;
-  }
-  .shop-tiles {
-    flex: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 29%;
-    grid-template-columns: none;
-    height: 168px;
-    overflow: auto hidden;
-    scrollbar-width: thin;
-  }
-  .shop-side {
-    display: contents;
-  }
-  .shop-wallet {
-    order: 0;
-  }
-  .shop-coins {
-    font-size: 24px;
-  }
-  .shop-earned,
-  .shop-players {
+  .onslaught-shop.is-bans .shop-layout > aside > :is(h3, .relics) {
     display: none;
   }
-  .shop-left,
-  .onslaught-away {
-    order: 2;
+  .onslaught-shop.is-bans .shop-layout {
+    grid-template-rows: minmax(0, 1fr) auto !important;
   }
-  .shop-tools {
-    order: 3;
-    grid-template-columns: 1fr 1fr;
-  }
-  .shop-tools button:only-child {
-    grid-column: 1/-1;
-  }
-  .shop-finish {
-    order: 4;
-  }
-  .shop-buy-marked {
-    order: 5;
+  .onslaught-shop.is-bans .shop-layout > aside {
+    grid-template-rows: auto !important;
   }
 }
 .limit-mark {
@@ -48800,49 +48589,19 @@ body.team-duel .duel .inspection {
   transform: rotate(-45deg);
 }
 
-.shop-tabs {
-  grid-column: 1;
-  display: flex;
-  gap: 6px;
-  border-bottom: 2px solid rgba(188, 223, 246, 0.4);
-}
-.shop-tabs button {
-  position: relative;
-  min-width: 150px;
-  min-height: 44px;
-  border-bottom: 0;
-  border-radius: 0 10px 0 0;
-  background: #0d1f2a;
-  color: #b9cdd6;
-  font-size: 16px;
-  font-weight: 700;
-}
-.shop-tabs button[aria-selected=true] {
-  border-color: #bcdff6;
-  background: linear-gradient(#cfe9fa, #9fcbe6);
-  color: #07141c;
-}
-.shop-tabs button[aria-selected=true] .tab-dot {
-  background: #8a4b00;
-  box-shadow: none;
-}
-
-.tab-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-left: 8px;
-  border-radius: 50%;
-  background: #ffd66e;
-  box-shadow: 0 0 6px #ffd66e;
-}
-
-.shop-lists {
+.shop-layout > .shop-lists {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 18px;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) auto;
+  gap: 10px;
   min-height: 0;
+  height: 100%;
+}
+
+.list-row,
+.list-now {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(7, 16, 24, 0.84);
 }
 
 .list-row {
@@ -48886,7 +48645,7 @@ body.team-duel .duel .inspection {
 .list-offers {
   flex: 1;
   display: grid;
-  grid-template-rows: fit-content(100%);
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   min-height: 0;
@@ -48898,8 +48657,8 @@ body.team-duel .duel .inspection {
   background: linear-gradient(160deg, rgba(23, 48, 62, 0.9490196078), rgba(10, 23, 33, 0.9607843137));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   min-height: 0;
   padding: 6px;
 }
@@ -48909,9 +48668,12 @@ body.team-duel .duel .inspection {
 }
 
 .list-card {
-  flex: 0 1 auto;
-  aspect-ratio: 421/614;
   position: relative;
+  flex: 0 1 auto;
+  align-self: center;
+  aspect-ratio: 421/614;
+  max-height: 100%;
+  width: 56%;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -48940,18 +48702,21 @@ body.team-duel .duel .inspection {
 }
 
 .list-choices {
+  flex: 1;
   display: grid;
-  margin-top: auto;
-  gap: 5px;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .list-choice {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
   min-height: 44px;
-  padding: 5px 9px;
+  padding: 6px;
   font-weight: 700;
 }
 .list-choice > span {
@@ -49031,9 +48796,6 @@ body.team-duel .duel .inspection {
   color: #b9cdd6;
 }
 
-.list-now {
-  grid-column: 1/-1;
-}
 .list-now h3 {
   margin: 0 0 6px;
   font-size: 16px;
@@ -49054,18 +48816,8 @@ body.team-duel .duel .inspection {
 }
 .list-now img {
   display: block;
-  height: 104px;
+  height: 92px;
   pointer-events: none;
-}
-
-.shop-basket {
-  overflow: auto;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  line-height: 1.5;
 }
 
 .list-news {
@@ -49093,16 +48845,14 @@ body.team-duel .duel .inspection {
 }
 
 @media (max-height: 520px) and (min-width: 701px) {
-  .shop-tabs button {
-    min-width: 110px;
-    min-height: 34px;
-    padding: 4px 10px;
-    font-size: 14px;
-  }
-  .shop-lists {
-    grid-template-rows: 100% auto;
-    gap: 4px 10px;
+  .shop-layout > .shop-lists {
+    grid-template-rows: repeat(2, calc(50% - 3px)) auto;
+    gap: 6px;
     overflow: hidden auto;
+  }
+  .list-row,
+  .list-now {
+    padding: 4px 6px;
   }
   .list-row {
     gap: 4px;
@@ -49119,7 +48869,7 @@ body.team-duel .duel .inspection {
   }
   .list-reroll {
     grid-row: 1;
-    min-height: 34px;
+    min-height: 30px;
     padding: 2px 8px;
     font-size: 12px;
   }
@@ -49130,23 +48880,19 @@ body.team-duel .duel .inspection {
     gap: 4px;
     padding: 4px;
   }
+  .list-card {
+    width: 48%;
+  }
+  .list-choices {
+    gap: 4px;
+  }
   .list-choice {
     min-height: 40px;
-    padding: 3px 5px;
+    padding: 2px 4px;
     font-size: 12px;
-  }
-  .is-lift .list-choice {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0;
   }
   .list-choice .limit-mark + em {
     display: none;
-  }
-  .is-bans .offer-detail {
-    min-height: 1.4em;
-    max-height: 1.4em;
-    -webkit-line-clamp: 1;
   }
   .list-now img {
     height: 44px;
@@ -49159,35 +48905,26 @@ body.team-duel .duel .inspection {
   }
 }
 @media (max-width: 700px) {
-  .onslaught-shop .shop-tabs {
-    grid-column: 1/-1;
-    order: 1;
-  }
-  .onslaught-shop .shop-tabs button {
-    flex: 1;
-  }
-  .shop-lists {
-    order: 1;
+  .shop-layout > .shop-lists {
     display: block;
     overflow: hidden auto;
   }
   .list-row {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .list-offers {
-    flex: none;
     grid-auto-flow: column;
-    grid-auto-columns: 42%;
+    grid-auto-columns: 62%;
     grid-template-columns: none;
-    height: 262px;
+    height: 178px;
     overflow: auto hidden;
     scrollbar-width: thin;
   }
   .list-bought {
-    height: 170px;
+    flex: none;
   }
-  .shop-basket {
-    display: none;
+  .list-bought .offer-art {
+    height: 146px;
   }
 }
 .hex-news {

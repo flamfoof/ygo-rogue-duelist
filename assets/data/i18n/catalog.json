@@ -48430,5 +48430,11 @@
   "en": "Only in the boosters of Draft Onslaught (3 players).",
   "kind": "exact",
   "ctx": "three-player online modes and their Hourfae cards"
+ },
+ {
+  "group": "ui",
+  "en": "Back to stock",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
  }
 ]

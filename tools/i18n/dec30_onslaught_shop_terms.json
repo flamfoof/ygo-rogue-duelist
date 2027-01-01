@@ -58,7 +58,8 @@
   "{0} is limited to {1}.": "{0} ist auf {1} limitiert.",
   "Between games": "Zwischen den Spielen",
   "Done shopping": "Einkauf beenden",
-  "Skipped": "Übersprungen"
+  "Skipped": "Übersprungen",
+  "Back to stock": "Zurück zum Angebot"
  },
  "es": {
   "Up next": "Siguiente",
@@ -119,7 +120,8 @@
   "{0} is limited to {1}.": "{0} está limitada a {1}.",
   "Between games": "Entre partidas",
   "Done shopping": "Terminar compra",
-  "Skipped": "Omitido"
+  "Skipped": "Omitido",
+  "Back to stock": "Volver a los artículos"
  },
  "fr": {
   "Up next": "Ensuite",
@@ -180,7 +182,8 @@
   "{0} is limited to {1}.": "{0} est limitée à {1}.",
   "Between games": "Entre les parties",
   "Done shopping": "Terminer les achats",
-  "Skipped": "Passé"
+  "Skipped": "Passé",
+  "Back to stock": "Retour aux articles"
  },
  "id": {
   "Up next": "Berikutnya",
@@ -241,7 +244,8 @@
   "{0} is limited to {1}.": "{0} dibatasi {1}.",
   "Between games": "Di antara permainan",
   "Done shopping": "Selesai belanja",
-  "Skipped": "Dilewati"
+  "Skipped": "Dilewati",
+  "Back to stock": "Kembali ke barang"
  },
  "it": {
   "Up next": "Prossimo",
@@ -302,7 +306,8 @@
   "{0} is limited to {1}.": "{0} è limitata a {1}.",
   "Between games": "Tra le partite",
   "Done shopping": "Fine acquisti",
-  "Skipped": "Saltato"
+  "Skipped": "Saltato",
+  "Back to stock": "Torna agli articoli"
  },
  "pt": {
   "Up next": "A seguir",
@@ -363,7 +368,8 @@
   "{0} is limited to {1}.": "{0} está limitada a {1}.",
   "Between games": "Entre os jogos",
   "Done shopping": "Encerrar compras",
-  "Skipped": "Pulado"
+  "Skipped": "Pulado",
+  "Back to stock": "Voltar aos itens"
  },
  "tr": {
   "Up next": "Sıradaki",
@@ -424,7 +430,8 @@
   "{0} is limited to {1}.": "{0} {1} kopyayla sınırlı.",
   "Between games": "Oyunlar arasında",
   "Done shopping": "Alışverişi bitir",
-  "Skipped": "Atlandı"
+  "Skipped": "Atlandı",
+  "Back to stock": "Ürünlere dön"
  },
  "ja": {
   "Up next": "次の番",
@@ -485,7 +492,8 @@
   "{0} is limited to {1}.": "{0}は{1}枚に制限されています。",
   "Between games": "ゲームの合間",
   "Done shopping": "買い物を終える",
-  "Skipped": "スキップ"
+  "Skipped": "スキップ",
+  "Back to stock": "商品に戻る"
  },
  "ko": {
   "Up next": "다음 차례",
@@ -546,7 +554,8 @@
   "{0} is limited to {1}.": "{0}: {1}장으로 제한되어 있습니다.",
   "Between games": "게임 사이",
   "Done shopping": "쇼핑 끝내기",
-  "Skipped": "건너뜀"
+  "Skipped": "건너뜀",
+  "Back to stock": "상품으로 돌아가기"
  },
  "zh": {
   "Up next": "下一位",
@@ -607,7 +616,8 @@
   "{0} is limited to {1}.": "{0}限制为{1}张。",
   "Between games": "两局之间",
   "Done shopping": "结束购物",
-  "Skipped": "已跳过"
+  "Skipped": "已跳过",
+  "Back to stock": "返回商品"
  },
  "zh-tw": {
   "Up next": "下一位",
@@ -668,7 +678,8 @@
   "{0} is limited to {1}.": "{0}限制為{1}張。",
   "Between games": "兩局之間",
   "Done shopping": "結束購物",
-  "Skipped": "已跳過"
+  "Skipped": "已跳過",
+  "Back to stock": "返回商品"
  },
  "ar": {
   "Up next": "التالي",
@@ -729,6 +740,7 @@
   "{0} is limited to {1}.": "{0} محددة بعدد {1}.",
   "Between games": "بين الألعاب",
   "Done shopping": "إنهاء التسوق",
-  "Skipped": "تم التخطي"
+  "Skipped": "تم التخطي",
+  "Back to stock": "العودة إلى المعروضات"
  }
 }

@@ -100,6 +100,7 @@ import {
   bossRerollPrice,
   playEncounterReveal,
   playPortraitReveal,
+  hourglassIcon,
   swordsIcon,
 } from "../campaign/encounter-reveal.js";
 import {
@@ -1742,12 +1743,12 @@ export class TagUI {
         : `Buy both players' picks for ${total} coins`,
       !(this.selection.size || partnerCart.size) || total > run.gold,
     );
-    const hourglass =
-      '<svg class="shop-next-swords" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>';
     const nextButton = lock(
       "next",
       "shop-next",
-      myLock === "next" ? hourglass : swordsIcon("shop-next-swords"),
+      myLock === "next"
+        ? hourglassIcon("shop-next-swords")
+        : swordsIcon("shop-next-swords"),
       "Next duel",
       !!shopping.choosing?.[seat],
       false,

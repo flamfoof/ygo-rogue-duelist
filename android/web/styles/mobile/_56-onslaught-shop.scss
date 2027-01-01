@@ -1,5 +1,6 @@
-// The shop between the games of a three-player room (src/onslaught/onslaught-shop.js): goods on the left, coins and
-// buttons on the right; on upright phones the coins are at the top and the buttons at the bottom.
+// The shop between the games of a three-player room (src/onslaught/onslaught-shop.js). It is the solo shop's page
+// (.shop-compact); this file styles what only these rooms have: players and clock in the header, the Ban list button,
+// the coins of the last game and the notes.
 @use "55-onslaught-rewards" as *;
 
 .gold-action {
@@ -7,168 +8,45 @@
 }
 
 .onslaught-shop {
-  flex: 1;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  gap: 8px 16px;
-  width: 100%;
-  max-width: 1560px;
-  min-height: 0;
-  margin: 0 auto;
-
-  .offer-detail {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    min-height: 2.8em;
-    max-height: 2.8em;
-    line-height: 1.4;
+  .product-art {
+    cursor: pointer;
   }
-  .price-coin {
+  .sold .product-art {
+    cursor: default;
+  }
+  // The number first, as in the solo shop.
+  .price-badge {
+    flex-direction: row-reverse;
+  }
+
+  // "Save and close" and how many others want it.
+  .shop-reference-buttons .onslaught-away {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 11px;
+
+    button {
+      flex: 1;
+      height: 100%;
+    }
+  }
+  .list-price .price-coin {
     width: 1em;
     height: 1em;
     object-fit: contain;
   }
-}
 
-.shop-goods {
-  display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  grid-auto-flow: column;
-  gap: 8px 18px;
-  min-height: 0;
-}
-
-.shop-row {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-height: 0;
-
-  h3 {
-    margin: 0;
-    padding-bottom: 3px;
-    border-bottom: 1px solid rgb(188 223 246 / 28%);
-    font-size: 16px;
+  > header .tools > button {
+    min-width: 72px;
   }
-}
-// A room without relics: the packs take the whole column.
-.shop-row-pack:last-child {
-  grid-row: 1 / 3;
-}
-
-.shop-tiles {
-  flex: 1;
-  display: grid;
-  grid-template-rows: fit-content(100%);
-  grid-template-columns: repeat(var(--offers), minmax(0, 1fr));
-  gap: 10px;
-  min-height: 0;
-}
-
-.shop-tile {
-  @include panel;
-
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 0;
-  padding: 6px;
-  color: inherit;
-  white-space: normal;
-  user-select: none;
-  -webkit-touch-callout: none;
-
-  .offer-art {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    min-height: 0;
-  }
-  .offer-art img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: contain;
-    pointer-events: none;
-  }
-  &.is-card .offer-art {
-    flex: 0 1 auto;
-    aspect-ratio: 421 / 614;
-  }
-  > b {
-    font-size: 13px;
-    line-height: 1.2;
-  }
-  // Under the picture, so that it never covers a card's name; the copies owned stand beside it.
-  .price-badge {
-    position: static;
-    order: 1;
-    align-self: flex-end;
-    padding: 4px 7px;
-    font-size: 15px;
-  }
-  // The other corner belongs to the tick.
-  .limit-mark {
-    right: auto;
-    left: 4px;
-  }
-  &:hover {
-    border-color: #bcdff6;
-  }
-  &.selected {
-    border-color: #ffd66e;
-    background: linear-gradient(160deg, #40473a, #16242b);
-    box-shadow:
-      inset 0 0 0 2px #ffd66e,
-      0 0 14px rgb(255 206 97 / 55%);
-  }
-  &.too-dear .price-badge {
-    color: #ff9c9c;
-  }
-  &.too-dear .offer-art {
-    opacity: 0.6;
-  }
-  &.sold {
-    cursor: default;
-
-    .offer-art {
-      opacity: 0.25;
-    }
-  }
-}
-
-.shop-side {
-  @include panel;
-
-  display: flex;
-  flex-direction: column;
-  grid-row: 1 / 4;
-  grid-column: 2;
-  gap: 10px;
-  min-height: 0;
-  padding: 14px;
-
-  p {
-    margin: 0;
-    font-size: 14px;
-  }
-}
-
-.shop-wallet {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-
-  time {
+  time[data-screen-clock] {
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: rgb(7 16 24 / 82%);
+    color: #fff;
     font-size: 20px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
@@ -177,226 +55,135 @@
       color: #ff9c9c;
     }
   }
-}
-
-.shop-coins {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #ffdc75;
-  font-size: 32px;
-}
-
-.shop-left {
-  min-height: 1.3em;
-  color: #ffe9b0;
-}
-
-.shop-buy-marked,
-.shop-finish {
-  min-height: 56px;
-  font-size: 20px;
-  font-weight: 800;
-}
-.shop-buy-marked,
-.shop-tools button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-
-  span {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+  // Waiting for the others: the arrow steps back until it is pressed again.
+  .shop-next.is-waiting {
+    filter: saturate(0.35);
   }
-}
-
-.shop-tools {
-  display: grid;
-  gap: 8px;
-
-  button {
-    min-height: 46px;
+  .shop-next.has-basket {
+    opacity: 0.7;
   }
 }
 
 .shop-players {
-  display: grid;
-  gap: 6px;
-  margin: auto 0 0;
+  display: flex;
+  gap: 4px;
+  margin: 0;
   padding: 0;
   list-style: none;
 
   li {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 7px;
+    position: relative;
+    opacity: 0.55;
   }
+  .is-done {
+    opacity: 1;
+  }
+  .is-done::after {
+    content: "✓";
+    position: absolute;
+    right: -4px;
+    bottom: -8px;
+    color: #8dffb0;
+    font-size: 15px;
+    font-weight: 900;
+    text-shadow: 0 0 3px #000;
+  }
+  .is-skipped {
+    text-decoration: line-through;
+  }
+}
+
+// Under the balance. Phones have no room for it.
+.shop-earned {
+  position: absolute;
+  top: 104px;
+  right: 8px;
+  z-index: 3;
+  max-width: 150px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgb(7 16 24 / 78%);
+  font-size: 12px;
+  text-align: right;
+
   b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 14px;
-  }
-  small {
-    font-size: 13px;
-    color: #b9cdd6;
-  }
-  .is-done small::before {
-    content: "✓ ";
+    color: #ffdc75;
   }
 }
 
-// Phones held sideways.
-@media (max-height: 520px) and (min-width: 701px) {
-  .onslaught-shop {
-    grid-template-columns: minmax(0, 1fr) 186px;
-    gap: 4px 10px;
-  }
-  .shop-goods {
-    gap: 4px 10px;
-  }
-  .shop-row h3 {
-    font-size: 13px;
-  }
-  .shop-tiles {
-    gap: 6px;
-  }
-  .shop-tile {
-    padding: 3px;
+.shop-bans-button {
+  position: relative;
+  border-color: #e0202b;
+  background: linear-gradient(#7d1f2a, #4a1119);
+  color: #fff;
+  font-weight: 800;
 
-    .price-badge {
-      position: absolute;
-      padding: 2px 4px;
-      font-size: 12px;
-    }
-    > b {
-      display: none;
-    }
+  // Stronger than the other buttons of this row.
+  .onslaught-shop & {
+    font-size: 15px;
   }
-  .shop-side {
-    gap: 5px;
-    padding: 7px;
+  .is-bans & {
+    border-color: #bcdff6;
+    background: linear-gradient(#cfe9fa, #9fcbe6);
+    color: #07141c;
+  }
+}
+.bans-dot,
+.bans-marked {
+  display: inline-block;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: #ffd66e;
+  color: #14181b;
+  font-style: normal;
+}
+.bans-dot {
+  width: 10px;
+  height: 10px;
+  box-shadow: 0 0 6px #ffd66e;
+}
+.bans-marked {
+  min-width: 20px;
+  padding: 0 5px;
+  font-size: 13px;
+  line-height: 20px;
+}
 
-    .shop-earned {
-      display: none;
-    }
-    .shop-basket {
-      display: none;
-    }
-    .shop-left,
-    .onslaught-away {
-      font-size: 12px;
-    }
-    // The message says who is missing; there is no room for both.
-    .onslaught-away ~ .shop-players {
-      display: none;
-    }
-  }
-  .shop-coins {
-    font-size: 22px;
-  }
-  .shop-buy-marked,
-  .shop-finish {
-    min-height: 44px;
-    font-size: 16px;
-  }
-  .shop-tools {
-    gap: 5px;
+.shop-notes {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin-bottom: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgb(7 16 24 / 88%);
+  font-size: 14px;
 
-    button {
-      min-height: 40px;
-      padding: 4px;
-      font-size: 13px;
-    }
-  }
-  .shop-players {
-    grid-template-columns: repeat(3, 1fr);
-
-    li {
-      grid-template-columns: auto;
-      justify-items: center;
-      gap: 1px;
-    }
-    b {
-      display: none;
-    }
-    small {
-      font-size: 11px;
-    }
+  p {
+    margin: 0;
   }
 }
 
-// Upright phones.
-@media (max-width: 700px) {
-  .onslaught-shop {
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 8px;
-
-    > *,
-    .shop-side > * {
-      grid-row: auto;
-      grid-column: 1 / -1;
-    }
-    .offer-detail {
-      order: 2;
-    }
-    .shop-side > .shop-finish,
-    .shop-side > .shop-buy-marked {
-      grid-column: auto;
-      min-height: 52px;
-      font-size: 17px;
-    }
-  }
-  .shop-goods {
-    order: 1;
-    display: block;
-    overflow: hidden auto;
-  }
-  .shop-row {
-    margin-bottom: 10px;
-  }
-  .shop-tiles {
-    flex: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 29%;
-    grid-template-columns: none;
-    height: 168px;
-    overflow: auto hidden;
-    scrollbar-width: thin;
-  }
-  .shop-side {
-    display: contents;
-  }
-  .shop-wallet {
-    order: 0;
-  }
-  .shop-coins {
-    font-size: 24px;
-  }
-  .shop-earned,
-  .shop-players {
+@media (max-height: 520px), (max-width: 700px) {
+  .shop-earned {
     display: none;
   }
-  .shop-left,
-  .onslaught-away {
-    order: 2;
-  }
-  .shop-tools {
-    order: 3;
-    grid-template-columns: 1fr 1fr;
+}
 
-    button:only-child {
-      grid-column: 1 / -1;
+// Upright phones: the ban list needs the relics' room.
+@media (max-width: 700px) {
+  .onslaught-shop.is-bans .shop-layout > aside > :is(h3, .relics) {
+    display: none;
+  }
+  .onslaught-shop.is-bans .shop-layout {
+    grid-template-rows: minmax(0, 1fr) auto !important;
+
+    > aside {
+      grid-template-rows: auto !important;
     }
-  }
-  .shop-finish {
-    order: 4;
-  }
-  .shop-buy-marked {
-    order: 5;
   }
 }

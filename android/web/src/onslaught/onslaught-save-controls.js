@@ -5,7 +5,8 @@ import { emptySeats, SAVABLE_PHASES } from "./onslaught-save-rules.js";
 
 const nameOf = (room, seat) => esc(room.players[seat]?.name || "that player");
 
-function saveButton(room) {
+export function saveButton(room) {
+  if (room.viewer === undefined) return "";
   if (!SAVABLE_PHASES.includes(room.phase) || !(room.game > 0)) return "";
   const votes = room.saveVotes || [],
     mine = votes.includes(room.viewer),
@@ -14,7 +15,8 @@ function saveButton(room) {
 }
 
 // A new player asking for an empty seat: one button for each seat this player may vote to give them.
-function seatRequest(room) {
+export function seatRequest(room) {
+  if (room.viewer === undefined) return "";
   const { claim } = room,
     seats = claim ? emptySeats(room).filter((s) => s !== room.viewer) : [];
   if (!seats.length) return "";
@@ -28,6 +30,6 @@ function seatRequest(room) {
   return `<div class="onslaught-absent" role="group"><p>${esc(claim.name)} joined with the room code and asks for an empty seat. Both others have to agree.</p>${give} <button type="button" data-collector="seat-refuse">Refuse</button></div>`;
 }
 
-// Nothing for spectators or before this player's seat is known.
+// Both are nothing for spectators, or before this player's seat is known.
 export const saveControlsMarkup = (room) =>
-  room.viewer === undefined ? "" : seatRequest(room) + saveButton(room);
+  seatRequest(room) + saveButton(room);

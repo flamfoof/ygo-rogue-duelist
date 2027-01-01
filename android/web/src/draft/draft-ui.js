@@ -58,8 +58,12 @@ import {
   withinLists,
 } from "../onslaught/onslaught-lists.js";
 import {
+  leaveShopkeeper,
   markChange,
+  pokeShopkeeper,
   purchase,
+  purchaseShow,
+  rerollShow,
   shopMarkup,
   toggleMark,
   wireShop,
@@ -1805,6 +1809,7 @@ export class DraftUI extends CollectorUI {
     document
       .querySelectorAll(".duel-portrait-timer")
       .forEach((el) => el.remove());
+    if (this.mode !== "shopping") leaveShopkeeper();
     clearDuelEmotes();
     if (renderSaveScreen(this)) return;
     if (this.mode === "characters") {
@@ -1838,7 +1843,9 @@ export class DraftUI extends CollectorUI {
       return;
     }
     if (this.mode === "shopping") {
-      keepScroll(this.root, () => this.page(shopMarkup(this)));
+      keepScroll(this.root, () => {
+        this.root.innerHTML = shopMarkup(this);
+      });
       wireShop(this);
       this.drawDeckClock();
       return;
@@ -2613,9 +2620,15 @@ export class DraftUI extends CollectorUI {
       return;
     }
     if (action === "shop-buy") {
+      const show = purchaseShow(this);
       await this.accept(await this.api("shop-buy", purchase(this)));
+      show();
       if (this.duelist.packs.length) this.openBoughtPacks();
       this.schedule();
+      return;
+    }
+    if (action === "shop-poke") {
+      pokeShopkeeper();
       return;
     }
     if (action === "shop-tab") {
@@ -2635,7 +2648,9 @@ export class DraftUI extends CollectorUI {
       return;
     }
     if (action === "shop-reroll") {
+      const show = el.dataset.row ? null : rerollShow(this);
       await this.accept(await this.api("shop-reroll", { row: el.dataset.row }));
+      show?.();
       this.schedule();
       return;
     }

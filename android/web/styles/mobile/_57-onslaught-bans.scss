@@ -1,4 +1,4 @@
-// The Ban list tab of the shop between three-player games (src/onslaught/onslaught-bans.js), and the round marks on
+// The ban list of the shop between three-player games (src/onslaught/onslaught-bans.js), and the round marks on
 // banned and limited cards there and in the deck editor.
 @use "55-onslaught-rewards" as *;
 
@@ -31,51 +31,19 @@
   transform: rotate(-45deg);
 }
 
-.shop-tabs {
-  grid-column: 1;
-  display: flex;
-  gap: 6px;
-  border-bottom: 2px solid rgb(188 223 246 / 40%);
-
-  button {
-    position: relative;
-    min-width: 150px;
-    min-height: 44px;
-    border-bottom: 0;
-    border-radius: 0 10px 0 0;
-    background: #0d1f2a;
-    color: #b9cdd6;
-    font-size: 16px;
-    font-weight: 700;
-
-    &[aria-selected="true"] {
-      border-color: #bcdff6;
-      background: linear-gradient(#cfe9fa, #9fcbe6);
-      color: #07141c;
-
-      .tab-dot {
-        background: #8a4b00;
-        box-shadow: none;
-      }
-    }
-  }
-}
-.tab-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-left: 8px;
-  border-radius: 50%;
-  background: #ffd66e;
-  box-shadow: 0 0 6px #ffd66e;
-}
-
-.shop-lists {
+// Takes the place of the shelves: bans, limits, and under them what is on the list now.
+.shop-layout > .shop-lists {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 18px;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) auto;
+  gap: 10px;
   min-height: 0;
+  height: 100%;
+}
+.list-row,
+.list-now {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgb(7 16 24 / 84%);
 }
 
 .list-row {
@@ -118,18 +86,19 @@
 .list-offers {
   flex: 1;
   display: grid;
-  grid-template-rows: fit-content(100%);
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   min-height: 0;
 }
 
+// The card with its choices beside it.
 .list-offer {
   @include panel;
 
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   min-height: 0;
   padding: 6px;
 
@@ -140,11 +109,14 @@
       0 0 14px rgb(255 206 97 / 55%);
   }
 }
-// As tall as a card, so that the mark sits on its corner.
+// Shaped like a card, so that the mark sits on its corner.
 .list-card {
-  flex: 0 1 auto;
-  aspect-ratio: 421 / 614;
   position: relative;
+  flex: 0 1 auto;
+  align-self: center;
+  aspect-ratio: 421 / 614;
+  max-height: 100%;
+  width: 56%;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -172,17 +144,20 @@
   font-weight: 700;
 }
 .list-choices {
+  flex: 1;
   display: grid;
-  margin-top: auto;
-  gap: 5px;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
 }
 .list-choice {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
   min-height: 44px;
-  padding: 5px 9px;
+  padding: 6px;
   font-weight: 700;
 
   > span {
@@ -250,8 +225,6 @@
 }
 
 .list-now {
-  grid-column: 1 / -1;
-
   h3 {
     margin: 0 0 6px;
     font-size: 16px;
@@ -272,19 +245,9 @@
   }
   img {
     display: block;
-    height: 104px;
+    height: 92px;
     pointer-events: none;
   }
-}
-
-.shop-basket {
-  overflow: auto;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  line-height: 1.5;
 }
 
 .list-news {
@@ -312,19 +275,16 @@
   }
 }
 
-// Phones held sideways.
+// Phones held sideways: the two rows fill the screen, the current list is below them.
 @media (max-height: 520px) and (min-width: 701px) {
-  .shop-tabs button {
-    min-width: 110px;
-    min-height: 34px;
-    padding: 4px 10px;
-    font-size: 14px;
-  }
-  // The two rows fill the screen; the current list is below them.
-  .shop-lists {
-    grid-template-rows: 100% auto;
-    gap: 4px 10px;
+  .shop-layout > .shop-lists {
+    grid-template-rows: repeat(2, calc(50% - 3px)) auto;
+    gap: 6px;
     overflow: hidden auto;
+  }
+  .list-row,
+  .list-now {
+    padding: 4px 6px;
   }
   .list-row {
     gap: 4px;
@@ -342,7 +302,7 @@
   }
   .list-reroll {
     grid-row: 1;
-    min-height: 34px;
+    min-height: 30px;
     padding: 2px 8px;
     font-size: 12px;
   }
@@ -353,25 +313,21 @@
     gap: 4px;
     padding: 4px;
   }
+  .list-card {
+    width: 48%;
+  }
+  .list-choices {
+    gap: 4px;
+  }
   .list-choice {
     min-height: 40px;
-    padding: 3px 5px;
+    padding: 2px 4px;
     font-size: 12px;
 
-    .is-lift & {
-      flex-direction: column;
-      justify-content: center;
-      gap: 0;
-    }
     // The round mark already says how many copies.
     .limit-mark + em {
       display: none;
     }
-  }
-  .is-bans .offer-detail {
-    min-height: 1.4em;
-    max-height: 1.4em;
-    -webkit-line-clamp: 1;
   }
   .list-now img {
     height: 44px;
@@ -384,37 +340,28 @@
   }
 }
 
-// Upright phones.
+// Upright phones: each row scrolls sideways.
 @media (max-width: 700px) {
-  .onslaught-shop .shop-tabs {
-    grid-column: 1 / -1;
-    order: 1;
-
-    button {
-      flex: 1;
-    }
-  }
-  .shop-lists {
-    order: 1;
+  .shop-layout > .shop-lists {
     display: block;
     overflow: hidden auto;
   }
   .list-row {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .list-offers {
-    flex: none;
     grid-auto-flow: column;
-    grid-auto-columns: 42%;
+    grid-auto-columns: 62%;
     grid-template-columns: none;
-    height: 262px;
+    height: 178px;
     overflow: auto hidden;
     scrollbar-width: thin;
   }
   .list-bought {
-    height: 170px;
-  }
-  .shop-basket {
-    display: none;
+    flex: none;
+
+    .offer-art {
+      height: 146px;
+    }
   }
 }

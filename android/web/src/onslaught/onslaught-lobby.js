@@ -130,8 +130,9 @@ export function seatMark(room, seat) {
 export const seatName = (room, seat) =>
   (room.players[seat]?.name || "") + seatMark(room, seat);
 
-// Who is not there between duels (room.offline, room.missing) and what happens to the next duel, or nothing.
-export function onslaughtAwayMarkup(room) {
+// Who is not there between duels (room.offline, room.missing) and what happens to the next duel, or nothing; then the
+// `controls` for saving and for empty seats.
+export function onslaughtAwayMarkup(room, controls = saveControlsMarkup(room)) {
   const { offline = [], missing = [] } = room,
     names = (seats) =>
       seats.map((seat) => esc(seatName(room, seat))).join(" and "),
@@ -152,7 +153,7 @@ export function onslaughtAwayMarkup(room) {
   return lines
     .map((line) => `<p class="onslaught-away" role="status">${line}</p>`)
     .join("")
-    .concat(saveControlsMarkup(room));
+    .concat(controls);
 }
 
 export const matchesWonText = (won) =>
