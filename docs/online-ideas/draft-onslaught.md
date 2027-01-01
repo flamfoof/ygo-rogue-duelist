@@ -549,7 +549,10 @@ The slow-duel penalty has to go. At 66 turns it would take 874 coins, more than 
 - Eliminating a player gives no coins, because it already gives a card and a better place.
 - **Decided after playing:** the steps between places are 120 coins, so that a player who did well does not also pull ahead in
   the shop.
-- Watch for losing on purpose: 3rd place gets 240 more coins for 2 fewer points, also after surrendering early.
+- **Decided:** whoever surrenders gets the 160 coins of 1st place at most, plus actions.
+- Watch for losing on purpose: 3rd place gets 240 more coins for 2 fewer points.
+- One of the three boosters is always a Midnight one: Midnight Games, Midnight Festival or Court of the Hourfae. The
+  draft picks also offer one of them each time. Court of the Hourfae always brings 3 Hourfae cards, the others 1.
 - If everyone reaches 40 in every game, pay less per milestone so that actions still make a difference.
 - Offer only relics from the Draft pool. Relics about coins and shops can come later.
 
