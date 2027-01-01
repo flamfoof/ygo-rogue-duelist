@@ -60,6 +60,12 @@ def effect(kind: str, amount, attribute=""):
     # The randomizer relics picked on 2026-12-27 (relics_dec27): no duel scripts.
     from relics_dec27 import effect as dec27_effect
 
+    from midnight_relics import effect as midnight_effect
+
+    result = midnight_effect(kind)
+    if result is not None:
+        return result
+
     result = dec27_effect(kind)
     if result is not None:
         return result

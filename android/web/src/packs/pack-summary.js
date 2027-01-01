@@ -24,6 +24,7 @@ export const PACK_SERIES = [
   ["Harpie", /Harpie/i],
   ["LV Monsters", /Horus.*LV|^(?![^]*Moth)[^]*LV[0-9]/i],
   ["Magnet Warrior", /Magnet Warrior/i],
+  ["Midnight Festival", null],
   ["Ninja", /Ninja|Ninjitsu/i],
   ["Ojama", /Ojama/i],
   ["Red-Eyes", /Red-Eyes/i],
@@ -42,6 +43,7 @@ const SERIES_SETCODES = {
   65: "LV",
   69: "Archfiend",
   100: "Harpie",
+  0xf50: "Midnight Festival",
 };
 
 // The archetype names one card adds to a pack summary.

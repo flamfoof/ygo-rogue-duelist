@@ -1,6 +1,7 @@
 // Pausing and saving a three-player match on this device: the list of saved matches with Continue, the screen that waits
 // until all three are back, and asking for an empty seat. draft-ui.js (DraftUI, `ui` here) calls in; the rooms Worker
 // side is multiplayer/cloudflare/onslaught-save.mjs.
+import { validDraftSeat } from "../draft/draft-rejoin.js";
 import { esc } from "../survey/survey-common.js";
 import { SAVE_KEEP_MS } from "./onslaught-save-rules.js";
 import { saveControlsMarkup } from "./onslaught-save-controls.js";
@@ -20,7 +21,17 @@ function readSaved() {
   } catch {
     return [];
   }
-  return list.filter((entry) => Date.now() - entry.savedAt < SAVE_KEEP_MS);
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (entry) =>
+      entry &&
+      typeof entry.code === "string" &&
+      validDraftSeat(entry.duelist) &&
+      Array.isArray(entry.others) &&
+      Array.isArray(entry.points) &&
+      Number.isFinite(entry.savedAt) &&
+      Date.now() - entry.savedAt < SAVE_KEEP_MS,
+  );
 }
 
 const writeSaved = (list) =>
@@ -36,9 +47,10 @@ const restoredMarks = (marks) =>
   marks && { ...marks, items: new Set(marks.items) };
 
 function remember(ui, { room, seat }) {
+  if (!validDraftSeat(ui.duelist)) return;
   const entry = {
     code: room.code,
-    duelist: ui.duelist,
+    duelist: { id: ui.duelist.id, token: ui.duelist.token },
     others: room.players.filter((_, i) => i !== seat).map((p) => p.name),
     points: room.onslaught.match.points,
     savedAt: room.saved.at,

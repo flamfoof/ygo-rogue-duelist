@@ -13735,13 +13735,15 @@ async function playBoardCue(
   const freeTag = snapshot.freeTag,
     tagUp = freeTag && !(cue.player === 0 && !freeTag.activeSeats[0]);
   if (cue.kind === "turn")
-    label = snapshot.tag
-      ? `${snapshot.tag.names[cue.player][snapshot.tag.activeSeats[cue.player]]}’S TURN`
-      : tagUp
-        ? `${freeTag.names[cue.player][freeTag.activeSeats[cue.player]]}’S TURN`
-        : cue.player === 0
-          ? "YOUR TURN"
-          : "OPPONENT’S TURN";
+    label = cue.turnName
+      ? `${cue.turnName}’S TURN`
+      : snapshot.tag
+        ? `${snapshot.tag.names[cue.player][snapshot.tag.activeSeats[cue.player]]}’S TURN`
+        : tagUp
+          ? `${freeTag.names[cue.player][freeTag.activeSeats[cue.player]]}’S TURN`
+          : cue.player === 0
+            ? "YOUR TURN"
+            : "OPPONENT’S TURN";
   if (cue.kind === "phase") {
     label = phaseName(cue.phase);
     trackMotion(

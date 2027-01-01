@@ -75,3 +75,19 @@ def test_every_relic_curse_and_bounty_text_is_translated(lang):
         or (table[text] == text and len(text.split()) >= SHORT_NAME_WORDS)
     ]
     assert missing == []
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_midnight_games_card_rules_and_prompts_are_translated(lang):
+    """The card and every button label use the same order as their Lua script."""
+    cards = _load(f"cards/{lang}.json")
+    festival = _load(f"system/{lang}.json")["setnames"]["3920"]
+    assert festival
+    for cid in range(190000600, 190000634):
+        card = campaign.BY_ID[cid]
+        name, rules, strings = cards[str(cid)]
+        assert name and rules and rules != card["desc"]
+        assert len(strings) == len(card["strings"])
+        assert all(strings)
+        if 3920 in card["data"]["setcodes"]:
+            assert festival in name

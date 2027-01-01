@@ -2,6 +2,10 @@
 // folding Tournament rules and Advanced settings sections (draft-ui.js hostMarkup). The Worker side is in
 // multiplayer/cloudflare/draft-advanced.test.mjs.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  draftRejoinLink,
+  readDraftRejoinLink,
+} from "../../android/web/src/draft/draft-rejoin.js";
 
 // The client modules touch the page when they load: a bare stand-in is enough to read their markup.
 const el = () => ({
@@ -340,5 +344,84 @@ describe("Quick Match after the other player left", () => {
     expect(calls).toEqual(
       ["register", "host", "leave", "host"].map((op) => `${op} ${id}`),
     );
+  });
+});
+
+const HOME = "https://example.invalid/game/";
+const REJOIN_ROOM = "AB123";
+const id = "11111111-2222-3333-4444-555555555555";
+const token = "bbbbbbbb-cccc-dddd-eeee-ffffffffffff".repeat(2);
+const seat = { id, token };
+
+function fakeUI(response, url = draftRejoinLink(HOME, REJOIN_ROOM, seat)) {
+  const initial = { id: "existing seat", token: "previous token" };
+  vi.stubGlobal("location", new URL(url));
+  vi.stubGlobal("history", { state: null, replaceState: vi.fn() });
+  const ui = Object.assign(Object.create(DraftUI.prototype), {
+    duelist: initial,
+    api: vi.fn(() => response),
+  });
+  return { ui, initial };
+}
+
+describe("Draft Onslaught personal rejoin", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("uses a fragment without the old query and parses only complete credentials", () => {
+    const link = draftRejoinLink(
+      HOME + "?referrer=test#watch",
+      REJOIN_ROOM,
+      seat,
+    );
+    expect(new URL(link).search).toBe("");
+    expect(new URL(link).pathname).toBe("/game/");
+    expect(readDraftRejoinLink(link)).toEqual({
+      cleanUrl: HOME,
+      room: REJOIN_ROOM,
+      seat,
+    });
+    expect(
+      readDraftRejoinLink(HOME + "#draft-rejoin=AB123.invalid.token").seat,
+    ).toBeNull();
+    expect(draftRejoinLink(HOME, REJOIN_ROOM, { id, token: "" })).toBeNull();
+  });
+
+  it("verifies the room before offering to replace the existing seat", async () => {
+    const { ui, initial } = fakeUI({
+      room: { code: "ZZ999", onslaught: {} },
+      record: { id },
+    });
+    expect(await ui.restoreLinkedSeat()).toBeNull();
+    expect(ui.duelist).toBe(initial);
+    expect(history.replaceState).toHaveBeenCalledWith(null, "", HOME);
+  });
+
+  it("resumes a saved room with the linked seat and keeps the credential out of the address bar", async () => {
+    const answer = {
+      room: { code: REJOIN_ROOM, onslaught: {}, phase: "saved" },
+      record: { id, name: "Duelist" },
+    };
+    const { ui, initial } = fakeUI(answer);
+    expect(await ui.restoreLinkedSeat()).toEqual({
+      ...answer,
+      record: { ...answer.record, token },
+    });
+    expect(ui.resuming).toBe(REJOIN_ROOM);
+    expect(ui.duelist).toBe(initial);
+    expect(ui.api.mock.calls).toEqual([["poll"], ["resume"]]);
+    expect(history.replaceState.mock.calls[0][2]).not.toContain(token);
+  });
+
+  it("opens one Leave confirmation when the action is repeated", () => {
+    let open;
+    vi.stubGlobal("document", { querySelector: () => open });
+    const ui = Object.assign(Object.create(DraftUI.prototype), {
+      dialog: vi.fn(() => {
+        open = {};
+      }),
+      room: null,
+    });
+    ui.leaveDialog("Leave?", "<p>Your seat is saved.</p>");
+    ui.leaveDialog("Leave?", "<p>Your seat is saved.</p>");
+    expect(ui.dialog).toHaveBeenCalledTimes(1);
   });
 });

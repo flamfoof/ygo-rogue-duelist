@@ -5,6 +5,11 @@
 import { clearDuelEmotes } from "../duel/duel-emotes.js";
 import { roomCodeControl } from "../multiplayer/room-code.js";
 import {
+  draftRejoinLink,
+  readDraftRejoinLink,
+  validDraftSeat,
+} from "./draft-rejoin.js";
+import {
   draftCharacterSelect,
   draftBlocked,
   draftCharacterOpen,
@@ -844,6 +849,55 @@ export class DraftUI extends CollectorUI {
         : room.players[seat]?.name) || "An opponent"
     );
   }
+  rejoinLink() {
+    return draftRejoinLink(location.href, this.room?.code, this.duelist);
+  }
+
+  leaveDialog(title, body) {
+    // Repeated Leave clicks should leave the first confirmation and its focus intact.
+    if (document.querySelector("dialog[open] .draft-leave-confirmation"))
+      return;
+    const copy =
+      this.room?.onslaught && this.rejoinLink()
+        ? button("Copy my rejoin link", "copy-draft-rejoin") +
+          '<small>Keep this link private. It opens your seat in Draft Duels.</small><p data-draft-copy-status role="status"></p>'
+        : "";
+    this.dialog(
+      title,
+      `<div class="draft-leave-confirmation">${body}${copy}</div>`,
+    );
+  }
+
+  async restoreLinkedSeat() {
+    const link = readDraftRejoinLink(location.href);
+    if (!link) return null;
+    history.replaceState(history.state, "", link.cleanUrl);
+    if (!link.seat) return null;
+    const previous = this.duelist;
+    this.duelist = link.seat;
+    try {
+      const result = await this.api("poll");
+      if (
+        result.room?.code !== link.room ||
+        !result.room.onslaught ||
+        ["complete", "cancelled"].includes(result.room.phase) ||
+        result.room.cancelled ||
+        !result.record ||
+        result.record.id !== link.seat.id
+      )
+        return null;
+      const room =
+        result.room.phase === "saved" ? await this.api("resume") : result;
+      if (room.room?.code !== link.room || !room.record) return null;
+      if (room.room.phase === "saved") this.resuming = link.room;
+      return { ...room, record: { ...room.record, ...link.seat } };
+    } catch {
+      return null;
+    } finally {
+      this.duelist = previous;
+    }
+  }
+
   // Starts or resumes: reads the saved duelist, asks the Worker (poll) whether the room still exists and rebuilds the screen.
   // A 400 answer means the room is gone; other errors show the Retry screen (a 426 means the client is too old).
   async initialize() {
@@ -851,20 +905,21 @@ export class DraftUI extends CollectorUI {
       response.json(),
     );
     this.endpoint = config.signalingUrl.replace(/\/$/, "");
-    const raw = localStorage.getItem(this.storageKey);
-    if (!raw) {
-      this.resetSelection();
-      return;
-    }
+    let saved;
     try {
-      this.duelist = JSON.parse(raw);
+      saved = JSON.parse(localStorage.getItem(this.storageKey));
     } catch {
+      saved = null;
+    }
+    const linked = await this.restoreLinkedSeat();
+    this.duelist = linked?.record || (validDraftSeat(saved) ? saved : null);
+    if (!this.duelist) {
       this.resetSelection();
       return;
     }
     this.restoring = true;
     try {
-      const result = await this.api("poll");
+      const result = linked || (await this.api("poll"));
       if (
         !result.room ||
         result.room.phase === "complete" ||
@@ -2662,6 +2717,22 @@ export class DraftUI extends CollectorUI {
       this.schedule();
       return;
     }
+    if (action === "copy-draft-rejoin") {
+      const link = this.room?.onslaught && this.rejoinLink();
+      const status = document.querySelector(
+        "dialog[open] [data-draft-copy-status]",
+      );
+      if (link && status) {
+        try {
+          await navigator.clipboard.writeText(link);
+          status.textContent =
+            "Rejoin link copied. Open it and select Draft Duels.";
+        } catch {
+          status.textContent = "Could not copy the rejoin link.";
+        }
+      }
+      return;
+    }
     if (action === "leave") {
       if (this.leaveEarly()) return;
       if (
@@ -2669,7 +2740,7 @@ export class DraftUI extends CollectorUI {
         this.room.game > 0 &&
         this.room.phase !== "decided"
       ) {
-        this.dialog(
+        this.leaveDialog(
           "Leave the match?",
           `<p>${this.room.size === 4 ? "Leaving now gives the other team the match win, for you and your partner." : this.room.size === 3 ? "Leaving now ends the match for everyone, with no winner." : "Leaving now gives your opponent the match win."}</p>` +
             button("Leave match", "leave-now"),
@@ -2732,7 +2803,7 @@ export class DraftUI extends CollectorUI {
         this.room.phase !== "complete" &&
         this.room.phase !== "duel"
       ) {
-        this.dialog(
+        this.leaveDialog(
           "Leave Draft Duels?",
           `<p>${this.reconnectNote("Your match is saved.")}</p>${this.room.phase === "decided" ? "" : `<p>${this.room.size === 3 ? "If you leave the match now, it ends for everyone." : "If you leave the match now, your opponent wins it."}</p>`}${button("Leave and reconnect later", "exit-now")}${this.room.phase === "decided" ? "" : button("Leave match", "leave-now")}`,
         );
@@ -2745,7 +2816,7 @@ export class DraftUI extends CollectorUI {
         return;
       }
       if (this.room && this.room.phase !== "complete") {
-        this.dialog(
+        this.leaveDialog(
           "Leave Draft Duels?",
           `<p>${this.reconnectNote("Your room is saved.")}</p>${button("Leave and reconnect later", "exit-now")}`,
         );

@@ -1306,6 +1306,10 @@ from relic_fusions import install as install_relic_fusions
 
 install_relic_fusions(artifact)
 
+from midnight_relics import install as install_midnight_relics
+
+install_midnight_relics(artifact)
+
 # Each duelist's starting relic id, in CHARACTERS order; data files below can override some of them.
 STARTING_RELICS = [
     "mage",

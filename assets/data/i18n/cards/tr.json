@@ -47158,5 +47158,232 @@
   "Ojama Simgesi",
   "\"Ojabüyü\" lanetinin efektiyle Özel Çağrılır. Bu Simge, Feda Çağırması için Feda olarak kullanılamaz. Bu Simge sahadan her ayrıldığında, kontrolcüsü 1000 hasar alır.",
   []
+ ],
+ "190000600": [
+  "Saat Kaç, Bay Kurt?",
+  "Bu kart Çağrıldığında üzerine 6 Saat Sayacı koy. Her tur bir kez, Bekleme Aşamanda altı yüzlü bir zar at ve gelen sayı kadar Saat Sayacını bu kartın üzerine koy. Üzerinde 12 veya daha fazla sayaç varsa yemek vakti gelmiştir. Hepsini kaldır. Bu turun sonuna kadar bu kartın orijinal ATK değeri iki katına çıkar ve bu kart, rakibinin kontrol ettiği her canavara birer kez saldırabilir.",
+  [
+   "Bu kartın üzerine 6 Saat Sayacı koy",
+   "Saat kaç? Zar at ve gelen sayı kadar Saat Sayacı koy"
+  ]
+ ],
+ "190000601": [
+  "Saat Perisi Birdirbir",
+  "Kurban Edilemez. Bu kart rakibine doğrudan saldırabilir. Bu kart bu tur doğrudan saldırdıysa, Savaş Aşamasının sonunda rakibin onun kontrolünü alır ve alırsa bu kart 300 ATK kazanır.",
+  [
+   "Rakibin bu kartın kontrolünü alır"
+  ]
+ ],
+ "190000602": [
+  "İsimsiz Saat Perisi",
+  "Bu kart Çağrıldığında veya yüzü açıldığında gizlice 1 ile 6 arasında bir sayı seç. Bu sayı onun adı olur. Sonra yazı tura at. Tura gelirse savaşla yok edilemez. Yazı gelirse kart efektleriyle yok edilemez. Her tur bir kez, rakibinin Bekleme Aşamasında rakibin bu kartın adını tahmin eder. Her sayı yalnızca bir kez tahmin edilebilir. Rakibin doğru bilirse bu kartı Mezarlığa gönder ve rakibin 1 kart çeker.",
+  [
+   "Bu karta ad ver ve yazı tura at",
+   "Rakibin adını tahmin eder",
+   "Adını gizlice seç (1 ile 6 arası)",
+   "Adını tahmin et"
+  ]
+ ],
+ "190000603": [
+  "Yanlış Yuvadaki Guguk",
+  "Her tur bir kez, elinden 1 \"Yanlış Yuvadaki Guguk\" kartını rakibinin sahasına Savunma Konumunda Özel Çağırabilirsin. Kontrol eden oyuncu kartın sahibi değilse, o oyuncunun Bitiş Aşamasında sahibi 1 kart çeker. Bu üçüncü kez gerçekleştiğinde bu kartı yok et.",
+  [
+   "Rakibinin sahasına Özel Çağır",
+   "Sahibi 1 kart çeker"
+  ]
+ ],
+ "190000604": [
+  "Hep Hile Yapan Saat Perisi",
+  "Her yazı tura veya zar atışında bu kart 200 ATK kazanır. Her tur bir kez, oyunculardan biri yazı tura veya zar attığında atışı tekrarlatabilirsin. İkinci sonuç geçerli olur.",
+  [
+   "Atış tekrarlansın mı? (İkinci sonuç geçerli)"
+  ]
+ ],
+ "190000605": [
+  "Gecenin Köründe Gelen Uyku Perisi",
+  "Her tur bir kez, rakibinin kontrol ettiği yüzü açık 1 canavarı hedefleyebilirsin. Bu kart sahada yüzü açık kaldığı sürece o canavar uyur. Saldıramaz, savaş konumunu değiştiremez ve efektleri geçersiz olur. Aynı anda yalnızca 1 canavar uyuyabilir. Yeni bir canavar uyursa önceki uyanır.",
+  [
+   "Bir canavarı uyut"
+  ]
+ ],
+ "190000606": [
+  "Gece Yarısı Nine",
+  "Bu tur sahadaki başka bir canavar saldırdıysa her Savaş Aşamasının sonunda yazı tura at. Tura gelirse nine arkasını döner. Bu kart hariç, bu tur saldıran tüm canavarları yok et.",
+  [
+   "Saldıran canavarları yok etmek için yazı tura at"
+  ]
+ ],
+ "190000607": [
+  "Ayaklı Saatin Dedesi",
+  "Bu kart, bu Düelloda geçen her tur için 100 ATK kazanır (en fazla 1300).",
+  []
+ ],
+ "190000608": [
+  "Herkesin Göz Diktiği Altın Kaplama Taç",
+  "Yalnızca kontrol ettiğin bir canavara Kuşandır. O canavar 500 ATK kazanır. Savaşla yok edilirse bu kartı onu yok eden canavara Kuşandır. O canavarı kontrol eden oyuncu bu kartın kontrolünü alır. Bu kart o andan itibaren 300 ATK daha verir.",
+  []
+ ],
+ "190000609": [
+  "Gece Yarısı Festivali: Taş, Kâğıt, Makas",
+  "İki oyuncu da gizlice Taş, Kâğıt veya Makas seçip seçimlerini açıklar. Berabere kalırsanız sen kazanırsın. Kazanan, seçiminin efektini uygular:\n● Taş: Kaybedenin kontrol ettiği tüm canavarları yok et.\n● Kâğıt: 2 kart çek.\n● Makas: Kaybeden rastgele 2 kart atar.",
+  [
+   "Taş: Kaybedenin kontrol ettiği tüm canavarları yok et",
+   "Kâğıt: 2 kart çek",
+   "Makas: Kaybeden rastgele 2 kart atar",
+   "Gizlice Taş, Kâğıt veya Makas seç"
+  ]
+ ],
+ "190000610": [
+  "Gece Yarısı Festivali: Doğruluk mu Cesaret mi?",
+  "Rakibinin elinde kart olmalı. Aşağıdakilerden 1 tanesini seçer:\n● Doğruluk: Elini gösterir ve sen elinden 1 kartı Desteye karıştırırsın.\n● Cesaret: Rakibinin sonraki turunda, kontrol ettiği tüm canavarlar saldırabiliyorsa saldırmak zorundadır ve Savunma Konumuna geçirilemez.",
+  [
+   "Doğruluk: Elini göster. Rakibin elinden 1 kartı Desteye karıştırır",
+   "Cesaret: Sonraki turunda tüm canavarların saldırabiliyorsa saldırmak zorundadır ve Savunma Konumuna geçirilemez",
+   "Doğruluk mu Cesaret mi?"
+  ]
+ ],
+ "190000611": [
+  "Gece Yarısı Festivali: Şans Torbası",
+  "Her iki oyuncunun da elinde kart olmalı. İki oyuncunun elindeki kartları bir araya getirip karıştır ve rastgele, eşit sayıda dağıt. 1 kart artarsa onu rakibin alır ve sen 1 kart çekersin.",
+  []
+ ],
+ "190000612": [
+  "Gece Yarısı Festivali: Açık Artırma",
+  "Her iki Destenin en üstündeki kartı göster. Her oyuncu gizlice sahip olduğu LP'den daha düşük bir miktar teklif eder. Teklif 0 ile 3000 arasında ve 500'ün katı olmalıdır. İki oyuncu da teklifini öder. En yüksek teklifi veren her iki kartı eline ekler. Berabere kalırsanız sen kazanırsın. Rakibin kazanırsa 1 kart çek.",
+  [
+   "İki kart için gizlice LP teklif et (iki oyuncu da teklifini öder)"
+  ]
+ ],
+ "190000613": [
+  "Paketi Elden Ele Geçir",
+  "Bir sonraki turdan başlayarak her turun sonunda sırası gelen oyuncu yazı tura atar. Tura gelirse müzik durur ve paket patlar. Bu kartı yok et. O oyuncu 2000 hasar alır.",
+  [
+   "Paket için yazı tura at"
+  ]
+ ],
+ "190000614": [
+  "Halat Çekme",
+  "Bu kart etkinleştirildiğinde üzerine 2 Halat Sayacı koy. Her turun sonunda iki oyuncunun da yüzü açık canavarlarının toplam ATK değerlerini karşılaştır. Seninki daha yüksekse bu kartın üzerine 1 Halat Sayacı koy. Rakibininki daha yüksekse 1 sayaç kaldır.\n● 4 sayaçta: Rakibinin kontrol ettiği 1 canavarın kontrolünü al, sonra bu kartı yok et.\n● 0 sayaçta: Rakibin kontrol ettiğin 1 canavarın kontrolünü alır, sonra bu kartı yok et.",
+  [
+   "Toplam ATK değerlerini karşılaştır ve halatı çek"
+  ]
+ ],
+ "190000615": [
+  "Üç Ayak Yarışı",
+  "Kontrol ettiğin yüzü açık 1 canavarı ve rakibinin kontrol ettiği yüzü açık 1 canavarı hedefle ve birbirlerine bağla. İkisi de Kurban Edilemez. Biri yok edilirse diğerini de yok et. Artık birbirlerine bağlı değillerse bu kartı yok et.",
+  []
+ ],
+ "190000616": [
+  "Serçe Parmak Sözü",
+  "Bir sonraki turunun sonunda, bu kartı etkinleştirdiğinden beri saldırmadıysan kartı Mezarlığa gönder ve 2 kart çek. Bir saldırı ilan edersen bu kartı yok et ve rakibin 2 kart çeker.",
+  [
+   "Rakibin 2 kart çeker",
+   "2 kart çek"
+  ]
+ ],
+ "190000617": [
+  "Simon Diyor ki",
+  "Rakibinin kontrol ettiği tüm canavarlara 1 emir ver:\n● Oturun! Onları yüzü açık Savunma Konumuna geçir.\n● Kalkın! Onları Saldırı Konumuna geçir.\n● Kıpırdamayın! Bu tur saldıramaz ve savaş konumlarını değiştiremezler.",
+  [
+   "Oturun! Onları yüzü açık Savunma Konumuna geçir",
+   "Kalkın! Onları Saldırı Konumuna geçir",
+   "Kıpırdamayın! Bu tur saldıramaz ve savaş konumlarını değiştiremezler"
+  ]
+ ],
+ "190000618": [
+  "Hepimiz Yere Düşeriz",
+  "Bir canavar saldırı ilan ettiğinde sahadaki tüm canavarları yüzü kapalı Savunma Konumuna geçir.",
+  []
+ ],
+ "190000619": [
+  "Lideri Takip Et",
+  "Her tur bir kez, rakibin yüzü açık bir canavarı Normal veya Özel Çağırdığında, o canavarın her Seviyesi için 200 LP ödeyerek elinden aynı Seviyede 1 canavarı Özel Çağırabilirsin.",
+  [
+   "Elinden aynı Seviyede bir canavarı Özel Çağırmak için Seviye başına 200 LP ödensin mi?",
+   "Eşleştirilecek Seviyeyi seç"
+  ]
+ ],
+ "190000620": [
+  "Bulanındır",
+  "Rakibinin Mezarlığına kart gönderildiğinde, oraya yeni gönderilen kartlardan 1 tanesini eline ekle. Füzyon Canavarları seçilemez.",
+  []
+ ],
+ "190000621": [
+  "Baştan Al!",
+  "Her iki oyuncunun LP'si de bu turun başındaki değerine döner.",
+  []
+ ],
+ "190000622": [
+  "Sandalye Kapmaca",
+  "Yalnızca sahada 3 veya daha fazla canavar varsa etkinleştir. Her turun sonunda sahadaki her canavar için altı yüzlü bir zar at. En düşük sonuca sahip canavarı yok et. Aynı en düşük sonucu alan birden fazla canavar varsa hepsini yok et. Yalnızca 1 canavar kaldığında onu kontrol eden oyuncu 1 kart çeker. 1 canavar kaldığında veya hiç canavar kalmadığında bu kartı yok et.",
+  [
+   "Her canavar için zar at"
+  ]
+ ],
+ "190000623": [
+  "Gece Yarısı Festivali Devam Ediyor!",
+  "Her tur bir kez, Bitiş Aşamasında Mezarlığından farklı adlara sahip istediğin kadar \"Gece Yarısı Festivali\" Büyü Kartını eline ekleyebilirsin. \"Gece Yarısı Festivali Devam Ediyor!\" kartı seçilemez. İlk kart ücretsizdir. Diğer her kart için 500 LP öde.",
+  [
+   "Mezarlığından \"Gece Yarısı Festivali\" Büyü Kartları eline eklensin mi?",
+   "Farklı adlara sahip Büyü Kartları seç (ilki ücretsiz, diğerlerinin her biri 500 LP)"
+  ]
+ ],
+ "190000624": [
+  "Gece Yarısı Festivali: Tek Kişilik Bilet",
+  "Destenden 1 \"Gece Yarısı Festivali\" kartını eline ekle. \"Gece Yarısı Festivali: Tek Kişilik Bilet\" kartı seçilemez.",
+  []
+ ],
+ "190000625": [
+  "Gece Yarısı Festivali: Japon Balığı Avı",
+  "1 kart çek. Ardından istediğin kadar balık tutabilirsin. Her deneme için altı yüzlü bir zar at:\n● 3 veya daha yüksek: 1 kart çek.\n● 2: Kâğıt ağ yırtılır. Bu efektle çektiğin tüm kartları at ve dur.\n● 1: Ağ yırtılır ve suya düşersin. Bu efektle çektiğin tüm kartları ve 1 kart daha at, sonra dur.",
+  [
+   "Bir daha denensin mi? (3 veya daha yüksek: 1 kart çek. 1 veya 2: Ağ yırtılır)"
+  ]
+ ],
+ "190000626": [
+  "Gece Yarısı Festivali: Balon Patlatma",
+  "3 kez yazı tura at. Her tura için rakibinin kontrol ettiği 1 Büyü veya Tuzak Kartını yok et. Üç atış da tura gelirse ayrıca 1 kart çek.",
+  []
+ ],
+ "190000627": [
+  "Gece Yarısı Festivali: Kostüm Takası",
+  "Kontrol ettiğin yüzü açık 1 canavarı ve rakibinin kontrol ettiği yüzü açık 1 canavarı hedefle. Bu turun sonuna kadar bu canavarların ATK ve DEF değerleri birbiriyle yer değiştirir.",
+  []
+ ],
+ "190000628": [
+  "Gece Yarısı Festivali: Hayalet Treni",
+  "Yalnızca rakibinin Mezarlığında bir canavar varsa etkinleştir. Her oyuncu diğer oyuncunun Mezarlığından kendi sahasına 1 canavar Özel Çağırır. Önce sen çağırırsın.",
+  []
+ ],
+ "190000629": [
+  "Gece Yarısı Festivali: Bulmaca Avı",
+  "Bu kart yüzü açıkken aşağıdaki eylemlerin her birini ilk gerçekleştiren oyuncu 1 kart çeker:\n● Bir canavarı Kurban Ederek Çağırmak.\n● Bir Tuzak Kartı etkinleştirmek.\n● Bir canavarı savaşla yok etmek.\nÜçü de tamamlandığında bu kartı yok et.",
+  [
+   "Kurban Ederek Çağırma tamamlandı",
+   "Tuzak Kartı tamamlandı",
+   "Savaşla canavar yok etme tamamlandı"
+  ]
+ ],
+ "190000630": [
+  "Gece Yarısı Festivali: Büyük Final",
+  "Mezarlığındaki diğer tüm \"Gece Yarısı Festivali\" kartlarını oyun dışı bırak. Bunu yaparsan oyun dışı bıraktığın her kart için rakibine 500 hasar ver.",
+  []
+ ],
+ "190000631": [
+  "Gece Yarısı Festivali: Biletsiz Girilmez",
+  "Rakibin bir Büyü veya Tuzak Kartı etkinleştirdiğinde 1000 LP ödeyebilir. Öderse sen 1000 LP kazanırsın. Ödemezse etkinleştirmeyi geçersiz kıl.",
+  [
+   "1000 LP ödensin mi? (Rakibin 1000 LP kazanır. Ödemezsen kartın geçersiz kılınır)"
+  ]
+ ],
+ "190000632": [
+  "Gece Yarısı Festivali: Perili Ev",
+  "Rakibinin bir canavarı saldırı ilan ettiğinde, rakibinin kontrol ettiği Saldırı Konumundaki her canavar için altı yüzlü bir zar at. Sonucu aşağıdakilerden biri olan her canavar korkar ve sahibinin eline döner:\n● Seviye 4 veya altı: 1, 2 veya 3.\n● Seviye 5 veya 6: 1 veya 2.\n● Seviye 7 veya üstü: 1.",
+  []
+ ],
+ "190000633": [
+  "Gece Yarısı Festivali: Bir Daha!",
+  "Mezarlığından şu anda etkinleştirebileceğin 1 \"Gece Yarısı Festivali\" Normal Büyü Kartını oyun dışı bırak. Bu kartın efekti, o Büyü Kartının efekti olur.",
+  []
  ]
 }

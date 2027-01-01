@@ -37,7 +37,7 @@ const data = () => [
   json("android/web/public/scripts.json"),
 ];
 
-async function clientsFor(seed, order) {
+async function clientsFor(seed, order, names = NAMES) {
   const clients = [];
   for (let i = 0; i < 2; i++) {
     const core = await createCore({
@@ -57,7 +57,7 @@ async function clientsFor(seed, order) {
         main: shuffled(pool, random).slice(0, DECK_SIZE),
         extra: [],
       })),
-      names: NAMES,
+      names,
       faces: FACES,
       reader: (seed + i) % SEATS.length,
       seed,
@@ -213,3 +213,17 @@ describe.skipIf(!content)("the three-player duel view", () => {
     expect(changes).toBeGreaterThan(turns / 2);
   }, 600000);
 });
+
+it.skipIf(!engineBuilt())(
+  "adds seat numbers to turn banners for duplicate nicknames",
+  async () => {
+    const clients = await clientsFor(1, "pairs", ["Joey", "Joey", "Seto"]);
+    for (const client of clients) {
+      const scenes = client.takeScenes();
+      const turn = scenes
+        .flatMap(({ cues }) => cues)
+        .find((c) => c.kind === "turn");
+      expect(turn?.turnName).toBe("Joey (P1)");
+    }
+  },
+);

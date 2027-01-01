@@ -47192,5 +47192,232 @@
   "Ojama Token",
   "Di-Special Summon dengan efek kutukan \"Ojamagic\". Token ini tidak dapat dikorbankan untuk Tribute Summon. Setiap kali Token ini meninggalkan lapangan, pengontrolnya menerima 1000 damage.",
   []
+ ],
+ "190000600": [
+  "Jam Berapa, Tuan Serigala?",
+  "Ketika kartu ini Dipanggil: Letakkan 6 Penanda Jam padanya. Sekali per giliran, selama Fase Siaga Anda: Lempar dadu bersisi enam dan letakkan Penanda Jam pada kartu ini sebanyak hasil lemparan. Jika ada 12 atau lebih, waktunya makan malam: Singkirkan semuanya, lalu hingga akhir giliran ini, gandakan ATK asli kartu ini dan kartu ini dapat menyerang semua monster yang dikendalikan lawan Anda, masing-masing sekali.",
+  [
+   "Letakkan 6 Penanda Jam pada kartu ini",
+   "Jam berapa? Lempar dadu dan letakkan Penanda Jam sebanyak hasil lemparan"
+  ]
+ ],
+ "190000601": [
+  "Peri Jam Lompat Katak",
+  "Kartu ini tidak dapat Dijadikan Tumbal. Kartu ini dapat menyerang lawan Anda secara langsung. Pada akhir Fase Pertarungan, jika kartu ini menyerang secara langsung pada giliran ini: Lawan Anda mengambil kendalinya, dan jika itu terjadi, kartu ini mendapat 300 ATK.",
+  [
+   "Lawan Anda mengambil kendali kartu ini"
+  ]
+ ],
+ "190000602": [
+  "Peri Jam Tanpa Nama",
+  "Ketika kartu ini Dipanggil atau dibalik terbuka: Pilih secara rahasia angka dari 1 hingga 6. Itulah namanya. Lalu lempar koin. Gambar: Kartu ini tidak dapat dihancurkan dalam pertarungan. Angka: Kartu ini tidak dapat dihancurkan oleh efek kartu. Sekali per giliran, selama Fase Siaga lawan Anda: Lawan menebak namanya. Setiap angka hanya boleh ditebak sekali. Jika tebakannya benar, kirim kartu ini ke Kuburan dan lawan menarik 1 kartu.",
+  [
+   "Beri nama kartu ini dan lempar koin",
+   "Lawan Anda menebak namanya",
+   "Pilih namanya secara rahasia (1 hingga 6)",
+   "Tebak namanya"
+  ]
+ ],
+ "190000603": [
+  "Kukuk di Sarang yang Salah",
+  "Sekali per giliran, Anda dapat Memanggil Khusus 1 \"Kukuk di Sarang yang Salah\" dari tangan Anda ke arena lawan dalam Posisi Bertahan. Selama Fase Akhir pengendalinya, jika pengendalinya bukan pemiliknya: Pemiliknya menarik 1 kartu. Setelah ketiga kalinya, hancurkan kartu ini.",
+  [
+   "Panggil Khusus ke arena lawan Anda",
+   "Pemiliknya menarik 1 kartu"
+  ]
+ ],
+ "190000604": [
+  "Peri Jam yang Selalu Curang",
+  "Setiap kali koin atau dadu dilempar, kartu ini mendapat 200 ATK. Sekali per giliran, ketika salah satu pemain melempar koin atau dadu: Anda dapat meminta lemparan diulang, dan hasil kedua yang berlaku.",
+  [
+   "Ulangi lemparan? (Hasil kedua yang berlaku)"
+  ]
+ ],
+ "190000605": [
+  "Penabur Pasir Dini Hari",
+  "Sekali per giliran: Anda dapat menargetkan 1 monster terbuka yang dikendalikan lawan Anda. Selama kartu ini terbuka di arena, monster itu tertidur: Monster itu tidak dapat menyerang atau mengubah posisi bertarungnya, dan efeknya ditiadakan. Hanya 1 monster yang dapat tertidur pada satu waktu. Jika monster lain tertidur, monster sebelumnya bangun.",
+  [
+   "Buat monster tertidur"
+  ]
+ ],
+ "190000606": [
+  "Nenek Tengah Malam",
+  "Pada akhir setiap Fase Pertarungan, jika monster lain di arena menyerang pada giliran ini: Lempar koin. Jika hasilnya gambar, sang nenek berbalik: Hancurkan semua monster yang menyerang pada giliran ini, kecuali kartu ini.",
+  [
+   "Lempar koin untuk menghancurkan monster yang menyerang"
+  ]
+ ],
+ "190000607": [
+  "Kakek Jam Bandul",
+  "Kartu ini mendapat 100 ATK untuk setiap giliran yang telah berlalu dalam Duel ini (maks. 1300).",
+  []
+ ],
+ "190000608": [
+  "Mahkota Sepuh Emas Rebutan Semua",
+  "Pasangkan hanya pada monster yang Anda kendalikan. Monster itu mendapat 500 ATK. Jika monster itu dihancurkan dalam pertarungan: Pasangkan kartu ini pada monster yang menghancurkannya. Pengendali monster tersebut mengambil kendali kartu ini, dan mulai saat itu kartu ini memberikan tambahan 300 ATK.",
+  []
+ ],
+ "190000609": [
+  "Festival Tengah Malam: Batu, Kertas, Gunting",
+  "Kedua pemain secara rahasia memilih Batu, Kertas, atau Gunting, lalu mengungkapkan pilihan mereka. Jika seri, Anda menang. Pemenang menerapkan efek pilihannya:\n● Batu: Hancurkan semua monster yang dikendalikan pemain yang kalah.\n● Kertas: Tarik 2 kartu.\n● Gunting: Pemain yang kalah membuang 2 kartu secara acak.",
+  [
+   "Batu: hancurkan semua monster yang dikendalikan pemain yang kalah",
+   "Kertas: tarik 2 kartu",
+   "Gunting: pemain yang kalah membuang 2 kartu secara acak",
+   "Pilih Batu, Kertas, atau Gunting secara rahasia"
+  ]
+ ],
+ "190000610": [
+  "Festival Tengah Malam: Jujur atau Tantangan",
+  "Lawan Anda harus memiliki kartu di tangannya. Lawan memilih 1:\n● Jujur: Lawan memperlihatkan tangannya, lalu Anda mengocok 1 kartu dari tangannya ke dalam Dek.\n● Tantangan: Selama giliran lawan berikutnya, semua monster yang dikendalikannya harus menyerang jika bisa, dan tidak dapat diubah ke Posisi Bertahan.",
+  [
+   "Jujur: perlihatkan tangan Anda, lalu lawan mengocok 1 kartu dari tangan Anda ke dalam Dek",
+   "Tantangan: selama giliran Anda berikutnya, semua monster Anda harus menyerang jika bisa, dan tidak dapat diubah ke Posisi Bertahan",
+   "Jujur atau Tantangan?"
+  ]
+ ],
+ "190000611": [
+  "Festival Tengah Malam: Undian Hoki",
+  "Kedua pemain harus memiliki kartu di tangannya. Gabungkan dan kocok kartu dari kedua tangan, lalu bagikan secara acak dengan jumlah yang sama. Jika tersisa 1 kartu, lawan Anda mendapatkannya dan Anda menarik 1 kartu.",
+  []
+ ],
+ "190000612": [
+  "Festival Tengah Malam: Lelang",
+  "Perlihatkan kartu teratas dari kedua Dek. Setiap pemain menawar dengan LP secara rahasia, dari 0 hingga 3000 dalam kelipatan 500, dengan tawaran di bawah LP yang dimilikinya. Kedua pemain membayar tawaran masing-masing. Penawar tertinggi menambahkan kedua kartu ke tangannya. Jika seri, Anda menang. Jika lawan Anda menang, tarik 1 kartu.",
+  [
+   "Tawar dengan LP secara rahasia untuk kedua kartu (kedua pemain membayar tawaran masing-masing)"
+  ]
+ ],
+ "190000613": [
+  "Oper Bingkisan",
+  "Pada akhir setiap giliran, mulai giliran berikutnya: Pemain yang sedang mendapat giliran melempar koin. Jika hasilnya gambar, musik berhenti dan bingkisan meledak: Hancurkan kartu ini, dan pemain itu menerima 2000 kerusakan.",
+  [
+   "Lempar koin untuk bingkisan"
+  ]
+ ],
+ "190000614": [
+  "Tarik Tambang",
+  "Ketika kartu ini diaktifkan: Letakkan 2 Penanda Tali padanya. Pada akhir setiap giliran, bandingkan total ATK monster terbuka kedua pemain. Jika total Anda lebih tinggi, letakkan 1 Penanda Tali pada kartu ini. Jika total lawan lebih tinggi, singkirkan 1.\n● Jika jumlahnya 4: Ambil kendali atas 1 monster yang dikendalikan lawan Anda, lalu hancurkan kartu ini.\n● Jika jumlahnya 0: Lawan Anda mengambil kendali atas 1 monster yang Anda kendalikan, lalu hancurkan kartu ini.",
+  [
+   "Bandingkan total ATK dan tarik tali"
+  ]
+ ],
+ "190000615": [
+  "Lomba Kaki Tiga",
+  "Targetkan 1 monster terbuka yang Anda kendalikan dan 1 monster terbuka yang dikendalikan lawan Anda, lalu ikat keduanya. Keduanya tidak dapat Dijadikan Tumbal. Jika salah satunya dihancurkan, hancurkan yang lain. Ketika keduanya tidak lagi terikat, hancurkan kartu ini.",
+  []
+ ],
+ "190000616": [
+  "Janji Kelingking",
+  "Pada akhir giliran Anda berikutnya: Jika Anda belum menyerang sejak mengaktifkan kartu ini, kirim kartu ini ke Kuburan dan tarik 2 kartu. Jika Anda menyatakan serangan: Hancurkan kartu ini, dan lawan Anda menarik 2 kartu.",
+  [
+   "Lawan Anda menarik 2 kartu",
+   "Tarik 2 kartu"
+  ]
+ ],
+ "190000617": [
+  "Simon Bilang",
+  "Berikan 1 perintah kepada semua monster yang dikendalikan lawan Anda:\n● Duduk! Ubah mereka ke Posisi Bertahan terbuka.\n● Berdiri! Ubah mereka ke Posisi Menyerang.\n● Jangan bergerak! Mereka tidak dapat menyerang atau mengubah posisi bertarung pada giliran ini.",
+  [
+   "Duduk! Ubah mereka ke Posisi Bertahan terbuka",
+   "Berdiri! Ubah mereka ke Posisi Menyerang",
+   "Jangan bergerak! Mereka tidak dapat menyerang atau mengubah posisi bertarung pada giliran ini"
+  ]
+ ],
+ "190000618": [
+  "Kita Jatuh Semua",
+  "Ketika monster menyatakan serangan: Ubah semua monster di arena ke Posisi Bertahan tertutup.",
+  []
+ ],
+ "190000619": [
+  "Ikuti Pemimpin",
+  "Sekali per giliran, ketika lawan Anda Memanggil Normal atau Memanggil Khusus monster terbuka: Anda dapat membayar 200 LP untuk setiap Level monster tersebut, lalu Panggil Khusus 1 monster dengan Level yang sama dari tangan Anda.",
+  [
+   "Bayar 200 LP per Level untuk Memanggil Khusus monster dengan Level yang sama dari tangan Anda?",
+   "Pilih Level yang akan disamakan"
+  ]
+ ],
+ "190000620": [
+  "Siapa Menemukan, Dia Memiliki",
+  "Ketika kartu dikirim ke Kuburan lawan Anda: Tambahkan 1 kartu yang baru saja dikirim ke sana ke tangan Anda, kecuali Monster Fusi.",
+  []
+ ],
+ "190000621": [
+  "Ulang dari Awal!",
+  "LP kedua pemain kembali ke jumlah masing-masing pada awal giliran ini.",
+  []
+ ],
+ "190000622": [
+  "Kursi Musik",
+  "Aktifkan hanya jika ada 3 monster atau lebih di arena. Pada akhir setiap giliran: Lempar dadu bersisi enam untuk setiap monster di arena. Hancurkan monster dengan hasil terendah. Jika beberapa monster memiliki hasil terendah yang sama, hancurkan semuanya. Ketika hanya tersisa 1 monster, pengendalinya menarik 1 kartu. Ketika tersisa 1 atau tidak ada monster, hancurkan kartu ini.",
+  [
+   "Lempar dadu untuk setiap monster"
+  ]
+ ],
+ "190000623": [
+  "Festival Tengah Malam Berlanjut!",
+  "Sekali per giliran, selama Fase Akhir: Anda dapat menambahkan sejumlah kartu Sihir \"Festival Tengah Malam\" dengan nama berbeda dari Kuburan ke tangan Anda, kecuali \"Festival Tengah Malam Berlanjut!\". Kartu pertama gratis. Bayar 500 LP untuk setiap kartu tambahan.",
+  [
+   "Tambahkan kartu Sihir \"Festival Tengah Malam\" dari Kuburan ke tangan Anda?",
+   "Pilih kartu Sihir dengan nama berbeda (kartu pertama gratis, 500 LP untuk setiap kartu tambahan)"
+  ]
+ ],
+ "190000624": [
+  "Festival Tengah Malam: Tiket Satu Orang",
+  "Tambahkan 1 kartu \"Festival Tengah Malam\" dari Dek ke tangan Anda, kecuali \"Festival Tengah Malam: Tiket Satu Orang\".",
+  []
+ ],
+ "190000625": [
+  "Festival Tengah Malam: Serok Ikan Mas",
+  "Tarik 1 kartu. Lalu Anda boleh menyerok sesering yang Anda inginkan. Untuk setiap serokan, lempar dadu bersisi enam:\n● 3 atau lebih: Tarik 1 kartu.\n● 2: Jaring kertas robek. Buang semua kartu yang Anda tarik dengan efek ini, lalu berhenti.\n● 1: Jaring robek dan Anda tercebur. Buang semua kartu yang Anda tarik dengan efek ini dan 1 kartu tambahan, lalu berhenti.",
+  [
+   "Serok lagi? (3 atau lebih: tarik 1 kartu. 1 atau 2: jaring robek)"
+  ]
+ ],
+ "190000626": [
+  "Festival Tengah Malam: Lempar Panah Balon",
+  "Lempar koin 3 kali. Untuk setiap hasil gambar: Hancurkan 1 kartu Sihir atau Jebakan yang dikendalikan lawan Anda. Jika ketiga hasilnya gambar, tarik juga 1 kartu.",
+  []
+ ],
+ "190000627": [
+  "Festival Tengah Malam: Tukar Kostum",
+  "Targetkan 1 monster terbuka yang Anda kendalikan dan 1 monster terbuka yang dikendalikan lawan Anda: Tukarkan ATK dan DEF keduanya hingga akhir giliran ini.",
+  []
+ ],
+ "190000628": [
+  "Festival Tengah Malam: Kereta Hantu",
+  "Aktifkan hanya jika ada monster di Kuburan lawan Anda. Setiap pemain Memanggil Khusus 1 monster dari Kuburan pemain lain ke arenanya sendiri. Anda mulai lebih dulu.",
+  []
+ ],
+ "190000629": [
+  "Festival Tengah Malam: Perburuan Barang",
+  "Selama kartu ini terbuka, pemain pertama yang menyelesaikan setiap tindakan berikut menarik 1 kartu:\n● Panggil Tumbal seekor monster.\n● Aktifkan Kartu Jebakan.\n● Hancurkan monster dalam pertarungan.\nKetika ketiganya selesai, hancurkan kartu ini.",
+  [
+   "Pemanggilan Tumbal: selesai",
+   "Kartu Jebakan: selesai",
+   "Menghancurkan monster dalam pertarungan: selesai"
+  ]
+ ],
+ "190000630": [
+  "Festival Tengah Malam: Penutupan Meriah",
+  "Singkirkan dari permainan semua kartu \"Festival Tengah Malam\" lainnya dari Kuburan Anda, dan jika Anda melakukannya, berikan 500 kerusakan kepada lawan Anda untuk setiap kartu yang disingkirkan.",
+  []
+ ],
+ "190000631": [
+  "Festival Tengah Malam: Tanpa Tiket Dilarang Masuk",
+  "Ketika lawan Anda mengaktifkan Kartu Sihir atau Jebakan: Lawan dapat membayar 1000 LP, dan Anda mendapat 1000 LP. Jika lawan tidak membayar, tiadakan aktivasinya.",
+  [
+   "Bayar 1000 LP? (Lawan mendapat 1000 LP. Jika Anda tidak membayar, kartu Anda ditiadakan)"
+  ]
+ ],
+ "190000632": [
+  "Festival Tengah Malam: Rumah Hantu",
+  "Ketika monster lawan menyatakan serangan: Lempar dadu bersisi enam untuk setiap monster dalam Posisi Menyerang yang dikendalikan lawan. Setiap monster dengan hasil yang cukup rendah ketakutan dan kembali ke tangan pemiliknya:\n● Level 4 atau lebih rendah: 1, 2, atau 3.\n● Level 5 atau 6: 1 atau 2.\n● Level 7 atau lebih tinggi: 1.",
+  []
+ ],
+ "190000633": [
+  "Festival Tengah Malam: Lagi!",
+  "Singkirkan dari permainan 1 kartu Sihir Normal \"Festival Tengah Malam\" dari Kuburan Anda yang dapat Anda aktifkan saat ini. Efek kartu ini menjadi efek kartu Sihir tersebut.",
+  []
  ]
 }

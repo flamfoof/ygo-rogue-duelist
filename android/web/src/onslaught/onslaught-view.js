@@ -150,6 +150,11 @@ export class OnslaughtView extends TagDuel {
       (code) => Number(this.data[code]?.type) || 0,
     );
     super.onMessage(message);
+    if (message.type === M.NEW_TURN) {
+      // Resolve the seat before cues are flipped for a player or moved to an earlier board.
+      const cue = this.visuals.findLast((visual) => visual.kind === "turn");
+      cue.turnName = this.logPlayers[this.shownSides[message.player]].name;
+    }
   }
 
   // A new turn may have changed who is on each side: move names and LP, and forget what was known about the side

@@ -29,6 +29,7 @@ import {
   plainDraws,
   PLAIN_DRAW_VALUE,
 } from "./custom-card-policy.js";
+import { midnightActivation } from "./midnight-policy.js";
 import { acceptedReplayRules } from "./replay-rules.js";
 import { deckPolicy, GADGETS } from "./deck_policy.js";
 import { fusionGain } from "./fusion-gain.js";
@@ -10567,6 +10568,17 @@ export function smartContext(e, p, L, prompt = null) {
       return -1;
     const noted = notes.activation(c, chain);
     if (noted !== undefined) return noted;
+    const midnight = midnightActivation(
+      e,
+      p,
+      L,
+      c,
+      own,
+      enemy,
+      theirBack,
+      chain,
+    );
+    if (midnight !== undefined) return midnight;
     // Flags 1960f16c and c53ecc33 (Dec 27): randomized cards that only draw were never activated.
     const draws = plainDraws(
       c.code,

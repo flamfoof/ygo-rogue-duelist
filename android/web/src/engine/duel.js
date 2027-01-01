@@ -24,6 +24,7 @@ import { relicPlay, relicRule } from "../ai/relic-play.js";
 import { relicHolds } from "../ai/relic-holds.js";
 import { handSizeLimit } from "../ai/relic-combos.js";
 import { relicCopies } from "../ai/relic-damage.js";
+import { midnightChoice } from "../ai/midnight-policy.js";
 import { effectMessageCue, effectChoiceCue } from "../duel/effect-feedback.js";
 import { planBattle } from "../ai/battle-planner.js";
 import {
@@ -523,6 +524,7 @@ export class MobileDuel extends DuelEngine {
     this.visuals = [];
     this.nextChoiceVisibility = null;
     this.heldChoices = null;
+    this.turnStartLP = null;
     this.selectionHint = null;
     this.peak = { peak_attack: 0, peak_defense: 0, peak_field: 0, turns: 0 };
     this.sleeveMetrics = null;
@@ -1380,6 +1382,7 @@ export class MobileDuel extends DuelEngine {
     }
     // Per-turn memories start fresh each turn.
     if (m.type === M.NEW_TURN) {
+      this.turnStartLP = [...this.lp];
       this.limiterDoom = new Set();
       this.piercingTurn = {};
       this.piercingCards = new Map();
@@ -3779,6 +3782,8 @@ export class MobileDuel extends DuelEngine {
           ? (card.attack ?? stat(card).attack ?? value)
           : value;
       };
+    const midnight = midnightChoice(this, m, M, R, L, own, enemy);
+    if (midnight) return midnight;
     // smart = the CPU's rules helper for this prompt (smart_policy.js).
     const smart = smartContext(this, p, L, m);
     // Gambler of Legend's 1 head: destroy our cheapest card (smart.ownLossPick), before the generic selection below.

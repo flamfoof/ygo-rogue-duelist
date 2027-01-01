@@ -29,6 +29,7 @@ import campaign as g
 import relics_dec24
 
 FUSION = 0x46  # The Polymerization/Fusion set names spells, not a monster family.
+MIDNIGHT_FESTIVAL = 0xF50  # A Spell/Trap series, so Name Changer does not offer it.
 # Kept off Name Changer's list (user, 2026-12-12): Horus the Black Flame Dragon. Since the card scripts come from one
 # EDOPro version (tools/card_scripts.py), Horus' Servant's script counts as support for it; the list stays as it was.
 # Discord Dec 19 #14 (TricMagic, GNiko; user: "i missed the DMG one"): "Dark Magician Girl" (0x30a2) was offered only
@@ -285,6 +286,14 @@ def build():
                 "name_changer": True,
             }
         )
+    rows.append(
+        {
+            "setcode": MIDNIGHT_FESTIVAL,
+            "name": "Midnight Festival",
+            "monsters": 0,
+            "name_changer": False,
+        }
+    )
     rows.sort(key=lambda r: r["name"].casefold())
     return rows, checks
 
