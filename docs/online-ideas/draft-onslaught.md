@@ -551,6 +551,8 @@ The slow-duel penalty has to go. At 66 turns it would take 874 coins, more than 
   the shop.
 - **Decided:** whoever surrenders gets the 160 coins of 1st place at most, plus actions.
 - Watch for losing on purpose: 3rd place gets 240 more coins for 2 fewer points.
+- **Decided:** one of the three boosters is always the player's own character pack, also after a reroll, to help them build
+  their Deck. Characters without one get a random duelist's pack.
 - One of the three boosters is always a Midnight one: Midnight Games, Midnight Festival or Court of the Hourfae. The
   draft picks also offer one of them each time. Court of the Hourfae always brings 3 Hourfae cards, the others 1.
 - If everyone reaches 40 in every game, pay less per milestone so that actions still make a difference.
