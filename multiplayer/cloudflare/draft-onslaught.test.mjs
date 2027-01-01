@@ -4,7 +4,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TURN_TIME, DROP_GRACE, HANDOFF_GRACE } from "./hub.mjs";
-import { MIDNIGHT_PACKS, openBooster } from "./draft-pool.mjs";
+import {
+  DRAFT_PACKS,
+  loadout,
+  MIDNIGHT_PACKS,
+  openBooster,
+} from "./draft-pool.mjs";
+import catalog from "./draft-catalog.json" with { type: "json" };
 import { addHourfae, rollOrder } from "./onslaught-room.mjs";
 import {
   buildDecks,
@@ -24,6 +30,7 @@ import { listErrors } from "../../android/web/src/onslaught/onslaught-lists.js";
 import {
   buyItems,
   openShop,
+  reroll,
   SHOP_TIME,
   SHOP_TIME_GRACE,
 } from "./onslaught-shop.mjs";
@@ -672,6 +679,26 @@ test("the shop and the Hourfae: boosters bring cards the player lacks, and their
   assert.deepEqual(listErrors(deck, banned, listedName), [
     `${name} is banned.`,
   ]);
+});
+
+test("every shop and reroll sells the player's character pack and two other packs", () => {
+  const context = { relics: null, version: "0.2.72", lists: [], decks: [] },
+    packsOf = ({ shop }) =>
+      shop.stock.filter(({ kind }) => kind === "pack").map(({ id }) => id);
+  for (const { id: character } of catalog.characters)
+    for (const variant of [0, 1]) {
+      const player = { character, variant, gold: 1000, pool: [] },
+        { pack } = loadout(character, variant);
+      openShop(player, context);
+      for (let rerolls = 0; rerolls < 4; rerolls++) {
+        const packs = packsOf(player);
+        assert.equal(new Set(packs).size, 3);
+        // Ryou Bakura and others without a character pack get a random duelist's.
+        if (DRAFT_PACKS.includes(pack)) assert.equal(packs[0], pack);
+        else assert.ok(DRAFT_PACKS.includes(packs[0]));
+        reroll(player, undefined, context);
+      }
+    }
 });
 
 test("a player who surrenders gets no more coins than the winner", async () => {

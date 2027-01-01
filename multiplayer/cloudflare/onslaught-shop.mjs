@@ -94,7 +94,8 @@ const drawFrom = (ids, mayStock) => {
   return free.length ? drawWeighted(free, secureRandom) : undefined;
 };
 
-// The pack a loadout's featured singles come from; loadouts without one get a random duelist's.
+// The player's character pack, which the shop always sells and takes the featured singles from. Loadouts without one get
+// a random duelist's.
 function duelistPack({ character, variant }) {
   const { pack } = loadout(character, variant);
   return DRAFT_PACKS.includes(pack) ? pack : randomOf(DRAFT_PACKS);
@@ -124,12 +125,16 @@ function drawRelics(owned, version) {
 // without relics), the room's version, ban and limit lists and round, and the other players' Decks.
 function drawStock(player, { relics, version, lists }) {
   const skip = { used: new Set(), owned: ownedCopies(player.pool), lists };
-  const featured = packCards(duelistPack(player));
-  // A duelist's pack, a Midnight pack and any other.
+  const ownPack = duelistPack(player);
+  const featured = packCards(ownPack);
+  // The character pack, a Midnight pack and any other, which may be another duelist's.
+  const taken = [ownPack, ...MIDNIGHT_PACKS];
   const packs = [
-    randomOf(DRAFT_PACKS),
+    ownPack,
     randomOf(MIDNIGHT_PACKS),
-    randomOf(SET_PACKS.filter((id) => !MIDNIGHT_PACKS.includes(id))),
+    randomOf(
+      [...SET_PACKS, ...DRAFT_PACKS].filter((id) => !taken.includes(id)),
+    ),
   ];
   const stock = [
     ...drawSingles(
