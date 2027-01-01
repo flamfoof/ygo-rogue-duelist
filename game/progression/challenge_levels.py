@@ -40,7 +40,7 @@ def top():
 
 # The levels that name LP, as a team of three plays them (tag_team.life_points).
 TRIO_DESCRIPTIONS = {
-    1: "All enemies start with 12000 LP",
+    1: "All enemies start with 12000 LP, and 800 more each duel",
     4: "Start with 6000 LP; between-duel healing capped at 6000 LP",
 }
 

@@ -1,11 +1,14 @@
 """Three-player Tag: a whole run with three bosses at once, the shop's three-way agreement, saves, and a seat the CPU plays."""
 
+import json
+
 import campaign as g
 import campaign_expansion  # noqa: F401  (adds new_run and the run rules to campaign)
 import pytest
 import approved_relics
 import challenge_levels
 import storage
+import tag_enemy_relics
 import tag_team
 from tag_campaign import TagCampaign
 
@@ -169,6 +172,37 @@ def test_challenge_level_rules_name_the_raised_life_points():
     assert "4000 LP" in text(dict(tag_players=None), 4)
 
 
+def test_opponents_get_stronger_with_every_duel():
+    tag = new_team(level=1)
+    relics, life = [], []
+    for duel in range(1, 10):
+        lock_in(tag, tag.seats)
+        drawn = tag.shared["opponent_relics"]
+        assert len(set(drawn)) == len(drawn)
+        assert set(drawn) <= set(tag_enemy_relics.pool())
+        assert all(run["opponent_relics"] == drawn for run in tag.players)
+        assert json.dumps(drawn)[1:-1] in tag.duel["passives"]
+        relics.append(len(drawn))
+        life.append(tag.duel["enemyLP"])
+        win(tag)
+        if duel < 9:
+            for seat in tag.seats:
+                send(tag, seat, "shop-lock", dict(intent="next"))
+    # One more every second duel up to three; bosses (every third duel) always have three.
+    assert relics == [0, 1, 3, 2, 2, 3, 3, 3, 3]
+    purses = 4000 * approved_relics.copies(tag.shared, "cursed_loaded_purse")
+    assert life[0] == 12000
+    assert life[-1] - purses == 18400
+
+
+def test_two_players_and_relicless_runs_meet_no_random_relics():
+    run = dict(round=8, tag_players=3, challenge_level=0)
+    assert tag_enemy_relics.count(run) == 3
+    assert tag_enemy_relics.count(dict(run, tag_players=None)) == 0
+    assert tag_enemy_relics.count(dict(run, challenge_level=-1)) == 0
+    assert tag_team.enemy_life_points(dict(run, tag_players=None), 8000) == 8000
+
+
 def test_the_lp_endless_adds_is_raised_for_three_too():
     tag = new_team(level=4)
     for duel in range(1, 10):
@@ -182,6 +216,6 @@ def test_the_lp_endless_adds_is_raised_for_three_too():
     for seat in tag.seats:
         send(tag, seat, "shop-lock", dict(intent="next"))
     lock_in(tag, tag.seats)
-    # (8000 LP + 2000 for the loop) and half again. The team may have been offered Loaded Purse, which adds 4000.
+    # (8000 LP + 2000 for the loop) and half again; the run's first duel adds nothing. The team may have been offered Loaded Purse, which adds 4000.
     purses = approved_relics.copies(tag.shared, "cursed_loaded_purse")
     assert tag.duel["enemyLP"] == 15000 + 4000 * purses

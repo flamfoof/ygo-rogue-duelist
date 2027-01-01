@@ -80,7 +80,12 @@ def ai_modifiers(run: Run):
     enemy = opponent_relic(run)
     from approved_relics import mirror_view
 
-    rivals = ([enemy] if enemy else []) + mirror_view(run)["artifacts"]
+    # opponent_relics: the random ones a large Tag team's opponents have (tag_enemy_relics.py).
+    rivals = (
+        ([enemy] if enemy else [])
+        + run.get("opponent_relics", [])
+        + mirror_view(run)["artifacts"]
+    )
     # nameChanges: Name Changer's archetypes per side, for the client's stat forecasts (flag Dec 7, a9b1a82b74).
     return {
         "relicFeedback": list(ART_INFO),

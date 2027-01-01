@@ -2279,6 +2279,17 @@ class TagCampaign:
 
         self.shared["opponent_relic"] = combined.get("opponent_relic")
         self.shared["mirrored_relics"] = combined.get("mirrored_relics", [])
+
+        import tag_enemy_relics
+
+        enemy_relics = tag_enemy_relics.draw(combined, self.rng)
+        combined["opponent_relics"] = self.shared["opponent_relics"] = enemy_relics
+        enemy_cards = [
+            cid
+            for c in configurations
+            for zone in ("main", "extra")
+            for cid in c["teams"][1][zone]
+        ]
         self.sync()
 
         from challenge_levels import curse_opening_hand
@@ -2289,9 +2300,20 @@ class TagCampaign:
             "lp": min(c["lp"] for c in configurations),
             "enemyLP": max(c["enemyLP"] for c in configurations),
             "draw": draw,
-            "enemyDraw": max(c["enemyDraw"] for c in configurations),
+            "enemyDraw": tag_enemy_relics.opening_hand(
+                enemy_relics, max(c["enemyDraw"] for c in configurations)
+            ),
             "seed": self.rng.randrange(1, 2**31),
-            "passives": passives.script(combined),
+            "passives": "\n".join(
+                part
+                for part in (
+                    passives.script(combined),
+                    tag_enemy_relics.script(
+                        enemy_relics, combined["opponent"], enemy_cards
+                    ),
+                )
+                if part
+            ),
             "names": [
                 [content.CHARACTERS[r[key]]["name"] for r in self.players]
                 for key in ("character", "opponent")

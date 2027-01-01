@@ -1766,9 +1766,9 @@ def install(g) -> None:
             if run.get("encore_active") or run.get("challenge_level", 0) >= 1
             else encounters.LP[run_timeline.tier_round(run)]
         )
-        # Endless adds LP with every loop; a team of three raises that share too (tag_team.life_points).
+        # Endless adds LP with every loop; a team of three raises that share too (tag_team.enemy_life_points).
         loop_lp = run.get("loop", 0) * endless.LOOP["lp"]
-        enemy_lp = tag_team.life_points(run, base_lp + loop_lp) - amount(
+        enemy_lp = tag_team.enemy_life_points(run, base_lp + loop_lp) - amount(
             duel_run, "enemy_lp"
         )
         enemy_lp = max(1, enemy_lp + 4000 * ar.copies(duel_run, "cursed_loaded_purse"))

@@ -350,6 +350,7 @@ const TOURNAMENT_ROWS = [
       [20, "20 turns"],
       [30, "30 turns"],
       [40, "40 turns"],
+      [120, "120 turns"],
     ],
   ],
   [

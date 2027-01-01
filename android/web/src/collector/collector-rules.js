@@ -332,7 +332,7 @@ export const validateDraftDeck = (
 // turnLimit + 1 would start, the duel ends: more LP wins, equal LP is a draw. allowance: reconnect time per player and
 // match, ms. timeoutDuel: running out of turn time loses that duel only, not the match.
 export const DECK_TIMES = [0, 300000, 600000, 900000],
-  TURN_LIMITS = [0, 20, 30, 40],
+  TURN_LIMITS = [0, 20, 30, 40, 120],
   ALLOWANCES = [300000, 600000, 900000];
 export const DECK_TIME_GRACE = 30000;
 export function tournamentRules(v) {

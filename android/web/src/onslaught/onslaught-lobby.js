@@ -33,7 +33,7 @@ export const ONSLAUGHT_HOST_ROWS = [
   [
     "onslaughtLimit",
     "Turn limit",
-    [30, 48, DEFAULT_TURN_LIMIT, 90].map((n) => [n, `${n} turns`]),
+    [30, 48, DEFAULT_TURN_LIMIT, 90, 120].map((n) => [n, `${n} turns`]),
   ],
   [
     "onslaughtTime",
