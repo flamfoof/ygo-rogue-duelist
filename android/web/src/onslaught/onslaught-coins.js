@@ -58,15 +58,23 @@ export function actionCoins(counts) {
   return Math.min(ACTION_COINS_LIMIT, coins);
 }
 
-// What a finished game pays each seat: [{ place, actions }] in coins. A forfeited game pays nothing.
-export function gameCoins({ places, actions, forfeit = null }) {
+// What a finished game pays each seat: [{ place, actions }] in coins. A forfeited game pays nothing, and whoever
+// surrendered gets no more than 1st place does, so that giving up early is never the best deal.
+export function gameCoins({
+  places,
+  actions,
+  forfeit = null,
+  surrendered = [],
+}) {
   const coins = [];
   let position = 0;
   for (const group of places) {
     position += group.length;
     for (const seat of group)
       coins[seat] = {
-        place: PLACE_COINS[position - 1],
+        place: surrendered.includes(seat)
+          ? PLACE_COINS[0]
+          : PLACE_COINS[position - 1],
         actions: actions ? actionCoins(actions[seat]) : 0,
       };
   }

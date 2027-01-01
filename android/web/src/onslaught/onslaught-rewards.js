@@ -75,7 +75,7 @@ function resultMarkup({ room }) {
   return `<div class="last-result"><span class="last-result-title">Last game</span><ol>${groups.join("")}</ol><button data-collector="standings">Standings</button></div>`;
 }
 
-// Everyone's points, last place and relics: the window behind the Standings button.
+// Everyone's points, last place and relics, and the games so far: the window behind the Standings button.
 export function standingsMarkup(ui) {
   const { room } = ui;
   const { points, matchesWon } = room.onslaught.match;
@@ -88,7 +88,35 @@ export function standingsMarkup(ui) {
       (seat) =>
         `<tr><td>${seatBadge(seat)} ${esc(seatName(room, seat))}</td><td>${earned ? `+${earned[seat]}` : ""}</td><td><b>${points[seat]}</b> / ${MATCH_TARGET}</td><td>${matchesWon[seat]}</td><td><span class="draft-relic-set">${ui.relicIcons(seat)}</span></td></tr>`,
     );
-  return `<table class="onslaught-table"><thead><tr><th>Player</th><th>Last game</th><th>Points</th><th>Matches won</th><th>Relics</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  return `<table class="onslaught-table"><thead><tr><th>Player</th><th>Last game</th><th>Points</th><th>Matches won</th><th>Relics</th></tr></thead><tbody>${rows.join("")}</tbody></table>${pastGamesMarkup(ui)}`;
+}
+
+// One player's place, points and coins in a past game.
+function pastResult(game, seat) {
+  const before = game.places.findIndex((group) => group.includes(seat));
+  const place = PLACES[game.places.slice(0, before).flat().length];
+  const paid = game.coins?.[seat];
+  const coins = paid
+    ? `<span class="past-coins"><img src="assets/ui/coins.png" alt="Coins">+${paid.place + paid.actions}</span>`
+    : "";
+  const gaveUp = game.surrendered?.includes(seat)
+    ? "<small>Surrendered</small>"
+    : "";
+  return `<td><b>${place}</b> <span>+${gamePoints(game)[seat]}</span>${coins}${gaveUp}</td>`;
+}
+
+// Every game of the room, newest first: what each player scored and was paid.
+function pastGamesMarkup({ room }) {
+  const games = (room.games || []).filter(({ places }) => places);
+  if (!games.length) return "";
+  const seats = [...room.players.keys()];
+  const rows = games
+    .map(
+      (game, i) =>
+        `<tr><td>${i + 1}</td>${seats.map((seat) => pastResult(game, seat)).join("")}</tr>`,
+    )
+    .reverse();
+  return `<h3>Past games</h3><table class="onslaught-table past-games"><thead><tr><th>Game</th>${seats.map((seat) => `<th>${seatBadge(seat)} ${esc(seatName(room, seat))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
 function tileMarkup(ui, kind, value, index) {

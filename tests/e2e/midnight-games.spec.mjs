@@ -33,4 +33,15 @@ test("opens Midnight Games and filters to the Festival cards", async ({
   await expect(
     page.locator("dialog[open] [data-pack-term-clear]"),
   ).toBeVisible();
+
+  // The booster only Draft Onslaught has: the campaign does not know it, so the client lists its cards itself.
+  await page.keyboard.press("Escape");
+  await page.locator("#collection-search").fill("Court of the Hourfae");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page
+    .locator('[data-do="collection-item"][data-id="CUSTOM-HOURFAE-COURT"]')
+    .click();
+  await expect(
+    page.locator('dialog[open] .cardgrid [data-inspect="190000500"]'),
+  ).toBeVisible();
 });

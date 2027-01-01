@@ -206,7 +206,7 @@ export function shopMarkup(ui) {
     !stockOf(ui, "relic").length && "relicless-shop",
   ].filter(Boolean);
   const notes = `${ui.status ? `<p role="status">${esc(ui.status)}</p>` : ""}${onslaughtAwayMarkup(ui.room, seatRequest(ui.room))}${hexMarkup(ui)}`;
-  return `<div class="${classes.join(" ")}"><header><h2></h2><div class="tools">${playersMarkup(ui)}<time data-screen-clock></time>${chatSlot()}<button data-collector="back">Back</button></div></header>${notes ? `<div class="shop-notes">${notes}</div>` : ""}<div class="shop-layout">${bans ? bansMarkup(ui, isDone(ui)) : shelvesMarkup(ui)}${sideMarkup(ui, bans)}</div></div>`;
+  return `<div class="${classes.join(" ")}"><header><h2></h2><div class="tools">${playersMarkup(ui)}<time data-screen-clock></time><button data-collector="standings">Standings</button>${chatSlot()}<button data-collector="back">Back</button></div></header>${notes ? `<div class="shop-notes">${notes}</div>` : ""}<div class="shop-layout">${bans ? bansMarkup(ui, isDone(ui)) : shelvesMarkup(ui)}${sideMarkup(ui, bans)}</div></div>`;
 }
 
 // Counts the coins and places the shopkeeper, who greets each visit. Call after each draw.

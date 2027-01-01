@@ -6,6 +6,7 @@ import catalog from "./draft-catalog.json" with { type: "json" };
 import draftRelics from "./draft-relics.json" with { type: "json" };
 import draftFusions from "./draft-fusions.json" with { type: "json" };
 import cards from "./collector-cards.json" with { type: "json" };
+import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 import { isExtraDeckCard } from "../../android/web/src/engine/extra-deck.js";
 // Number of 32-bit values (2^32): divides a random Uint32 into [0, 1).
 const UINT32_RANGE = 4294967296;
@@ -62,9 +63,17 @@ export const DRAFT_PACKS = catalog.packs
 export const SET_PACKS = catalog.packs
   .filter((pack) => !pack.id.startsWith("DRAFT-") && !pack.draft_only)
   .map((pack) => pack.id);
+// The Midnight boosters. The last one exists only in Draft Onslaught, so it is not in the catalog.
+export const MIDNIGHT_PACKS = [
+  "CUSTOM-MIDNIGHT-GAMES",
+  "CUSTOM-MIDNIGHT-FESTIVAL",
+  hourfae.pack.id,
+];
+const packById = (id) =>
+  [...catalog.packs, hourfae.pack].find((entry) => entry.id === id);
 // Every card a booster can hold.
 export const packCards = (id) => {
-  const pack = catalog.packs.find((entry) => entry.id === id);
+  const pack = packById(id);
   return [...pack.common, ...(pack.rare || [])];
 };
 // No shadow relics in Draft Duels (user, 2026-12-23): shadow relics (cursed_* ids, not curses) are never offered, picked,
@@ -188,9 +197,10 @@ function premiumOver(pack) {
   // weightOf multiplies the card's own weight back in: chance = p * weight / total.
   return out;
 }
-// One 9-card booster: a rare-slot card, three Normal Monsters, then commons; never two cards of one name.
+// One 9-card booster: a rare-slot card, three Normal Monsters, then commons; never two cards of one name. The Hourfae
+// are not in the card list, so they are left out here and added by addHourfae (onslaught-room.mjs).
 export function openBooster(id, random = secureRandom) {
-  const pack = catalog.packs.find((entry) => entry.id === id);
+  const pack = packById(id);
   if (!pack) throw Error("Character booster unavailable.");
   const usedNames = new Set(),
     booster = [];

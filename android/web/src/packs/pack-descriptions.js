@@ -170,6 +170,10 @@ export const PACK_DESCRIPTIONS = {
     "**Luck** and **dice** cards. Builds **coin-toss**, **dice** and **Jar** decks. Good at **card draw** and **big swings**.",
   "CUSTOM-MIDNIGHT-GAMES":
     "**Party games** with **coins**, **dice** and secret choices. Builds **Midnight Festival** decks. Good at **surprises** and **big swings**.",
+  "CUSTOM-MIDNIGHT-FESTIVAL":
+    "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.",
+  "CUSTOM-HOURFAE-COURT":
+    "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.",
   "CUSTOM-STINKERS":
     "**Weak** and **odd** cards nobody plays. A fun **challenge** pack.",
 };

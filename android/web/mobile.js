@@ -988,7 +988,10 @@ import {
   materialStatus,
 } from "./src/packs/experience-ui.js";
 
-import { onslaughtCardList } from "./src/onslaught/onslaught-cards.js";
+import {
+  onslaughtCardList,
+  ownPackEntries,
+} from "./src/onslaught/onslaught-cards.js";
 import { openPacks } from "./src/packs/pack-opening.js";
 
 import { isCardWin, playCardWin } from "./src/duel/exodia-finale.js";
@@ -21849,17 +21852,21 @@ async function inspectPack(pid, filter = "") {
   }
 
   try {
-    const entries = await command("pack-inspect", pid);
+    const pack = packInfo(pid),
+      entries = pack?.own_cards
+        ? ownPackEntries(pack, content.onslaughtCards)
+        : await command("pack-inspect", pid);
     if (!panel.isConnected) return;
 
-    const unregistered = entries.filter((x) => !registeredCard(x.id)).length;
+    const registrable = entries.filter((x) => !isOnslaughtCard(x.id)),
+      unregistered = registrable.filter((x) => !registeredCard(x.id)).length;
     // Booster scouting (CITYDRIVER, Discord 2026-11-27): ★-marked cards show their star here, and the window says how many
     // of them this booster holds.
     const markRun = tagUI?.view?.run || state.run,
       starred = (id) => cardMark(markRun, id) === 1,
       stars = entries.filter((x) => starred(x.id)).length;
 
-    panel.innerHTML = `<label>Sort by <select data-pack-sort><option value="rarity">Rarity (rarest pulls first)</option><option value="frame">Card frame</option><option value="unregistered">Unregistered first</option></select></label>${packSearchInput()}<small class="muted pack-registration-count">${unregistered} / ${entries.length} cards unregistered · Odds per ${packCardCount(pid)}-card pack, rounded</small>${stars ? `<small class="pack-star-count" title="Your ★ cards in this pack"><b>★</b> <span>${stars}</span></small>` : ""}<div class="pack-term-filter" role="status" hidden></div><div class="cardgrid"></div><button data-pack-more>Show more</button>`;
+    panel.innerHTML = `<label>Sort by <select data-pack-sort><option value="rarity">Rarity (rarest pulls first)</option><option value="frame">Card frame</option><option value="unregistered">Unregistered first</option></select></label>${packSearchInput()}<small class="muted pack-registration-count">${unregistered} / ${registrable.length} cards unregistered · Odds per ${packCardCount(pid)}-card pack, rounded</small>${stars ? `<small class="pack-star-count" title="Your ★ cards in this pack"><b>★</b> <span>${stars}</span></small>` : ""}<div class="pack-term-filter" role="status" hidden></div><div class="cardgrid"></div><button data-pack-more>Show more</button>`;
 
     const select = panel.querySelector("select"),
       grid = panel.querySelector(".cardgrid"),

@@ -18,6 +18,7 @@ export function allCardsPackDescription(pack) {
 
 // Pull chance (0..1) as a percent; a tiny but non-zero chance shows "<1%".
 export function formatPackChance(chance) {
+  if (chance === null) return ""; // not known (onslaught-cards.js ownPackEntries)
   const value = Number(chance) || 0;
   if (value > 0 && Math.round(value * 100) === 0) return "<1%";
   return `${Math.round(value * 100)}%`;
@@ -34,7 +35,8 @@ export function sortPackCards(entries, sort, card, registered) {
         ? cardFrame(x) - cardFrame(y)
         : sort === "unregistered"
           ? Number(registered(a.id)) - Number(registered(b.id))
-          : (a.locked ? Infinity : a.chance) - (b.locked ? Infinity : b.chance);
+          : (a.locked ? Infinity : (a.chance ?? Infinity)) -
+            (b.locked ? Infinity : (b.chance ?? Infinity));
     return primary || x.name.localeCompare(y.name) || a.id - b.id;
   });
 }

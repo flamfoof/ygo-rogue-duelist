@@ -48201,6 +48201,20 @@ body.team-duel .duel .inspection {
   text-align: left;
 }
 
+.past-games td > small {
+  display: block;
+}
+.past-games .past-coins {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  margin-left: 8px;
+}
+.past-games .past-coins img {
+  width: 16px;
+  height: 16px;
+}
+
 @media (max-width: 700px), (max-height: 520px) {
   .reward-tiles {
     grid-auto-flow: column;

@@ -865,6 +865,7 @@ export class MatchHub extends Hub {
       if (meta.onslaught) {
         meta.board = summary.board;
         meta.out = [];
+        meta.surrendered = [];
         meta.dropVotes = {};
       }
       meta.startedAt = now;
@@ -1497,6 +1498,8 @@ export class MatchHub extends Hub {
       await this.report({
         type: meta.onslaught ? "onslaught" : "game",
         ...result,
+        // Known here only: the players' results do not tell a surrender from a defeat.
+        ...(meta.onslaught && { surrendered: meta.surrendered }),
       });
       return;
     }
@@ -1518,6 +1521,7 @@ export class MatchHub extends Hub {
     if (meta.phase !== "duel" || meta.out.includes(seat)) return;
     this.settle();
     meta.out.push(seat);
+    if (reason === "surrender") (meta.surrendered ??= []).push(seat);
     meta.actor = null;
     meta.turnLeft[seat] = this.turnTime();
     meta.clockVotes = {};

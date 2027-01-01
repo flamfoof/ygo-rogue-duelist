@@ -8497,5 +8497,12 @@
  "During your first Standby Phase: Draw 3 cards. Skip your next 3 Draw Phases.": "자신의 첫 번째 스탠바이 페이즈에, 3장 드로우한다. 이후 자신의 드로우 페이즈를 3번 스킵한다.",
  "Table Flip": "밥상 뒤엎기",
  "Once per Duel, when 3 or more of your cards have been destroyed in a single turn: You can pay 80% of your LP to destroy all cards on the field.": "듀얼 중 1번, 같은 턴에 자신의 카드가 3장 이상 파괴되었을 때, 현재 LP의 80%를 지불하고 필드의 카드를 전부 파괴할 수 있다.",
- "Back to stock": "상품으로 돌아가기"
+ "Back to stock": "상품으로 돌아가기",
+ "Court of the Hourfae": "아워페이의 궁정",
+ "Festival Spells and Traps, clowns, coins and dice": "축제 마법과 함정, 광대, 코인, 주사위",
+ "Turn order reversal, clocks and fairies": "턴 순서 역전, 시계와 요정",
+ "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "**광대**, **코인**, **주사위**가 함께하는 **한밤의 축제** 마법과 함정. **한밤의 축제** 덱을 구성한다. **마법 재사용**에 능하다.",
+ "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "**드래프트 온슬로트** 전용. **턴 순서를 뒤집는** 카드와 **시계**, **천사족** 카드. 부스터마다 아직 없는 해당 카드가 **3**장 들어 있다.",
+ "Past games": "지난 게임",
+ "Game": "게임"
 }

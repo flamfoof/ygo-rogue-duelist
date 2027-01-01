@@ -250,7 +250,7 @@ def sync():
         ],
         characters=content.CHARACTERS,
         playable=content.PLAYABLE_IDS,
-        packs=content.PACKS,
+        packs=[*content.PACKS, hourfae_cards.PACK],
         artifacts=content.ARTIFACTS,
         retiredArtifacts=sorted(content.RETIRED_ARTIFACTS),
         artifactInfo={

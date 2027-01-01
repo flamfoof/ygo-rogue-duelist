@@ -66,6 +66,22 @@
       "theme": "Party games, coins, dice and the Midnight Festival"
     },
     {
+      "id": "CUSTOM-MIDNIGHT-FESTIVAL",
+      "name": "Midnight Festival",
+      "card": 190000632,
+      "boss": "Midnight Festival: Haunted House",
+      "tint": "#b0568a",
+      "theme": "Festival Spells and Traps, clowns, coins and dice"
+    },
+    {
+      "id": "CUSTOM-HOURFAE-COURT",
+      "name": "Court of the Hourfae",
+      "card": 190000507,
+      "boss": "Hourfae Trinity - Dawn, Noon and Dusk",
+      "tint": "#4f7f8f",
+      "theme": "Turn order reversal, clocks and fairies"
+    },
+    {
       "id": "CUSTOM-STINKERS",
       "name": "Stinkers",
       "art": "poop",

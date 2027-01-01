@@ -24,6 +24,7 @@ import {
 } from "../../android/web/src/collector/collector-rules.js";
 import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 import shadowRelics from "../../assets/data/onslaught-shadow-relics.json" with { type: "json" };
+import { MIDNIGHT_PACKS, RANDOM_PACK } from "./draft-pool.mjs";
 import { TURN_TIME } from "./hub.mjs";
 import { startingLists } from "./onslaught-bans.mjs";
 import { restartHexes, scoreHexes, startHexes } from "./onslaught-hex.mjs";
@@ -33,8 +34,12 @@ import { createHex } from "../../android/web/src/onslaught/onslaught-hex.js";
 export const ONSLAUGHT_PROTOCOL = 10;
 // Packs on each Draft Screen, as in 2v2.
 const PACK_OFFER = 5;
-// How often a booster holds one of the mode's own cards, and the cards.
+// How often a booster holds one of the mode's own cards, how many the Midnight boosters always hold, and the cards.
 const HOURFAE_CHANCE = 1 / 3;
+const SURE_HOURFAE = {
+  ...Object.fromEntries(MIDNIGHT_PACKS.map((id) => [id, 1])),
+  [hourfae.pack.id]: hourfae.pack.own_cards,
+};
 const HOURFAE = hourfae.cards;
 const TURN_ORDERS = ["pairs", "circle"];
 // What happens between games: draft picks, or the shop (onslaught-shop.mjs).
@@ -224,18 +229,33 @@ export function restartMatch(room) {
 const randomShare = () =>
   crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-// The boosters with, in some of them, the last common swapped for a Hourfae card the player does not have yet (more
-// than 1 copy cannot be played). Random Packs, which the clients build, are empty here and stay as they are.
-export function addHourfae(boosters, pool, random = randomShare) {
+// The boosters with the last commons of some swapped for Hourfae cards the player does not have yet (more than 1 copy
+// cannot be played). packIds: the pack of each booster, if it can be a Midnight one. Random Packs, which the clients
+// build, are empty here and stay as they are.
+export function addHourfae(
+  boosters,
+  pool,
+  { packIds = [], random = randomShare } = {},
+) {
   const missing = HOURFAE.map((card) => card.id).filter(
     (id) => !pool.includes(id),
   );
-  return boosters.map((booster) => {
-    if (!booster.length || !missing.length || random() >= HOURFAE_CHANCE)
-      return booster;
-    const [id] = missing.splice(Math.floor(random() * missing.length), 1);
-    return [...booster.slice(0, -1), id];
+  return boosters.map((booster, i) => {
+    if (!booster.length) return booster;
+    const wanted =
+      SURE_HOURFAE[packIds[i]] ?? (random() < HOURFAE_CHANCE ? 1 : 0);
+    const added = [];
+    while (added.length < wanted && missing.length)
+      added.push(...missing.splice(Math.floor(random() * missing.length), 1));
+    return [...booster.slice(0, booster.length - added.length), ...added];
   });
+}
+
+// A Draft Screen's packs with one of them swapped for a Midnight pack. Rooms of Random Packs only keep theirs.
+export function offerMidnightPack(packs, random = randomShare) {
+  if (packs.every((id) => id === RANDOM_PACK)) return packs;
+  const pickOf = (items) => items[Math.floor(random() * items.length)];
+  return packs.with(pickOf([...packs.keys()]), pickOf(MIDNIGHT_PACKS));
 }
 
 // The first boosters were dealt before the player chose a room: puts Hourfae cards in them as the draft starts.

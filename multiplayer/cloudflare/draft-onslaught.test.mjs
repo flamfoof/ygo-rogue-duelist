@@ -4,6 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TURN_TIME, DROP_GRACE, HANDOFF_GRACE } from "./hub.mjs";
+import { MIDNIGHT_PACKS, openBooster } from "./draft-pool.mjs";
 import { addHourfae, rollOrder } from "./onslaught-room.mjs";
 import {
   buildDecks,
@@ -150,9 +151,24 @@ test("Hourfae cards come in three-seat boosters only, 1 copy of each and 3 that 
   const owned = (pool) => pool.filter((id) => ids.includes(id));
   // Every booster takes one the player lacks; an empty Random Pack stays empty.
   assert.deepEqual(
-    addHourfae([[1, 2], [], [3, 4]], ids.slice(2), () => 0),
+    addHourfae([[1, 2], [], [3, 4]], ids.slice(2), { random: () => 0 }),
     [[1, ids[0]], [], [3, ids[1]]],
   );
+  // The Midnight boosters hold theirs every time, as long as the player lacks some.
+  const opened = [
+    [1, 2, 3, 4],
+    [5, 6, 7, 8],
+  ];
+  assert.deepEqual(
+    addHourfae(opened, ids.slice(5), {
+      packIds: [hourfae.pack.id, "CUSTOM-MIDNIGHT-GAMES"],
+      random: () => 0.9,
+    }).map((booster) => booster.filter((id) => ids.includes(id)).length),
+    [3, 1],
+  );
+  const booster = openBooster(hourfae.pack.id);
+  assert.equal(booster.length, 9);
+  assert.ok(!booster.some((id) => ids.includes(id)));
 
   const w = await world();
   const room = await lobby(w);
@@ -646,6 +662,7 @@ test("the shop and the Hourfae: boosters bring cards the player lacks, and their
   );
   assert.deepEqual(lists.limit.offers, []);
   const packs = [...stock.keys()].filter((i) => stock[i].kind === "pack");
+  assert.ok(packs.some((i) => MIDNIGHT_PACKS.includes(stock[i].id)));
   buyItems(player, { stockId, items: packs }, () => {});
   const owned = player.pool.filter((id) => ids.includes(id));
   assert.equal(new Set(owned).size, owned.length);
@@ -655,6 +672,22 @@ test("the shop and the Hourfae: boosters bring cards the player lacks, and their
   assert.deepEqual(listErrors(deck, banned, listedName), [
     `${name} is banned.`,
   ]);
+});
+
+test("a player who surrenders gets no more coins than the winner", async () => {
+  const w = await world(),
+    room = await lobby(w, { between: "shop" });
+  await buildDecks(w, room);
+  const clients = await clientsOf(w),
+    duel = duelOf(room, clients),
+    quitter = duel.actor(),
+    [winner, second] = [0, 1, 2].filter((seat) => seat !== quitter);
+  await clients[quitter].say(duel.frame({ t: "surrender" }));
+  duel.n++;
+  await duel.finish(places(winner, second, quitter));
+  const coins = (seat) => w.registry.data.players["p" + seat].gold;
+  assert.deepEqual([winner, second, quitter].map(coins), [160, 280, 160]);
+  assert.deepEqual(room.games.at(-1).surrendered, [quitter]);
 });
 
 test("the shop goes on without a player who is missing, and pays them nothing for the forfeited game", async (t) => {

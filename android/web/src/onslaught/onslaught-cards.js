@@ -11,6 +11,17 @@ export const onslaughtCardList = (content) => [
   ...(content.onslaughtTokens || []),
 ];
 
+// The pack window's rows for the mode's own booster, which the campaign does not know: an own card's chance for a player
+// who has none yet. The other cards fill the rest of the booster and show no chance (null).
+export function ownPackEntries(pack, own) {
+  const ids = new Set(own.map((card) => card.id));
+  const chance = pack.own_cards / ids.size;
+  return [...pack.rare, ...pack.common].map((id) => ({
+    id,
+    chance: ids.has(id) ? chance : null,
+  }));
+}
+
 const byId = (own) => new Map(own.map((card) => [card.id, card]));
 
 // What is wrong with a Deck beyond the usual Draft rules, as messages for the player.

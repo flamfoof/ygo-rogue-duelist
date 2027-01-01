@@ -59,7 +59,14 @@
   "Between games": "Zwischen den Spielen",
   "Done shopping": "Einkauf beenden",
   "Skipped": "Übersprungen",
-  "Back to stock": "Zurück zum Angebot"
+  "Back to stock": "Zurück zum Angebot",
+  "Court of the Hourfae": "Hof der Hourfae",
+  "Festival Spells and Traps, clowns, coins and dice": "Fest-Zauber und -Fallen, Clowns, Münzen und Würfel",
+  "Turn order reversal, clocks and fairies": "Umkehr der Zugreihenfolge, Uhren und Feen",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "Zauber und Fallen des **Mitternachtsfests** mit **Clowns**, **Münzen** und **Würfeln**. Baut **Mitternachtsfest**-Decks. Gut darin, **Zauber erneut zu nutzen**.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "Nur in **Draft-Ansturm**. Karten, die **die Zugreihenfolge umkehren**, mit **Uhren** und **Feen**. Jeder Booster enthält **3** davon, die du noch nicht hast.",
+  "Past games": "Bisherige Spiele",
+  "Game": "Spiel"
  },
  "es": {
   "Up next": "Siguiente",
@@ -121,7 +128,14 @@
   "Between games": "Entre partidas",
   "Done shopping": "Terminar compra",
   "Skipped": "Omitido",
-  "Back to stock": "Volver a los artículos"
+  "Back to stock": "Volver a los artículos",
+  "Court of the Hourfae": "Corte de las Hourfae",
+  "Festival Spells and Traps, clowns, coins and dice": "Mágicas y Trampas de la Fiesta, payasos, monedas y dados",
+  "Turn order reversal, clocks and fairies": "Inversión del orden de turnos, relojes y hadas",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "Cartas Mágicas y de Trampa de la **Fiesta de Medianoche** con **payasos**, **monedas** y **dados**. Crea Decks de **Fiesta de Medianoche**. Ideal para **volver a usar Mágicas**.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "Solo en **Draft Arrollador**. Cartas que **invierten el orden de turnos**, con **relojes** y **Hadas**. Cada sobre contiene **3** de ellas que aún no tienes.",
+  "Past games": "Partidas anteriores",
+  "Game": "Partida"
  },
  "fr": {
   "Up next": "Ensuite",
@@ -183,7 +197,14 @@
   "Between games": "Entre les parties",
   "Done shopping": "Terminer les achats",
   "Skipped": "Passé",
-  "Back to stock": "Retour aux articles"
+  "Back to stock": "Retour aux articles",
+  "Court of the Hourfae": "Cour des Hourfae",
+  "Festival Spells and Traps, clowns, coins and dice": "Magies et Pièges de la Fête, clowns, pièces et dés",
+  "Turn order reversal, clocks and fairies": "Inversion de l'ordre des tours, horloges et fées",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "Magies et Pièges de la **Fête de Minuit** avec des **clowns**, des **pièces** et des **dés**. Composez des Decks **Fête de Minuit**. Idéal pour **réutiliser des Magies**.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "Uniquement dans **Draft Déferlant**. Des cartes qui **inversent l'ordre des tours**, avec des **horloges** et des **Fées**. Chaque booster en contient **3** que vous n'avez pas encore.",
+  "Past games": "Parties précédentes",
+  "Game": "Partie"
  },
  "id": {
   "Up next": "Berikutnya",
@@ -245,7 +266,14 @@
   "Between games": "Di antara permainan",
   "Done shopping": "Selesai belanja",
   "Skipped": "Dilewati",
-  "Back to stock": "Kembali ke barang"
+  "Back to stock": "Kembali ke barang",
+  "Court of the Hourfae": "Istana Hourfae",
+  "Festival Spells and Traps, clowns, coins and dice": "Spell dan Trap Festival, badut, koin, dan dadu",
+  "Turn order reversal, clocks and fairies": "Pembalikan urutan giliran, jam, dan peri",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "Spell dan Trap **Festival Tengah Malam** dengan **badut**, **koin**, dan **dadu**. Merakit dek **Festival Tengah Malam**. Andal dalam **memakai ulang Spell**.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "Hanya di **Draft Onslaught**. Kartu yang **membalik urutan giliran**, dengan **jam** dan **Fairy**. Setiap booster berisi **3** kartu itu yang belum kamu miliki.",
+  "Past games": "Permainan sebelumnya",
+  "Game": "Permainan"
  },
  "it": {
   "Up next": "Prossimo",
@@ -307,7 +335,14 @@
   "Between games": "Tra le partite",
   "Done shopping": "Fine acquisti",
   "Skipped": "Saltato",
-  "Back to stock": "Torna agli articoli"
+  "Back to stock": "Torna agli articoli",
+  "Court of the Hourfae": "Corte delle Hourfae",
+  "Festival Spells and Traps, clowns, coins and dice": "Magie e Trappole del Festival, clown, monete e dadi",
+  "Turn order reversal, clocks and fairies": "Inversione dell'ordine dei turni, orologi e fate",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "Magie e Trappole del **Festival di Mezzanotte** con **clown**, **monete** e **dadi**. Costruisce Deck **Festival di Mezzanotte**. Ottimo per **riutilizzare le Magie**.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "Solo in **Draft Assalto**. Carte che **invertono l'ordine dei turni**, con **orologi** e **Fate**. Ogni busta ne contiene **3** che non hai ancora.",
+  "Past games": "Partite precedenti",
+  "Game": "Partita"
  },
  "pt": {
   "Up next": "A seguir",
@@ -369,7 +404,14 @@
   "Between games": "Entre os jogos",
   "Done shopping": "Encerrar compras",
   "Skipped": "Pulado",
-  "Back to stock": "Voltar aos itens"
+  "Back to stock": "Voltar aos itens",
+  "Court of the Hourfae": "Corte das Hourfae",
+  "Festival Spells and Traps, clowns, coins and dice": "Magias e Armadilhas do Festival, palhaços, moedas e dados",
+  "Turn order reversal, clocks and fairies": "Inversão da ordem dos turnos, relógios e fadas",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "Magias e Armadilhas do **Festival da Meia-Noite** com **palhaços**, **moedas** e **dados**. Monta Decks **Festival da Meia-Noite**. Especialista em **reutilizar Magias**.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "Somente na **Investida de Draft**. Cards que **invertem a ordem dos turnos**, com **relógios** e **Fadas**. Cada booster traz **3** deles que você ainda não tem.",
+  "Past games": "Partidas anteriores",
+  "Game": "Partida"
  },
  "tr": {
   "Up next": "Sıradaki",
@@ -431,7 +473,14 @@
   "Between games": "Oyunlar arasında",
   "Done shopping": "Alışverişi bitir",
   "Skipped": "Atlandı",
-  "Back to stock": "Ürünlere dön"
+  "Back to stock": "Ürünlere dön",
+  "Court of the Hourfae": "Hourfae Sarayı",
+  "Festival Spells and Traps, clowns, coins and dice": "Festival Büyü ve Tuzakları, palyaçolar, yazı tura ve zar",
+  "Turn order reversal, clocks and fairies": "Tur sırasını tersine çevirme, saatler ve periler",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "**Palyaçolar**, **yazı tura** ve **zar** içeren **Gece Yarısı Festivali** Büyü ve Tuzakları. **Gece Yarısı Festivali** desteleri kurar. **Büyüleri yeniden kullanmada** iyidir.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "Yalnızca **Draft Akını** modunda. **Saatler** ve **Periler** eşliğinde **tur sırasını tersine çeviren** kartlar. Her pakette bunlardan henüz sahip olmadığın **3** tane bulunur.",
+  "Past games": "Önceki oyunlar",
+  "Game": "Oyun"
  },
  "ja": {
   "Up next": "次の番",
@@ -493,7 +542,14 @@
   "Between games": "ゲームの合間",
   "Done shopping": "買い物を終える",
   "Skipped": "スキップ",
-  "Back to stock": "商品に戻る"
+  "Back to stock": "商品に戻る",
+  "Court of the Hourfae": "アワフェイの宮廷",
+  "Festival Spells and Traps, clowns, coins and dice": "祭典の魔法・罠、ピエロ、コイン、サイコロ",
+  "Turn order reversal, clocks and fairies": "ターン順の逆転、時計、妖精",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "**ピエロ**、**コイン**、**サイコロ**と**真夜中の祭典**の魔法・罠。**真夜中の祭典**デッキを組み、**魔法の再利用**を得意とする。",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "**ドラフト・オンスロート**限定。**ターン順を逆転させる**カードと、**時計**や**天使族**のカード。各パックに、まだ持っていない逆転系カードが**3**枚入る。",
+  "Past games": "これまでのゲーム",
+  "Game": "ゲーム"
  },
  "ko": {
   "Up next": "다음 차례",
@@ -555,7 +611,14 @@
   "Between games": "게임 사이",
   "Done shopping": "쇼핑 끝내기",
   "Skipped": "건너뜀",
-  "Back to stock": "상품으로 돌아가기"
+  "Back to stock": "상품으로 돌아가기",
+  "Court of the Hourfae": "아워페이의 궁정",
+  "Festival Spells and Traps, clowns, coins and dice": "축제 마법과 함정, 광대, 코인, 주사위",
+  "Turn order reversal, clocks and fairies": "턴 순서 역전, 시계와 요정",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "**광대**, **코인**, **주사위**가 함께하는 **한밤의 축제** 마법과 함정. **한밤의 축제** 덱을 구성한다. **마법 재사용**에 능하다.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "**드래프트 온슬로트** 전용. **턴 순서를 뒤집는** 카드와 **시계**, **천사족** 카드. 부스터마다 아직 없는 해당 카드가 **3**장 들어 있다.",
+  "Past games": "지난 게임",
+  "Game": "게임"
  },
  "zh": {
   "Up next": "下一位",
@@ -617,7 +680,14 @@
   "Between games": "两局之间",
   "Done shopping": "结束购物",
   "Skipped": "已跳过",
-  "Back to stock": "返回商品"
+  "Back to stock": "返回商品",
+  "Court of the Hourfae": "时妖精宫廷",
+  "Festival Spells and Traps, clowns, coins and dice": "祭典魔法与陷阱、小丑、硬币和骰子",
+  "Turn order reversal, clocks and fairies": "回合顺序逆转、时钟与妖精",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "带有**小丑**、**硬币**和**骰子**的**午夜祭典**魔法与陷阱。组建**午夜祭典**卡组。擅长**重复使用魔法**。",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "仅限**轮抽大乱斗**。**逆转回合顺序**的卡，搭配**时钟**和**天使族**。每个补充包含有**3**张你尚未拥有的这类卡。",
+  "Past games": "过往对局",
+  "Game": "对局"
  },
  "zh-tw": {
   "Up next": "下一位",
@@ -679,7 +749,14 @@
   "Between games": "兩局之間",
   "Done shopping": "結束購物",
   "Skipped": "已跳過",
-  "Back to stock": "返回商品"
+  "Back to stock": "返回商品",
+  "Court of the Hourfae": "時妖精宮廷",
+  "Festival Spells and Traps, clowns, coins and dice": "祭典魔法與陷阱、小丑、硬幣和骰子",
+  "Turn order reversal, clocks and fairies": "回合順序逆轉、時鐘與妖精",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "帶有**小丑**、**硬幣**和**骰子**的**午夜祭典**魔法與陷阱。組成**午夜祭典**牌組。擅長**重複使用魔法**。",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "僅限**輪抽大亂鬥**。**逆轉回合順序**的卡，搭配**時鐘**和**天使族**。每個補充包含有**3**張你尚未擁有的這類卡。",
+  "Past games": "過往對局",
+  "Game": "對局"
  },
  "ar": {
   "Up next": "التالي",
@@ -741,6 +818,13 @@
   "Between games": "بين الألعاب",
   "Done shopping": "إنهاء التسوق",
   "Skipped": "تم التخطي",
-  "Back to stock": "العودة إلى المعروضات"
+  "Back to stock": "العودة إلى المعروضات",
+  "Court of the Hourfae": "بلاط الهورفاي",
+  "Festival Spells and Traps, clowns, coins and dice": "بطاقات سحر وفخاخ المهرجان والمهرجون والعملات والنرد",
+  "Turn order reversal, clocks and fairies": "عكس ترتيب الأدوار والساعات والجنيات",
+  "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.": "بطاقات سحر وفخاخ **مهرجان منتصف الليل** مع **المهرجين** و**العملات** و**النرد**. يبني مجموعات **مهرجان منتصف الليل**. بارع في **إعادة استخدام السحر**.",
+  "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.": "فقط في **اجتياح الاختيار**. بطاقات **تعكس ترتيب الأدوار** مع **الساعات** و**الجنيات**. تحتوي كل حزمة على **3** منها لا تملكها بعد.",
+  "Past games": "الألعاب السابقة",
+  "Game": "اللعبة"
  }
 }

@@ -3,6 +3,7 @@
 import campaign as g
 import campaign_expansion  # noqa: F401  (adds new_run and the run rules to campaign)
 import pytest
+import approved_relics
 import challenge_levels
 import storage
 import tag_team
@@ -181,5 +182,6 @@ def test_the_lp_endless_adds_is_raised_for_three_too():
     for seat in tag.seats:
         send(tag, seat, "shop-lock", dict(intent="next"))
     lock_in(tag, tag.seats)
-    # (8000 LP + 2000 for the loop) and half again.
-    assert tag.duel["enemyLP"] == 15000
+    # (8000 LP + 2000 for the loop) and half again. The team may have been offered Loaded Purse, which adds 4000.
+    purses = approved_relics.copies(tag.shared, "cursed_loaded_purse")
+    assert tag.duel["enemyLP"] == 15000 + 4000 * purses

@@ -12,3 +12,5 @@ _DATA = json.loads((ROOT / "assets/data/hourfae-cards.json").read_text(encoding=
 CARDS = _DATA["cards"]
 TOKENS = _DATA["tokens"]
 ALL = CARDS + TOKENS
+# The mode's own booster. The campaign never sees it: only the rooms Worker and the client read it.
+PACK = _DATA["pack"]

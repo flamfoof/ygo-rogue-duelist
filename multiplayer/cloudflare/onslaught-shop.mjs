@@ -10,6 +10,7 @@ import {
   drawWeighted,
   draftRelicsFor,
   loadout,
+  MIDNIGHT_PACKS,
   openBooster,
   packCards,
   secureRandom,
@@ -37,7 +38,6 @@ export const SHOP_TIME_GRACE = 3000;
 // removes Spells or Traps), packs and relics.
 const FEATURED_SINGLES = 5;
 const GENERAL_SINGLES = 4;
-const SET_PACK_COUNT = 2;
 const RELIC_COUNT = 3;
 const DEFAULT_TIER = 2;
 const REROLL_PRICES = [10, 20, 40, 60, 100, 150];
@@ -125,9 +125,12 @@ function drawRelics(owned, version) {
 function drawStock(player, { relics, version, lists }) {
   const skip = { used: new Set(), owned: ownedCopies(player.pool), lists };
   const featured = packCards(duelistPack(player));
-  const packs = [randomOf(DRAFT_PACKS)];
-  while (packs.length <= SET_PACK_COUNT)
-    packs.push(randomOf(SET_PACKS.filter((id) => !packs.includes(id))));
+  // A duelist's pack, a Midnight pack and any other.
+  const packs = [
+    randomOf(DRAFT_PACKS),
+    randomOf(MIDNIGHT_PACKS),
+    randomOf(SET_PACKS.filter((id) => !MIDNIGHT_PACKS.includes(id))),
+  ];
   const stock = [
     ...drawSingles(
       FEATURED_SINGLES,
@@ -226,6 +229,7 @@ export function buyItems(player, body, addRelic) {
   player.packs = addHourfae(
     player.packIds.map((id) => openBooster(id)),
     player.pool,
+    { packIds: player.packIds },
   );
   player.pool.push(...ids("card"), ...player.packs.flat());
   // The last cards of the pool are the new ones (draft-ui.js deckRun).

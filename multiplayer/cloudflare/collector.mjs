@@ -93,6 +93,7 @@ import {
   dropUnusedSettings,
   firstFight,
   leaveHourfaeBehind,
+  offerMidnightPack,
   nextPickOrder,
   onslaughtDeckProblems,
   onslaughtHost,
@@ -1974,6 +1975,7 @@ export class DraftRegistry extends CollectorRegistry {
       ready: Array(size).fill(false),
       votes: {},
     });
+    if (room.onslaught) room.offer.packs = offerMidnightPack(room.offer.packs);
     this.pickClock(room);
   }
   // Pick timer (advanced setting pickTime, 2026-12-23): each pick on the Draft Screen ends at room.pickUntil. PICK_TIME_GRACE
@@ -2397,6 +2399,7 @@ export class DraftRegistry extends CollectorRegistry {
     const { forfeit } = room.onslaught;
     const { actions, ...result } =
       forfeit == null ? agreed : withForfeit(agreed, forfeit);
+    if (report.surrendered?.length) result.surrendered = report.surrendered;
     room.turn = report.turns;
     if (room.onslaught.between === "shop") {
       result.coins = gameCoins({ ...result, actions });
@@ -2673,7 +2676,11 @@ export class DraftRegistry extends CollectorRegistry {
         picker.packIds = Array(count).fill(packId);
       } else {
         const opened = Array.from({ length: count }, () => openBooster(packId)),
-          boosters = room.onslaught ? addHourfae(opened, picker.pool) : opened;
+          boosters = room.onslaught
+            ? addHourfae(opened, picker.pool, {
+                packIds: Array(count).fill(packId),
+              })
+            : opened;
         picker.packs = boosters;
         picker.packIds = Array(count).fill(packId);
         picker.pool.push(...boosters.flat());

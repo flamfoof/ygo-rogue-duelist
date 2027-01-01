@@ -48436,5 +48436,47 @@
   "en": "Back to stock",
   "kind": "exact",
   "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Court of the Hourfae",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Festival Spells and Traps, clowns, coins and dice",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Turn order reversal, clocks and fairies",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "**Midnight Festival** Spells and Traps with **clowns**, **coins** and **dice**. Builds **Midnight Festival** decks. Good at **using Spells again**.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Only in **Draft Onslaught**. Cards that **reverse the turn order**, with **clocks** and **Fairies**. Every booster holds **3** of them that you do not have yet.",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Past games",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Game",
+  "kind": "exact",
+  "ctx": "between three-player online games: rewards screen, shop, ban list"
  }
 ]

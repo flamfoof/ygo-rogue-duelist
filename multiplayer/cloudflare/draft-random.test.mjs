@@ -201,6 +201,8 @@ test("Randomizer loadout and a Random Pack pick: seeds, seat blocks and deck che
     await call(i, "result", { number: room.events.length, winner: 0 });
   assert.equal(room.phase, "picking");
   room.offer.packs = [RANDOM_PACK, DRAFT_PACKS[0], DRAFT_PACKS[1]];
+  // Some relics add a card to the pool; this one does not.
+  room.offer.relics[0] = "fang";
   const before = p1.pool.length;
   await call(1, "pick", { relic: 0, pack: 0 });
   await call(0, "pick", { relic: 1, pack: 1 });
