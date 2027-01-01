@@ -183,7 +183,9 @@ once between turns and meets both opponents in both directions. None of them has
   to offset this.
 - **Stalling.** Defending while the others fight is strong, so the turn limit matters.
 - **C's start.** C attacks first with a full turn. In both orders, C is attacked once before acting again.
-- **Early elimination.** The first player out has to wait or spectate.
+- **Early elimination.** The first player out has to wait or spectate. **Decided:** they get an **Edit deck** button. The editor
+  opens over the duel, counts towards the next game's minimum Deck size, and closes when the duel has a result, so that
+  they see how it ended. New cards and coins still come after the duel.
 
 ## Match scoring
 
