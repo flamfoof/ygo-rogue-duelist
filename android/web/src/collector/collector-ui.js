@@ -831,7 +831,11 @@ export class CollectorUI {
       partner: "Opponent",
     };
   }
-  // Shows who goes first before a room's first duel.
+  // Whether the duel starts with the openingCeremony: a room's first one only, because the loser starts the later ones.
+  opensWithCeremony(room) {
+    return room.game === 1;
+  }
+  // Shows who goes first, by a coin toss.
   async openingCeremony(room) {
     const coin = document.createElement("div");
     coin.className = "collector-coin-toss";
@@ -900,7 +904,7 @@ export class CollectorUI {
     };
   }
   // Takes a service reply ({room, record, seat, now}): updates state, then picks the screen from the room phase (duel, siding, waiting, victory, ...).
-  // Entering game 1 plays the coin toss for the first player once per room.
+  // Entering a duel that opensWithCeremony plays it once.
   async accept(result) {
     if (!this.alive) return;
     this.hydrate(result);
@@ -964,14 +968,15 @@ export class CollectorUI {
       return;
     }
     if (room.phase === "duel") {
-      if (this.restoring) this.coinRoom = room.code;
+      const duel = room.code + ":" + room.game;
+      if (this.restoring) this.openedDuel = duel;
       if (
         !this.restoring &&
-        room.game === 1 &&
+        this.opensWithCeremony(room) &&
         !room.events.length &&
-        this.coinRoom !== room.code
+        this.openedDuel !== duel
       ) {
-        this.coinRoom = room.code;
+        this.openedDuel = duel;
         await this.openingCeremony(room);
       }
       if (!this.alive) return;

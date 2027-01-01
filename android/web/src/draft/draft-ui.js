@@ -1297,6 +1297,10 @@ export class DraftUI extends CollectorUI {
     else if (action === "duel-response") answerOnslaughtDuel(this, value, wire);
     else return super.request(action, value);
   }
+  // Draft Onslaught rolls for the seats again before every duel (onslaught-room.mjs seatDuel), so its dice always show.
+  opensWithCeremony(room) {
+    return !!room.onslaught || super.opensWithCeremony(room);
+  }
   async openingCeremony(room) {
     if (room.onslaught) return rollForSeats(this, room);
     // The rotation sets who goes first (announceDuel says so).
