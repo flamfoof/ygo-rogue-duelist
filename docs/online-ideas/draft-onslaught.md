@@ -524,7 +524,7 @@ stay the default. Everything below is **suggested and untested** unless marked a
 | Stock | One shared shop | Each player has their own shop, visible only to them |
 | Buying and rerolling | Both partners must agree | Each player decides alone |
 | Who earns coins | The winning team | Everyone, after every game. 2nd and 3rd place earn more than 1st (decided) |
-| Coins for actions | Yes, for the winning team | Yes, for every player (decided) |
+| Coins for actions | Yes, for the winning team | No (decided after playing) |
 | Slow-duel penalty | Starts after turn 10 | Off |
 
 Everyone shops at the same time, with a 3-minute limit. The first shop opens after game 1. Prices stay as they are: single
@@ -536,19 +536,15 @@ The slow-duel penalty has to go. At 66 turns it would take 874 coins, more than 
 
 | Source | Coins |
 |---|---|
-| 1st place | 160 |
-| 2nd place | 190 |
-| 3rd place, or tied for 3rd | 220 |
-| Actions: summons, attacks, Spells, Traps and so on | Up to 40 |
+| 1st place | 150 |
+| 2nd place | 225 |
+| 3rd place, or tied for 3rd | 300 |
 
 - This is close to what draft picks give: one relic (often about 100 coins) and three boosters (up to 35 each).
-- Actions use Tag's milestones, such as 2 coins for the first summon and 4 more at three summons. Each milestone pays once
-  per game. Leave out the ones that need a win.
-- The limit of 40 matters. All of Tag's milestones together pay hundreds of coins, and long games would reach most of
-  them. The limit also means 3rd place always earns more than 1st: at least 220 against at most 200.
+- **Decided:** these amounts are flat. Actions, damage and winning pay nothing extra, so that a player who did well does
+  not also pull ahead in the shop.
 - Eliminating a player gives no coins, because it already gives a card and a better place.
-- Losing on purpose is not worth it: 3rd place gets 60 more coins but 2 fewer points.
-- If everyone reaches 40 in every game, pay less per milestone so that actions still make a difference.
+- Watch for losing on purpose: 3rd place gets 150 more coins for 2 fewer points, also after surrendering early.
 - Offer only relics from the Draft pool. Relics about coins and shops can come later.
 
 ## Ban and limit shop
@@ -572,7 +568,7 @@ The slow-duel penalty has to go. At 66 turns it would take 874 coins, more than 
 | Reroll one offer | 10, then 20, then 40 |
 | Remove a card from a list | The same as it cost to put it there |
 
-A player earns about 160-260 coins a game and a relic often costs about 100, so a ban costs roughly a relic.
+A player earns 150-300 coins a game and a relic often costs about 100, so a ban costs roughly a relic.
 
 - **One ban and one limit** per player in each shop (decided). Otherwise two players could take apart a third player's Deck
   at once.
