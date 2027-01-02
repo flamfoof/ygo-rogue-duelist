@@ -6,6 +6,7 @@ const ROLL_JITTER_MS = 500;
 const REDUCED_ROLL_MS = 100; // reduced motion: no spin
 const LANDING_MS = 520; // the settle onto the result, plus up to LANDING_JITTER_MS
 const LANDING_JITTER_MS = 240;
+const LATE_MS = 1500; // how long past its end an animation may take to report that it finished
 const COIN_SPIN_MS = 480; // one turn of the spin loop, plus up to SPIN_JITTER_MS
 const DIE_SPIN_MS = 560;
 const SPIN_JITTER_MS = 360;
@@ -99,6 +100,13 @@ export function toss3DMarkup(
     })
     .join("")}</div>`;
 }
+// Waits until the animations have finished, or should have by now. A browser that stops drawing can leave `finished`
+// pending for good, and the duel's prompts stay hidden until the toss ends (user, 2027-01-02: no card could be played).
+export const finishedInTime = (animations, duration, wait) =>
+  Promise.race([
+    Promise.allSettled(animations.map((animation) => animation.finished)),
+    wait(duration + LATE_MS),
+  ]);
 // Shows the toss over `field`, spins, settles on the results, holds a moment, then removes itself. Resolves early if
 // active() turns false. `wait` and `sound` can be replaced by tests. With reduced motion the spin is skipped.
 export async function play3DToss(
@@ -189,7 +197,7 @@ export async function play3DToss(
           ),
         ),
       );
-      await Promise.allSettled(settling.map((animation) => animation.finished));
+      await finishedInTime(settling, landingMs, wait);
     }
     if (!active() || !overlay.isConnected) return;
     settling.forEach((animation) => animation.cancel());

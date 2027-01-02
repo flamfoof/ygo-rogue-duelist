@@ -1,6 +1,7 @@
 // Time Wizard's coin toss as its roulette: a yellow arrow spins and stops on a tower (heads) or a skull (tails).
 // Presentation only: the engine already tossed the coin; the arrow just stops somewhere in that result's half of the wheel.
 // Imported by mobile.js (the spin cue, the Heads/Tails call buttons) and duel-presentation.js (wheelMarkup).
+import { finishedInTime } from "./toss-3d.js";
 // Time Wizard's card id.
 export const TIME_WIZARD = 71625222;
 const ART = "assets/time-wizard/";
@@ -145,7 +146,7 @@ export async function playWheelSpin(
           fill: "forwards",
         },
       );
-      await spin.finished.catch(() => {});
+      await finishedInTime([spin], spinMs, wait);
     }
     if (!active() || !overlay.isConnected) return;
     const toss = overlay.querySelector(".tw-toss");
