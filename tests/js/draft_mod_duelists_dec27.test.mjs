@@ -40,9 +40,11 @@ describe("mod duelists in Draft Duels", () => {
         0,
         String,
       ).match(/<div class="roster[^>]*>/)[0];
-    expect(roster(36)).toBe('<div class="roster" style="--roster-rows:6">');
+    expect(roster(36)).toBe(
+      '<div class="roster" data-keep-scroll="roster" style="--roster-rows:6">',
+    );
     expect(roster(176)).toBe(
-      '<div class="roster roster-many" style="--roster-rows:6">',
+      '<div class="roster roster-many" data-keep-scroll="roster" style="--roster-rows:6">',
     );
   });
 });
