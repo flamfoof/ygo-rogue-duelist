@@ -2,7 +2,6 @@
 // attached by the caller through the data-collector attributes below.
 import { alternateUnlocked } from "../campaign/difficulty-preference.js";
 import { randomCharacterButton } from "../multiplayer/random-character.js";
-import { officialBuild } from "../generated/official-build.js";
 import { relicArtwork, relicImage } from "../cosmetics/ui-art.js";
 import { nicknameField } from "./draft-nickname.js";
 import { draftRating, ratingBadge } from "./draft-rating.js";
@@ -10,6 +9,7 @@ import { STARTER_RANDOM } from "./draft-starters.js";
 // HTML-escape text before it goes into the markup strings below.
 const STARTING_PACKS = 4; // a loadout without its own pack list opens with this many of its pack
 const ROSTER_COLUMNS = 6;
+const ROSTER_ROWS = 6; // with more duelists (mods) the roster scrolls (.roster-many)
 const GOLDEN_LEVEL = 5; // a character that beat this Challenge Level gets the golden portrait
 const esc = (text) =>
   String(text ?? "").replace(
@@ -27,25 +27,22 @@ const esc = (text) =>
 // Starting packs open their pack window on a click, as in solo (Nori, Discord 2026-12-20; draft-ui.js 'inspect-pack').
 // variant 1 (2026-11-16): the second loadout's packs and signature cards, unlocked as in solo (unlocked).
 // The rooms Worker deals Draft pools from its own base-game catalog (draft-pool.mjs), so a duelist a mod adds
-// (mod_hooks.py sets mod_key) gets "Choose a playable character." there. Greyed out on the official servers (user,
-// 2026-12-27, Discord Dec 25); a build on its own servers (SELF-HOSTING.md, no official signature) deals from its own
-// catalog and keeps them.
-const OFFICIAL_SERVERS = !!officialBuild.sig;
-const modDuelistOffServer = (character) =>
-  OFFICIAL_SERVERS && !!character.mod_key;
+// (mod_hooks.py sets mod_key) gets "Choose a playable character." there and is greyed out (user, 2026-12-27, Discord
+// Dec 25). This build's own servers deal from the same base-game catalog.
+const fromMod = (character) => !!character.mod_key;
 // Not in Draft Duels (user, 2026-11-17): Copycat's standard loadout (it copies an opponent) and both Dueling Engine
 // loadouts (Structure Deck runs). They stay greyed out; Copycat's Randomizer stays playable. The Worker refuses them too.
 export const draftBlocked = (character, variant = 0) =>
   !!character &&
   (!!character.engine_deck ||
     (!!character.copycat && variant !== 1) ||
-    modDuelistOffServer(character));
+    fromMod(character));
 // True when a Draft room may pick the character: never a Dueling Engine loadout or a mod duelist the servers can't deal,
 // and Copycat only through its alternate loadout once unlocked.
 export const draftCharacterOpen = (character, unlocked) =>
   !!character &&
   !character.engine_deck &&
-  !modDuelistOffServer(character) &&
+  !fromMod(character) &&
   (!character.copycat || (!!character.alternate && unlocked));
 // The relic this loadout brings to rooms with Starter relics (draft-starters.js: not always the campaign's), as Tag shows it.
 function starterRelic(content, key) {
@@ -81,7 +78,7 @@ export function draftCharacterSelect(
             `<img src="assets/packs/${esc(id)}.jpg${id === "DRAFT-DARTZ" ? "?v=dartz-cover-20261020" : ""}" style="--n:${index}" alt="${esc(id === "RANDOM-PACK" ? "Random Pack" : content.packs.find((pack) => pack.id === id)?.name || id)}" data-collector="inspect-pack" data-pack="${esc(id)}" role="button" tabindex="0">`,
         )
         .join("");
-  return `<div class="page character-select-page draft-character-select"><header><div class="tools">${randomCharacterButton('data-collector="random-character"')}<button class="navigation-icon-button" data-collector="back" aria-label="Menu" title="Menu"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></header><div class="char-layout"><div class="roster" style="--roster-rows:${Math.ceil(content.playable.length / ROSTER_COLUMNS)}">${content.playable
+  return `<div class="page character-select-page draft-character-select"><header><div class="tools">${randomCharacterButton('data-collector="random-character"')}<button class="navigation-icon-button" data-collector="back" aria-label="Menu" title="Menu"><svg class="navigation-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></header><div class="char-layout"><div class="roster${content.playable.length > ROSTER_COLUMNS * ROSTER_ROWS ? " roster-many" : ""}" style="--roster-rows:${Math.min(ROSTER_ROWS, Math.ceil(content.playable.length / ROSTER_COLUMNS))}">${content.playable
     .map((id) => {
       const character = content.characters[id];
       return `<button class="portrait ${id === selected ? "selected" : ""} ${draftCharacterOpen(character, alternateUnlocked(profile, id)) ? "" : "locked"} ${(profile.character_levels?.[id] ?? -1) >= GOLDEN_LEVEL ? "golden-complete" : ""}" data-collector="select-character" data-character="${id}" data-completed-level="${Math.min(6, profile.character_levels?.[id] ?? -1)}" aria-label="${esc(character.name)}${(profile.character_levels?.[id] ?? -1) >= 5 ? " — Level " + profile.character_levels[id] + " completed" : ""}"><img loading="lazy" src="assets/${esc(character.sprite)}" alt=""><span>${esc(character.name)}</span></button>`;

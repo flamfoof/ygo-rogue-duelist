@@ -797,14 +797,21 @@
 }
 /* Mods (2026-12-07): more than 36 duelists keep six rows at the usual size in landscape and scroll for the rest;
    3 or 4 loadouts sit two per row. */
+@mixin roster-many {
+  grid-template-rows: none;
+  grid-auto-rows: calc((100% - 35px) / 6);
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 @media (orientation: landscape) {
   .character-select-page .roster.roster-many {
-    grid-template-rows: none;
-    grid-auto-rows: calc((100% - 35px) / 6);
-    align-content: start;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    @include roster-many;
   }
+}
+/* Draft Duels fits its roster to the screen in portrait too. */
+.draft-character-select .roster.roster-many {
+  @include roster-many;
 }
 .variant-selector.variant-selector-many {
   grid-template-columns: repeat(2, minmax(0, 1fr));
