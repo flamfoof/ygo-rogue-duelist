@@ -1159,7 +1159,7 @@ index 8600d11..2f12224 100644
  				to_check <<= 8;
  			if(!isplayerid)
 diff --git a/processor.cpp b/processor.cpp
-index d2c6c09..21f3fea 100644
+index d2c6c09..5aa6dc4 100644
 --- a/processor.cpp
 +++ b/processor.cpp
 @@ -1398,6 +1398,8 @@ int32_t field::process_single_event(effect* peffect, const tevent& e, chain_list
@@ -1171,7 +1171,21 @@ index d2c6c09..21f3fea 100644
  		card* phandler = peffect->get_handler();
  		if(!peffect->is_condition_check(phandler->current.controler, e))
  			return FALSE;
-@@ -3259,6 +3261,10 @@ bool field::process(Processors::Turn& arg) {
+@@ -2982,8 +2984,11 @@ void field::calculate_battle_damage(effect** pdamchange, card** preason_card, st
+ 				if(eset.size()) {
+ 					pierce = true;
+ 					uint8_t dp[2] = {};
+-					for(const auto& peff : eset)
+-						dp[1 - peff->get_handler_player()] = 1;
++					for(const auto& peff : eset) {
++						// Everyone on the field is an opponent of a benched controller: the attacked player takes it.
++						const uint8_t controller = peff->get_handler_player();
++						dp[IS_BENCH(controller) ? pd : 1 - controller] = 1;
++					}
+ 					if(dp[0])
+ 						core.battle_damage[0] = a - d;
+ 					if(dp[1])
+@@ -3259,6 +3264,10 @@ bool field::process(Processors::Turn& arg) {
  	switch(arg.step) {
  	case 0: {
  		//Pre Draw
@@ -1182,7 +1196,7 @@ index d2c6c09..21f3fea 100644
  		core.used_event.clear();
  		for(auto& peffect : core.reseted_effects) {
  			pduel->delete_effect(peffect);
-@@ -3356,7 +3362,10 @@ bool field::process(Processors::Turn& arg) {
+@@ -3356,7 +3365,10 @@ bool field::process(Processors::Turn& arg) {
  		core.new_ochain.clear();
  		core.quick_f_chain.clear();
  		core.delayed_quick_tmp.clear();
@@ -1193,7 +1207,7 @@ index d2c6c09..21f3fea 100644
  			arg.step = 3;
  			reset_phase(PHASE_DRAW);
  			adjust_all();
-@@ -4416,7 +4425,7 @@ int32_t field::break_effect(bool clear_sent) {
+@@ -4416,7 +4428,7 @@ int32_t field::break_effect(bool clear_sent) {
  				winp = PLAYER_NONE;
  			rea = 2;
  		}
@@ -1202,7 +1216,7 @@ index d2c6c09..21f3fea 100644
  			auto message = pduel->new_message(MSG_WIN);
  			message->write<uint8_t>(winp);
  			message->write<uint8_t>(rea);
-@@ -4446,32 +4455,34 @@ void field::adjust_all() {
+@@ -4446,32 +4458,34 @@ void field::adjust_all() {
  }
  void field::refresh_location_info_instant() {
  	effect_set eset;
@@ -1245,7 +1259,7 @@ index d2c6c09..21f3fea 100644
  	if(dis1 != dis2) {
  		auto message = pduel->new_message(MSG_FIELD_DISABLED);
  		message->write<uint32_t>(dis2);
-@@ -4485,7 +4496,7 @@ bool field::process(Processors::RefreshLoc& arg) {
+@@ -4485,7 +4499,7 @@ bool field::process(Processors::RefreshLoc& arg) {
  			player[0].used_location |= 0x1111;
  			player[1].used_location |= 0x1111;
  		}
@@ -1254,7 +1268,7 @@ index d2c6c09..21f3fea 100644
  		player[0].disabled_location = 0;
  		player[1].disabled_location = 0;
  		core.disfield_effects.clear();
-@@ -4495,8 +4506,8 @@ bool field::process(Processors::RefreshLoc& arg) {
+@@ -4495,8 +4509,8 @@ bool field::process(Processors::RefreshLoc& arg) {
  		for(const auto& peff : eset) {
  			uint32_t value = peff->get_value();
  			if(value && !peff->is_flag(EFFECT_FLAG_REPEAT)) {
@@ -1265,7 +1279,7 @@ index d2c6c09..21f3fea 100644
  			} else
  				core.disfield_effects.push_back(peff);
  		}
-@@ -4505,8 +4516,8 @@ bool field::process(Processors::RefreshLoc& arg) {
+@@ -4505,8 +4519,8 @@ bool field::process(Processors::RefreshLoc& arg) {
  		for(const auto& peff : eset) {
  			uint32_t p = peff->get_handler_player();
  			uint32_t value = peff->get_value();
@@ -1276,7 +1290,7 @@ index d2c6c09..21f3fea 100644
  				core.extra_mzone_effects.push_back(peff);
  		}
  		eset.clear();
-@@ -4514,8 +4525,8 @@ bool field::process(Processors::RefreshLoc& arg) {
+@@ -4514,8 +4528,8 @@ bool field::process(Processors::RefreshLoc& arg) {
  		for(const auto& peff : eset) {
  			uint32_t p = peff->get_handler_player();
  			uint32_t value = peff->get_value();
@@ -1287,7 +1301,7 @@ index d2c6c09..21f3fea 100644
  				core.extra_szone_effects.push_back(peff);
  		}
  		return FALSE;
-@@ -4544,12 +4555,12 @@ bool field::process(Processors::RefreshLoc& arg) {
+@@ -4544,12 +4558,12 @@ bool field::process(Processors::RefreshLoc& arg) {
  			disabled_locations = 0x80;
  		if(arg.current_disable_field_effect->get_handler_player() == 0) {
  			arg.current_disable_field_effect->value = disabled_locations;
@@ -1304,7 +1318,7 @@ index d2c6c09..21f3fea 100644
  		}
  		returns.set<uint32_t>(0, disabled_locations);
  		arg.step = 0;
-@@ -4564,15 +4575,15 @@ bool field::process(Processors::RefreshLoc& arg) {
+@@ -4564,15 +4578,15 @@ bool field::process(Processors::RefreshLoc& arg) {
  		arg.current_disable_field_effect = peffect;
  		core.extra_mzone_effects.erase(core.extra_mzone_effects.begin());
  		uint32_t p = peffect->get_handler_player();
@@ -1325,7 +1339,7 @@ index d2c6c09..21f3fea 100644
  		if(dis_count > empty_count)
  			dis_count = empty_count;
  		arg.dis_count = dis_count;
-@@ -4603,15 +4614,15 @@ bool field::process(Processors::RefreshLoc& arg) {
+@@ -4603,15 +4617,15 @@ bool field::process(Processors::RefreshLoc& arg) {
  		arg.current_disable_field_effect = peffect;
  		core.extra_szone_effects.erase(core.extra_szone_effects.begin());
  		uint32_t p = peffect->get_handler_player();
@@ -1346,7 +1360,7 @@ index d2c6c09..21f3fea 100644
  		if(dis_count > empty_count)
  			dis_count = empty_count;
  		arg.dis_count = dis_count;
-@@ -4634,9 +4645,11 @@ bool field::process(Processors::RefreshLoc& arg) {
+@@ -4634,9 +4648,11 @@ bool field::process(Processors::RefreshLoc& arg) {
  		return FALSE;
  	}
  	case 7: {
@@ -1361,7 +1375,7 @@ index d2c6c09..21f3fea 100644
  		if(dis != arg.previously_disabled_locations) {
  			auto message = pduel->new_message(MSG_FIELD_DISABLED);
  			message->write<uint32_t>(dis);
-@@ -4708,7 +4721,7 @@ bool field::process(Processors::Adjust& arg) {
+@@ -4708,7 +4724,7 @@ bool field::process(Processors::Adjust& arg) {
  						core.overdraw[0] = core.overdraw[1] = false;
  					}
  			}
@@ -1370,7 +1384,7 @@ index d2c6c09..21f3fea 100644
  				auto message = pduel->new_message(MSG_WIN);
  				message->write<uint8_t>(winp);
  				message->write<uint8_t>(rea);
-@@ -4845,7 +4858,7 @@ bool field::process(Processors::Adjust& arg) {
+@@ -4845,7 +4861,7 @@ bool field::process(Processors::Adjust& arg) {
  		uint8_t tp = infos.turn_player;
  		card_set destroy_set;
  		for(uint8_t p = 0; p < 2; ++p) {
@@ -1379,7 +1393,7 @@ index d2c6c09..21f3fea 100644
  				card* pcard = player[tp].list_szone[i];
  				if(pcard && pcard->equiping_target && !pcard->is_affected_by_effect(EFFECT_EQUIP_LIMIT, pcard->equiping_target))
  					destroy_set.insert(pcard);
-@@ -5039,6 +5052,17 @@ bool field::process(Processors::Startup& arg) {
+@@ -5039,6 +5055,17 @@ bool field::process(Processors::Startup& arg) {
  
  			}
  		}

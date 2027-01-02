@@ -1,5 +1,6 @@
 // Equip Cards whose owner sits out, and the driver's pending question. Skipped when the engine has not been built (tools/onslaught_engine/README.md).
 import { describe, expect, it } from "vitest";
+import { BENCHES } from "../../android/web/src/onslaught/onslaught-duel.js";
 import {
   OcgLocation as L,
   OcgPosition as P,
@@ -7,6 +8,7 @@ import {
 import {
   CARDS,
   activate,
+  attackOffering,
   duelWith,
   engine,
   find,
@@ -14,6 +16,8 @@ import {
 } from "./onslaught-script.mjs";
 
 const [A, B_SEAT, C] = [0, 1, 2];
+// A sits out while B attacks C.
+const BENCHED_TURN = 6;
 
 // Puts an Equip Card on A's side and a Gemini Elf on B's.
 const equipBoard = (equip) => (duel) => {
@@ -30,6 +34,24 @@ describeEngine("an Equip Card whose owner sits out", () => {
     passUntil(duel, 3);
     expect(duel.benches[0]).toBe(A);
     expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf).attack).toBe(2900);
+    expect(duel.errors).toEqual([]);
+    duel.destroy();
+  });
+
+  it("keeps piercing, against the player being attacked", () => {
+    const duel = duelWith((d) => {
+      equipBoard(CARDS.bigBangShot)(d);
+      d.addCard(BENCHES[0], CARDS.mysticalElf, L.MZONE, 0, P.FACEUP_DEFENSE);
+    });
+    activate(duel, passUntil(duel, 1), CARDS.bigBangShot, CARDS.geminiElf);
+    const prompt = passUntil(duel, BENCHED_TURN);
+    expect(duel.benches[0]).toBe(A);
+    const before = [...duel.lifePoints];
+    attackOffering(duel, prompt, null, BENCHED_TURN + 1);
+    // Gemini Elf with 1900 + 400 ATK against Mystical Elf's 2000 DEF.
+    expect(before.map((lp, seat) => lp - duel.lifePoints[seat])).toEqual([
+      0, 0, 300,
+    ]);
     expect(duel.errors).toEqual([]);
     duel.destroy();
   });

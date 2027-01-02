@@ -42,6 +42,7 @@ export const CARDS = {
   kiseitai: 4266839,
   brainJacker: 40267580,
   axeOfDespair: 40619825,
+  bigBangShot: 61127349,
   finalCountdown: 95308449,
   geminiElf: 69140098,
   gravityBind: 85742772,
