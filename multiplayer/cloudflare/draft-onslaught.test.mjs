@@ -9,6 +9,7 @@ import {
   loadout,
   MIDNIGHT_PACKS,
   openBooster,
+  packCards,
 } from "./draft-pool.mjs";
 import catalog from "./draft-catalog.json" with { type: "json" };
 import { addHourfae, rollOrder } from "./onslaught-room.mjs";
@@ -789,8 +790,14 @@ test("a shop opens with the player's character pack, and its other packs are ran
         const packs = packsOf(player);
         assert.equal(new Set(packs).size, 3);
         // Ryou Bakura and others have no character pack.
-        if (DRAFT_PACKS.includes(pack))
+        if (DRAFT_PACKS.includes(pack)) {
           assert.equal(packs.indexOf(pack), rerolls ? -1 : 0);
+          const featured = player.shop.stock.filter(
+            ({ group }) => group === "featured",
+          );
+          assert.ok(featured.length);
+          assert.ok(featured.every(({ id }) => packCards(pack).includes(id)));
+        }
         reroll(player, undefined, context);
       }
     }

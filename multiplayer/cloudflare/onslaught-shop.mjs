@@ -123,9 +123,8 @@ function drawRelics(owned, version, world) {
 // without relics), the room's version, ban and limit lists and round, and the other players' Decks.
 // The boosters in a stock. A shop opens with the player's character pack in the first place; every other booster is a
 // random one, in rerolls too (user, 2027-01-02).
-function drawPacks(player, world) {
-  const ownPack = duelistPack(player, world),
-    packs = player.shop.rerolls ? [] : [ownPack],
+function drawPacks(ownPack, rerolls, world) {
+  const packs = rerolls ? [] : [ownPack],
     others = [...world.setPacks, ...world.draftPacks];
   while (packs.length < PACK_COUNT)
     packs.push(
@@ -134,12 +133,13 @@ function drawPacks(player, world) {
   return packs;
 }
 
-// The featured singles come from the first booster in the stock.
+// The featured singles always come from the player's character pack, in rerolls too (user, 2027-01-02).
 function drawStock(player, { relics, version, lists, world = BASE_WORLD }) {
   const skip = { used: new Set(), owned: ownedCopies(player.pool), lists };
-  const packs = drawPacks(player, world);
+  const ownPack = duelistPack(player, world);
+  const packs = drawPacks(ownPack, player.shop.rerolls, world);
   const otherPacks = [...world.setPacks, ...world.draftPacks];
-  const featured = packCards(packs[0]);
+  const featured = packCards(ownPack);
   const stock = [
     ...drawSingles(
       FEATURED_SINGLES,
