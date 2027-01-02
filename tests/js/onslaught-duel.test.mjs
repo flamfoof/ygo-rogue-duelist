@@ -12,12 +12,14 @@ import {
   duelWith,
   engine,
   find,
+  handSize,
   passUntil,
 } from "./onslaught-script.mjs";
 
 const [A, B_SEAT, C] = [0, 1, 2];
 // A sits out while B attacks C.
 const BENCHED_TURN = 6;
+const DECK_SIZE = 30;
 
 // Puts an Equip Card on A's side and a Gemini Elf on B's.
 const equipBoard = (equip) => (duel) => {
@@ -72,6 +74,24 @@ describeEngine("an Equip Card whose owner sits out", () => {
     passUntil(duel, 4);
     expect(duel.benches[0]).toBe(B_SEAT);
     expect(C).not.toBe(duel.benches[0]);
+    duel.destroy();
+  });
+});
+
+describeEngine("the opening hand of a player who starts off the board", () => {
+  it.each([3, 4])("can be played in a duel of %i", (players) => {
+    const spells = {
+      main: Array(DECK_SIZE).fill(CARDS.upstartGoblin),
+      extra: [],
+    };
+    const duel = duelWith(() => {}, { decks: Array(players).fill(spells) });
+    const played = new Set();
+    for (let turn = 1; played.size < players; turn++) {
+      const prompt = passUntil(duel, turn),
+        seat = duel.sides[prompt.player];
+      expect(prompt.activates).toHaveLength(handSize(duel, seat));
+      played.add(seat);
+    }
     duel.destroy();
   });
 });

@@ -1159,7 +1159,7 @@ index 8600d11..2f12224 100644
  				to_check <<= 8;
  			if(!isplayerid)
 diff --git a/processor.cpp b/processor.cpp
-index d2c6c09..5aa6dc4 100644
+index d2c6c09..3f95c7f 100644
 --- a/processor.cpp
 +++ b/processor.cpp
 @@ -1398,6 +1398,8 @@ int32_t field::process_single_event(effect* peffect, const tevent& e, chain_list
@@ -1393,7 +1393,7 @@ index d2c6c09..5aa6dc4 100644
  				card* pcard = player[tp].list_szone[i];
  				if(pcard && pcard->equiping_target && !pcard->is_affected_by_effect(EFFECT_EQUIP_LIMIT, pcard->equiping_target))
  					destroy_set.insert(pcard);
-@@ -5039,6 +5055,17 @@ bool field::process(Processors::Startup& arg) {
+@@ -5039,6 +5055,22 @@ bool field::process(Processors::Startup& arg) {
  
  			}
  		}
@@ -1401,11 +1401,16 @@ index d2c6c09..5aa6dc4 100644
 +			auto& bench = player[slot];
 +			for(int i = 0; i < bench.start_count && !bench.list_main.empty() && rotation.enabled; ++i) {
 +				card* pcard = bench.list_main.back();
++				// A card's effects are registered for where it is: without this a Spell in this hand could not be activated.
++				pcard->enable_field_effect(false);
++				pcard->cancel_field_effect();
 +				bench.list_main.pop_back();
 +				bench.list_hand.push_back(pcard);
 +				pcard->current.location = LOCATION_HAND;
 +				pcard->current.sequence = static_cast<uint32_t>(bench.list_hand.size() - 1);
 +				pcard->current.position = POS_FACEDOWN;
++				pcard->apply_field_effect();
++				pcard->enable_field_effect(true);
 +			}
 +		}
  		emplace_process<Processors::Turn>(0);
