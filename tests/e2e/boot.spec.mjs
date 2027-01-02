@@ -1,4 +1,5 @@
 // The client boots in a browser: every module loads, Python starts and the title screen shows this build's version.
+import { MOD_REVISION } from "../../android/web/src/core/mod-revision.js";
 import fs from "node:fs";
 import { test, expect } from "@playwright/test";
 
@@ -24,7 +25,9 @@ test("boots to the title screen with this build's version", async ({
   // A fresh browser is asked once whether to preload music and backgrounds (startup-choice.js).
   await page.getByRole("button", { name: "Start sooner" }).click();
   // The bottom-left version label of the main menu (src/generated/replay-version.js, written by the build).
-  await expect(page.locator(".title-version")).toHaveText(`v${VERSION}`);
+  await expect(page.locator(".title-version")).toHaveText(
+    `v${VERSION}.${MOD_REVISION}`,
+  );
   await expect(
     page.getByRole("heading", { name: "Could not start" }),
   ).toHaveCount(0);

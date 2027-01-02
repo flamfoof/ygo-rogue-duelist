@@ -179,6 +179,7 @@ import { openDuelCard } from "./src/campaign/duel-loading.js";
 import { relicEyeIcon } from "./src/relics/relic-eye-icon.js";
 import { installRelicSiteBridge } from "./src/relics/relic-site-bridge.js";
 import { CREDITS_HTML } from "./src/core/credits.js";
+import { MOD_REVISION } from "./src/core/mod-revision.js";
 import { replayVersion } from "./src/generated/replay-version.js";
 import {
   loadEngineData,
@@ -4841,7 +4842,7 @@ function renderTitle() {
     })
     .join(
       "",
-    )}</div><div class="title-meta"><small class="title-version">v${esc(replayVersion)}</small>${titleCompletion()}</div>${cloudSaveNotice()}${launcherNotice()}<small style="padding-bottom:8px">Fan Experiment · EDOPro core · Progress saved on this device</small></div>`;
+    )}</div><div class="title-meta"><small class="title-version">v${esc(replayVersion)}.${MOD_REVISION}</small>${titleCompletion()}</div>${cloudSaveNotice()}${launcherNotice()}<small style="padding-bottom:8px">Fan Experiment · EDOPro core · Progress saved on this device</small></div>`;
   titleMotion = mountMenuMotion(
     app.querySelector(".carousel"),
     menu.length,
