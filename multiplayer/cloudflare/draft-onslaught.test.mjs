@@ -762,8 +762,9 @@ test("the shop and the Hourfae: boosters bring cards the player lacks, and their
     ids.slice(0, 2).sort(),
   );
   assert.deepEqual(lists.limit.offers, []);
+  // A Midnight booster is in stock only by chance.
   const packs = [...stock.keys()].filter((i) => stock[i].kind === "pack");
-  assert.ok(packs.some((i) => MIDNIGHT_PACKS.includes(stock[i].id)));
+  stock[packs[0]].id = MIDNIGHT_PACKS[0];
   buyItems(player, { stockId, items: packs }, () => {});
   const owned = player.pool.filter((id) => ids.includes(id));
   assert.equal(new Set(owned).size, owned.length);
@@ -775,7 +776,7 @@ test("the shop and the Hourfae: boosters bring cards the player lacks, and their
   ]);
 });
 
-test("a shop opens with the player's character pack, and rerolls have other packs", () => {
+test("a shop opens with the player's character pack, and its other packs are random", () => {
   const context = { relics: null, version: "0.2.72", lists: [], decks: [] },
     packsOf = ({ shop }) =>
       shop.stock.filter(({ kind }) => kind === "pack").map(({ id }) => id);
@@ -787,7 +788,6 @@ test("a shop opens with the player's character pack, and rerolls have other pack
       for (let rerolls = 0; rerolls < 4; rerolls++) {
         const packs = packsOf(player);
         assert.equal(new Set(packs).size, 3);
-        assert.ok(DRAFT_PACKS.includes(packs[0]));
         // Ryou Bakura and others have no character pack.
         if (DRAFT_PACKS.includes(pack))
           assert.equal(packs.indexOf(pack), rerolls ? -1 : 0);

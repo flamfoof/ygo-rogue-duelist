@@ -9,7 +9,6 @@ import {
   drawWeighted,
   draftRelicsFor,
   loadout,
-  MIDNIGHT_PACKS,
   openBooster,
   packCards,
   relicWeight,
@@ -37,6 +36,7 @@ export const SHOP_TIME_GRACE = 3000;
 // removes Spells or Traps), packs and relics.
 const FEATURED_SINGLES = 5;
 const GENERAL_SINGLES = 4;
+const PACK_COUNT = 3;
 const RELIC_COUNT = 3;
 const DEFAULT_TIER = 2;
 const REROLL_PRICES = [10, 20, 40, 60, 100, 150];
@@ -121,23 +121,25 @@ function drawRelics(owned, version, world) {
 
 // `context` in this file: { relics, version, world, lists, round, decks } for one player: their relics (null in rooms
 // without relics), the room's version, ban and limit lists and round, and the other players' Decks.
-// The stock a shop opens with has the player's character pack and featured singles from it. A reroll has another
-// duelist's instead (user, 2027-01-02).
+// The boosters in a stock. A shop opens with the player's character pack in the first place; every other booster is a
+// random one, in rerolls too (user, 2027-01-02).
+function drawPacks(player, world) {
+  const ownPack = duelistPack(player, world),
+    packs = player.shop.rerolls ? [] : [ownPack],
+    others = [...world.setPacks, ...world.draftPacks];
+  while (packs.length < PACK_COUNT)
+    packs.push(
+      randomOf(others.filter((id) => id !== ownPack && !packs.includes(id))),
+    );
+  return packs;
+}
+
+// The featured singles come from the first booster in the stock.
 function drawStock(player, { relics, version, lists, world = BASE_WORLD }) {
   const skip = { used: new Set(), owned: ownedCopies(player.pool), lists };
-  const ownPack = duelistPack(player, world);
-  const leadPack = player.shop.rerolls
-    ? randomOf(world.draftPacks.filter((id) => id !== ownPack))
-    : ownPack;
+  const packs = drawPacks(player, world);
   const otherPacks = [...world.setPacks, ...world.draftPacks];
-  const featured = packCards(leadPack);
-  // The duelist's pack, a Midnight pack and any other, which may be another duelist's.
-  const taken = [ownPack, leadPack, ...MIDNIGHT_PACKS];
-  const packs = [
-    leadPack,
-    randomOf(MIDNIGHT_PACKS),
-    randomOf(otherPacks.filter((id) => !taken.includes(id))),
-  ];
+  const featured = packCards(packs[0]);
   const stock = [
     ...drawSingles(
       FEATURED_SINGLES,
