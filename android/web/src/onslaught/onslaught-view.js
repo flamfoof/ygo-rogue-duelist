@@ -36,7 +36,7 @@ export class OnslaughtView extends TagDuel {
   }
 
   // `decks`, `names`, `faces` (character ids) and `numbers` (P1 to P4 in the room) are by game seat; `order` is the
-  // turn order setting ("pairs" or "circle"), `reader` the seat whose screen this is (takeScenes).
+  // turn order setting ("evenPairs", "pairs" or "circle"), `reader` the seat whose screen this is (takeScenes).
   startOnslaught({
     decks,
     names,

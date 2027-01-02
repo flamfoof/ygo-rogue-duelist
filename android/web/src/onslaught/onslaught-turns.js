@@ -12,13 +12,18 @@ export const REVERSAL_PLAYERS = 3;
 // Final Countdown counts 10 turns for each player left: the printed 20 with two.
 const COUNTDOWN_TURNS_EACH = 10;
 
+const PAIRS_OF_FOUR = [0, 2, 1, 3, 0, 1, 2, 0, 3, 2, 3, 1];
 // The turn players of each order by number of players; the turns of a list repeat.
 const PATTERNS = {
-  // The turn player fights whoever had the turn before. Each player attacks every other equally often.
-  pairs: {
-    3: [0, 1, 2, 0, 2, 1],
-    4: [0, 2, 1, 3, 0, 1, 2, 0, 3, 2, 3, 1],
+  // The Pairs setting: the turn player fights whoever had the turn before. Each player attacks every other equally
+  // often, and is attacked equally often by a player who sat out the turn before.
+  evenPairs: {
+    3: [0, 1, 2, 0, 1, 0, 2, 1, 2, 0, 2, 1, 0, 2, 0, 1, 2, 1],
+    4: PAIRS_OF_FOUR,
   },
+  // Pairs in rooms made before 2027-01-02, whose saved duels are played again turn by turn: with three, nobody who sat
+  // out ever attacked the first player.
+  pairs: { 3: [0, 1, 2, 0, 2, 1], 4: PAIRS_OF_FOUR },
   // The turn player fights whoever has the turn after.
   circle: { 3: [0, 1, 2], 4: [0, 1, 2, 3] },
 };
@@ -32,7 +37,7 @@ const livingSeats = (game) => seatsOf(game).filter((seat) => game.alive[seat]);
 function patternFight(order, slots, turn) {
   const actors = PATTERNS[order][slots.length];
   const at = (t) => slots[actors[(t - 1 + actors.length) % actors.length]];
-  return [at(turn), at(order === "pairs" ? turn - 1 : turn + 1)];
+  return [at(turn), at(order === "circle" ? turn + 1 : turn - 1)];
 }
 
 export function createGame({

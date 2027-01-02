@@ -11,7 +11,7 @@ const DEFAULT_TURN_TIME = 3 * MINUTE_MS;
 const DEFAULT_PICK_TIME = 2 * MINUTE_MS;
 
 export const ONSLAUGHT_HOST_SETTINGS = Object.freeze({
-  onslaughtOrder: "pairs",
+  onslaughtOrder: "evenPairs",
   onslaughtLimit: DEFAULT_TURN_LIMITS[PLAYERS],
   onslaughtTime: DEFAULT_TURN_TIME,
   onslaughtPickTime: DEFAULT_PICK_TIME,
@@ -38,7 +38,7 @@ export const ONSLAUGHT_HOST_ROWS = [
     "onslaughtOrder",
     "Turn order",
     [
-      ["pairs", "Pairs"],
+      ["evenPairs", "Pairs"],
       ["circle", "Circle"],
     ],
   ],
@@ -89,7 +89,7 @@ export const ONSLAUGHT_HOST_ROWS = [
 ];
 
 const ORDER_NOTES = {
-  pairs:
+  evenPairs:
     "Pairs: you always attack whoever just played. Waits between your turns are uneven.",
   circle:
     "Circle: everyone waits equally long. You always attack the same player and are attacked by another.",
@@ -116,7 +116,7 @@ export const onslaughtHostBody = (settings) => ({
   hex: settings.onslaughtHex,
 });
 
-const ORDER_NAMES = { pairs: "Pairs", circle: "Circle" };
+const ORDER_NAMES = { evenPairs: "Pairs", pairs: "Pairs", circle: "Circle" };
 
 // The room's rules in one line.
 export function onslaughtRulesLine(

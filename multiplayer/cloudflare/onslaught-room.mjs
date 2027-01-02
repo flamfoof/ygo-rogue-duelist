@@ -46,7 +46,8 @@ const SURE_HOURFAE = {
   [hourfae.pack.id]: hourfae.pack.own_cards,
 };
 const HOURFAE = hourfae.cards;
-const TURN_ORDERS = ["pairs", "circle"];
+// "pairs" is what game versions before the evenPairs order ask for.
+const TURN_ORDERS = ["evenPairs", "pairs", "circle"];
 // What happens between games: draft picks, or the shop (onslaught-shop.mjs).
 const BETWEEN_GAMES = ["picks", "shop"];
 const MIN_TURN_LIMIT = 6,

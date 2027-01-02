@@ -1022,3 +1022,8 @@ test("two players missing: no duel starts", async (t) => {
   assert.equal(room.phase, "drafting");
   assert.deepEqual([...room.missing].sort(), [1, 2]);
 });
+
+test("the Pairs setting's order of 18 turns is a turn order of its own", async () => {
+  const room = await lobby(await world(), { turnOrder: "evenPairs" });
+  assert.equal(room.onslaught.turnOrder, "evenPairs");
+});

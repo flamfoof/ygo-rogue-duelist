@@ -59,7 +59,7 @@ describe("turn order tables", () => {
     expect(upcomingFights(game, 6)).toEqual(PAIRS);
   });
 
-  it.each(["pairs", "circle"])(
+  it.each(["evenPairs", "pairs", "circle"])(
     "%s attacks everyone exactly once between their own turns",
     (order) => {
       const list = played(createGame({ order }), 30);
@@ -72,6 +72,42 @@ describe("turn order tables", () => {
       }
     },
   );
+});
+
+describe("the even Pairs order", () => {
+  const ROUND = 18;
+  const game = createGame({ order: "evenPairs" });
+  const list = played(game, ROUND * 2);
+  // From turn 3 on, the first that allows attacks.
+  const round = list.slice(2, ROUND + 2);
+
+  it("starts A, B, C and lets B attack on turn 5", () => {
+    expect(list.slice(0, 6)).toEqual(
+      fights("AB", "BA", "CB", "AC", "BA", "AB"),
+    );
+  });
+
+  it("repeats after 18 turns, and nobody waits longer than in the old order", () => {
+    expect(list.slice(ROUND)).toEqual(list.slice(0, ROUND));
+    for (const seat of [0, 1, 2]) {
+      const own = list.flatMap((fight, i) => (fight[0] === seat ? [i] : []));
+      const gaps = own.slice(1).map((turn, i) => turn - own[i]);
+      expect(Math.max(...gaps)).toBe(4);
+      expect(Math.min(...gaps)).toBe(2);
+    }
+  });
+
+  it("gives everyone the same attacks, also from players who just came back", () => {
+    const attacks = {};
+    const comebacks = [0, 0, 0];
+    for (const [i, [attacker, target]] of round.entries()) {
+      const pair = NAMES[attacker] + NAMES[target];
+      attacks[pair] = (attacks[pair] || 0) + 1;
+      if (!list[i + 1].includes(attacker)) comebacks[target]++;
+    }
+    expect(attacks).toEqual({ AB: 3, AC: 3, BA: 3, BC: 3, CA: 3, CB: 3 });
+    expect(comebacks).toEqual([4, 4, 4]);
+  });
 });
 
 describe("attack ban", () => {
@@ -117,7 +153,7 @@ describe("turn order reversal", () => {
   });
 
   // The document: the Trap (used by the player attacked) makes its user act next, or delays them if they were next.
-  it.each(["pairs", "circle"])(
+  it.each(["evenPairs", "pairs", "circle"])(
     "%s: flips whether the defender is next",
     (order) => {
       let game = advance(createGame({ order }), 2);
@@ -380,6 +416,13 @@ describe("longest wait in Pairs", () => {
       longestWait("pairs", [i + 3]),
     );
     expect(Math.max(...waits)).toBe(4);
+  });
+
+  it("can be 5 turns after a single reversal in the even order", () => {
+    const waits = Array.from({ length: 18 }, (_, i) =>
+      longestWait("evenPairs", [i + 3]),
+    );
+    expect(Math.max(...waits)).toBe(5);
   });
 
   it("passes 4 with two reversals: turns 5 and 6 make someone wait 6", () => {
