@@ -153,3 +153,13 @@ game.
 
 1. Do three shared relics make early duels too easy?
 2. Do five shared monster zones feel too tight for three players?
+
+## Four players, and opponents that grow stronger
+
+**Decided (2027-01-01):** Tag Duels can be hosted for 2, 3 or 4 players. Teams of three and four (not two) face:
+
+- **More LP every duel.** Opponents start at the team's LP (12000 for three, 16000 for four) and gain 800 more with every
+  duel of the run. Suggested numbers.
+- **Random relics.** One more every 2 duels: 1 from duel 2, 2 from duel 4, 3 from duel 6.
+- **Bosses** (duels 3, 6 and 9) keep their own relics and always get 3 random ones on top.
+- None of these relics on easy mode or the relic-free level.

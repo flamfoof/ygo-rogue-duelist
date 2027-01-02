@@ -40,3 +40,8 @@ This now has its own page: [tag-3v3.md](tag-3v3.md).
 | Single 3v3 duel vs AI | Probably unchanged | Three seats | Tag screens | Medium to hard |
 | Draft Onslaught | Modified | Three seats, elimination, turn order | Third player's state, frozen view | Hard |
 | Full three-player Tag run | Probably unchanged | Three seats | Most Tag screens, plus campaign rules | Hard |
+
+## Rotating 1v1 for four players
+
+**Decided (2027-01-01):** "Rotating 1v1 (3-4 players)"; the host chooses 3 or 4. With four, a cycle has six duels (A-B, C-D,
+A-C, B-D, A-D, B-C), the other two watch, and winning all three of your duels in a cycle wins the match.

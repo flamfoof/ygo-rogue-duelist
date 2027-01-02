@@ -643,3 +643,24 @@ Each has a suggested answer to start testing with. Suggestions in the tables abo
 | Is a decked-out player eliminated? | Yes, as at 0 LP |
 | What if LP is tied at the turn limit? | Sudden death: the next LP change decides it |
 | Are relics on? | Yes, as in Draft Duels today. The first game has none, because picks start after it |
+
+## Four players
+
+**Decided (2027-01-01):** the host chooses 3 or 4 players; the mode is called "Draft Onslaught (3-4 players)". Built on
+the `midnight-games` branch. What differs from three players:
+
+| | 3 players | 4 players | Status |
+|---|---|---|---|
+| Who plays | Two fight, one sits out | Two fight, two sit out | Decided |
+| Pairs order, a round | 6 turns | 12 turns: everyone attacks every rival once | Built, suggested |
+| Circle order | A, B, C | A, B, C, D | Built, suggested |
+| Turn limit | 66 (30, 48, 66, 90, 120) | 96 (48, 72, 96, 120) | 120 decided, rest suggested |
+| Turns without attacks at the start | 2 | 3 | Built, suggested |
+| Final Countdown | 30 turns | 40 turns, 10 fewer for each player who is out | Built, suggested |
+| Points | 3, 2, 1; first to 9 | 4, 3, 2, 1; first to 12 | Built, suggested |
+| Coins by place | 160, 280, 400 | 160, 280, 400, 540 | Decided |
+| Draft offers | 5 | 6 | Built, suggested |
+
+- When one of four is out, the other three go on in the three-player order, and turn order can still be reversed.
+- An effect that hurts "the player who is sitting out" is shared by the two players sitting out.
+- Only one missing player can be forfeited between duels; with two missing, the next duel waits.
