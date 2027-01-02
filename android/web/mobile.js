@@ -12139,6 +12139,7 @@ const handDrag = installHandDrag({
   idle: () => screen === "duel" && !!snapshot && !modal.open,
   // Hand order (dragging a card along the hand) lasts one duel.
   owner: () => engine,
+  extraZones: () => engine?.extraZones || 0,
   cardInfo: (code) => {
     const data = card(code)?.data || engine?.cards?.get?.(code)?.data || {};
     return { type: Number(data.type) || 0, level: Number(data.level) & 0xff };

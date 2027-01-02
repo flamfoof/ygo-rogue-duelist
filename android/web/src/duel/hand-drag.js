@@ -22,6 +22,7 @@
 // Like attack-drag.js: a drop never invents a response, it replays the taps. While dragging, only transforms move (and
 // CSS transitions slide the hand), and every rect is read once at the start.
 // Imported by mobile.js (installHandDrag, resetHandDrag and the pure helpers below, which tests also use).
+import { columnSlots } from "../engine/extra-zones.js";
 import { DRAG_START_PX } from "./attack-drag.js";
 import { pageZoom } from "../ui/ui-zoom.js";
 
@@ -47,9 +48,8 @@ const TYPE_MONSTER = 1,
 // CSS classes: the card being dragged (fades in the hand) and the zone it was dropped on.
 const SOURCE = "hand-drag-source",
   DEST = "hand-drag-dest";
-// Zone sequences: Monster Zones and Spell/Trap Zones 0-4; sequence 5 of the Spell/Trap row is the Field Zone, and the
+// Zone sequences: columnSlots for the Monster Zones and Spell/Trap Zones; sequence 5 of the Spell/Trap row is the Field Zone, and the
 // Pendulum Zones are the outer Spell/Trap Zones 0 and 4.
-const MAIN_ZONE_COUNT = 5;
 const FIELD_ZONE_SEQUENCE = 5;
 const LEFT_PENDULUM_SEQUENCE = 0;
 const RIGHT_PENDULUM_SEQUENCE = 4;
@@ -108,18 +108,25 @@ export function dropChoice(choices, type, { I }) {
 }
 
 // The zones a card could go to, for the highlight. zones: [{location,sequence,empty}]; info: {type,level}.
-// A Level 5+ monster may tribute, so occupied Monster Zones count for it too.
-export function legalZones(zones, { type = 0, level = 0 } = {}, { L }) {
+// A Level 5+ monster may tribute, so occupied Monster Zones count for it too. extraZones: the field's added columns.
+export function legalZones(
+  zones,
+  { type = 0, level = 0 } = {},
+  { L },
+  extraZones = 0,
+) {
+  const isMainZone = ({ location, sequence }) =>
+    columnSlots(location, extraZones).includes(sequence);
   return zones.filter((zone) => {
     if (zone.location === L.MZONE)
       return (
-        zone.sequence < MAIN_ZONE_COUNT &&
+        isMainZone(zone) &&
         !!(type & TYPE_MONSTER) &&
         (zone.empty || level >= TRIBUTE_LEVEL)
       );
     if (zone.location !== L.SZONE || !zone.empty) return false;
     if (type & TYPE_FIELD) return zone.sequence === FIELD_ZONE_SEQUENCE;
-    if (type & (TYPE_SPELL | TYPE_TRAP)) return zone.sequence < MAIN_ZONE_COUNT;
+    if (type & (TYPE_SPELL | TYPE_TRAP)) return isMainZone(zone);
     return (
       !!(type & TYPE_PENDULUM) &&
       (zone.sequence === LEFT_PENDULUM_SEQUENCE ||
@@ -367,7 +374,7 @@ export function installHandDrag(api) {
       { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity },
     );
     const legal = live
-      ? legalZones(zones, api.cardInfo(pressed.code), api)
+      ? legalZones(zones, api.cardInfo(pressed.code), api, api.extraZones())
       : [];
     for (const zone of legal) zone.el.classList.add("hand-drag-legal");
     const img = pressed.el.querySelector("img"),
