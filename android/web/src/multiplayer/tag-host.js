@@ -4,6 +4,7 @@
 // search matches players by them. Rows and choice buttons share the Draft Host window's styles (_44-draft-host.scss).
 import { unlockedLevel } from "../campaign/difficulty-preference.js";
 import { MAX_EXTRA_ZONES } from "../engine/extra-zones.js";
+import { modsInfo } from "../mods/mod-loader.js";
 import { modModes } from "../mods/mod-modes-ui.js";
 import { lastPlayed } from "../packs/experience-ui.js";
 import { listingChoice, roomNameField } from "./room-list.js";
@@ -120,6 +121,12 @@ const spacesRow = ({ extraZones = 0 }) =>
     ).join(""),
   );
 
+// Extra Monster Zones come from mods, and only the usual field has room for them.
+const spacesNote = ({ extraZones = 0 }) =>
+  extraZones && modsInfo().active
+    ? '<p class="draft-host-note">With added spaces, Extra Monster Zones from mods are off.</p>'
+    : "";
+
 // Which seats the joiners of a resumed run get.
 const resumeNote = (players) =>
   players > 3
@@ -146,7 +153,7 @@ export function tagHostMarkup({ profile, character, content, chosen, host }) {
     saved && host.resume
       ? row("Challenge level", `<b>${levelName(saved)}</b>`)
       : tagLevelRow({ profile, character, content, chosen });
-  return `<div class="draft-host-window tag-host-window"><div class="draft-host-group">${levelRow}${saved && host.resume ? row("Players", `<b>${saved.characters.length}</b>`) : playersRow(host)}${saved && host.resume ? row("Additional Field Spaces", `<b>${saved.extra_zones || 0}</b>`) : spacesRow(host)}${row(
+  return `<div class="draft-host-window tag-host-window"><div class="draft-host-group">${levelRow}${saved && host.resume ? row("Players", `<b>${saved.characters.length}</b>`) : playersRow(host)}${saved && host.resume ? row("Additional Field Spaces", `<b>${saved.extra_zones || 0}</b>`) : spacesRow(host)}${spacesNote(host)}${row(
     "Who can join",
     choice(
       "Everyone",

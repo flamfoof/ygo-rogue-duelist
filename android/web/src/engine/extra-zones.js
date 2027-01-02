@@ -30,6 +30,11 @@ export function withoutSharedZones(core) {
   };
 }
 
+// The Tag view's extras for the board of such a duel. The same mod marks in them that it should draw its zones, which
+// would show the cards of the added columns a second time.
+export const withoutDrawnZones = (ui, extraZones = 0) =>
+  extraZones ? { ...ui, rdTagField: null } : ui;
+
 // The slots of one row of the board, from its first column to its last.
 export const columnSlots = (location, extraZones = 0) =>
   Array.from({ length: MAIN_COLUMNS + extraZones }, (_, column) =>

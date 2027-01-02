@@ -20,7 +20,7 @@ const PART_LENGTH = 30000;
 const MAX_SETS = 6;
 const MAX_ROWS = { cards: 15000, packs: 1500, characters: 400, relics: 2000 };
 const MAX_TEXT = 200;
-const MAX_PACK_CARDS = 1000;
+const MAX_PACK_CARDS = 15000;
 const MAX_SETTINGS = 100;
 
 // The mark of a version's set of mods, or null without mods.

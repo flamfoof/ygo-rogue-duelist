@@ -4,8 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
+import { OcgDuelMode as D } from "../../android/web/vendor/package/dist/index.js";
 import { L, M } from "../../android/web/src/engine/duel.js";
-import { columnSlots } from "../../android/web/src/engine/extra-zones.js";
+import {
+  columnSlots,
+  withoutDrawnZones,
+  withoutSharedZones,
+} from "../../android/web/src/engine/extra-zones.js";
 import { TagDuel } from "../../android/web/src/engine/tag-duel.js";
 import { engineBuilt, loadEngine } from "./onslaught-engine.mjs";
 
@@ -55,6 +60,22 @@ function fillingAnswer(duel) {
   const set = choices.find(({ label }) => /^Set\b/.test(label));
   return set?.response ?? duel.auto();
 }
+
+// A mod may ask for Extra Monster Zones, which use the slots of the added columns.
+it("leaves a mod's Extra Monster Zones out of duels with added columns", () => {
+  const OTHER_FLAG = 1n,
+    created = [];
+  const core = withoutSharedZones({
+    createDuel: (options) => created.push(options.flags),
+  });
+  core.createDuel({
+    flags: OTHER_FLAG | BigInt(D.EMZONE) | BigInt(D.FSX_MMZONE),
+  });
+  expect(created).toEqual([OTHER_FLAG]);
+  const ui = { logs: [], rdTagField: { locked: [0, 0] } };
+  expect(withoutDrawnZones(ui, 1).rdTagField).toBeNull();
+  expect(withoutDrawnZones(ui, 0)).toBe(ui);
+});
 
 it.runIf(engineBuilt()).each([1, 2, 3])(
   "plays with %i added columns",

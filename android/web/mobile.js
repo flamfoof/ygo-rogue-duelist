@@ -542,6 +542,7 @@ import {
   boardStyle,
   columnSlots,
   gridColumn,
+  withoutDrawnZones,
 } from "./src/engine/extra-zones.js";
 import { cpuAnswers, cpuPlaysForYou } from "./src/relics/puzzlebox.js";
 import {
@@ -21294,7 +21295,7 @@ async function drawTagDuel(board, cues, owner, card) {
   engine.presentationDuel = board.tag.presentationDuel;
   // Only a team of three sends its Final Countdowns (tag-duel.js); an earlier duel's must not stay.
   engine.finalCountdowns = engine.countdownTurns = undefined;
-  Object.assign(engine, board.tag.ui, {
+  Object.assign(engine, withoutDrawnZones(board.tag.ui, board.extraZones), {
     pending: board.pending,
     visuals: cues,
     turn: board.turn,
