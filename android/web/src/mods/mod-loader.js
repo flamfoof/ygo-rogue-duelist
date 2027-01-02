@@ -125,6 +125,7 @@ const state = {
   js: [],
   deckJs: [],
   routeJs: [],
+  cpuJs: [],
   menuCode: new Map(),
   css: [],
   generatedScripts: {},
@@ -550,6 +551,14 @@ async function activate(enabled) {
       else if (path === "code/opponent-select.js" && mod.trusted)
         state.routeJs.push({
           mod,
+          url: URL.createObjectURL(
+            new Blob([bytes], { type: "text/javascript" }),
+          ),
+        });
+      // The mod's own CPU (mod-cpu-code.js): it gets only the questions the CPU has to answer.
+      else if (path === "code/cpu.js" && mod.trusted)
+        state.cpuJs.push({
+          mod: { id: mod.id, name: mod.manifest.name },
           url: URL.createObjectURL(
             new Blob([bytes], { type: "text/javascript" }),
           ),
@@ -1291,6 +1300,8 @@ export async function startCodeMods({ scoped, ...api }) {
 export const deckBuilderCode = () => [...state.deckJs];
 // Trusted mods' code/opponent-select.js files, for mod-opponent-select.js startRouteScreenMods.
 export const routeScreenCode = () => [...state.routeJs];
+// Trusted mods' code/cpu.js files, for mod-cpu-code.js startCpuCode (the page and the deck test's worker).
+export const cpuCode = () => [...state.cpuJs];
 export const addModProblems = (list) => {
   state.problems.push(...list);
 };

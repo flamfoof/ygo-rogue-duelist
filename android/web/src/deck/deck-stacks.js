@@ -1,9 +1,10 @@
 // Stack duplicate cards in the deck editors (Discord suggestion, user 2026-11-14; look C chosen). Copies of the same
-// card collapse into one tile with one pip per copy (gold = in the Deck). Misprinted copies (card_mods) never stack:
+// card collapse into one tile with one pip per copy (filled = in the Deck). Misprinted copies (card_mods) never stack:
 // each keeps its own tile. Switched on in Settings › Gameplay; device preference, like the deck sort.
 // Taps: a stack adds one copy to the Deck; once every copy is in (or the copy limit is reached), the next tap takes
 // them all out (data-stack-clear). The small − takes out one copy. In the split view each pane stacks its own copies,
-// so a Deck-pane tap removes one and a Collection-pane tap adds one, as before.
+// so a Deck-pane tap removes one and a Collection-pane tap adds one, as before. The Collection pane also shows the copies
+// already in the Deck as filled dots (Discord, 2027-01-01).
 const ON_KEY = "ygo-deck-stacks";
 // Saved in settings.json since 2026-11-29 (Discord: it kept turning itself off after reloads on phones, where browser
 // storage can be cleared or tied to an address that changes). The old browser value is read until the setting exists,
@@ -69,15 +70,26 @@ export function groupStacks(order, run, selected, limit = DEFAULT_COPY_LIMIT) {
   const inDeck = new Set(selected),
     groups = new Map(),
     reps = [],
-    perCard = new Map();
-  for (const i of selected)
+    perCard = new Map(),
+    perStack = new Map();
+  for (const i of selected) {
+    const key = keyOf(run, i);
+    perStack.set(key, (perStack.get(key) || 0) + 1);
     if (!isPartnerCopy(run, i))
       perCard.set(run.pool[i], (perCard.get(run.pool[i]) || 0) + 1);
+  }
   for (const i of order) {
     const key = keyOf(run, i);
     let group = groups.get(key);
     if (!group) {
-      group = { rep: i, all: [], in: [], out: [] };
+      // inDeck counts the stack's copies in the Deck, also those outside `order` (the split view's other pane).
+      group = {
+        rep: i,
+        all: [],
+        in: [],
+        out: [],
+        inDeck: perStack.get(key) || 0,
+      };
       groups.set(key, group);
       reps.push(i);
     }
@@ -137,9 +149,9 @@ export function stackButton(
   { attr, extra = "", pane = "", locked = false, words = DECK_WORDS },
 ) {
   if (!group) return html;
-  const total = group.all.length,
-    inDeck = group.in.length,
-    single = !pane;
+  const single = !pane,
+    inDeck = pane === "deck" ? group.in.length : group.inDeck,
+    total = pane === "deck" ? inDeck : inDeck + group.out.length;
   // The tile's own toggle: add the next copy, else remove (all copies in the single grid, one in the Deck pane).
   let target = group.rep,
     clear = "";
@@ -170,20 +182,18 @@ export function stackButton(
     single && inDeck && !locked
       ? `<span class="stack-minus" role="button" aria-label="${words.minus}" ${attr}="${group.in[group.in.length - 1]}" data-stack-op="remove" ${extra}>−</span>`
       : "";
-  const label = single ? words.count(inDeck, total) : `${total} copies`;
+  const counted = pane !== "deck",
+    label = counted ? words.count(inDeck, total) : `${total} copies`;
   // Discord Dec 19 #12 (Broken Limiter, 30 Pots of Greed): past STACK_PIP_MAX copies the dots ran off the tile. The
   // user's pick (Dec 19): from 6 copies the stack shows ONE dot with the number in it: "4/9" (in the Deck / owned) in the
-  // single grid, filled while a copy is in the Deck; the copy count in a split-view pane. Up to 5 copies keep their dots.
+  // single grid and the Collection pane, filled while a copy is in the Deck; the copy count in the Deck pane. Up to 5 copies keep their dots.
   if (total > STACK_PIP_MAX) {
-    const on = single ? inDeck > 0 : pane === "deck";
     return html.replace(
       /<\/button>\s*$/,
-      `<span class="stack-pips counted" aria-label="${label}"><i class="stack-count${on ? " on" : ""}">${single ? `${inDeck}/${total}` : total}</i></span>${minus}</button>`,
+      `<span class="stack-pips counted" aria-label="${label}"><i class="stack-count${inDeck ? " on" : ""}">${counted ? `${inDeck}/${total}` : total}</i></span>${minus}</button>`,
     );
   }
-  const pips = single
-    ? [...group.in.map(() => 1), ...group.out.map(() => 0)]
-    : group.all.map(() => (pane === "deck" ? 1 : 0));
+  const pips = Array.from({ length: total }, (_, copy) => copy < inDeck);
   return html.replace(
     /<\/button>\s*$/,
     `<span class="stack-pips" aria-label="${label}">${pips.map((on) => `<i class="${on ? "on" : ""}"></i>`).join("")}</span>${minus}</button>`,

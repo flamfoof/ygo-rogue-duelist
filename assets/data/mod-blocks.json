@@ -18,7 +18,13 @@
         ["flip", "Flip"],
         ["spirit", "Spirit"],
         ["toon", "Toon"],
-        ["union", "Union"]
+        ["union", "Union"],
+        ["gemini", "Gemini"],
+        ["tuner", "Tuner"],
+        ["synchro", "Synchro"],
+        ["xyz", "Xyz"],
+        ["pendulum", "Pendulum"],
+        ["link", "Link"]
       ]
     },
     "stype": {
@@ -42,8 +48,11 @@
     "level_eq": {"type": "number", "label": "Level exactly", "min": 1, "max": 12},
     "level_min": {"type": "number", "label": "Level at least", "min": 1, "max": 12},
     "level_max": {"type": "number", "label": "Level at most", "min": 1, "max": 12},
+    "mentions": {"type": "card", "label": "its text mentions", "name": "mentions_name"},
+    "atk_eq": {"type": "number", "label": "ATK exactly", "min": 0, "max": 100000},
     "atk_min": {"type": "number", "label": "ATK at least", "min": 0, "max": 100000},
     "atk_max": {"type": "number", "label": "ATK at most", "min": 0, "max": 100000},
+    "def_eq": {"type": "number", "label": "DEF exactly", "min": 0, "max": 100000},
     "def_min": {"type": "number", "label": "DEF at least", "min": 0, "max": 100000},
     "def_max": {"type": "number", "label": "DEF at most", "min": 0, "max": 100000},
     "pos": {
@@ -214,15 +223,21 @@
         "params": {}
       },
       "total_stat": {
-        "label": "Total ATK or DEF of your monsters",
-        "text": "the total {stat} of all face-up monsters you control is [[how=least: {n} or more]][[how=higher: higher than the total {stat} of your opponent's]][[how=lower: lower than the total {stat} of your opponent's]]",
+        "label": "Total ATK, DEF or Level of your monsters",
+        "text": "the total {stat} of all [[zone=mzone: face-up monsters you control]][[zone!=mzone: monsters {where}]] is [[how=least: {n} or more]][[how=higher: higher than the total {stat} of your opponent's]][[how=lower: lower than the total {stat} of your opponent's]]",
         "relic": true,
         "params": {
           "stat": {
             "type": "choice",
             "label": "stat",
             "default": "ATK",
-            "options": [["ATK", "ATK", "ATK"], ["DEF", "DEF", "DEF"]]
+            "options": [["ATK", "ATK", "ATK"], ["DEF", "DEF", "DEF"], ["Level", "Level", "Level"]]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "field", "field"], ["gy", "GY", "GY"], ["banished", "banished", "banished"]]
           },
           "how": {
             "type": "choice",
@@ -721,6 +736,163 @@
           },
           "extra": {"type": "flag", "label": "only outside the Draw Phase", "default": false}
         }
+      },
+      "is_tributed": {
+        "label": "This card or your card is Tributed",
+        "text": "If [[which=this: this card]][[which=yours: {a_noun} you control]] is Tributed",
+        "event": true,
+        "sel": "monster",
+        "relic": false,
+        "params": {
+          "which": {
+            "type": "choice",
+            "label": "which",
+            "default": "this",
+            "options": [["this", "this card", ""], ["yours", "a card you control", ""]]
+          }
+        }
+      },
+      "leaves_by_opponent": {
+        "label": "It leaves the field because of your opponent",
+        "text": "If [[which=this: this card]][[which=yours: {a_noun} you control]] leaves the field because of your opponent",
+        "event": true,
+        "sel": "card",
+        "relic": false,
+        "params": {
+          "which": {
+            "type": "choice",
+            "label": "which",
+            "default": "this",
+            "options": [["this", "this card", ""], ["yours", "a card you control", ""]]
+          }
+        }
+      },
+      "summoned_by_effect_of": {
+        "label": "This card is Special Summoned by the effect of a card",
+        "text": "If this card is Special Summoned by the effect of {a_noun}",
+        "event": true,
+        "sel": "card",
+        "relic": false,
+        "params": {}
+      },
+      "card_is_set": {
+        "label": "A player Sets a card",
+        "text": "If {who} [[who=you: Set]][[who!=you: Sets]] [[card=monster: a monster]][[card=st: a Spell/Trap]]",
+        "event": true,
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [
+              ["you", "you", "you"],
+              ["opp", "your opponent", "your opponent"],
+              ["any", "any player", "a player"]
+            ]
+          },
+          "card": {
+            "type": "choice",
+            "label": "card",
+            "default": "st",
+            "options": [["st", "Spell or Trap", ""], ["monster", "monster", ""]]
+          }
+        }
+      },
+      "no_duplicates": {
+        "label": "No cards with the same name",
+        "text": "there are no cards with the same name {where}",
+        "relic": true,
+        "params": {
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "gy",
+            "options": [
+              ["gy", "GY", "GY"],
+              ["deck", "Deck", "Deck"],
+              ["banished", "banished", "banished"]
+            ]
+          }
+        }
+      },
+      "this_in_zone": {
+        "label": "This card is in a certain zone",
+        "text": "this card is in [[place=center: the center]][[place=edge: the leftmost or rightmost]] Main Monster Zone",
+        "relic": false,
+        "params": {
+          "place": {
+            "type": "choice",
+            "label": "zone",
+            "default": "center",
+            "options": [["center", "center", ""], ["edge", "leftmost or rightmost", ""]]
+          }
+        }
+      },
+      "in_its_column": {
+        "label": "A card is in this card's column",
+        "text": "{a_noun} {where} is in this card's column",
+        "sel": "card",
+        "relic": false,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["any", "either player's", "either player's"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "field",
+            "options": [["field", "field", "field"]]
+          }
+        }
+      },
+      "summoned_from_there": {
+        "label": "A monster Special Summoned from a place",
+        "text": "there is a monster {where} that was Special Summoned from the {from}",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "either player's", "either player's"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "from": {
+            "type": "choice",
+            "label": "from",
+            "default": "extra",
+            "options": [
+              ["extra", "Extra Deck", "Extra Deck"],
+              ["deck", "Deck", "Deck"],
+              ["hand", "hand", "hand"],
+              ["gy", "GY", "GY"]
+            ]
+          }
+        }
+      },
+      "those_are": {
+        "label": "Those cards are of a kind (use in \"If... do\")",
+        "text": "any of those cards is {a_noun}",
+        "sel": "card",
+        "relic": true,
+        "params": {}
       }
     },
     "costs": {
@@ -858,6 +1030,44 @@
             ]
           }
         }
+      },
+      "banish_facedown_cost": {
+        "label": "Banish cards face-down",
+        "text": "[[place=deck_top: banish the top {n} card{s} of your Deck face-down]][[place!=deck_top: banish {n} card{s} {place} face-down]]",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 3, "min": 1, "max": 20},
+          "place": {
+            "type": "choice",
+            "label": "from",
+            "default": "deck_top",
+            "options": [
+              ["deck_top", "top of your Deck", ""],
+              ["extra", "Extra Deck", "from your Extra Deck"],
+              ["hand", "hand", "from your hand"],
+              ["gy", "GY", "from your GY"]
+            ]
+          }
+        }
+      },
+      "give_hand_or_field": {
+        "label": "Give up cards from your hand or field",
+        "text": "[[to=grave: send {cards} from your hand or field to the GY]][[to=banish: banish {cards} from your hand or field]][[to=deck: shuffle {cards} from your hand or field into the Deck]]",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 10},
+          "to": {
+            "type": "choice",
+            "label": "what happens",
+            "default": "grave",
+            "options": [
+              ["grave", "sent to the GY", "send"],
+              ["banish", "banished", "banish"],
+              ["deck", "shuffled into the Deck", "shuffle"]
+            ]
+          }
+        }
       }
     },
     "acts": {
@@ -982,6 +1192,28 @@
         "params": {
           "n": { "type": "number", "label": "how many", "default": 1, "min": 1, "max": 20 },
           "up_to": { "type": "flag", "label": "up to", "default": false }
+        }
+      },
+      "place_as_spell": {
+        "label": "Place a monster as a Continuous Spell",
+        "text": "place [[zone=self: this card]][[zone!=self: 1 {noun} {from_zone}]] face-up in your Spell & Trap Zone as a Continuous Spell",
+        "sel": "monster",
+        "relic": false,
+        "params": {
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "self",
+            "options": [
+              ["self", "this card", "this card"],
+              ["mzone", "field", "field"],
+              ["hand", "hand", "hand"],
+              ["deck", "Deck", "Deck"],
+              ["gy", "GY", "GY"],
+              ["deck_hand", "hand or Deck", "hand or Deck"],
+              ["hand_gy", "hand or GY", "hand or GY"]
+            ]
+          }
         }
       },
       "place_faceup": {
@@ -1754,19 +1986,34 @@
       },
       "do_later": {
         "label": "Do this later",
-        "text": "{when}, {acts}",
+        "text": "[[when=your_nth_end: during your {turns_nth} End Phase after activation]][[when=opp_nth_end: during your opponent's {turns_nth} End Phase after activation]][[when=turns_later: during the End Phase of the {turns_nth} turn after this one]][[when!=your_nth_end|opp_nth_end|turns_later: {when}]], {acts}",
         "relic": true,
         "params": {
           "when": {
             "type": "choice",
             "label": "when",
             "default": "end_phase",
+            "legacy": ["your_standby"],
             "options": [
               ["end_phase", "End Phase of this turn", "during the End Phase of this turn"],
-              ["your_standby", "your next Standby Phase", "during your next Standby Phase"],
-              ["opp_turn", "your opponent's next turn", "at the start of your opponent's next turn"]
+              ["your_next_standby", "your next Standby Phase", "during your next Standby Phase"],
+              ["your_standby", "your next Standby Phase (old timing: can be this one)", "during your next Standby Phase"],
+              ["opp_turn", "your opponent's next turn", "at the start of your opponent's next turn"],
+              ["your_turn", "the start of your next turn", "at the start of your next turn"],
+              ["next_standby", "the next Standby Phase", "during the next Standby Phase"],
+              ["opp_standby", "your opponent's next Standby Phase", "during your opponent's next Standby Phase"],
+              ["your_end", "your next End Phase", "during your next End Phase"],
+              ["opp_end", "your opponent's next End Phase", "during your opponent's next End Phase"],
+              ["turns_later", "the End Phase, N turns later", "the End Phase, N turns later"],
+              ["your_nth_end", "your Nth End Phase after activation", "during your {turns_nth} End Phase after activation"],
+              [
+                "opp_nth_end",
+                "your opponent's Nth End Phase after activation",
+                "during your opponent's {turns_nth} End Phase after activation"
+              ]
             ]
           },
+          "turns": {"type": "number", "label": "N", "default": 1, "min": 1, "max": 20},
           "acts": {"type": "acts", "label": "do"}
         }
       },
@@ -2245,6 +2492,1181 @@
             ]
           }
         }
+      },
+      "move_those": {
+        "label": "Move those cards (the ones the step before moved)",
+        "text": "[[to=destroy: destroy those cards]][[to=banish: banish those cards]][[to=hand: return those cards to the hand]][[to=deck: shuffle those cards into the Deck]][[to=grave: send those cards to the GY]][[to=summon: Special Summon those monsters to your field]]",
+        "relic": true,
+        "params": {
+          "to": {
+            "type": "choice",
+            "label": "what happens",
+            "default": "banish",
+            "options": [
+              ["destroy", "destroyed", "destroy"],
+              ["banish", "banished", "banish"],
+              ["hand", "returned to the hand", "return"],
+              ["deck", "shuffled into the Deck", "shuffle"],
+              ["grave", "sent to the GY", "send"],
+              ["summon", "Special Summoned to your field", "Special Summon"]
+            ]
+          }
+        }
+      },
+      "stats_of_those": {
+        "label": "Change ATK/DEF of those monsters",
+        "text": "[[mode=plus: increase]][[mode=minus: decrease]][[mode=set: change]] the {stat} of those monsters [[mode!=set: by]][[mode=set: to]] {amount}{duration}",
+        "relic": true,
+        "params": {
+          "mode": {
+            "type": "choice",
+            "label": "change",
+            "default": "plus",
+            "options": [
+              ["plus", "increase", ""],
+              ["minus", "decrease", ""],
+              ["set", "becomes", ""]
+            ]
+          },
+          "stat": {
+            "type": "choice",
+            "label": "stat",
+            "default": "ATK",
+            "options": [
+              ["ATK", "ATK", "ATK"],
+              ["DEF", "DEF", "DEF"],
+              ["both", "ATK and DEF", "ATK/DEF"]
+            ]
+          },
+          "amount": {"type": "number", "label": "amount", "default": 500, "min": 0, "max": 100000},
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "negate_those": {
+        "label": "Negate the effects of those cards",
+        "text": "negate the effects of those cards{duration}",
+        "relic": true,
+        "params": {
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "permanent",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "those_cannot": {
+        "label": "Those monsters cannot do something",
+        "text": "those monsters cannot {what}{duration}",
+        "relic": true,
+        "params": {
+          "what": {
+            "type": "choice",
+            "label": "cannot",
+            "default": "attack",
+            "options": [
+              ["attack", "attack", "attack"],
+              ["effects", "activate their effects", "activate their effects"],
+              ["position", "change their battle positions", "change their battle positions"],
+              ["tribute", "be Tributed", "be Tributed"],
+              ["battle", "be destroyed by battle", "be destroyed by battle"],
+              ["destroy", "be destroyed by card effects", "be destroyed by card effects"]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        },
+        "no_verb": true
+      },
+      "lp_by_those": {
+        "label": "LP or damage equal to the ATK or DEF of those monsters",
+        "text": "[[what=gain: gain LP]][[what=damage: inflict damage to your opponent]] equal to the total {stat} of those monsters",
+        "relic": true,
+        "params": {
+          "what": {
+            "type": "choice",
+            "label": "what",
+            "default": "damage",
+            "options": [["damage", "damage", ""], ["gain", "gain LP", ""]]
+          },
+          "stat": {
+            "type": "choice",
+            "label": "stat",
+            "default": "ATK",
+            "options": [["ATK", "ATK", "ATK"], ["DEF", "DEF", "DEF"]]
+          }
+        }
+      },
+      "per_those": {
+        "label": "For each of those cards",
+        "text": "[[what=draw: draw 1 card]][[what=gain: gain {n} LP]][[what=damage: inflict {n} damage to your opponent]] for each of those cards",
+        "relic": true,
+        "params": {
+          "what": {
+            "type": "choice",
+            "label": "what",
+            "default": "damage",
+            "options": [
+              ["damage", "damage", ""],
+              ["gain", "gain LP", ""],
+              ["draw", "draw 1 card", ""]
+            ]
+          },
+          "n": {
+            "type": "number",
+            "label": "LP or damage",
+            "default": 300,
+            "min": 1,
+            "max": 100000
+          }
+        }
+      },
+      "those_leave_later": {
+        "label": "Those cards leave in the End Phase",
+        "text": "during the End Phase of this turn, [[to=destroy: destroy those cards]][[to=banish: banish those cards]][[to=hand: return those cards to the hand]][[to=deck: shuffle those cards into the Deck]][[to=grave: send those cards to the GY]]",
+        "relic": true,
+        "params": {
+          "to": {
+            "type": "choice",
+            "label": "what happens",
+            "default": "destroy",
+            "options": [
+              ["destroy", "destroyed", "destroy"],
+              ["banish", "banished", "banish"],
+              ["hand", "returned to the hand", "return"],
+              ["deck", "shuffled into the Deck", "shuffle"],
+              ["grave", "sent to the GY", "send"]
+            ]
+          }
+        }
+      },
+      "banish_until": {
+        "label": "Banish cards, then they return",
+        "text": "banish up to {cards} {where}{when}",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 10},
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [
+              ["mzone", "Monster Zones", "Monster Zones"],
+              ["field", "field", "field"],
+              ["st", "Spell & Trap Zones", "Spell & Trap Zones"]
+            ]
+          },
+          "when": {
+            "type": "choice",
+            "label": "until",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "End Phase of this turn", " until the End Phase"],
+              ["your_standby", "your next Standby Phase", " until your next Standby Phase"],
+              [
+                "opp_end",
+                "your opponent's next End Phase",
+                " until your opponent's next End Phase"
+              ]
+            ]
+          }
+        }
+      },
+      "banish_facedown": {
+        "label": "Banish cards face-down",
+        "text": "banish {cards} {where} face-down",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 10},
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "field",
+            "options": [
+              ["field", "field", "field"],
+              ["mzone", "Monster Zones", "Monster Zones"],
+              ["st", "Spell & Trap Zones", "Spell & Trap Zones"],
+              ["gy", "GY", "GY"],
+              ["hand", "hand", "hand"],
+              ["deck", "Deck", "Deck"],
+              ["extra", "Extra Deck", "Extra Deck"]
+            ]
+          }
+        }
+      },
+      "negate_all": {
+        "label": "Negate the effects of every card of a kind",
+        "text": "negate the effects of all face-up {nouns} {where}{duration}",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "field",
+            "options": [
+              ["field", "field", "field"],
+              ["mzone", "Monster Zones", "Monster Zones"],
+              ["st", "Spell & Trap Zones", "Spell & Trap Zones"]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "copy_monster": {
+        "label": "Copy a monster's name and effects",
+        "text": "this card's name becomes its original name and this card gains its original effects{duration}",
+        "sel": "monster",
+        "tclause": "target 1 {noun} {where}",
+        "relic": false,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "both",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [
+              ["mzone", "Monster Zones", "Monster Zones"],
+              ["gy", "GY", "GY"],
+              ["banished", "banished", "banished"]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "opponent_keeps": {
+        "label": "Your opponent keeps only N cards",
+        "text": "your opponent [[to=grave: sends]][[to=facedown: banishes]] [[zone=field: cards]][[zone=mzone: monsters]] they control [[to=grave: to the GY]][[to=facedown: face-down]] until they control only {n} [[zone=field: card]][[zone=mzone: monster]]{s}",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "keeps", "default": 1, "min": 1, "max": 10},
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "field",
+            "options": [["field", "field", "field"], ["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "to": {
+            "type": "choice",
+            "label": "what happens",
+            "default": "grave",
+            "options": [["grave", "sent to the GY", ""], ["facedown", "banished face-down", ""]]
+          }
+        }
+      },
+      "opponent_gives_up": {
+        "label": "Your opponent chooses what to give up",
+        "text": "your opponent chooses {cards} {zone} to [[to=grave: send to the GY]][[to=banish: banish]][[to=hand: return to the hand]][[to=deck: shuffle into the Deck]]",
+        "sel": "card",
+        "fixed": {"side": "opp"},
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "how many", "default": 1, "min": 1, "max": 10},
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "field",
+            "options": [
+              ["field", "field", "they control"],
+              ["mzone", "Monster Zones", "they control"],
+              ["hand", "hand", "in their hand"]
+            ]
+          },
+          "to": {
+            "type": "choice",
+            "label": "what happens",
+            "default": "grave",
+            "options": [
+              ["grave", "sent to the GY", "send"],
+              ["banish", "banished", "banish"],
+              ["hand", "returned to the hand", "return"],
+              ["deck", "shuffled into the Deck", "shuffle"]
+            ]
+          }
+        }
+      },
+      "silence_name": {
+        "label": "Banish from the GY and negate its name",
+        "text": "banish 1 {noun} from your opponent's GY, and negate the effects of cards with its original name{duration}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "your_next_turn",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ]
+            ]
+          }
+        }
+      },
+      "player_cannot": {
+        "label": "A player cannot do something for a time",
+        "text": "[[who!=both: {who} cannot]][[who=both: neither player can]] {what}{duration}",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [
+              ["you", "you", "you"],
+              ["opp", "your opponent", "your opponent"],
+              ["both", "both players", "both players"]
+            ]
+          },
+          "what": {
+            "type": "choice",
+            "label": "cannot",
+            "default": "search",
+            "options": [
+              [
+                "search",
+                "add cards from the Deck to the hand",
+                "add cards from the Deck to the hand"
+              ],
+              ["draw", "draw outside the Draw Phase", "draw cards outside the Draw Phase"],
+              [
+                "extra",
+                "Special Summon from the Extra Deck",
+                "Special Summon monsters from the Extra Deck"
+              ],
+              ["gy_summon", "Special Summon from the GY", "Special Summon monsters from the GY"],
+              [
+                "deck_summon",
+                "Special Summon from the Deck",
+                "Special Summon monsters from the Deck"
+              ],
+              ["banish", "banish cards", "banish cards"],
+              ["tribute", "Tribute monsters", "Tribute monsters"],
+              [
+                "gy_effects",
+                "activate monster effects in the GY",
+                "activate monster effects in the GY"
+              ],
+              [
+                "hand_effects",
+                "activate monster effects in the hand",
+                "activate monster effects in the hand"
+              ],
+              ["set", "Set cards", "Set cards"]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ]
+            ]
+          }
+        },
+        "no_verb": true
+      },
+      "each_time": {
+        "label": "Each time something happens",
+        "text": "each time {event}{duration}, {acts}",
+        "relic": true,
+        "params": {
+          "event": {
+            "type": "choice",
+            "label": "each time",
+            "default": "special",
+            "options": [
+              [
+                "special",
+                "your opponent Special Summons",
+                "your opponent Special Summons a monster"
+              ],
+              ["normal", "your opponent Normal Summons", "your opponent Normal Summons a monster"],
+              [
+                "monster",
+                "your opponent activates a monster effect",
+                "your opponent activates a monster effect"
+              ],
+              ["spell", "your opponent activates a Spell", "your opponent activates a Spell Card"],
+              ["trap", "your opponent activates a Trap", "your opponent activates a Trap Card"],
+              [
+                "search",
+                "your opponent adds a card from the Deck",
+                "your opponent adds a card from the Deck to the hand"
+              ],
+              ["damage", "you take damage", "you take damage"],
+              ["destroyed", "a monster is destroyed", "a monster is destroyed"]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ]
+            ]
+          },
+          "acts": {"type": "acts", "label": "do"}
+        }
+      },
+      "discard_whole_hand": {
+        "label": "A player discards their entire hand",
+        "text": "[[who=you: discard your entire hand]][[who=opp: your opponent discards their entire hand]][[who=both: both players discard their entire hands]]",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [
+              ["you", "you", "you"],
+              ["opp", "your opponent", "your opponent"],
+              ["both", "both players", "both players"]
+            ]
+          }
+        }
+      },
+      "discard_to_draw": {
+        "label": "Discard any number, then draw that many",
+        "text": "discard up to {n} card{s}, then draw the same number of cards[[extra: plus {extra}]]",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "up to", "default": 2, "min": 1, "max": 10},
+          "extra": {"type": "number", "label": "and N more", "default": 0, "min": 0, "max": 5}
+        }
+      },
+      "draw_to_match": {
+        "label": "Draw up to your opponent's hand",
+        "text": "draw until you have the same number of cards in your hand as your opponent (max. {n})",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "at most", "default": 3, "min": 1, "max": 10}
+        }
+      },
+      "reveal_and_pick": {
+        "label": "Reveal cards, your opponent picks 1",
+        "text": "reveal {cards} with different names from your Deck, your opponent picks 1[[by=random: at random]] for you to add to your hand, also [[rest=shuffle: shuffle the rest into your Deck]][[rest=grave: send the rest to the GY]]",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "reveal", "default": 3, "min": 2, "max": 10},
+          "by": {
+            "type": "choice",
+            "label": "picks",
+            "default": "random",
+            "options": [["random", "at random", ""], ["choice", "their choice", ""]]
+          },
+          "rest": {
+            "type": "choice",
+            "label": "the rest",
+            "default": "shuffle",
+            "options": [["shuffle", "back into the Deck", ""], ["grave", "to the GY", ""]]
+          }
+        }
+      },
+      "switch_all_stats": {
+        "label": "Switch ATK and DEF of every monster of a kind",
+        "text": "switch the ATK and DEF of all face-up {nouns} {where}{duration}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "multiply_stats": {
+        "label": "Double or halve ATK/DEF of every monster of a kind",
+        "text": "[[by=double: double]][[by=half: halve]] the {stat} of all face-up {nouns} {where}{duration}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "by": {
+            "type": "choice",
+            "label": "change",
+            "default": "half",
+            "options": [["half", "half", ""], ["double", "double", ""]]
+          },
+          "stat": {
+            "type": "choice",
+            "label": "stat",
+            "default": "ATK",
+            "options": [
+              ["ATK", "ATK", "ATK"],
+              ["DEF", "DEF", "DEF"],
+              ["both", "ATK and DEF", "ATK/DEF"]
+            ]
+          },
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "all_become_attribute": {
+        "label": "Every monster of a kind becomes an Attribute",
+        "text": "all face-up {nouns} {where} become {new_attr}{duration}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "both",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "new_attr": {"type": "attr", "label": "becomes", "default": "DARK"},
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "all_become_type": {
+        "label": "Every monster of a kind becomes a Type",
+        "text": "all face-up {nouns} {where} become {new_race}{duration}",
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "both",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"]]
+          },
+          "new_race": {"type": "race", "label": "becomes", "default": "Dragon"},
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ],
+              ["permanent", "while it is face-up", ""]
+            ]
+          }
+        }
+      },
+      "apply_spell_from": {
+        "label": "Use the effect of a Spell you send or banish",
+        "text": "[[how=grave: send 1 {noun} {from_zone} to the GY]][[how=banish: banish 1 {noun} {from_zone}]][[how=from_gy: banish 1 {noun} from your GY]], and apply its effect",
+        "sel": "st",
+        "which": {"stype": "normal"},
+        "fixed": {"kind": "spell"},
+        "relic": false,
+        "params": {
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "deck",
+            "options": [
+              ["deck", "Deck", "Deck"],
+              ["hand", "hand", "hand"],
+              ["deck_hand", "hand or Deck", "hand or Deck"]
+            ]
+          },
+          "how": {
+            "type": "choice",
+            "label": "first",
+            "default": "grave",
+            "options": [
+              ["grave", "send it to the GY", ""],
+              ["banish", "banish it", ""],
+              ["from_gy", "banish it from your GY instead", ""]
+            ]
+          }
+        }
+      },
+      "protect_all": {
+        "label": "Protect every card of a kind for a time",
+        "text": "{nouns} {where} cannot be [[from=battle: destroyed by battle]][[from=effect: destroyed by card effects]][[from=target: targeted by your opponent's card effects]][[from=attack: targeted for attacks]]{duration}",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"], ["field", "field", "field"]]
+          },
+          "from": {
+            "type": "choice",
+            "label": "from",
+            "default": "effect",
+            "options": [
+              ["battle", "being destroyed by battle", ""],
+              ["effect", "being destroyed by card effects", ""],
+              ["target", "being targeted by your opponent's effects", ""],
+              ["attack", "being attacked", ""]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ]
+            ]
+          }
+        },
+        "no_verb": true
+      },
+      "move_up_to_count": {
+        "label": "Move cards, as many as something you count",
+        "text": "[[to=destroy: destroy {nouns} {where}]][[to=banish: banish {nouns} {where}]][[to=hand: return {nouns} {where} to the hand]][[to=deck: shuffle {nouns} {where} into the Deck]][[to=grave: send {nouns} {where} to the GY]], up to the number of {count}",
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "to": {
+            "type": "choice",
+            "label": "what happens",
+            "default": "destroy",
+            "options": [
+              ["destroy", "destroyed", "destroy"],
+              ["banish", "banished", "banish"],
+              ["hand", "returned to the hand", "return"],
+              ["deck", "shuffled into the Deck", "shuffle"],
+              ["grave", "sent to the GY", "send"]
+            ]
+          },
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "opp",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "field",
+            "options": [
+              ["field", "field", "field"],
+              ["mzone", "Monster Zones", "Monster Zones"],
+              ["st", "Spell & Trap Zones", "Spell & Trap Zones"],
+              ["gy", "GY", "GY"]
+            ]
+          },
+          "count": {
+            "type": "choice",
+            "label": "as many as",
+            "default": "your_monsters",
+            "options": [
+              ["your_monsters", "monsters you control", "monsters you control"],
+              [
+                "opp_monsters",
+                "monsters your opponent controls",
+                "monsters your opponent controls"
+              ],
+              ["your_st", "Spells/Traps you control", "Spells/Traps you control"],
+              [
+                "attributes",
+                "Attributes among your monsters",
+                "different Attributes among the monsters you control"
+              ],
+              [
+                "types",
+                "Types among your monsters",
+                "different Types among the monsters you control"
+              ]
+            ]
+          }
+        }
+      },
+      "hand_stays_revealed": {
+        "label": "A hand stays revealed for a time",
+        "text": "[[who=you: you must keep your hand revealed]][[who=opp: your opponent must keep their hand revealed]][[who=both: each player must keep their hand revealed]]{duration}",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [
+              ["you", "you", "you"],
+              ["opp", "your opponent", "your opponent"],
+              ["both", "both players", "both players"]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ]
+            ]
+          }
+        }
+      },
+      "damage_changes": {
+        "label": "Damage a player takes is halved, doubled or 0",
+        "text": "[[what=battle: battle damage]][[what=effect: effect damage]][[what=any: damage]] [[who=you: you take]][[who=opp: your opponent takes]][[who=both: each player takes]] [[change=none: becomes 0]][[change=half: is halved]][[change=double: is doubled]]{duration}",
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "you",
+            "options": [
+              ["you", "you", "you"],
+              ["opp", "your opponent", "your opponent"],
+              ["both", "both players", "both players"]
+            ]
+          },
+          "what": {
+            "type": "choice",
+            "label": "damage",
+            "default": "any",
+            "options": [
+              ["any", "any damage", ""],
+              ["battle", "battle damage", ""],
+              ["effect", "effect damage", ""]
+            ]
+          },
+          "change": {
+            "type": "choice",
+            "label": "change",
+            "default": "half",
+            "options": [
+              ["half", "halved", ""],
+              ["none", "becomes 0", ""],
+              ["double", "doubled", ""]
+            ]
+          },
+          "duration": {
+            "type": "choice",
+            "label": "how long",
+            "default": "end_phase",
+            "options": [
+              ["end_phase", "this turn", " until the end of this turn"],
+              [
+                "opp_turn",
+                "until the end of your opponent's turn",
+                " until the end of your opponent's turn"
+              ],
+              [
+                "battle_phase",
+                "until the end of the Battle Phase",
+                " until the end of the Battle Phase"
+              ],
+              ["your_standby", "until your next Standby Phase", " until your next Standby Phase"],
+              [
+                "your_next_turn",
+                "until the end of your next turn",
+                " until the end of your next turn"
+              ]
+            ]
+          }
+        },
+        "no_verb": true
+      },
+      "equip_union_from": {
+        "label": "Equip a Union Monster from your hand, Deck or GY",
+        "text": "equip 1 {noun} {from_zone} to a monster you control that it can be equipped to",
+        "sel": "monster",
+        "fixed": {"frame": "union"},
+        "relic": true,
+        "params": {
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "deck",
+            "options": [
+              ["deck", "Deck", "Deck"],
+              ["hand", "hand", "hand"],
+              ["gy", "GY", "GY"],
+              ["deck_hand", "hand or Deck", "hand or Deck"],
+              ["deck_gy", "Deck or GY", "Deck or GY"],
+              ["hand_gy", "hand or GY", "hand or GY"],
+              ["deck_hand_gy", "hand, Deck, or GY", "hand, Deck, or GY"]
+            ]
+          }
+        }
+      },
+      "summon_equipped": {
+        "label": "Special Summon your equipped Monster Cards",
+        "text": "Special Summon up to {n} of your Monster Cards that are equipped to a monster",
+        "relic": true,
+        "params": {
+          "n": {"type": "number", "label": "up to", "default": 1, "min": 1, "max": 5}
+        }
       }
     },
     "auras": {
@@ -2490,6 +3912,13 @@
           }
         }
       },
+      "equip_battle_banish": {
+        "label": "Banish monsters the equipped monster destroys by battle",
+        "text": "monsters destroyed by battle with the equipped monster are banished",
+        "always": true,
+        "relic": false,
+        "params": {}
+      },
       "cards_protected": {
         "label": "Protect a kind of card",
         "text": "{nouns} {where} cannot be [[from=battle: destroyed by battle]][[from=effect: destroyed by card effects]][[from=target: targeted by your opponent's card effects]][[from=attack: targeted for attacks]]",
@@ -2532,6 +3961,325 @@
         "always": true,
         "relic": false,
         "params": {"card_code": {"type": "card", "label": "card", "default": 0, "name": "card_name"}}
+      },
+      "first_destruction_saved": {
+        "label": "The first destruction each turn does not happen",
+        "text": "the first time each {noun} {where} would be destroyed{by} each turn, it is not destroyed",
+        "always": true,
+        "sel": "card",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"], ["field", "field", "field"]]
+          },
+          "by": {
+            "type": "choice",
+            "label": "by",
+            "default": "any",
+            "options": [
+              ["any", "battle or card effect", " by battle or card effect"],
+              ["battle", "battle", " by battle"],
+              ["effect", "card effect", " by card effect"]
+            ]
+          }
+        }
+      },
+      "also_attribute": {
+        "label": "Also treated as an Attribute",
+        "text": "{nouns} {where} are also treated as {new_attr}",
+        "always": true,
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"], ["gy", "GY", "GY"]]
+          },
+          "new_attr": {"type": "attr", "label": "also", "default": "DARK"}
+        }
+      },
+      "also_type": {
+        "label": "Also treated as a Type",
+        "text": "{nouns} {where} are also treated as {new_race}",
+        "always": true,
+        "sel": "monster",
+        "relic": true,
+        "params": {
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [["mzone", "Monster Zones", "Monster Zones"], ["gy", "GY", "GY"]]
+          },
+          "new_race": {"type": "race", "label": "also", "default": "Dragon"}
+        }
+      },
+      "players_cannot": {
+        "label": "A player cannot do something",
+        "text": "[[who!=both: {who} cannot]][[who=both: neither player can]] {what}",
+        "always": true,
+        "relic": true,
+        "params": {
+          "who": {
+            "type": "choice",
+            "label": "who",
+            "default": "opp",
+            "options": [
+              ["you", "you", "you"],
+              ["opp", "your opponent", "your opponent"],
+              ["both", "both players", "both players"]
+            ]
+          },
+          "what": {
+            "type": "choice",
+            "label": "cannot",
+            "default": "search",
+            "options": [
+              [
+                "search",
+                "add cards from the Deck to the hand",
+                "add cards from the Deck to the hand"
+              ],
+              ["draw", "draw outside the Draw Phase", "draw cards outside the Draw Phase"],
+              [
+                "extra",
+                "Special Summon from the Extra Deck",
+                "Special Summon monsters from the Extra Deck"
+              ],
+              ["gy_summon", "Special Summon from the GY", "Special Summon monsters from the GY"],
+              [
+                "deck_summon",
+                "Special Summon from the Deck",
+                "Special Summon monsters from the Deck"
+              ],
+              ["banish", "banish cards", "banish cards"],
+              ["tribute", "Tribute monsters", "Tribute monsters"],
+              [
+                "gy_effects",
+                "activate monster effects in the GY",
+                "activate monster effects in the GY"
+              ],
+              [
+                "hand_effects",
+                "activate monster effects in the hand",
+                "activate monster effects in the hand"
+              ]
+            ]
+          }
+        }
+      },
+      "from_hand_if": {
+        "label": "Activate this Spell/Trap from your hand",
+        "text": "[[conds:if {conds}, ]]you can activate this card from your hand",
+        "always": true,
+        "relic": false,
+        "params": {
+          "conds": {"type": "conds", "label": "if", "optional": true}
+        }
+      },
+      "yours_not_negated": {
+        "label": "Your cards cannot be negated",
+        "text": "the activations and effects of your {nouns} cannot be negated",
+        "always": true,
+        "sel": "card",
+        "relic": false,
+        "params": {}
+      },
+      "no_response_to_yours": {
+        "label": "No responses to your cards",
+        "text": "your opponent cannot activate cards or effects in response to the activation of your {nouns}",
+        "always": true,
+        "sel": "card",
+        "relic": false,
+        "params": {}
+      },
+      "stats_per_different": {
+        "label": "This card gains ATK/DEF for each different...",
+        "text": "this card gains {amount} {stat} for each {noun} {where} with a different {what}",
+        "always": true,
+        "sel": "card",
+        "relic": false,
+        "params": {
+          "amount": {"type": "number", "label": "amount", "default": 300, "min": 1, "max": 100000},
+          "stat": {
+            "type": "choice",
+            "label": "stat",
+            "default": "ATK",
+            "options": [
+              ["ATK", "ATK", "ATK"],
+              ["DEF", "DEF", "DEF"],
+              ["both", "ATK and DEF", "ATK/DEF"]
+            ]
+          },
+          "what": {
+            "type": "choice",
+            "label": "different",
+            "default": "attr",
+            "options": [
+              ["attr", "Attribute", "Attribute"],
+              ["race", "Type", "Type"],
+              ["name", "name", "name"],
+              ["level", "Level", "Level"]
+            ]
+          },
+          "side": {
+            "type": "choice",
+            "label": "whose",
+            "default": "you",
+            "options": [
+              ["you", "yours", "yours"],
+              ["opp", "your opponent's", "your opponent's"],
+              ["both", "both players'", "both players'"]
+            ]
+          },
+          "zone": {
+            "type": "choice",
+            "label": "where",
+            "default": "mzone",
+            "options": [
+              ["mzone", "Monster Zones", "Monster Zones"],
+              ["field", "field", "field"],
+              ["gy", "GY", "GY"],
+              ["banished", "banished", "banished"]
+            ]
+          }
+        }
+      },
+      "summon_self_if": {
+        "label": "Special Summon this card by itself",
+        "text": "[[once:once per turn, ]][[conds:if {conds}, ]]you can [[costs:{costs} to ]]Special Summon this card {zone}",
+        "always": true,
+        "relic": false,
+        "params": {
+          "zone": {
+            "type": "choice",
+            "label": "from",
+            "default": "hand",
+            "options": [["hand", "hand", "from your hand"], ["gy", "GY", "from your GY"]]
+          },
+          "conds": {"type": "conds", "label": "if", "optional": true},
+          "costs": {"type": "costs", "label": "by", "optional": true},
+          "once": {"type": "flag", "label": "once per turn"}
+        }
+      },
+      "union_stats": {
+        "label": "Union: ATK/DEF bonus",
+        "text": "a monster equipped with this card gains {amount} {stat}",
+        "always": true,
+        "relic": false,
+        "params": {
+          "amount": {"type": "number", "label": "amount", "default": 500, "min": 1, "max": 100000},
+          "stat": {
+            "type": "choice",
+            "label": "stat",
+            "default": "ATK",
+            "options": [
+              ["ATK", "ATK", "ATK"],
+              ["DEF", "DEF", "DEF"],
+              ["both", "ATK and DEF", "ATK/DEF"]
+            ]
+          }
+        }
+      },
+      "union_ability": {
+        "label": "Union: what the equipped monster can do",
+        "text": "a monster equipped with this card {ability}",
+        "always": true,
+        "relic": false,
+        "params": {
+          "ability": {
+            "type": "choice",
+            "label": "ability",
+            "default": "twice",
+            "options": [
+              ["twice", "attacks twice", "can make a second attack during each Battle Phase"],
+              [
+                "all",
+                "attacks every monster",
+                "can attack all monsters your opponent controls, once each"
+              ],
+              ["direct", "attacks directly", "can attack directly"],
+              ["pierce", "piercing damage", "inflicts piercing battle damage"],
+              [
+                "double",
+                "doubled battle damage",
+                "inflicts double battle damage to your opponent"
+              ],
+              ["banish", "banishes what it destroys", "banishes monsters it destroys by battle"],
+              ["battle", "battle protection", "cannot be destroyed by battle"],
+              ["effect", "effect protection", "cannot be destroyed by card effects"],
+              [
+                "target",
+                "cannot be targeted",
+                "cannot be targeted by your opponent's card effects"
+              ],
+              ["spells", "unaffected by Spells", "is unaffected by your opponent's Spell effects"],
+              ["traps", "unaffected by Traps", "is unaffected by your opponent's Trap effects"],
+              [
+                "monsters",
+                "unaffected by monster effects",
+                "is unaffected by your opponent's monster effects"
+              ]
+            ]
+          }
+        }
+      },
+      "union_when": {
+        "label": "Union: when the equipped monster does something",
+        "text": "[[when=destroys: If the equipped monster destroys a monster by battle]][[when=damage: If the equipped monster inflicts battle damage to your opponent]][[when=attack: When the equipped monster declares an attack]][[when=attacked: When the equipped monster is targeted for an attack]][[when=main: Once per turn, while this card is equipped to a monster]]: [[!must: you can ]]{acts}",
+        "always": true,
+        "relic": false,
+        "params": {
+          "when": {
+            "type": "choice",
+            "label": "when",
+            "default": "destroys",
+            "options": [
+              ["destroys", "it destroys a monster by battle", ""],
+              ["damage", "it inflicts battle damage", ""],
+              ["attack", "it attacks", ""],
+              ["attacked", "it is attacked", ""],
+              ["main", "once per turn, in your Main Phase", ""]
+            ]
+          },
+          "must": {"type": "flag", "label": "must be used"},
+          "acts": {"type": "acts", "label": "do"}
+        }
       }
     },
     "limits": {
@@ -2558,6 +4306,29 @@
         "text": "You can only use this effect up to {n} times per turn.",
         "relic": false,
         "params": {"n": {"type": "number", "label": "times", "default": 2, "min": 2, "max": 20}}
+      },
+      "one_effect_per_turn": {
+        "label": "1 effect of this card per turn",
+        "text": "You can only use 1 effect of this card per turn, and only once that turn.",
+        "relic": false,
+        "params": {}
+      },
+      "no_response_by": {
+        "label": "No responses by a kind of card",
+        "text": "Your opponent cannot activate {reply} in response to this activation.",
+        "relic": false,
+        "params": {
+          "reply": {
+            "type": "choice",
+            "label": "kind",
+            "default": "monster",
+            "options": [
+              ["monster", "monster effects", "monster effects"],
+              ["spell", "Spells", "Spell Cards"],
+              ["trap", "Traps", "Trap Cards"]
+            ]
+          }
+        }
       }
     }
   },

@@ -274,10 +274,10 @@
   font-style: normal;
 }
 .inspect-step .inspect-mark.yes {
-  color: #ffffff;
-  border-color: var(--ui-accent);
-  background: #3a2a07ee;
-  box-shadow: 0 0 8px rgba(var(--ui-accent-rgb), 0.33);
+  color: #06121a;
+  border-color: #ffffff;
+  background: var(--ui-accent);
+  box-shadow: 0 0 8px rgba(var(--ui-accent-rgb), 0.53);
 }
 .inspect-step .inspect-mark.no {
   color: #ff8a8a;
@@ -316,11 +316,17 @@
   -webkit-line-clamp: unset;
   overflow: visible;
 }
+/* The favourite star stands out on every card art (Discord, 2027-01-01): a dark star on a solid accent disc, a bit bigger. */
 .cardbtn .card-mark.yes {
-  background: #3a2a07ee;
-  border-color: var(--ui-accent);
-  color: #ffffff;
-  box-shadow: 0 0 8px rgba(var(--ui-accent-rgb), 0.53);
+  width: 26px;
+  height: 26px;
+  font-size: 17px;
+  background: var(--ui-accent);
+  border-color: #ffffff;
+  color: #06121a;
+  box-shadow:
+    0 0 0 1px #06121a,
+    0 0 9px rgba(var(--ui-accent-rgb), 0.8);
 }
 .cardbtn .card-mark.no {
   background: #3a0b0bee;

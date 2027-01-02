@@ -878,7 +878,7 @@ local function counts(x) local c=x and x:GetHandler() return c and each[c:GetCod
 local coin=Effect.GlobalEffect() coin:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) coin:SetCode(EFFECT_TOSS_COIN_CHOOSE)
 coin:SetCondition(function(e,tp,eg,ep,ev) return ep==0 end)
 coin:SetOperation(function(e,tp,eg,ep,ev,re) --[[relic-ask]] local n,r=ev&0xffff,{}
- if n>1 and (counts(re) or Duel.GetCurrentChain()>0 and counts(Duel.GetChainInfo(0,CHAININFO_TRIGGERING_EFFECT))) then
+ if n>1 and (counts(re) or Duel.GetCurrentChain()>0 and counts(Duel.GetChainInfo(Duel.GetCurrentChain(),CHAININFO_TRIGGERING_EFFECT))) then
   for i=1,n do local face=Duel.AnnounceCoin(0) r[i]=face end
  else local face=Duel.AnnounceCoin(0) for i=1,n do r[i]=face end end
  Duel.SetCoinResult(table.unpack(r)) end)

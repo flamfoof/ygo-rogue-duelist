@@ -3,10 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="referrer" content="no-referrer" />
-    <!-- Servers the game may contact (tools/build_android.py rewrites the connect-src list from multiplayer-config.json). -->
+    <!-- Servers the game may contact (tools/build_android.py rewrites the connect-src list from multiplayer-config.json).
+         hd-card-art.shadowrun.invalid is a folder on the PC: the Windows app's downloaded HD card art. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: https://shadow-run-rooms.hadow--un--esktop.workers.dev wss://shadow-run-rooms.hadow--un--esktop.workers.dev https://ygo-rogue-replays.hadow--un--esktop.workers.dev https://ygo-rogue-stats.hadow--un--esktop.workers.dev https://api.github.com https://gh-proxy.org https://mod-maker.ygo-rogue.pages.dev; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://hd-card-art.shadowrun.invalid; media-src 'self' blob:; connect-src 'self' blob: https://shadow-run-rooms.hadow--un--esktop.workers.dev wss://shadow-run-rooms.hadow--un--esktop.workers.dev https://ygo-rogue-replays.hadow--un--esktop.workers.dev https://ygo-rogue-stats.hadow--un--esktop.workers.dev https://api.github.com https://gh-proxy.org https://mod-maker.ygo-rogue.pages.dev; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta
       name="viewport"

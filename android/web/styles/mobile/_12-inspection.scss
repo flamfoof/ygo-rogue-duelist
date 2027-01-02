@@ -311,6 +311,18 @@
 .duel-options-grid button {
   min-height: 44px;
 }
+/* Autoplay (autobattle.js): a row of its own, filled and ticked while it is on. */
+.duel-options-grid > .autoplay-option {
+  grid-column: 1 / -1;
+}
+.duel-options-grid > .autoplay-option[aria-pressed="true"] {
+  border-color: #bcdff6;
+  background: #bcdff6;
+  color: #08202c;
+}
+.duel-options-grid > .autoplay-option[aria-pressed="true"]::after {
+  content: " ✓";
+}
 /* A button alone in the last row (Save and quit) takes the whole row. */
 .duel-options-grid > button.main-action:last-child {
   grid-column: 1 / -1;

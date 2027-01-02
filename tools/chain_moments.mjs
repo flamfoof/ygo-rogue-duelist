@@ -112,7 +112,8 @@ function namedPhase(text) {
 function freeMoments(card, script) {
   const { type } = card.data;
   if (type & TYPE_SPELL && !(type & TYPE_QUICKPLAY))
-    // Only listed under Spell Sanctuary, which gives Set Spells Quick-Play timing.
+    // Only listed under Spell Sanctuary or Spell Ambush, which give Set Spells Quick-Play timing. The game's own ones
+    // have hand-written groups; this is for a Spell that is not in one yet, and for the effects of face-up ones.
     return [...FREE_MOMENTS, THEIR_END];
   if (type & TYPE_TRAP && type & TYPE_CONTINUOUS)
     return [...CONTINUOUS_MOMENTS, THEIR_END, ...namedPhase(card.desc)];

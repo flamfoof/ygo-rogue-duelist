@@ -2,6 +2,7 @@
 at the Monster Zones names monsters, not cards."""
 
 import mod_blocks
+import mod_hooks
 import pytest
 
 
@@ -30,3 +31,15 @@ def test_target_clause_names_monsters_in_the_monster_zones():
     assert mod_blocks.say(spec["tclause"], piece, spec) == (
         "target 1 face-up monster your opponent controls"
     )
+
+
+def test_zero_is_a_value_of_an_exact_stat():
+    assert "with 0 ATK" in _text({"k": "count_cards", "atk_eq": 0})
+
+
+def test_a_block_card_mentions_the_cards_its_text_names():
+    class Game:
+        BY_NAME = {"Kuriboh": {"id": 40640057}, "Test Card": {"id": 1}}
+
+    text = 'Add 1 "Kuriboh" to your hand. You can only use "Test Card" once. "Nobody"'
+    assert mod_hooks.mentioned_cards({"id": 1}, text, Game) == [40640057]

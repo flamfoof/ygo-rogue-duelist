@@ -33,6 +33,7 @@ const KEYS = [
   "rapid_morph",
   "rapid_morph+instant_morph",
   "super_metamorphosis",
+  "super_metamorphosis+cursed_iron_silence",
   "super_metamorphosis+fusion_gate",
   "fusion_gate+super_metamorphosis",
   "instant_morph",
@@ -190,7 +191,7 @@ describe("Second set of Dec 24 relics in the core", () => {
   it("Blissfully Unaware: no battle damage from battles with weak monsters", () => {
     const lp = (key) => {
       play(key, {
-        deck: fill(KURIBOH),
+        deck: fill(MOKEY), // no Kuriboh in hand to stop the damage
         setup: [onField(MOKEY), onField(BEWD, 1)].join(" "),
         turns: 2,
       });
@@ -224,6 +225,22 @@ describe("Second set of Dec 24 relics in the core", () => {
   it("Super Metamorphosis: +500, and GY monsters equipped with their full original ATK", () => {
     expect(swordsman("super_metamorphosis")).toEqual([[1800 + 500 + 1100], 0]);
   });
+
+  // Flag, Jan 1: Iron Silence negated the protection together with the monster's own effects.
+  it.each(["super_metamorphosis", "super_metamorphosis+cursed_iron_silence"])(
+    "%s: an equipped monster returns to the hand instead of the destruction",
+    (key) => {
+      play(key, {
+        deck: fill(KURIBOH),
+        extra: [FLAME_SWORDSMAN],
+        setup: `${onField(MASAKI)} local d=Effect.GlobalEffect() d:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) d:SetCode(EVENT_PHASE_START|PHASE_BATTLE_START) d:SetOperation(function() Duel.Destroy(Duel.GetMatchingGroup(Card.IsCode,0,LOCATION_MZONE,0,nil,${FLAME_SWORDSMAN}),REASON_EFFECT) end) Duel.RegisterEffect(d,0)`,
+        turns: 2,
+        plan: tributeFusion,
+      });
+      expect(mine(FLAME_SWORDSMAN)).toHaveLength(1);
+      expect(mine(MASAKI, 0, L.HAND)).toHaveLength(1);
+    },
+  );
 
   // Discord, Dec 30 (the user: yes): with Fusion Gate the 1 Tribute may be any monster, not only a listed Fusion Material.
   it.each([

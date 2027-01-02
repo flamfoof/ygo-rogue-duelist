@@ -1,6 +1,7 @@
 // Developer room tool route (tools/room-admin). POST /v3/admin with "Authorization: Bearer <ADMIN_TOKEN>", where
 // ADMIN_TOKEN is a Worker secret whose only local copy is the ignored multiplayer/cloudflare/.admin-token. No client
-// ever holds it. Without the secret the route answers 401 to everyone. Body: {mode:'tag'|'draft'|'auto', code, action}.
+// ever holds it. Without the secret the route answers 401 to everyone. Body: {mode:'tag'|'draft'|'auto', code, action},
+// or {ranked: true} for the ranked totals (ranked-stats.mjs, read by tools/ranked_stats.mjs).
 import { adminAction } from "../../android/web/src/multiplayer/room-admin.js";
 // JSON response; no-store so the tool never sees a cached answer.
 const json = (status, data) =>
@@ -42,6 +43,21 @@ export async function adminRoute(request, env) {
   } catch {
     return json(400, { error: "Invalid request." });
   }
+  // Hands a body to the room object's internal /v3/admin path (RoomRegistry or DraftRegistry); only this route builds
+  // that request.
+  const ask = async (binding, name, body) => {
+    const response = await binding.get(binding.idFromName(name)).fetch(
+      new Request("https://internal/v3/admin", {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    );
+    return { status: response.status, data: await response.json() };
+  };
+  if (body?.ranked === true) {
+    const { status, data } = await ask(env.DRAFT, "draft-v1", { ranked: true });
+    return json(status, data);
+  }
   const code = String(body?.code || "").toUpperCase(),
     mode = body?.mode || "auto";
   if (!/^[A-Z2-9]{5}$/.test(code))
@@ -54,16 +70,7 @@ export async function adminRoute(request, env) {
   } catch (error) {
     return json(400, { error: error.message });
   }
-  // Forwards {code, action} to the room object's internal /v3/admin path (RoomRegistry or DraftRegistry); only this route builds that request.
-  const send = async (binding, name) => {
-    const response = await binding.get(binding.idFromName(name)).fetch(
-      new Request("https://internal/v3/admin", {
-        method: "POST",
-        body: JSON.stringify({ code, action }),
-      }),
-    );
-    return { status: response.status, data: await response.json() };
-  };
+  const send = (binding, name) => ask(binding, name, { code, action });
   let result = null;
   if (mode !== "draft") result = await send(env.ROOMS, "rooms-v1");
   if (mode === "draft" || (mode === "auto" && result.status === 404))

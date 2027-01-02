@@ -3,7 +3,7 @@
 Existing artwork is used. Anubis’s background removal and square portrait crop were prepared with an image-editing tool at the user’s request. Yu-Gi-Oh! artwork, characters and music belong to their respective rights holders. This folder is for a private experimental fan project.
 
 - Existing browser-version cached assets were reused.
-- Card images and booster packaging: YGOPRODeck, https://ygoprodeck.com/api-guide/ . Some booster packaging URLs come from the YGOJSON set metadata.
+- Card images (the HD card art download of the installed apps too, tools/hd_card_art.py; its source found through NiiMiyo's EDOPro HD Downloader, https://github.com/NiiMiyo/EDOPro-Hd-Downloader , no code taken) and booster packaging: YGOPRODeck, https://ygoprodeck.com/api-guide/ . Some booster packaging URLs come from the YGOJSON set metadata.
 - English/Japanese card and set metadata: YGOJSON, https://github.com/iconmaster5326/YGOJSON . Four incomplete Japanese set tables are supplemented from YGOPRODeck set checklists.
 - Character portraits: Konami Duel Links official character assets, https://www.konami.com/yugioh/duel_links/en/ .
 - Artifact icons are crops of existing card illustrations.

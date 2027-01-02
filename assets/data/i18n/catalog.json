@@ -41461,7 +41461,7 @@
  },
  {
   "group": "relic",
-  "en": "Each time a card or effect resolves, apply its effect twice in a row. Costs are paid only once, and the second application uses the same targets. This applies to both players' cards and effects.",
+  "en": "Each time a card or effect resolves, apply its effect twice in a row. Costs are paid only once, and the second application uses the same targets. This applies to both players' cards and effects. Relic effects that do not start a Chain are not affected.",
   "kind": "exact",
   "ctx": "relic (relics_dec25)"
  },
@@ -41503,7 +41503,7 @@
  },
  {
   "group": "relic",
-  "en": "Each time a card or effect you control resolves, apply its effect twice in a row (costs are paid only once).",
+  "en": "Each time a card or effect you control resolves, apply its effect twice in a row (costs are paid only once). Relic effects that do not start a Chain are not affected.",
   "kind": "exact",
   "ctx": "relic (relics_dec25)"
  },
@@ -46612,6 +46612,570 @@
   "en": "Card Requested",
   "kind": "exact",
   "ctx": "partner-cards.js"
+ },
+ {
+  "group": "ui",
+  "en": "HD Card Art",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Sharper pictures where a card is shown large. A separate download.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Manage",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Card pictures almost three times as wide and high, for the card window and the panel beside the duel. Lists and the field keep the small ones.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Anime, RUSH Duel and OCG style cards, randomized cards and cards from mods keep their own pictures.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Download size",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Space it takes on this device",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Free space",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Wi-Fi is recommended for a download of this size.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "You can close this window and keep playing.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "HD card art is on this device.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Delete HD Card Art",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Delete the HD card art? Cards show the normal pictures again.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "This frees {0}.",
+  "kind": "pattern",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "There is not enough free space. Make room, then press Continue.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "There is not enough free space for this download.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "The connection was lost. Check your internet connection, then press Continue.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "A downloaded file was damaged. Press Continue to download it again.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "The HD card art cannot be downloaded right now. Try again later.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "The pictures could not be saved. Try again later.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Compatibility Mode is on, so cards keep the normal pictures. Turn it off to use HD card art.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "This device has little memory, so cards keep the normal pictures.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "HD card art is ready.",
+  "kind": "exact",
+  "ctx": "hd-card-art-window.js (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Play this Duel yourself",
+  "kind": "exact",
+  "ctx": "Autobattle setting and Duel button (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "Let the CPU play",
+  "kind": "exact",
+  "ctx": "Autobattle setting and Duel button (2026-12-31)"
+ },
+ {
+  "group": "ui",
+  "en": "AFK? Change a card or press Ready · {0} left",
+  "kind": "pattern",
+  "ctx": "Draft Quick Match AFK check (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "AFK limit {0} min",
+  "kind": "pattern",
+  "ctx": "Draft Quick Match AFK check (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "AFK while building the deck",
+  "kind": "exact",
+  "ctx": "Draft Quick Match AFK check (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Victory by the effect of \"Gun\"",
+  "kind": "exact",
+  "ctx": "The defeat text when Gun wins the Duel (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Card window: add to deck",
+  "kind": "exact",
+  "ctx": "Keys of the card window, negations in the duel log, Doppelganger's copies (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Card window: remove from deck",
+  "kind": "exact",
+  "ctx": "Keys of the card window, negations in the duel log, Doppelganger's copies (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Your {0} was negated.",
+  "kind": "pattern",
+  "ctx": "Keys of the card window, negations in the duel log, Doppelganger's copies (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Opponent’s {0} was negated.",
+  "kind": "pattern",
+  "ctx": "Keys of the card window, negations in the duel log, Doppelganger's copies (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Copied cards added to your collection:",
+  "kind": "exact",
+  "ctx": "Keys of the card window, negations in the duel log, Doppelganger's copies (2027-01-01)"
+ },
+ {
+  "group": "ui",
+  "en": "Draft Stats",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Loading Draft results…",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Full matches from Draft Duels Quick Match.",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Matches",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Matches played",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Matches in the last 24 hours",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Highest rating",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Average rating",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "No Draft matches recorded yet.",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "No matching duelists.",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Draft stats are temporarily unavailable.",
+  "kind": "exact",
+  "ctx": "Stats screen, Draft tab (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Deep Dive",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Depth",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "The poll results are in!",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Over 12,000 players voted in the 150K player Christmas poll. Find the answers that few of them picked, and dive as deep as you can!",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Play the minigame",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "150K player Christmas poll results",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Play the minigame, then see who won what.",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Type an answer that few players voted for. The fewer votes it got, the deeper you dive.",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "You have {0} seconds for each question.",
+  "kind": "pattern",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Cards float on the way down. The deeper you get, the more you find, and the rarer they are.",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Small spelling mistakes are fixed when you press Enter.",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "You can play only once, and the clock keeps running if you leave.",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Start diving",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Name a character you can play as",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Name an opponent",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Name a normal relic",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Name a booster pack",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Name a shadow relic",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Name a curse",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Name a fused relic",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Pick one that few players chose as their favourite.",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Your answer",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Dive",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "That isn't one of the answers. Try again!",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "You typed:",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Time's up",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "No dive this time.",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Most picked",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "On the sea floor",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Shallows",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Open sea",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Twilight zone",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Abyss",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Sea floor",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Nobody picked this one!",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "See my cards",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Skip to the results?",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "The results show every answer, so you can't play the minigame after seeing them.",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Keep diving",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Your seven dives together, out of {0} m.",
+  "kind": "pattern",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Cards found: {0}",
+  "kind": "pattern",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Reveal my cards",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Back to my cards",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "New in this poll",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite booster pack",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite curse",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite loadout",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Favourite card sleeve",
+  "kind": "exact",
+  "ctx": "Deep Dive minigame, poll results popup and results page (2027-01-02)"
+ },
+ {
+  "group": "ui",
+  "en": "Autoplay",
+  "kind": "exact",
+  "ctx": "Autoplay in duel Options and the Auto button (autobattle.js)"
  },
  {
   "group": "ui",

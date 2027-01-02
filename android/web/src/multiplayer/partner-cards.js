@@ -1,7 +1,9 @@
 // The teammate's cards in the Tag deck editor (CaptDarkMatter on Discord, 2026-12-30): they follow this player's own
 // cards under a blue layer, and a tap asks the teammate for that copy. A request is only a wish: the cards still change
 // hands on the trade screen, where both players press Send. The host sends the teammate's collection while cards can be
-// traded (tag_campaign.trade_view). Used by tag-ui.js.
+// traded (tag_campaign.trade_view). The copies in the teammate's deck are left out: they are not up for trade. Used by
+// tag-ui.js.
+import { applyTaps } from "../deck/deck-stacks.js";
 
 const escapeAttribute = (value) =>
   String(value ?? "")
@@ -18,7 +20,9 @@ const tradeIcon =
 
 // This player's run with the teammate's cards added behind their own, for drawing the deck editor: `run.partner_from` is
 // the pool index of the first one (deck-stacks.js isPartnerCopy). `requested` holds the asked copies by their index in this
-// longer pool; `pending` replaces the host's list while a request is on its way. Null while cards can't be traded.
+// longer pool; `pending` replaces the host's list while a request is on its way. `inTheirDeck` holds the copies in the
+// teammate's deck the same way: they keep their place in the pool, so the others keep their index and the sorted order holds
+// still while the teammate edits, and the deck editor skips them. Null while cards can't be traded.
 export function sharedCollection(view, pending = null) {
   const { run, trade } = view,
     partner = trade?.partner;
@@ -27,7 +31,8 @@ export function sharedCollection(view, pending = null) {
     cardMods = { ...run.card_mods };
   for (const [index, misprint] of Object.entries(partner.card_mods || {}))
     cardMods[first + Number(index)] = misprint;
-  const pool = [...run.pool, ...partner.pool];
+  const pool = [...run.pool, ...partner.pool],
+    inTheirDeck = new Set((partner.deck || []).map((index) => first + index));
   return {
     run: {
       ...run,
@@ -36,8 +41,24 @@ export function sharedCollection(view, pending = null) {
       new_cards_from: pool.length,
       partner_from: first,
     },
-    requested: (pending || trade.requested || []).map((index) => first + index),
+    requested: (pending || trade.requested || [])
+      .map((index) => first + index)
+      .filter((index) => !inTheirDeck.has(index)),
+    inTheirDeck,
   };
+}
+
+// The requests after a tap on one of the teammate's cards, as indices into the teammate's own pool; null when the tapped
+// copy went into their deck meanwhile. A stack only ever offers the copies outside the deck.
+export function requestsAfterTap(shared, tap) {
+  const { run, requested, inTheirDeck } = shared;
+  if (inTheirDeck.has(tap.index)) return null;
+  const pool = run.pool.map((id, index) =>
+    inTheirDeck.has(index) ? null : id,
+  );
+  return applyTaps({ ...run, pool }, requested, [tap]).selected.map(
+    (index) => index - run.partner_from,
+  );
 }
 
 // One of the teammate's cards as a deck editor tile. The trade mark takes the place of the ★ button (card-marks.js); the

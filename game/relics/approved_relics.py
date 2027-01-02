@@ -1160,7 +1160,9 @@ CHOICE_RELICS = (
     "weighted_coins",
     "weighted_dice",
 )
-CONSUMED_RELICS = ("relic_picker", "card_picker")
+# Used up the moment they are gained, so they cannot be sold. Doppelganger has given its cards by then (Sigma on Discord;
+# user, 2026-12-31).
+CONSUMED_RELICS = ("relic_picker", "card_picker", "doppelganger")
 
 
 # The opening hand can go down to 0 cards (user, 2026-11-11), like the hand size limit.

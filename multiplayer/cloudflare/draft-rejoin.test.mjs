@@ -248,8 +248,8 @@ test("first draft: the reconnect time follows the host’s tournament rule", asy
 
 test("Quick Match: 3 minutes to come back instead of 5, hosted rooms keep their own time", async () => {
   const quick = await registry(),
-    quickCall = caller(quick),
-    r = await room(quick, quickCall, { quick: true, draft: 9 });
+    quickCall = caller(quick, 9),
+    r = await room(quick, quickCall, { quick: true });
   assert.equal(r.allowance, QUICK_ALLOWANCE);
   const before = Date.now();
   await quickCall(1, "leave");

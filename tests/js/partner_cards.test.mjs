@@ -4,6 +4,7 @@ import {
   PARTNER_STACK,
   partnerCardMarkup,
   requestCountMarkup,
+  requestsAfterTap,
   sharedCollection,
 } from "../../android/web/src/multiplayer/partner-cards.js";
 import {
@@ -102,6 +103,40 @@ describe("stacks", () => {
     expect(html).toContain('aria-label="1 of 3 copies requested"');
     expect(html).toContain('aria-label="Request one copy fewer"');
     expect(html).toContain("selected");
+  });
+});
+
+describe("cards in the teammate's deck", () => {
+  // The teammate's pool: 20, then three copies of 30. As shared indices: 2, then 3-5.
+  const withDeck = (deck, requested = []) =>
+    sharedCollection(
+      view({
+        requested,
+        partner: { pool: PARTNER, card_mods: {}, deck },
+      }),
+    );
+  const tap = (index, op = "add") => ({ index, op });
+
+  it("are marked, and keep the other copies at their index", () => {
+    const shared = withDeck([0, 2], [1, 2]);
+    expect([...shared.inTheirDeck]).toEqual([2, 4]);
+    expect(shared.run.pool).toEqual([...OWN, ...PARTNER]);
+    expect(shared.requested).toEqual([3]);
+  });
+
+  it("can't be requested with a tap on a tile drawn before they went in", () => {
+    expect(requestsAfterTap(withDeck([1]), tap(3))).toBeNull();
+    expect(requestsAfterTap(withDeck([1]), tap(3, "toggle"))).toBeNull();
+  });
+
+  it("are never picked by further taps on a stack", () => {
+    const requests = [];
+    let last = [];
+    for (let i = 0; i < 4; i++) {
+      last = requestsAfterTap(withDeck([2], last), tap(3));
+      requests.push(last);
+    }
+    expect(requests).toEqual([[1], [1, 3], [1, 3], [1, 3]]);
   });
 });
 

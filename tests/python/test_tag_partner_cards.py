@@ -1,6 +1,6 @@
 """Tag: the deck editor shows the teammate's cards and lets a player request them before a trade starts (CaptDarkMatter on
 Discord, 2026-12-30). Requests stay on their cards while the teammate's pool changes, and cards still move only when both
-players press Send."""
+players press Send. The cards in the teammate's deck can't be requested (2026-12-31)."""
 
 import json
 
@@ -22,7 +22,7 @@ def new_tag(characters=(YUGI, KAIBA)):
 
 
 def after_first_duel(characters=(YUGI, KAIBA)):
-    """A Tag run in the shop after its first duel."""
+    """A Tag run in the shop after its first duel, with both decks emptied: only cards outside a deck can be requested."""
     tag = new_tag(characters)
     for seat, run in enumerate(tag.players):
         run["opponent"] = run["routes"][seat]
@@ -30,6 +30,9 @@ def after_first_duel(characters=(YUGI, KAIBA)):
             g.auto_deck(run)
     tag.prepare()
     tag.finish(WIN, tag.duel["lp"], [], 0)
+    for run in tag.players:
+        if not content.fixed_deck(run):
+            run["selected"] = []
     return tag
 
 
@@ -126,3 +129,92 @@ def test_a_request_names_copies_the_teammate_has():
     for copies in ([size], [-1], [0, 0], ["0"], None):
         with pytest.raises(ValueError):
             request(tag, HOST, copies)
+
+
+def set_deck(tag, seat, copies):
+    tag.apply(seat, "deck", copies)
+
+
+def both_vote(tag):
+    for seat in (HOST, GUEST):
+        tag.trade_command(seat, "trade-vote", {"id": tag.trade["id"], "ready": True})
+
+
+def test_cards_in_the_teammates_deck_cannot_be_requested():
+    tag = after_first_duel()
+    tag.players[GUEST]["pool"][:] = [10, 20, 30, 40]
+    set_deck(tag, GUEST, [0, 2])
+    request(tag, HOST, [0, 1, 2, 3])
+    assert requested(tag, HOST) == [1, 3]
+    assert tag.view(GUEST)["trade"]["requestedMine"] == [1, 3]
+    both_vote(tag)
+    request(tag, HOST, [2, 3])
+    assert requested(tag, HOST) == [3]
+
+
+def test_only_the_spare_copies_of_a_card_can_be_requested():
+    tag = after_first_duel()
+    tag.players[GUEST]["pool"][:] = [10, 10, 10, 20]
+    set_deck(tag, GUEST, [0, 2])
+    request(tag, HOST, [0, 1, 2])
+    assert requested(tag, HOST) == [1]
+
+
+def test_a_requested_card_put_in_the_deck_is_no_longer_asked_for():
+    tag = after_first_duel()
+    tag.players[GUEST]["pool"][:] = [10, 20, 10]
+    request(tag, HOST, [0, 1])
+    set_deck(tag, GUEST, [1])
+    assert requested(tag, HOST) == [0]
+    set_deck(tag, GUEST, [0, 1])  # the other copy of the 10 is still spare
+    assert requested(tag, HOST) == [2]
+    set_deck(tag, GUEST, [0, 1, 2])
+    assert requested(tag, HOST) == []
+    set_deck(tag, GUEST, [])
+    assert requested(tag, HOST) == [0, 1]
+
+
+def test_each_players_own_deck_decides_what_the_other_can_request():
+    tag = after_first_duel()
+    for seat, deck in ((HOST, [0]), (GUEST, [1])):
+        tag.players[seat]["pool"][:] = [10, 20]
+        set_deck(tag, seat, deck)
+    for seat in (HOST, GUEST):
+        request(tag, seat, [0, 1])
+    assert requested(tag, HOST) == [0]
+    assert requested(tag, GUEST) == [1]
+
+
+def test_a_deck_changed_on_the_opponent_screen_counts_before_the_lock_in():
+    tag = after_first_duel()
+    tag.leave_shop()
+    assert tag.phase == "draft"
+    tag.players[GUEST]["pool"][:] = [10, 20]
+    request(tag, HOST, [0, 1])
+    set_deck(tag, GUEST, [0])
+    assert not tag.ready[GUEST] and requested(tag, HOST) == [1]
+
+
+def test_requests_from_a_saved_run_leave_out_the_deck_too():
+    tag = after_first_duel()
+    tag.players[GUEST]["pool"][:] = [10, 20]
+    set_deck(tag, GUEST, [0])
+    saved = json.loads(json.dumps(tag.checkpoint()))
+    saved["trade"]["requests"] = [[[0, 10], [1, 20]], []]
+    assert requested(TagCampaign.restore(saved), HOST) == [1]
+
+
+def test_received_cards_are_spare_and_the_deck_follows_a_trade():
+    tag = after_first_duel()
+    tag.players[HOST]["pool"][:] = [70, 80]
+    tag.players[GUEST]["pool"][:] = [10, 20, 30]
+    set_deck(tag, GUEST, [2])
+    both_vote(tag)
+    trade_id = tag.trade["id"]
+    tag.trade_command(GUEST, "trade-send", {"id": trade_id, "cards": [0]})
+    tag.trade_command(HOST, "trade-send", {"id": trade_id, "cards": [1]})
+    for seat in (HOST, GUEST):
+        tag.trade_command(seat, "trade-ack", {"id": trade_id})
+    assert tag.players[GUEST]["pool"] == [20, 30, 80]
+    request(tag, HOST, [0, 1, 2])
+    assert requested(tag, HOST) == [0, 2]  # the 30 is still in the deck

@@ -50,6 +50,11 @@ describe("The block search", () => {
     ["remove from play", "banish_self_act"],
     ["Fusion Gate", "fusion_gate"],
     ["fusion either field", "fusion_summon_from"],
+    ["delay", "do_later"],
+    ["after 2 turns", "do_later"],
+    ["monster as continuous spell", "place_as_spell"],
+    ["total level", "total_stat"],
+    ["equip banish battle", "equip_battle_banish"],
     ["fusion opponent monsters", "fusion_summon_from"],
   ])("finds %s", (query, key) => {
     expect(best(findCard, query)).toContain(key);

@@ -116,8 +116,8 @@ export function endPhaseHint(script) {
   return false;
 }
 // Should this chain window be shown to the player? mode is the Chain setting: 'always', 'never' or 'sometimes'.
-// Forced windows always show. `context` supplies card(code), script(code), phase, turnPlayer and attackers; its `legacy`
-// is Settings › Gameplay › Legacy Chain Sometimes.
+// Forced windows always show. `context` supplies card(code), script(code), phase, turnPlayer, attackers and enemyLp (the
+// opponent's Life Points); its `legacy` is Settings › Gameplay › Legacy Chain Sometimes.
 export function chainWindowAllowed(
   prompt,
   mode,

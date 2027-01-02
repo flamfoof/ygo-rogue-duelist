@@ -8,6 +8,8 @@ import {
   familyOf,
   offerBlocks,
   replaceBlock,
+  smallParts,
+  useMenus,
 } from "../../mod-maker/block-families.js";
 import { looseBlocks, wrapLooseBlocks } from "../../mod-maker/loose-blocks.js";
 
@@ -79,6 +81,29 @@ describe("block families", () => {
     }
   });
 
+  it("offer an older choice only to the mod that has it", () => {
+    const laterBlock = (when) => ({
+      type: "ygo_acts__do_later",
+      fields: { P_when: when },
+      inputs: { H_acts: { block: plainEntry("acts", "draw") } },
+    });
+    const menu = (workspace, when) =>
+      open(workspace, "acts", laterBlock(when)).getField("P_when");
+    const values = (field) => field.getOptions(false).map(([, id]) => id);
+    const workspace = new blockly.Workspace();
+    const old = menu(workspace, "your_standby");
+    expect(old.getValue()).toBe("your_standby");
+    expect(saved("acts", workspace)).toContain('"when":"your_standby"');
+    expect(values(old)).toContain("your_standby");
+    expect(old.getText()).toContain("old timing");
+    old.setValue("your_next_standby");
+    expect(saved("acts", workspace)).toContain('"when":"your_next_standby"');
+    expect(values(old)).not.toContain("your_standby");
+    const fresh = menu(new blockly.Workspace(), "end_phase");
+    expect(values(fresh)).not.toContain("your_standby");
+    expect(values(fresh)).toContain("your_next_standby");
+  });
+
   it("leave a short list", () => {
     const shown = Object.keys(SLOTS).flatMap((category) =>
       familyEntries(category, rowsOf(category), (row) => row).filter(
@@ -127,7 +152,12 @@ describe("block families", () => {
           } catch (error) {
             after = error.message;
           }
-          if (before !== after || !before.includes(key))
+          // A block that holds others says it needs them, by its name.
+          const named = [
+            key,
+            rowsOf(category).find((row) => row.key === key).label,
+          ];
+          if (before !== after || !named.some((name) => before.includes(name)))
             wrong.push({ key, before, after });
           alone.dispose();
           merged.dispose();
@@ -252,6 +282,79 @@ describe("block families", () => {
 
   it("know a block of a mod made before", () => {
     expect(familyOf("acts", "destroy_target_opp").label).toBe("Destroy");
+  });
+});
+
+describe("small blocks", () => {
+  const smallRows = (category) =>
+    smallParts(category, rowsOf(category)).flatMap((part) =>
+      part.groups.flatMap((group) => group.rows),
+    );
+  const keys = (rows) => rows.map((row) => row.key).toSorted();
+
+  it.each(Object.keys(SLOTS))(
+    "list every %s block once, but the ready-made ones",
+    (category) => {
+      const ready = data.families[category]
+        .filter((family) => family.ready)
+        .flatMap(keysOf);
+      expect(keys(smallRows(category))).toEqual(
+        keys(rowsOf(category).filter((row) => !ready.includes(row.key))),
+      );
+    },
+  );
+
+  it("all come up in a search, the ready-made ones too", () => {
+    const found = familyEntries("acts", rowsOf("acts"), (row) => row, {
+      searching: true,
+      small: true,
+    });
+    expect(keys(found)).toEqual(keys(rowsOf("acts")));
+  });
+
+  it(
+    "have no menus, and save what the blocks with menus save",
+    () => {
+      const [menus, small] = [new blockly.Workspace(), new blockly.Workspace()];
+      useMenus(small, false);
+      const wrong = [];
+      for (const category of Object.keys(SLOTS))
+        for (const { key } of smallRows(category)) {
+          const block = open(small, category, plainEntry(category, key));
+          open(menus, category, plainEntry(category, key));
+          if (block.getField("FAMILY_CHOICE")) wrong.push(key);
+          const read = (workspace) => {
+            try {
+              return saved(category, workspace);
+            } catch (error) {
+              return error.message; // an empty slot
+            }
+          };
+          if (read(small) !== read(menus)) wrong.push(key);
+          small.clear();
+          menus.clear();
+        }
+      expect(wrong).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  it("turn into blocks with menus and back with the same ids", () => {
+    const workspace = new blockly.Workspace(),
+      { workspaces } = blockly.serialization;
+    open(workspace, "acts", plainEntry("acts", "damage"));
+    const before = workspaces.save(workspace);
+    for (const menus of [false, true]) {
+      const state = workspaces.save(workspace);
+      useMenus(workspace, menus);
+      workspaces.load(state, workspace);
+      expect(workspaces.save(workspace)).toEqual(before);
+      const [effect] = workspace.getTopBlocks();
+      expect(
+        Boolean(effect.getInputTargetBlock("acts").getField("FAMILY_CHOICE")),
+      ).toBe(menus);
+    }
+    workspace.dispose();
   });
 });
 

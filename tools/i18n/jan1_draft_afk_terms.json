@@ -1,0 +1,44 @@
+{
+ "AFK? Change a card or press Ready · {0} left": {
+  "ar": "هل ما زلت هنا؟ غيّر بطاقة أو اضغط «جاهز» · المتبقي {0}",
+  "de": "AFK? Ändere eine Karte oder drücke Bereit · noch {0}",
+  "es": "¿Ausente? Cambia una carta o pulsa Listo · quedan {0}",
+  "fr": "Absent ? Changez une carte ou appuyez sur Prêt · {0} restantes",
+  "id": "AFK? Ubah satu kartu atau tekan Siap · sisa {0}",
+  "it": "Assente? Cambia una carta o premi Pronto · {0} rimanenti",
+  "ja": "離席中？カードを変更するか準備完了を押してください · 残り{0}",
+  "ko": "자리 비움? 카드를 바꾸거나 준비를 누르세요 · {0} 남음",
+  "pt": "Ausente? Troque uma carta ou pressione Pronto · restam {0}",
+  "tr": "AFK mısın? Bir kart değiştir veya Hazır'a bas · {0} kaldı",
+  "zh": "挂机了吗？请更换卡片或点击准备 · 剩余{0}",
+  "zh-tw": "掛機了嗎？請更換卡片或點擊準備 · 剩餘{0}"
+ },
+ "AFK limit {0} min": {
+  "ar": "حد الغياب {0} د",
+  "de": "AFK-Limit {0} Min.",
+  "es": "Límite de ausencia {0} min",
+  "fr": "Limite d'absence {0} min",
+  "id": "Batas AFK {0} mnt",
+  "it": "Limite di assenza {0} min",
+  "ja": "離席制限 {0}分",
+  "ko": "자리 비움 제한 {0}분",
+  "pt": "Limite de ausência {0} min",
+  "tr": "AFK sınırı {0} dk",
+  "zh": "挂机限制 {0} 分钟",
+  "zh-tw": "掛機限制 {0} 分鐘"
+ },
+ "AFK while building the deck": {
+  "ar": "غياب أثناء بناء المجموعة",
+  "de": "AFK beim Deckbau",
+  "es": "Ausente durante la construcción del Deck",
+  "fr": "Absent pendant la construction du Deck",
+  "id": "AFK saat menyusun Deck",
+  "it": "Assente durante la costruzione del Deck",
+  "ja": "デッキ構築中に離席",
+  "ko": "덱 구성 중 자리 비움",
+  "pt": "Ausente durante a montagem do Deck",
+  "tr": "Deste kurarken AFK",
+  "zh": "构筑卡组时挂机",
+  "zh-tw": "構築牌組時掛機"
+ }
+}

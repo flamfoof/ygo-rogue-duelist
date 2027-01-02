@@ -197,6 +197,20 @@ export const ACTIONS = [
     keys: ["ArrowRight"],
     scopes: ["card"],
   },
+  {
+    id: "card.add",
+    group: "Menus",
+    label: "Card window: add to deck",
+    keys: ["ArrowUp"],
+    scopes: ["card"],
+  },
+  {
+    id: "card.remove",
+    group: "Menus",
+    label: "Card window: remove from deck",
+    keys: ["ArrowDown"],
+    scopes: ["card"],
+  },
 ];
 // Hints under a label, shown in Settings.
 export const HINTS = {

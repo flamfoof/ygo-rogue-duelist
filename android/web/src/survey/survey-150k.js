@@ -10,6 +10,7 @@
 // optional country, the answers as English names and the wish relic. The game never sends its language, version, device
 // or save. Answers wait in localStorage until the server takes them. While mods that change the game are on, the poll
 // waits (its lists would hold the mods' cards and relics).
+// Closed on 2027-01-02 (user) with its results and the Deep Dive minigame (survey-150k-results.js).
 // Low-end phones: one grid in the DOM at a time, lazy images, a tap only touches two tiles, and the card picker adds
 // CARD_RESULTS cards at a time.
 import { currentLanguage, t as translate, foldSearch } from "../core/i18n.js";
@@ -42,7 +43,7 @@ const SEEN = "ygo-survey-150k-seen",
   DONE = "ygo-survey-150k-done";
 // Set true in the release that closes the poll (with the stats Worker's SURVEY_150K_CLOSED): no popup, no bell card, no
 // bell dot. Local QA can preview either state with globalThis.YGO_SURVEY_150K_CLOSED (true or false).
-const SURVEY_150K_CLOSED = false;
+const SURVEY_150K_CLOSED = true;
 // A popup that lost its turn to another window tries again this long after that window closes (notices wait ~300 ms).
 const RETRY_AFTER_CLOSE_MS = 450;
 // Longest wish relic name and effect texts (characters); the stats Worker keeps the same limits (survey.mjs).
@@ -96,11 +97,12 @@ const unmodded = () => {
     return true;
   }
 };
-const closed = () =>
+// The results (survey-150k-results.js) show once this is true.
+export const poll150kClosed = () =>
   (globalThis.YGO_SURVEY_150K_CLOSED ?? SURVEY_150K_CLOSED) === true;
 // Offered to this player: open, not sent from this device, the content loaded and no game-changing mods on.
 export const surveyOpen150k = () =>
-  !closed() && !surveyDone() && !!contentRef && unmodded();
+  !poll150kClosed() && !surveyDone() && !!contentRef && unmodded();
 // The bell's red dot while the poll is offered (.has-poll::after, the 50K survey's dot): set on each main menu and when
 // the poll is sent, so nothing runs per frame.
 function syncPollBell() {
@@ -132,7 +134,7 @@ export function maybeShowSurvey150k(canShow) {
 }
 // When the poll window closes: marks the poll seen, drops its styling, and retries a pending popup.
 function onClose() {
-  if (closed() || !modal.querySelector(".survey-150k")) {
+  if (poll150kClosed() || !modal.querySelector(".survey-150k")) {
     if (retryCanShow && !read(SEEN) && !surveyDone()) retryLater();
     return;
   }
@@ -361,6 +363,8 @@ function questions() {
 const PREVIOUS_RESULTS_IMAGE = "assets/survey/survey-50k-results.webp";
 const PREVIOUS_RESULTS_TEXT =
   "Meanwhile, here's how the previous poll (the 50K player survey) ended:";
+// The results page reads the answers' pictures from the same list.
+export const pollQuestions = () => questions();
 // Steps: 0 intro, 1 country, 2.. the grids, then the wish relic and the thanks.
 const FIRST_GRID = 2;
 const gridCount = () => questions().length;

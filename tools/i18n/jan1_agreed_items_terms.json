@@ -1,0 +1,72 @@
+{
+ "Card window: add to deck": {
+  "ar": "نافذة البطاقة: إضافة إلى المجموعة",
+  "de": "Kartenfenster: zum Deck hinzufügen",
+  "es": "Ventana de carta: añadir al Deck",
+  "fr": "Fenêtre de carte : ajouter au Deck",
+  "id": "Jendela kartu: tambahkan ke Deck",
+  "it": "Finestra carta: aggiungi al Deck",
+  "ja": "カード画面：デッキに入れる",
+  "ko": "카드 창: 덱에 넣기",
+  "pt": "Janela do card: adicionar ao Deck",
+  "tr": "Kart penceresi: desteye ekle",
+  "zh": "卡片窗口：加入卡组",
+  "zh-tw": "卡片視窗：加入牌組"
+ },
+ "Card window: remove from deck": {
+  "ar": "نافذة البطاقة: إزالة من المجموعة",
+  "de": "Kartenfenster: aus dem Deck entfernen",
+  "es": "Ventana de carta: quitar del Deck",
+  "fr": "Fenêtre de carte : retirer du Deck",
+  "id": "Jendela kartu: keluarkan dari Deck",
+  "it": "Finestra carta: rimuovi dal Deck",
+  "ja": "カード画面：デッキから外す",
+  "ko": "카드 창: 덱에서 빼기",
+  "pt": "Janela do card: remover do Deck",
+  "tr": "Kart penceresi: desteden çıkar",
+  "zh": "卡片窗口：移出卡组",
+  "zh-tw": "卡片視窗：移出牌組"
+ },
+ "Your {0} was negated.": {
+  "ar": "أُبطلت {0} الخاصة بك.",
+  "de": "Deine Karte {0} wurde annulliert.",
+  "es": "Tu {0} fue negada.",
+  "fr": "Votre {0} a été annulée.",
+  "id": "{0} milikmu dinegasi.",
+  "it": "La tua {0} è stata annullata.",
+  "ja": "あなたの{0}は無効になった。",
+  "ko": "당신의 {0}이(가) 무효화되었습니다.",
+  "pt": "Sua {0} foi negada.",
+  "tr": "Senin {0} kartın geçersiz kılındı.",
+  "zh": "你的{0}已被无效。",
+  "zh-tw": "你的{0}已被無效。"
+ },
+ "Opponent’s {0} was negated.": {
+  "ar": "أُبطلت {0} الخاصة بالخصم.",
+  "de": "Die gegnerische Karte {0} wurde annulliert.",
+  "es": "{0} del adversario fue negada.",
+  "fr": "{0} de l'adversaire a été annulée.",
+  "id": "{0} milik lawan dinegasi.",
+  "it": "{0} dell'avversario è stata annullata.",
+  "ja": "相手の{0}は無効になった。",
+  "ko": "상대의 {0}이(가) 무효화되었습니다.",
+  "pt": "{0} do oponente foi negada.",
+  "tr": "Rakibin {0} kartı geçersiz kılındı.",
+  "zh": "对手的{0}已被无效。",
+  "zh-tw": "對手的{0}已被無效。"
+ },
+ "Copied cards added to your collection:": {
+  "ar": "البطاقات المنسوخة المضافة إلى مقتنياتك:",
+  "de": "Kopierte Karten, die deiner Sammlung hinzugefügt wurden:",
+  "es": "Cartas copiadas añadidas a tu colección:",
+  "fr": "Cartes copiées ajoutées à votre collection :",
+  "id": "Kartu salinan yang ditambahkan ke koleksimu:",
+  "it": "Carte copiate aggiunte alla tua collezione:",
+  "ja": "コレクションに加わったコピーカード：",
+  "ko": "컬렉션에 추가된 복사 카드:",
+  "pt": "Cards copiados adicionados à sua coleção:",
+  "tr": "Koleksiyonuna eklenen kopya kartlar:",
+  "zh": "已加入你收藏的复制卡：",
+  "zh-tw": "已加入你收藏的複製卡："
+ }
+}

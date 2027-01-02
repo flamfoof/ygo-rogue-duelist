@@ -10,6 +10,11 @@ import {
   maybeShowSurvey150k,
   queueSurvey150k,
 } from "../survey/survey-150k.js";
+import {
+  resultsBanner150k,
+  maybeShowResults150k,
+  queueResults150k,
+} from "../survey/survey-150k-results.js";
 // localStorage: the last version whose notes the player closed; the name must stay.
 const SEEN_KEY = "ygo-patch-notes-seen";
 // The sheets are laid out 1400 px wide, like the image; the window zooms them to fit.
@@ -67,7 +72,8 @@ async function show(dialog, entries, title, onClosed = null) {
   // 2026-12-10, for the 50K survey: "put the survey at the top of the patchnotes thing, not under the latest patchnotes
   // image"). It is translated, so Arabic gets it too. The 50K survey's results card (Higher or Lower) was removed on
   // 2026-12-25 (user: "remove the 50K players minigame and results thing from the popup").
-  const top = surveyBanner150k();
+  // Once the poll is closed, its results card takes that place (survey-150k-results.js).
+  const top = surveyBanner150k() + resultsBanner150k();
   dialog(
     title,
     parts.length
@@ -119,6 +125,11 @@ export async function openPatchNotes(dialog) {
 // closes it (user, 2026-11-17): if the game is quit or another window takes its place first, it opens again at the
 // next start.
 let showing = false;
+// The poll's popup while it runs, its results' popup afterwards (never both).
+function showPoll(canShow) {
+  maybeShowSurvey150k(canShow);
+  maybeShowResults150k(canShow);
+}
 // `canShow()` says whether the main menu is free of other windows.
 export async function maybeShowNewPatchNotes(dialog, canShow) {
   let seen = null;
@@ -129,18 +140,19 @@ export async function maybeShowNewPatchNotes(dialog, canShow) {
   // The 150K poll opens once too: on its own when the notes were seen, else once they are closed (survey-150k.js waits
   // for the windows queued behind them).
   if (seen === replayVersion) {
-    maybeShowSurvey150k(canShow);
+    showPoll(canShow);
     return;
   }
   const { versions } = await loadIndex(),
     entry = versions.find((candidate) => candidate.version === replayVersion);
   if (!entry) {
-    maybeShowSurvey150k(canShow);
+    showPoll(canShow);
     return;
   }
   if (showing || !canShow()) return;
   showing = true;
   queueSurvey150k(canShow);
+  queueResults150k(canShow);
   await show(dialog, [entry], `What's new in v${replayVersion}`, () => {
     try {
       localStorage.setItem(SEEN_KEY, replayVersion);

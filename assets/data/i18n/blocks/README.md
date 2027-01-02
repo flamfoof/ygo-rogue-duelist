@@ -22,3 +22,4 @@ Inside a translation:
 - `«you|anyone else»`: the verb after `{who}`.
 - `<a|b>`: an ending by gender (of the first card named in the sentence); twice as many: singular ones, then plural ones.
 - `{cards:object}`, `{a_card:object}`...: the noun in its object form.
+- `{before:alone}`: a cost as a sentence of its own ("discard 1 card"), not after "you can".

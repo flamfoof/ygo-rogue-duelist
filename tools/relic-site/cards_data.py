@@ -301,9 +301,15 @@ follow your Deck, the rest are random, and the Deck-weighted ones land on random
 # Boosts on top.
 boosts = []
 if "backrow_boost" in CE_SRC:
+    # Live builds before 2026-12-31 add one step per reroll instead of doubling.
+    steps = (
+        "doubles the weight of every card that removes Spells/Traps: x2 after the first reroll, then x4, x8 and at most x16"
+        if has(S, "removal_reroll_weight")
+        else "raises every card that removes Spells/Traps by one step: x2 after the first reroll, x3 after the second, and so on"
+    )
     boosts.append(
-        "| Spell/Trap removal per reroll | Every reroll in this shop visit (free ones too) raises every card that removes "
-        "Spells/Traps by one step: x2 after the first reroll, x3 after the second, and so on. It resets after each Duel. | all single slots |"
+        f"| Spell/Trap removal per reroll | Every reroll in this shop visit (free ones too) {steps}. "
+        "It resets after each Duel. | all single slots |"
     )
 if has(S, "POLY_BOOST", "POLY_MIN_FUSIONS", "POLY_MIN_CARDS"):
     boosts.append(

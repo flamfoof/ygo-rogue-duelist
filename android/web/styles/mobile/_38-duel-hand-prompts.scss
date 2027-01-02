@@ -96,6 +96,33 @@
     flex-basis: 100%;
   }
 }
+/* The effect of the way to Summon under the mouse, focused or tapped (mobile.js wayTexts; user, 2027-01-01). The texts lie
+   on top of each other, so the window keeps its height; a tap's choice shows while no other button is pointed at. */
+.way-texts {
+  display: grid;
+  margin-top: 8px;
+  > p {
+    grid-area: 1 / 1;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: start;
+    white-space: pre-line;
+    visibility: hidden;
+  }
+}
+@for $way from 1 through 12 {
+  .choices:has(> button:nth-child(#{$way}):is(:hover, :focus-visible))
+    + .way-texts
+    > p:nth-child(#{$way}),
+  .choices:not(:has(> button:is(:hover, :focus-visible))):has(
+      > button.selected:nth-child(#{$way})
+    )
+    + .way-texts
+    > p:nth-child(#{$way}) {
+    visibility: visible;
+  }
+}
 /* The core's option question (2026-12-10): Kunai with Chain's "both" lists its two bullets on two lines; the lines before
    the bullets (who chooses, when) sit above the options. Long texts scroll with the prompt. */
 .choices.option-choices .effect-choice span {
@@ -428,4 +455,10 @@
 .online-chat-mute[aria-pressed="true"] {
   opacity: 0.75;
   text-decoration: line-through;
+}
+
+// The five cards Doppelganger copied (showCopiedCards in mobile.js): two rows, so no scrolling in the small window.
+.cardgrid.copied-cards {
+  grid-template-columns: repeat(3, minmax(0, 120px));
+  justify-content: center;
 }

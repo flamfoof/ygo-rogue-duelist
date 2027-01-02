@@ -13,7 +13,7 @@ export const ROOT = path.resolve(
   "../../..",
 );
 export const TEST_CARD = 900200001;
-const LEVER = 900200002; // a Normal Spell that runs a case's `event` Lua as it resolves
+export const LEVER = 900200002; // a Normal Spell that runs a case's `event` Lua as it resolves
 const START_LP = 8000;
 const MAX_ANSWERS = 400;
 const TYPES = {
@@ -22,6 +22,7 @@ const TYPES = {
   s_cont: 0x20002,
   s_quick: 0x10002,
   s_field: 0x80002,
+  s_equip: 0x40002,
   t_normal: 0x4,
   t_cont: 0x20004,
 };

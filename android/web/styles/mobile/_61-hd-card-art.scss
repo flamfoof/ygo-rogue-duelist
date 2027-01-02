@@ -1,0 +1,36 @@
+/* HD card art (hd-card-art-window.js): the space a download takes and its progress, in the window opened from
+   Settings > Display. The bar itself is .mod-work-bar (_39-chat.scss). */
+.hd-art {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+}
+.hd-art p {
+  margin: 0;
+  line-height: 1.5;
+}
+.hd-art-space {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #bcdff666;
+  border-radius: 8px;
+}
+.hd-art-space dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.hd-art-progress {
+  display: grid;
+  gap: 6px;
+}
+.hd-art-progress p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}

@@ -416,14 +416,15 @@ export const relicRound = (room, round) =>
 // The turn-limit result: engine LP of the two sides -> winner side (0 or 1), or 2 for a draw.
 export const turnLimitWinner = (lp) =>
   lp[0] > lp[1] ? 0 : lp[1] > lp[0] ? 1 : 2;
-// When deck-building time runs out: the player's deck as far as it is legal, then filled from the pool in pool order up to
-// `minimum`. One copy each of a randomized card; no Side Deck. Used by the client (auto-ready) and the Worker (backstop).
+// When deck-building time runs out: the player's deck as far as it is legal, then filled with random cards of the pool up to
+// `minimum` (user, 2027-01-01; it took them in pool order before). One copy each of a randomized card; no Side Deck. Used by the client (auto-ready) and the Worker (backstop).
 export function autoDraftDeck(
   deck,
   pool,
   cards,
   minimum = 40,
   randomOk = null,
+  random = Math.random,
 ) {
   const catalog = new Map(cards.map((c) => [c.id, c])),
     left = counts(pool),
@@ -455,9 +456,10 @@ export function autoDraftDeck(
   for (const id of deck?.main || []) take(id, "main");
   for (const id of deck?.extra || []) take(id, "extra");
   // A randomized card fills in only where `cards` knows it (the client); the Worker has no data for them.
-  for (const id of pool) {
-    if (out.main.length >= minimum) break;
-    const card = catalog.get(id);
+  const spare = [...pool];
+  while (out.main.length < minimum && spare.length) {
+    const [id] = spare.splice(Math.floor(random() * spare.length), 1),
+      card = catalog.get(id);
     if (card && !isExtraDeckCard(card)) take(id, "main");
   }
   return out;

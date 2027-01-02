@@ -8,7 +8,7 @@
 //   GET  /v1/replays[?bucket=xx&cursor=]   listing, GET /v1/replays/<id> one replay, GET /v1/replays/export?after=<ms> every replay received after that time as
 //                                        frames (see exportReplays); with &bucket=xx[&cursor=] one page of that bucket.
 //   POST /v1/replays/delete?bucket=xx    {ids:[...]} up to 1,000: deletes those the archive tool has copied (tools/replay_archive.mjs), never a
-//                                        flagged replay or one younger than KEEP_DAYS; answer {deleted, kept}. Admin only. All GETs need "Authorization: Bearer <REPLAY_ADMIN_TOKEN>" (401 otherwise).
+//                                        flagged replay; answer {deleted, kept}. Admin only. All GETs need "Authorization: Bearer <REPLAY_ADMIN_TOKEN>" (401 otherwise).
 // Uploads need an official signed build, 60 requests per address per minute (429) and the daily ceiling (503); the admin token skips those checks.
 // Storage (live data, names must stay): bucket key = the 64-hex replay id, value {meta:{build, steps, ended}, received (ms), bytes | object (R2 key), size}.
 const cors = {
@@ -71,9 +71,6 @@ const BUCKET_PAGE = 100;
 // One page of a bucket's export ends after this many bytes or rows (a bucket is larger than an object's memory).
 const EXPORT_PAGE_BYTES = 8000000;
 const EXPORT_PAGE_ROWS = 1000;
-// Replays younger than this are never deleted (user, 2026-12-29: older ones go once they are copied to the maintainer's PC).
-export const KEEP_DAYS = 30;
-const DAY_MS = 86400000;
 // Most ids and bytes of one delete request, and how many keys Durable Object storage takes in one call.
 export const MAX_DELETE_IDS = 1000;
 const MAX_DELETE_BYTES = 100000;
@@ -599,23 +596,20 @@ export class ReplayBucket {
     parts.push(frame({ end: true, count, cursor }));
     return framesResponse(parts, count);
   }
-  // Deletes copied replays, except flagged ones and those younger than KEEP_DAYS. An id already gone counts as neither.
+  // Deletes copied replays of any age (user, 2026-12-31), except flagged ones. An id already gone counts as neither.
   async remove(ids) {
-    const oldest = Date.now() - KEEP_DAYS * DAY_MS;
     let deleted = 0,
       kept = 0;
     for (let at = 0; at < ids.length; at += STORAGE_KEYS_PER_CALL) {
       const rows = await this.ctx.storage.get(
           ids.slice(at, at + STORAGE_KEYS_PER_CALL),
         ),
-        old = [...rows].filter(
-          ([, row]) => row.received < oldest && !row.meta?.flagged,
-        );
-      for (const [, row] of old)
+        plain = [...rows].filter(([, row]) => !row.meta?.flagged);
+      for (const [, row] of plain)
         if (row.object) await this.objects?.delete(row.object);
-      if (old.length) await this.ctx.storage.delete(old.map(([id]) => id));
-      deleted += old.length;
-      kept += rows.size - old.length;
+      if (plain.length) await this.ctx.storage.delete(plain.map(([id]) => id));
+      deleted += plain.length;
+      kept += rows.size - plain.length;
     }
     return { deleted, kept };
   }

@@ -25,6 +25,7 @@ import { M } from "../engine/duel.js";
 import { replayVersion } from "../generated/replay-version.js";
 import { findDuelist } from "../replays/replay-files.js";
 import { modsInfo } from "../mods/mod-loader.js";
+import { cpuAnswer, tagDuelFacts } from "../mods/mod-cpu-code.js";
 import { isDuelAdmin, isRunAdmin, showAdminText } from "./room-admin.js";
 import {
   CHAT_HISTORY,
@@ -1275,7 +1276,11 @@ export class TagSession {
               const before = { turn: owner.turn, phase: owner.phase },
                 seat = owner.respondingSeat,
                 number = owner.responseNumber,
-                response = owner.auto();
+                // Mods only add opponents' CPUs (mod-cpu-code.js); a missing teammate plays by the game's own.
+                response =
+                  seat === null
+                    ? cpuAnswer(owner, tagDuelFacts(owner))
+                    : owner.auto();
               // A missing teammate's answer is logged like their own, so the other games replay it as usual.
               if (seat === null) owner.respond(response);
               else owner.respondFor(seat, number, response);

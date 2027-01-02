@@ -220,6 +220,7 @@ public final class MainActivity extends Activity {
                     if (!HOST.equals(uri.getHost()) && "https".equals(uri.getScheme())) return null;
                     // A ZIP of the mods folder (SaveStore.modsFolderFileUrl): streamed from the file, never held in memory.
                     if (bundled(uri) && path!=null && path.startsWith(MODS_FOLDER_PATH)) return store.modFileResponse(path.substring(MODS_FOLDER_PATH.length()));
+                    if (bundled(uri) && path!=null && path.startsWith(HD_CARD_ART_PATH)) return hdPicture(path.substring(HD_CARD_ART_PATH.length()));
                     if (!bundled(uri) || path==null || path.contains("..") || path.contains("\\")) throw new IOException("Blocked");
                     path=path.substring(1); if(path.isEmpty()) path="index.html";
                     String ext=path.substring(path.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
@@ -265,6 +266,20 @@ public final class MainActivity extends Activity {
     // were refused. Streamed, a ZIP is read like one picked with "Install a mod...", up to the game's 2 GB limit.
     private static final String MODS_FOLDER_PATH="/__mods-folder/";
     private static final long MAX_MOD_BYTES=2L*1024*1024*1024;
+    // HD card art (Settings > Display; HdCardArt.java): the pictures are in the app's private files, which an app update
+    // keeps, and reach the game at https://HOST/__hd-card-art/<card id>.webp. Static, so a download keeps running when
+    // Android makes the activity again.
+    private static final String HD_CARD_ART_PATH="/__hd-card-art/";
+    private static HdCardArt hdCardArt;
+    private synchronized HdCardArt hdCards() {
+        if(hdCardArt==null)hdCardArt=new HdCardArt(new File(getApplicationContext().getFilesDir(),"HdCards"));
+        return hdCardArt;
+    }
+    private WebResourceResponse hdPicture(String name) throws IOException {
+        final File file=hdCards().picture(name);
+        if(file==null)throw new FileNotFoundException(name);
+        return new WebResourceResponse("image/webp",null,200,"OK",Collections.singletonMap("X-Content-Type-Options","nosniff"),new FileInputStream(file));
+    }
     // The object the page sees as window.ShadowNative. Android runs each @JavascriptInterface method on a background
     // thread, never the UI thread, so anything that touches windows or views goes through runOnUiThread.
     public final class SaveStore {
@@ -540,6 +555,29 @@ public final class MainActivity extends Activity {
                 }catch(IOException | RuntimeException e){android.util.Log.w("Replays","Replay file not written",e);}
             });
             return true;
+        }
+
+        /** Settings > Display > HD Card Art (hd-card-art.js): "state", "start" (with {tag, packs:[{name,bytes,sha256}]}),
+            "pause" or "delete". Answers the state as JSON, or "null" when the request is not understood. */
+        @JavascriptInterface public String hdCardArt(String op,String data) {
+            final HdCardArt art=hdCards();
+            try{
+                if("start".equals(op)){
+                    final org.json.JSONObject request=new org.json.JSONObject(data);
+                    final org.json.JSONArray listed=request.getJSONArray("packs");
+                    final List<HdCardArt.Pack> packs=new ArrayList<>();
+                    for(int i=0;i<listed.length();i++){
+                        final org.json.JSONObject pack=listed.getJSONObject(i);
+                        packs.add(new HdCardArt.Pack(pack.getString("name"),pack.getLong("bytes"),pack.getString("sha256")));
+                    }
+                    art.start(request.getString("tag"),packs);
+                }else if("pause".equals(op))art.pause();
+                else if("delete".equals(op))art.delete();
+                final HdCardArt.State state=art.state();
+                return new org.json.JSONObject().put("base","https://"+HOST+HD_CARD_ART_PATH).put("free",state.free)
+                    .put("packs",new org.json.JSONArray(state.packs)).put("running",state.running)
+                    .put("pack",state.pack).put("received",state.received).put("error",state.error).toString();
+            }catch(org.json.JSONException | IllegalArgumentException e){return "null";}
         }
 
         // Called by juice.js (buzz) when the vibration effect is on: one short buzz, limited to 1-200 ms. Needs the

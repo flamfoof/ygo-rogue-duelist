@@ -116,7 +116,8 @@ async function attackIntoTraps(relics) {
     .query(1, L.GRAVE)
     .filter(Boolean)
     .map((c) => duel.name(c.code));
-  return { attacked, lp: [...duel.lp], grave };
+  const negations = duel.logs.filter((line) => /was negated\.$/.test(line));
+  return { attacked, lp: [...duel.lp], grave, negations };
 }
 
 describe("review Dec 25b CPU: Solemn Relic in a chain window", () => {
@@ -127,11 +128,13 @@ describe("review Dec 25b CPU: Solemn Relic in a chain window", () => {
       expect.arrayContaining(["Waboku", "Magic Cylinder"]),
     );
     expect(r.lp[0]).toBe(START_LP - GEMINI_ELF_ATK); // the old order lost Magic Cylinder and took no damage back
+    expect(r.negations).toEqual(["Opponent’s Waboku was negated."]);
   }, 240_000);
 
   it("17 control: without the relic, Magic Cylinder alone answers and Waboku stays Set", async () => {
     const r = await attackIntoTraps([]);
     expect(r.lp[0]).toBe(START_LP - GEMINI_ELF_ATK);
     expect(r.grave).toEqual(["Magic Cylinder"]);
+    expect(r.negations).toEqual([]);
   }, 240_000);
 });

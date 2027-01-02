@@ -249,6 +249,60 @@ const loadImage = (src) =>
     image.src = src;
   });
 
+// Loads the typefaces the cards of this language are drawn with, once.
+function loadCardFonts() {
+  fontsReady ??= (async () => {
+    if (!document.fonts) return;
+    const load = (spec) => document.fonts.load(spec).catch(() => {});
+    await Promise.all([
+      load('600 20px "YGO Card Name"'),
+      load('500 20px "YGO Card Text"'),
+      cardFacesReady(lang),
+    ]);
+    // Arabic cards are drawn with the bundled Naskh font; load it before the first canvas draw.
+    if (lang === "ar")
+      await Promise.all([
+        load('700 20px "Noto Naskh Arabic"'),
+        load('500 20px "Noto Naskh Arabic"'),
+      ]);
+    try {
+      await document.fonts.ready;
+    } catch {}
+  })().catch(() => {});
+  return fontsReady;
+}
+
+// The JPEG of a drawn canvas, which is emptied afterwards.
+async function encodeCanvas(canvas) {
+  const blob = await new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (encoded) => (encoded ? resolve(encoded) : reject(Error("encode"))),
+      "image/jpeg",
+      QUALITY,
+    ),
+  );
+  canvas.width = canvas.height = 0;
+  return blob;
+}
+
+// One card's translated picture over a sharper scan, at that scan's size (hd-card-art.js). Null when the card keeps its
+// scan or the language changed meanwhile.
+export async function drawTranslatedCard(id, scan) {
+  const started = generation,
+    card = cardOf(id),
+    info = card && infoFor(card);
+  if (!info || lang === "en") return null;
+  await loadCardFonts();
+  if (started !== generation) return null;
+  return encodeCanvas(
+    drawLocalizedCard(document.createElement("canvas"), scan, info, {
+      lang,
+      scale: 1,
+      locale: currentLocale(),
+    }),
+  );
+}
+
 // Produces the picture for one card: from Cache Storage when present, else drawn on a canvas over the English scan
 // (assets/cards/<id>.jpg), saved to the cache and swapped into every <img> already showing the scan.
 async function make(id) {
@@ -270,25 +324,7 @@ async function make(id) {
       .then((response) => response?.blob())
       .catch(() => null);
   if (!blob) {
-    fontsReady ??= (async () => {
-      if (!document.fonts) return;
-      const load = (spec) => document.fonts.load(spec).catch(() => {});
-      await Promise.all([
-        load('600 20px "YGO Card Name"'),
-        load('500 20px "YGO Card Text"'),
-        cardFacesReady(lang),
-      ]);
-      // Arabic cards are drawn with the bundled Naskh font; load it before the first canvas draw.
-      if (lang === "ar")
-        await Promise.all([
-          load('700 20px "Noto Naskh Arabic"'),
-          load('500 20px "Noto Naskh Arabic"'),
-        ]);
-      try {
-        await document.fonts.ready;
-      } catch {}
-    })().catch(() => {});
-    await fontsReady;
+    await loadCardFonts();
     const scan = await loadImage(`assets/cards/${id}.jpg`);
     if (started !== generation) return;
     const canvas = drawLocalizedCard(
@@ -297,14 +333,7 @@ async function make(id) {
       info,
       { lang, scale: SCALE, locale: currentLocale() },
     );
-    blob = await new Promise((resolve, reject) =>
-      canvas.toBlob(
-        (encoded) => (encoded ? resolve(encoded) : reject(Error("encode"))),
-        "image/jpeg",
-        QUALITY,
-      ),
-    );
-    canvas.width = canvas.height = 0;
+    blob = await encodeCanvas(canvas);
     if (started !== generation) return;
     if (cache) {
       await cache

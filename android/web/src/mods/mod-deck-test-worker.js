@@ -4,6 +4,7 @@
 // asked for and joins from the next duel on (each duel waits a tick, so the answer arrives in between).
 import { MobileDuel } from "../engine/duel.js";
 import { shuffleCPUDeck } from "../ai/cpu-deck-model.js";
+import { setCpuCodeReport, startCpuCode } from "./mod-cpu-code.js";
 import { playDeckGame, summarize, LIMITS } from "./mod-deck-test-core.js";
 
 // engine: the duel engine, created on the first "run" message. stop: set by a "stop" message to end the loop between games.
@@ -13,7 +14,7 @@ let engine = null,
 const asked = new Set(),
   tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 // Messages from the page: script {name,text} (an answer to "missing"), stop, run {cards,data,scripts,job}. Replies: ready, missing,
-// game, done, failed.
+// game, problem (a mod's CPU code failed), done, failed.
 onmessage = async ({ data: m }) => {
   try {
     if (m.type === "script") {
@@ -25,6 +26,9 @@ onmessage = async ({ data: m }) => {
       return;
     }
     if (m.type !== "run") return;
+    setCpuCodeReport((text) => postMessage({ type: "problem", text }));
+    for (const text of await startCpuCode(m.cpuCode || []))
+      postMessage({ type: "problem", text });
     engine = await new MobileDuel(m.cards).init([m.data, m.scripts]);
     // Asks the page (once per name) for a card script the engine reads but does not have yet (cNNN.lua).
     engine.scripts = new Proxy(engine.scripts, {

@@ -1487,6 +1487,19 @@ button.fusion-hint:focus-visible b {
 .duel .duel-tools.duel-tools-right > .cheat-button {
   font-size: clamp(17px, 3.4vmin, 24px);
 }
+/* Autobattle's Auto button (autobattle.js): lit while the CPU plays. */
+.duel .duel-tools.duel-tools-right > .autobattle-button {
+  width: auto;
+  min-width: clamp(34px, 6.4vmin, 46px);
+  padding: 0 4px;
+  font-size: clamp(10px, 1.9vmin, 14px);
+  opacity: 0.75;
+}
+.duel .duel-tools.duel-tools-right > .autobattle-button[aria-pressed="true"] {
+  border-color: #bcdff6;
+  color: #bcdff6;
+  opacity: 1;
+}
 /* Collection › My decks (Dec 23, collection-decks.js): saved decks as tiles, "+ New Deck" first, × deletes. */
 .collection-decks {
   display: grid;

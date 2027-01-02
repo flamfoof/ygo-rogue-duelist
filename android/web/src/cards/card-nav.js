@@ -5,7 +5,8 @@ import { matches, capturing } from "../ui/hotkeys.js";
 // from the page: the tiles of that list in document order, so the deck editors' filters, search, sort and stacked
 // tiles (one step per visible tile, not per copy), a duel pile, a pack's card list and a Collection page all match
 // the screen without knowing their rules. The shop goes singles, then packs (and decks), then relics.
-// Buttons sit at the foot of the window; a horizontal swipe and the Left / Right arrow keys step too. Tapping the
+// Buttons sit at the foot of the window; a horizontal swipe and the Left / Right arrow keys step too, and Up / Down
+// press the window's + and − (Discord, 2027-01-01). Tapping the
 // card image shows the same image file (image(id)) scaled up with CSS; tap anywhere or Escape closes it.
 // Cheap on low-end phones: nothing runs until a window opens, and a step is one ordinary card-window render.
 
@@ -237,6 +238,8 @@ function openArt() {
   box.tabIndex = -1;
   const big = document.createElement("img");
   big.src = img.getAttribute("src");
+  // The HD picture replaces this one too when it is ready (hd-card-art.js).
+  if (img.dataset.largeCard) big.dataset.largeCard = img.dataset.largeCard;
   big.alt = img.alt || "";
   big.draggable = false;
   big.decoding = "async";
@@ -271,6 +274,22 @@ const typing = (el) =>
   !!el?.closest?.(
     'input,select,textarea,[contenteditable="true"],[role="tab"],[role="slider"]',
   );
+
+// The card window's + and − (fillInspectDeck in mobile.js) for the add and remove keys; null when the card on show
+// cannot go in a deck from here. A disabled one still counts, so the key does not scroll the window at the limit.
+function deckButton(e) {
+  const step = matches("card.add", e)
+    ? "add"
+    : matches("card.remove", e)
+      ? "remove"
+      : null;
+  return (
+    step &&
+    cfg.modal.querySelector(
+      `.inspect-deck-actions [data-inspect-deck-do="${step}"]`,
+    )
+  );
+}
 
 // Hooks everything up once. options.modal is the card window <dialog>. Swipe: one finger, within SWIPE_MS, at least
 // SWIPE_MIN_PX sideways and clearly more sideways than vertical.
@@ -313,8 +332,6 @@ export function installCardNav(options) {
   });
   document.addEventListener("keydown", (e) => {
     // Keys from the keymap (Settings > Hotkeys); arrows by default.
-    const prev = matches("card.prev", e),
-      next = !prev && matches("card.next", e);
     if (
       e.defaultPrevented ||
       !modal.open ||
@@ -323,10 +340,17 @@ export function installCardNav(options) {
       e.metaKey ||
       e.shiftKey ||
       capturing() ||
-      !(prev || next)
+      typing(e.target)
     )
       return;
-    if (typing(e.target) || !bar()) return;
+    const step = deckButton(e);
+    if (step) {
+      e.preventDefault();
+      if (!step.disabled) step.click();
+      return;
+    }
+    const prev = matches("card.prev", e);
+    if (!(prev || matches("card.next", e)) || !bar()) return;
     e.preventDefault();
     stepCardNav(prev ? -1 : 1);
   });

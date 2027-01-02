@@ -744,7 +744,7 @@
           </table>
         </section>
         <section class="themes">
-          <h3 style="margin-top: 0">Deck themes this Deck rolls</h3>
+          <h3 style="margin-top: 0">Deck themes this Deck fits</h3>
           <div id="c-themes"></div>
         </section>
       </div>
@@ -978,20 +978,20 @@
           return `<li><b>${esc(tid)}</b>: ${esc(t.label)}${mates.length ? `<br><span class="note">Shares this theme with ${mates.map((k) => relicLink(BY_KEY[k]?.name || k)).join(", ")}</span>` : ""}</li>`;
         });
         parts.push(
-          `<h3>Deck themes</h3>${th.length ? `<ul>${th.join("")}</ul><p class="note">Each theme your Deck fits rolls its chance (up to 25% or 48%) on every stock that one of its relics is offered. ${th.length > 1 ? "This relic is in several themes: it rolls only in the one your Deck fits best." : ""}</p>` : '<p class="note">None: a Deck never rolls for it.</p>'}`,
+          `<h3>Deck themes</h3>${th.length ? `<ul>${th.join("")}</ul><p class="note">Each theme your Deck fits raises its relics' weight toward a target chance per stock (up to 25% to 48%). Themes of the same kind share the slots, so several together each land lower. ${th.length > 1 ? "This relic is in several themes: it is weighed only in the one your Deck fits best." : ""}</p>` : '<p class="note">None: your Deck never raises its weight.</p>'}`,
         );
         const cats = w.categories.map(
           ([label, tier, x]) =>
             `<li>${esc(label)}: ${TIER_WORD[tier] || tier} x${x}</li>`,
         );
         parts.push(
-          `<h3>Shop categories</h3>${cats.length ? `<ul>${cats.join("")}</ul><p class="note">When you pick one of these after a Duel, its weight is multiplied (shop weighted slots and the encounter-screen relic), and a Deck theme it shares rises to 88% (strong) or 70% (medium).</p>` : '<p class="note">None.</p>'}`,
+          `<h3>Shop categories</h3>${cats.length ? `<ul>${cats.join("")}</ul><p class="note">When you pick one of these after a Duel, its weight is multiplied (shop weighted slots and the encounter-screen relic), and a Deck theme it shares aims for 88% (strong) or 70% (medium).</p>` : '<p class="note">None.</p>'}`,
         );
         parts.push(
           `<h3>Loadout lists</h3>${w.loadouts.length ? `<ul>${w.loadouts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p class="note">For these loadouts it is x2, times the shop category boost; together they stop at x10.</p>` : '<p class="note">None.</p>'}`,
         );
         parts.push(
-          `<h3>How they combine</h3><p class="note">weight = base × boost. The base factors above multiply each other; the shop category and loadout boosts multiply on top (capped at x10). Deck themes are a separate roll that comes before the weighted slots. Try it with the Weight calculator.</p>`,
+          `<h3>How they combine</h3><p class="note">weight = base × boost. The base factors above multiply each other; the shop category and loadout boosts multiply on top (capped at x10). Deck themes multiply the result in the weighted slots, by what it takes to reach their target chance. Try it with the Weight calculator.</p>`,
         );
         return parts.join("");
       }
@@ -1164,7 +1164,7 @@
               last.themes
                 .map(
                   (t) =>
-                    `<li>${(t.chance * 100).toFixed(0)}%: ${t.members.map((k) => icon(k) + relicLink(BY_KEY[k]?.name || k)).join(", ")}</li>`,
+                    `<li>Aims for ${(t.chance * 100).toFixed(0)}%: ${t.members.map((k) => icon(k) + relicLink(BY_KEY[k]?.name || k)).join(", ")}</li>`,
                 )
                 .join("") +
               "</ul>"

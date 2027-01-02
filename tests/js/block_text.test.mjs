@@ -62,6 +62,7 @@ describe.each(LANGUAGES)("%s", (lang) => {
         card.words,
         card.level,
         card.stat,
+        { mentions: card.mentions },
         frames,
         ends,
       ].map((list) => Object.keys(list).sort()),

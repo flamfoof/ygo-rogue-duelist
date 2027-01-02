@@ -21,7 +21,7 @@ CURSED = [
         80,
         "youre_getting_triggered",
         "You're Getting Triggered",
-        "Each time a card or effect resolves, apply its effect twice in a row. Costs are paid only once, and the second application uses the same targets. This applies to both players' cards and effects.",
+        "Each time a card or effect resolves, apply its effect twice in a row. Costs are paid only once, and the second application uses the same targets. This applies to both players' cards and effects. Relic effects that do not start a Chain are not affected.",
         "Double Spell",  # was Pot of Greed (user, 2026-12-26)
     ),
     (
@@ -49,7 +49,7 @@ CURSED = [
 # How the shadow relic screen splits these into their upside and drawback (approved_relics.CURSED_PARTS).
 CURSED_PARTS = {
     "cursed_youre_getting_triggered": (
-        "Each time a card or effect you control resolves, apply its effect twice in a row (costs are paid only once).",
+        "Each time a card or effect you control resolves, apply its effect twice in a row (costs are paid only once). Relic effects that do not start a Chain are not affected.",
         "Your opponent's cards and effects are applied twice too.",
     ),
     "cursed_spin_to_win": (

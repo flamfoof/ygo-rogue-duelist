@@ -124,6 +124,17 @@ def _runs_won_with(profile: Profile, key: str):
     }
 
 
+def _won_level_minus_one(profile: Profile) -> bool:
+    """True when the run history holds a run won on Challenge Level -1."""
+    return any(
+        isinstance(row, dict)
+        and row.get("challenge_level") == -1
+        and row.get("result") == "complete"
+        and not row.get("secret_challenge")
+        for row in profile.get("run_history", [])
+    )
+
+
 def _run_counters(run: Run, won, boss, opponent) -> None:
     """Deds' second batch (2026-12-07), new keys that start at that update: a duel won or lost against an opponent
     ('oppWin:' / 'oppLoss:' + name, only names a sleeve asks for), a boss beaten ('boss1'..'boss3': rounds 2, 5 and 8 of
@@ -267,7 +278,9 @@ def evaluate(profile: Profile, run: Run | None = None):
         "no_traps": complete and not run.get("sleeve_trap_activated"),
         "no_equips": complete and not run.get("sleeve_equip_activated"),
         "tag": complete and run.get("history_mode") == "tag",
-        "level_minus_one": complete and run.get("challenge_level") == -1,
+        # Runs won before the sleeve existed count through the run history (Discord, 2026-12-31).
+        "level_minus_one": (complete and run.get("challenge_level") == -1)
+        or _won_level_minus_one(profile),
         "loop3": bool(run)
         and int(run.get("loop", 0) or 0)
         >= 2,  # loop counts from 0: this is the third loop

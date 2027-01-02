@@ -19,9 +19,11 @@
   width: 100%;
   height: 100%;
 }
-/* A poll to answer: a small red dot on the bell, the chat badge's red (survey-150k.js has-poll; 2026-12-10). The
+/* A poll to answer or its results to open: a small red dot on the bell, the chat badge's red (survey-150k.js has-poll,
+   2026-12-10; survey-150k-results.js has-results). The
    white rim keeps it apart from the logo's red characters, which reach the bell on phones. */
-.title .patch-notes-button.has-poll::after {
+.title .patch-notes-button.has-poll::after,
+.title .patch-notes-button.has-results::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -287,10 +289,12 @@ button.start-run.start-run-unlock:disabled {
   box-shadow: 0 1px 4px #000b;
 }
 .char-mark-tile .card-mark.yes {
-  background: #3a2a07ee;
-  border-color: var(--ui-accent);
-  color: #ffffff;
-  box-shadow: 0 0 8px rgba(var(--ui-accent-rgb), 0.53);
+  background: var(--ui-accent);
+  border-color: #ffffff;
+  color: #06121a;
+  box-shadow:
+    0 0 0 1px #06121a,
+    0 0 9px rgba(var(--ui-accent-rgb), 0.8);
 }
 .char-mark-tile .card-mark.no {
   background: #3a0b0bee;

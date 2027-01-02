@@ -2921,6 +2921,12 @@ def block_card_text(card: Card, spec, randomizer):
     return "\n".join(line for line in lines if line)
 
 
+def mentioned_cards(card: Card, text: str, game) -> list[int]:
+    """The IDs of the other cards the text names in quotes: what "a card that mentions X" finds (Card.ListsCode)."""
+    named = (game.BY_NAME.get(name) for name in re.findall(r'"([^"]+)"', text))
+    return sorted({int(found["id"]) for found in named if found} - {int(card["id"])})
+
+
 def build_block_cards(game) -> None:
     """Give every mod card listed in mods/block-cards.json its Lua and text from its effect blocks (no mod code runs);
     a card that cannot be built is reported in `problems` and gets no effect."""
@@ -2980,6 +2986,9 @@ def build_block_cards(game) -> None:
                 }
             )
             text = card["desc"] or block_card_text(card, spec, randomizer)
+            mentioned = mentioned_cards(card, text, game)
+            if mentioned:
+                script += f"s.listed_names={{{','.join(map(str, mentioned))}}}\n"
         except Exception:
             problems.append(
                 f"{card['name']} ({cid}): its effect blocks could not be built.\n{traceback.format_exc(limit=TRACE_FRAMES)}"

@@ -986,8 +986,11 @@ def category_multipliers(keys, run: Run):
     return out
 
 
-# Theme chances (user, 2026-11-14). Deck weighting no longer multiplies relic weights: each theme group (relics that suit
-# the same kind of deck) gets a chance, on every shop stock or relic offer, that at least one of its relics is offered:
+# Theme chances (user, 2026-11-14): each theme group (relics that suit the same kind of deck) has a target chance that a shop
+# stock or relic offer holds at least one of its relics. Since 2026-12-31 (user: "increase the actual weights to reach those
+# percentages") nothing rolls these chances: archetype_relics.theme_boosts turns each into a weight multiplier that reaches it
+# when no other theme of its rank or a more specific one is in the Deck (an all-Amazoness Deck reaches the Amazoness chance
+# although it is also a Warrior Deck). Themes of one rank share the offer, so two archetypes each land below their target.
 # - Attribute / Type groups (BROAD): 25% for a Deck whose monsters are all of it, less for a partial share.
 # - COMMON groups (Levels, walls, GY...): like Attributes and Types, 25% for a Deck made only of them.
 # - Card-count groups (NARROW: gambling, burn, equips...): 25% at a quarter of the Deck minimum (5, 8 or 10 cards), almost
@@ -995,18 +998,27 @@ def category_multipliers(keys, run: Run):
 # - Archetype groups (an archetype relic's card list): 25% when the archetype is the majority of the Deck's monsters (or a
 #   quarter of the minimum in cards), almost 50% for an all-archetype Deck.
 # Owning a relic only takes that relic out of its group (user, 2026-11-17); the group keeps its chance for the rest. The shop category picked after a Duel lifts a group it shares a
-# relic with to almost 90% for that stock, when the Deck fits the theme (archetype_relics.themed_picks).
+# relic with to almost 90% for that stock, when the Deck fits the theme (archetype_relics.theme_boosts).
 THEME_START, THEME_TOP, THEME_CATEGORY = 0.25, 0.48, 0.88
 # A shop category's medium relics (shop_rewards.CATEGORY_TIERS, user 2026-12-07) lift their theme less; light ones not at all.
 THEME_CATEGORY_MEDIUM = 0.70
-# Specific themes come first (user, 2026-11-14): archetypes, then card-count themes (gambling, burn...), then the broad ones
-# (Attributes, Types, Levels, walls, GY). When a stock's relic slots run short, Archfiend beats DARK and Fiend.
-THEME_RANK = {"set": 0, "narrow": 1, "common": 2, "broad": 2}
+# How specific a theme is: archetypes, then card-count themes (gambling, burn...), then monster Types, then the other broad
+# ones (Attributes, Levels, walls, GY). More specific themes are weighed on top of the broader ones. A relic in
+# two themes with the same chance belongs to the more specific one (archetype_relics.theme_owners).
+THEME_RANK = {"set": 0, "narrow": 1, "type": 2, "common": 3, "broad": 3}
 # Themes almost every Deck fits gain far less (user, 2026-11-15): most monsters people play are Level 4, so the Level 4
 # relics (Stars Aligned, Village Banner) top out at 7.5% instead of 25%.
 # Normal Monster relics (Normal Barrier, Epitaph...) came up too often (user, Discord 2026-11-15): they top out at 12.5%.
 # Eclipse Locket's LIGHT-or-DARK theme fits almost every Deck, so it gains little from it (key: its tags joined with +).
 THEME_DAMPEN = {"level:4": 0.3, "normal": 0.5, "attr:DARK+attr:LIGHT": 0.3}
+# Type themes (Warrior, Zombie...) aim higher in a Deck no archetype dominates (user, 2026-12-31): up to 1.8 times their
+# chance (45% for a Deck of one Type) with no archetype cards, falling to the plain chance as an archetype reaches half of
+# the monsters. Archetype themes still reach further (THEME_TOP).
+THEME_TYPE_BONUS = 0.8
+# The strength of a theme whose cards are the whole Deck. A Name Changer pick gives it to the picked archetype's theme, as
+# every monster counts for it then (user, Discord 2027-01-01).
+WHOLE_DECK_STRENGTH = 2.0
+TYPE_TAG = "race:"
 
 
 def theme_chance(x):
@@ -1016,6 +1028,26 @@ def theme_chance(x):
         if x <= 1
         else min(THEME_TOP, THEME_START + (THEME_TOP - THEME_START) * (x - 1))
     )
+
+
+def is_type_theme(parts):
+    """Whether a theme (theme_groups' {group id: (kind, spec)}) is only about monster Types."""
+    return all(
+        kind != "set" and all(tag.startswith(TYPE_TAG) for tag in spec)
+        for kind, spec in parts.values()
+    )
+
+
+def theme_rank(parts):
+    """A theme's THEME_RANK, from its most specific part."""
+    if is_type_theme(parts):
+        return THEME_RANK["type"]
+    return min(THEME_RANK[kind] for kind, _ in parts.values())
+
+
+def type_theme_factor(archetype_strength: float):
+    """The Type themes' factor for the Deck's strongest archetype theme: 1 + THEME_TYPE_BONUS without one, 1 at strength 1."""
+    return 1 + THEME_TYPE_BONUS * (1 - min(1.0, archetype_strength))
 
 
 _groups = None
@@ -1229,6 +1261,7 @@ def mod_theme_test(key: str):
 def theme_chances(run: Run):
     """{theme id: (chance, [relic keys], strength, rank)} for the run's current Deck (rank: THEME_RANK, lower is more specific);
     owned relics are left out of their theme, and a theme with none left is skipped."""
+    import archetype_relics
     import campaign as g
 
     pool = deck_cards(run)
@@ -1279,19 +1312,40 @@ def theme_chances(run: Run):
             # Broad themes (Attributes, Types, Levels, walls, GY) top out at 25% for a Deck made only of them.
             return share
 
+    # A theme is as strong as its best-fitting part (the strongest group applies, never several at once).
+    strengths = {
+        theme: max(strength(kind, spec) for kind, spec in parts.values())
+        for theme, (parts, _) in theme_groups().items()
+    }
+    # Owned relics' archetypes count too: the Deck is still about them.
+    type_factor = type_theme_factor(
+        max(
+            (
+                strengths[theme]
+                for theme, (parts, _) in theme_groups().items()
+                if any(kind == "set" for kind, _ in parts.values())
+            ),
+            default=0.0,
+        )
+    )
     for theme, (parts, members) in theme_groups().items():
         members = [k for k in members if k not in owned]
         if not members:
             continue
-        # A theme is as strong as its best-fitting part (the strongest group applies, never several at once).
-        theme_strength = max(strength(kind, spec) for kind, spec in parts.values())
+        theme_strength = strengths[theme]
+        if run.get("name_changes") and any(
+            archetype_relics.name_changed(k, run) for k in members
+        ):
+            theme_strength = max(theme_strength, WHOLE_DECK_STRENGTH)
         chance = theme_chance(theme_strength)
+        if is_type_theme(parts):
+            chance = min(THEME_TOP, chance * type_factor)
         if chance > 0:
             out[theme] = (
                 chance,
                 members,
                 theme_strength,
-                min(THEME_RANK[kind] for kind, _ in parts.values()),
+                theme_rank(parts),
             )
     return out
 

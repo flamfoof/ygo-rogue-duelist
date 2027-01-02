@@ -23,6 +23,7 @@ const scripts = JSON.parse(read("android/web/public/scripts.json"));
 const byId = new Map(content.cards.map((card) => [card.id, card]));
 const byName = new Map(content.cards.map((card) => [card.name, card]));
 
+const TYPE_SPELL = 2;
 const TYPE_TRAP = 4;
 const TYPE_QUICKPLAY = 0x10000;
 const HAND = 0x02;
@@ -54,6 +55,12 @@ const QUIET = [
   ["end phase", END, Timing.END_PHASE],
 ];
 
+// A Spell that is offered in a chain only once Set, under Spell Sanctuary or Spell Ambush.
+const isSlowSpell = (card) =>
+  !!(card.data.type & TYPE_SPELL) && !(card.data.type & TYPE_QUICKPLAY);
+// Spirit Messages and the later Sarcophagi are never activated.
+const PLACED_BY_EFFECT = /can only be placed on the field by the effect/;
+
 // Does "Chain sometimes" ask about this card in this window?
 function asks(name, window = {}) {
   const {
@@ -65,6 +72,7 @@ function asks(name, window = {}) {
     position = FACE_DOWN,
     mode = "sometimes",
     attackers = 1,
+    enemyLp = 8000,
     cards = byId,
     legacy = false,
   } = window;
@@ -82,6 +90,7 @@ function asks(name, window = {}) {
       turnPlayer: turn,
       phase,
       attackers,
+      enemyLp,
       legacy,
       card: (id) => cards.get(Number(id)),
       script: (id) => scripts[`c${id}.lua`],
@@ -120,6 +129,26 @@ describe("the table", () => {
     const missing = content.cards.filter(
       (card) => chainable(card) && !listed.has(card.id),
     );
+    expect(missing.map((card) => card.name)).toEqual([]);
+  });
+
+  // A new Spell goes in one of the Set Spell groups at the end of assets/data/chain-moments.json.
+  it("has a hand-written group for every Spell that Spell Sanctuary makes chainable", () => {
+    const { groups } = JSON.parse(read("assets/data/chain-moments.json"));
+    const grouped = new Set(
+      groups.filter((g) => g.activate).flatMap((g) => g.cards),
+    );
+    const missing = content.cards.filter((card) => {
+      const script = scripts[`c${card.id}.lua`] || "";
+      return (
+        isSlowSpell(card) &&
+        /TYPE_ACTIVATE|\b(?:aux|Ritual|Fusion)\.\w*(?:Add|Create)\w*/.test(
+          script,
+        ) &&
+        !PLACED_BY_EFFECT.test(card.desc) &&
+        !grouped.has(card.name)
+      );
+    });
     expect(missing.map((card) => card.name)).toEqual([]);
   });
 
@@ -323,6 +352,113 @@ describe("your own Main Phase", () => {
       expect(asks(name, { ...resolved, turn: OPPONENT }), name).toBe(false);
     }
     expect(asks("Cannon Soldier", resolved)).toBe(false);
+  });
+});
+
+// The shadow relic Spell Sanctuary gives Set Spells Quick-Play timing (user, 2027-01-01). Their moments follow what
+// players did in 3,906 recorded duels with it.
+describe("Set Spells under Spell Sanctuary", () => {
+  const attack = { timing: Timing.ATTACK, phase: BATTLE };
+  const summon = { timing: Timing.SUMMON };
+  const theirEnd = { phase: END, timing: Timing.END_PHASE };
+  const ownMain = { turn: ME, phase: MAIN1 };
+
+  it.each([
+    ["Necrovalley", ["theirs: normal draw", "theirs: end phase"]],
+    ["Wave-Motion Cannon", ["theirs: normal draw", "theirs: end phase"]],
+    ["Swords of Revealing Light", ["theirs: normal draw"]],
+    ["Pot of Greed", ["theirs: end phase"]],
+    ["Raigeki", ["theirs: end phase"]],
+    ["Hinotama", ["theirs: end phase"]],
+    ["Messenger of Peace", []],
+    ["Axe of Despair", []],
+    ["Ancient Telescope", []],
+    ["Change of Heart", []],
+    ["Checkmate", []],
+  ])("%s asks in these quiet moments", (name, moments) => {
+    expect(quietAsks(name)).toEqual(moments);
+  });
+
+  it("asks for removal at a Summon, an attack and a chain", () => {
+    for (const name of ["Raigeki", "Fissure", "Tribute to the Doomed"])
+      for (const window of [
+        summon,
+        attack,
+        { chain: [link("Pot of Greed", OPPONENT)] },
+      ])
+        expect(asks(name, window), name).toBe(true);
+    expect(asks("Raigeki", { ...attack, turn: ME })).toBe(false);
+  });
+
+  it("asks for Equip Spells when attacked and with your own effects", () => {
+    const name = "Axe of Despair";
+    expect(asks(name, attack)).toBe(true);
+    expect(asks(name, { ...attack, turn: ME })).toBe(false);
+    const own = [link("Pot of Greed", ME)];
+    expect(asks(name, { ...ownMain, chain: own })).toBe(true);
+    expect(asks(name, { chain: [link("Pot of Greed", OPPONENT)] })).toBe(false);
+  });
+
+  it("asks for a monster from the Graveyard, a Ritual and a Fusion when attacked", () => {
+    for (const name of ["Monster Reborn", "Shinato's Ark", "Polymerization"])
+      expect(asks(name, attack), name).toBe(true);
+  });
+
+  it("asks for burn after the opponent's draw only when it wins the duel", () => {
+    const draw = { phase: DRAW, timing: Timing.DRAW };
+    expect(asks("Hinotama", draw)).toBe(false);
+    expect(asks("Hinotama", { ...draw, enemyLp: 500 })).toBe(true);
+    expect(asks("Hinotama", { ...draw, enemyLp: 501 })).toBe(false);
+    expect(asks("Raimei", { ...draw, enemyLp: 300 })).toBe(true);
+    expect(asks("Hinotama", { ...draw, enemyLp: undefined })).toBe(false);
+    const standby = { phase: STANDBY, timing: Timing.STANDBY_PHASE };
+    expect(asks("Hinotama", { ...standby, enemyLp: 500 })).toBe(false);
+  });
+
+  it("does not ask in a chain for cards players keep there", () => {
+    const theirs = { chain: [link("Pot of Greed", OPPONENT)] };
+    for (const name of [
+      "Change of Heart",
+      "Snatch Steal",
+      "Swords of Revealing Light",
+    ])
+      expect(asks(name, theirs), name).toBe(false);
+  });
+
+  it("asks about every Spell that is about to be destroyed", () => {
+    const target = { controller: ME, location: SZONE, sequence: 0 };
+    const answers = [
+      [link("Mystical Space Typhoon", OPPONENT, [target])],
+      [link("Heavy Storm", OPPONENT)],
+    ];
+    // Curse of Fiend can only be activated in your own Standby Phase.
+    const spells = content.cards.filter(
+      (card) =>
+        isSlowSpell(card) &&
+        !PLACED_BY_EFFECT.test(card.desc) &&
+        card.name !== "Curse of Fiend",
+    );
+    for (const chain of answers)
+      expect(
+        spells.filter((c) => !asks(c.name, { chain })).map((c) => c.name),
+      ).toEqual([]);
+  });
+
+  it("does not ask for a Spell of your own turn at the opponent's moves", () => {
+    for (const window of [summon, attack, theirEnd])
+      expect(asks("Checkmate", window)).toBe(false);
+    expect(asks("Checkmate", { ...ownMain, ...summon })).toBe(true);
+  });
+
+  it("leaves the effects of face-up Spells and Legacy Chain Sometimes alone", () => {
+    const draw = { phase: DRAW, timing: Timing.DRAW };
+    for (const name of ["Toon World", "Necrovalley"]) {
+      expect(asks(name, draw), name).toBe(true);
+      expect(asks(name, { ...draw, legacy: true }), name).toBe(false);
+    }
+    const faceUp = { ...draw, position: FACE_UP };
+    expect(asks("Mass Driver", draw)).toBe(true);
+    expect(asks("Mass Driver", faceUp)).toBe(false);
   });
 });
 

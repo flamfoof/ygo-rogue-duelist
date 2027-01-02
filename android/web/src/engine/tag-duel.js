@@ -56,6 +56,8 @@ export function flipPerspective(value) {
 const LOG_SIDES = [
   [/^(Turn \d+ · )Your turn$/, "$1Opponent’s turn"],
   [/^(Turn \d+ · )Opponent’s turn$/, "$1Your turn"],
+  [/^Your (.+ was negated\.)$/, "Opponent’s $1"],
+  [/^Opponent’s (.+ was negated\.)$/, "Your $1"],
   [/^You lose /, "Opponent loses "],
   [/^Opponent loses /, "You lose "],
   [/^You activate /, "Opponent activates "],

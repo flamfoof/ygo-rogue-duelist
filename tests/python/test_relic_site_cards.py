@@ -40,7 +40,7 @@ def test_card_odds_follow_the_game_weights():
         w = (
             CR.weight(cid)
             * deck[cid]
-            * (3 if S.removes_backrow(c) else 1)
+            * (S.removal_reroll_weight(2) if S.removes_backrow(c) else 1)
             * (S.POLY_BOOST if cid == S.POLYMERIZATION else 1)
         )
         assert abs(rows[cid][2] - deck[cid]) < 1e-3 and abs(rows[cid][3] - w) < 2e-3, c[

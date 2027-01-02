@@ -83,9 +83,12 @@
   };
   const hint = (p, t) => add(p, "p", t, "hint");
   const section = (p, t) => add(p, "h2", t);
-  // Bundled pictures only, relative to this page (Android's asset host, or the web game's own folder).
+  // Bundled pictures, relative to this page (Android's asset host, or the web game's own folder), or the small picture the
+  // game drew of a mod's card (card-thumbnails.js).
+  const SMALL_PICTURE = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const art = (src) => {
     if (typeof src !== "string") return "";
+    if (SMALL_PICTURE.test(src)) return src;
     const path = src.replace(/^\//, "");
     return /^(assets|textures)\/[\w./ -]+\.(png|jpe?g|webp|gif)$/i.test(path) &&
       !path.split("/").some((s) => s === "." || s === "..")

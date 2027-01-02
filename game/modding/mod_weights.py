@@ -51,6 +51,7 @@ TUNING = {
         "THEME_TOP",
         "THEME_CATEGORY",
         "THEME_CATEGORY_MEDIUM",
+        "THEME_TYPE_BONUS",
     ),
     "archetype_relics": (
         "BOOST_CAP",

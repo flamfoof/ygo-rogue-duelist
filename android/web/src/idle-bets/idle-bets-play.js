@@ -110,6 +110,7 @@ export class PlayDuel {
           .query?.(1 - prompt.player, L.MZONE)
           ?.filter((monster) => monster && monster.position & POS_FACEUP_ATTACK)
           .length,
+        enemyLp: engine.lp?.[1 - prompt.player],
         card: (code) => engine.cards.get(Number(code)),
         script: (code) => engine.scripts?.[`c${code}.lua`],
       });

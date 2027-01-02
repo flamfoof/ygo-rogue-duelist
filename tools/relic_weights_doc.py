@@ -95,7 +95,7 @@ def build():
     shop = [k for k in live if k not in cursed and k not in fused]
     shadow = [k for k in live if k in cursed and k not in fused]
 
-    # Deck themes: one roll per theme; a relic in several rolls only in the one the Deck fits best.
+    # Deck themes: a relic in several is weighed only in the one the Deck fits best.
     groups = R.theme_groups()
     lists = R.theme_card_lists()
     fam = R.relic_families()
@@ -118,7 +118,7 @@ def build():
         sorted(
             groups.items(),
             key=lambda item: (
-                min(R.THEME_RANK[k] for k, _ in item[1][0].values()),
+                R.theme_rank(item[1][0]),
                 sorted(name(m) for m in item[1][1]),
             ),
         )
@@ -418,7 +418,7 @@ def build():
     L.append("### 3. Deck themes")
     L.append("")
     L.append(
-        "Your Deck does not multiply relic weights. Each theme your Deck fits instead rolls a chance, on every stock or offer, that one of its relics is offered:"
+        "Each theme your Deck fits has a target chance that a stock or offer holds one of its relics. Its relics' weights are multiplied by exactly what reaches that chance when the Deck has no other theme of the same kind or a more specific one. Themes of one kind share the slots, so two archetypes each land below their target:"
     )
     L.append("")
     L.append(
@@ -436,20 +436,26 @@ def build():
         f"- Archetype lists: {fmt(R.THEME_START*100)}% when the archetype is half of the Deck's monsters (or a quarter of the Deck minimum in cards), up to {fmt(R.THEME_TOP*100)}%."
     )
     L.append(
-        f"- The shop category picked after a Duel lifts a theme that shares a strong relic with it to {fmt(R.THEME_CATEGORY*100)}%, a medium relic to {fmt(R.THEME_CATEGORY_MEDIUM*100)}% (if the Deck fits the theme). The chance the stock already gives the theme is subtracted, so it does not stack past that."
+        f"- An archetype picked with Name Changer counts as the whole Deck, so its list aims at {fmt(R.theme_chance(R.WHOLE_DECK_STRENGTH)*100)}%."
     )
     L.append(
-        "- Archetype themes roll first, then card count themes, then Deck share themes. A relic you own leaves its theme; the theme keeps rolling for the rest."
+        f"- The shop category picked after a Duel lifts a theme that shares a strong relic with it to {fmt(R.THEME_CATEGORY*100)}%, a medium relic to {fmt(R.THEME_CATEGORY_MEDIUM*100)}% (if the Deck fits the theme)."
     )
     L.append(
-        "- A relic in two or more themes rolls only in the theme your Deck fits best."
+        f"- Type themes aim up to x{fmt(1 + R.THEME_TYPE_BONUS)} higher in a Deck without a main archetype. The bonus shrinks as an archetype grows, and is gone once it is half of the Deck's monsters."
+    )
+    L.append(
+        "- The picked category counts first, then archetypes, card count themes, Types and the other Deck share themes: each is weighed on top of the ones after it. A relic you own leaves its theme; the theme keeps its chance for the rest."
+    )
+    L.append(
+        "- A relic in two or more themes is weighed only in the theme your Deck fits best."
     )
     L.append("- In Tag each Deck adds half of its chance.")
     L.append("")
     L.append("### 4. Shop slots")
     L.append("")
     L.append(
-        f"Theme picks come first. The first {A.WEIGHTED_SHOP_SLOTS} relic slots then use the full weights; every further slot is random: rarity and the base factors still count, but a relic the boost lifts counts x{fmt(A.RANDOM_SLOT_BOOSTED)}. The relic an opponent shows on the encounter screen takes a weighted slot. Opponents whose category was not Deck-weighted show a relic rolled by base weight only."
+        f"The first {A.WEIGHTED_SHOP_SLOTS} relic slots use the full weights, Deck themes included; every further slot is random: rarity and the base factors still count, but a relic the boost lifts counts x{fmt(A.RANDOM_SLOT_BOOSTED)}. The relic an opponent shows on the encounter screen takes a weighted slot. Opponents whose category was not Deck-weighted show a relic rolled by base weight only."
     )
     L.append("")
     L.append("### 5. Tag")

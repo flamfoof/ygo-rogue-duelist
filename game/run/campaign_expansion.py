@@ -6,6 +6,7 @@ android/mobile_backend.py for the solo game and by tag_campaign.py for Tag; a ru
 fields are kept for old saves (see load_run).
 """
 
+import autobattle
 import challenge_levels
 import easy_mode
 import game_path
@@ -1573,6 +1574,7 @@ def install(g) -> None:
         if run["stage"] == "shop":
             run["gold_leaving_shop"] = run["gold"]
         run.pop("fusion_events", None)
+        run.pop(relics_dec24b.COPIED_CARDS, None)
         if copies_deck(run):
             if not run.get("routes"):
                 routes(run, rng)
@@ -2359,6 +2361,8 @@ def install(g) -> None:
         boss = run_timeline.is_boss(run)
         run["lp"] = max(0, int(result["lp"]))
         won = result["winner"] == 0
+        if autobattle.played(result):
+            run[autobattle.MARK] = True
         # A win effect can end the Duel at 0 LP before Phoenix Feather's save is applied (Gun, Shadox on Discord,
         # 2026-12-26): it is still a win, and the run goes on with the LP the save leaves.
         rescued = won and run["lp"] <= 0
@@ -2977,12 +2981,10 @@ def install(g) -> None:
         # 50K survey, Dec 10: Polymerization x3 in every single slot for a fusion-heavy Deck (shop_rewards.polymerization_boost).
         poly = shop_rewards.polymerization_boost(run)
         # User, Dec 20: each shop reroll in this visit (free ones too) raises the weight of singles that remove Spells/Traps
-        # (shop_rewards.removes_backrow) by one step: x2 after the first reroll, x3 after the second, and so on.
+        # (shop_rewards.removes_backrow), doubling it each time (shop_rewards.removal_reroll_weight).
         # shop_visit_rerolls counts the rerolls and resets after every duel (finish).
-        backrow_boost = (
-            1
-            + max(0, int(run.get("shop_visit_rerolls", 0) or 0))
-            + (1 if reroll else 0)
+        backrow_boost = shop_rewards.removal_reroll_weight(
+            int(run.get("shop_visit_rerolls", 0) or 0) + (1 if reroll else 0)
         )
         backrow_ids = (
             {c["id"] for c in removal_pool if shop_rewards.removes_backrow(c)}
@@ -3952,8 +3954,10 @@ def install(g) -> None:
         # the next purchase (Schokifresse, GitHub PR 26; user, 2026-12-29).
         if with_lp is None:
             with_lp = payment.in_lp(run)
-        if not payment.can_pay(run, item["price"], with_lp):
-            payment.pay(run, item["price"], "this item", with_lp)
+        # The price on the tag: acquiring Merchant Sigil or Rusted Compass reprices the shop, the bought relic too.
+        price = item["price"]
+        if not payment.can_pay(run, price, with_lp):
+            payment.pay(run, price, "this item", with_lp)
         if item["kind"] == "artifact" and item["id"] == "golden_sleeve":
             from golden_cards import choices, pending
 
@@ -4009,7 +4013,7 @@ def install(g) -> None:
         )
         stats = run.setdefault("stats", {})
         if not with_lp:
-            stats["coins_spent"] = stats.get("coins_spent", 0) + item["price"]
+            stats["coins_spent"] = stats.get("coins_spent", 0) + price
         if item["kind"] == "pack":
             stats["packs_bought"] = stats.get("packs_bought", 0) + 1
         if item["kind"] == "single":
@@ -4024,7 +4028,7 @@ def install(g) -> None:
             run["card_purchases"] = run.get("card_purchases", 0) + 1
         run["pool"] += obtained
         run["purchased"] += len(obtained)
-        payment.pay(run, item["price"], "this item", with_lp)
+        payment.pay(run, price, "this item", with_lp)
         item["sold"] = True
         # After paying: it doubles the price of every unsold shadow relic, this one too until it is sold (Pluver, Dec 24b).
         relics_dec24b.devil_bought(run, item)
@@ -4045,7 +4049,7 @@ def install(g) -> None:
             and not payment.in_lp(run)
             and (amount(run, "pack_refund") or ar.has(run, "cursed_cursed_refund"))
         ):
-            refund = pack_refund(run, item["price"])
+            refund = pack_refund(run, price)
             run["gold"] += refund
             stats = run.setdefault("stats", {})
             stats["coins_earned"] = stats.get("coins_earned", 0) + refund

@@ -130,6 +130,16 @@ def removes_backrow(card: Card):
     )
 
 
+# The removal weight stops at x16 (user, 2026-12-31): past that, removal would push nearly everything else out of the stock.
+MAX_REMOVAL_DOUBLINGS = 4
+
+
+def removal_reroll_weight(rerolls: int):
+    """The weight of Spell/Trap removal singles after `rerolls` rerolls in one shop visit: x2, x4, x8, then x16
+    from the fourth on (user, 2026-12-31; x2, x3, x4... before)."""
+    return 2 ** min(max(0, rerolls), MAX_REMOVAL_DOUBLINGS)
+
+
 # Name lists for the effect categories (draw, burn, heal, stall, ...): each is the set of real card names that count.
 # Some are trimmed or extended again further down (the `-=` and `|=` lines) after the pools were curated from card text.
 NEGATION = {"Magic Jammer", "Seven Tools of the Bandit", "Solemn Judgment"}

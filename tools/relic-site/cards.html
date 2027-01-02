@@ -817,7 +817,7 @@
           (last.shelf
             ? ` Category: ${last.shelf} cards, ${last.deck_slots} of its featured slots follow the Deck.`
             : " No category: 9 general stock slots.") +
-          (last.rerolls ? ` Spell/Trap removal x${last.rerolls + 1}.` : "") +
+          (last.rerolls ? ` Spell/Trap removal x${last.removal_boost}.` : "") +
           (last.poly ? " Polymerization x3 (fusion Deck)." : "") +
           (last.unknown.length
             ? ` Not found: ${last.unknown.join(", ")}.`

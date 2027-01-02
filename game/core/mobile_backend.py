@@ -5,6 +5,7 @@ import random
 import re
 
 import achievement_model
+import autobattle
 import campaign as g
 import content
 import passives
@@ -699,6 +700,8 @@ def dispatch(raw):
         wrapped = isinstance(value, dict) and "response" in value
         response = value["response"] if wrapped else value
         run["mobile_duel"]["responses"].append(response)
+        if wrapped and value.get(autobattle.MARK):
+            autobattle.mark_duel(run)
         save = bool(value.get("checkpoint", False)) if wrapped else True
         if save:
             g.save(run)
@@ -716,6 +719,8 @@ def dispatch(raw):
             reason=value.get("reason", 0),
             events=value.get("events", []),
         )
+        if autobattle.duel_marked(run):
+            result[autobattle.MARK] = True
         # Run card "Run time" (Discord 2026-12-08, thewildlink): the client's active playtime since the last finished duel
         # (android/web/src/campaign/run-playtime.js), not the wall clock between the run's start and end. At most a day per duel. A run that
         # had finished duels before this existed is not counted (it would show only part of its time).

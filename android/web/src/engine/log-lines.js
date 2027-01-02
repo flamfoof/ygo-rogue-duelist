@@ -6,6 +6,10 @@
 export const activationLine = (player, name) =>
   player === 0 ? `You activate ${name}.` : `Opponent activates ${name}.`;
 
+/** "Your X was negated." when the activation or the effect of the player's (0) card is negated, "Opponent’s X ..." else. */
+export const negationLine = (player, name) =>
+  `${player === 0 ? "Your" : "Opponent’s"} ${name} was negated.`;
+
 /** "You lose 1700 LP · Warrior Dai Grepher attacks directly"; cause may be "". */
 export const lossLine = (player, amount, cause) =>
   `${player === 0 ? "You lose" : "Opponent loses"} ${amount} LP${cause ? ` · ${cause}` : ""}`;

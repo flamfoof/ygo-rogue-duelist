@@ -14288,8 +14288,7 @@ def effect_text(card: Card):
             not one_shot
             and not pre
             and (
-                first in mod_blocks.NO_VERB_FIRST
-                and acts[0]["k"] in mod_blocks.BLOCKS
+                mod_blocks.starts_without_verb(acts[0]["k"], first)
                 or first
                 in (
                     "this",

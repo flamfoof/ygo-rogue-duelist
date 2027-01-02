@@ -6,6 +6,7 @@
 //   job: {id, name, deck: {main, extra}, opponent: {name, main, extra}, games (1-100), seed, maxTurns}
 import { loadDuelResources } from "../engine/engine.js";
 import { currentTest } from "./mod-test.js";
+import { addModProblems, cpuCode } from "./mod-loader.js";
 import {
   deckProblems,
   summarize,
@@ -74,6 +75,7 @@ export async function runDeckTest(raw, cards = null) {
   const job = {
     ...raw,
     deck: { main: ids(raw?.deck?.main), extra: ids(raw?.deck?.extra) },
+    name: String(raw?.name || ""), // code/cpu.js reads it as duel.cpu.name
     opponent: {
       name: String(raw?.opponent?.name || "the game deck"),
       main: ids(raw?.opponent?.main),
@@ -176,6 +178,7 @@ export async function runDeckTest(raw, cards = null) {
           cards: pool,
           data,
           scripts: subset,
+          cpuCode: cpuCode(),
           job,
         });
       else if (message.type === "missing")
@@ -185,7 +188,10 @@ export async function runDeckTest(raw, cards = null) {
           text: scripts[message.name] || "",
         });
       else if (message.type === "game") progress(message);
-      else if (message.type === "done") {
+      else if (message.type === "problem") {
+        addModProblems([message.text]);
+        warnings.push(message.text);
+      } else if (message.type === "done") {
         finish(message.summary);
         worker.terminate();
         worker = null;

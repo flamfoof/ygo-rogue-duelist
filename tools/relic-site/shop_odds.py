@@ -238,11 +238,16 @@ def card_odds(spec_json: str) -> str:
         if hasattr(S, "removes_backrow")
         else set()
     )
-    step = 1 + rerolls
+    # Live builds before 2026-12-31 add one step per reroll instead of doubling.
+    removal_boost = (
+        S.removal_reroll_weight(rerolls)
+        if hasattr(S, "removal_reroll_weight")
+        else 1 + rerolls
+    )
     common = (
         lambda c: CR.weight(c["id"])
         * poly.get(c["id"], 1.0)
-        * (step if c["id"] in removal and step > 1 else 1)
+        * (removal_boost if c["id"] in removal else 1)
     )
     w_general = {c["id"]: common(c) * general.get(c["id"], 1.0) for c in cards}
     shelf = [c for c in cards if category and S.matches(c, category)]
@@ -297,6 +302,7 @@ def card_odds(spec_json: str) -> str:
             deck_slots=k_deck,
             general_slots=general_slots,
             rerolls=rerolls,
+            removal_boost=removal_boost,
             poly=bool(poly),
         )
     )

@@ -174,7 +174,11 @@
   padding: 6px 14px;
   font-size: clamp(12px, 1.8vw, 16px);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  // The AFK warning takes two lines on a narrow phone.
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  text-align: center;
 }
 #draft-deck-clock.low {
   border-color: #f3a6a6;

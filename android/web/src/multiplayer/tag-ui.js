@@ -213,6 +213,7 @@ import {
   sharedCollection,
   partnerCardMarkup,
   requestCountMarkup,
+  requestsAfterTap,
   PARTNER_STACK,
 } from "./partner-cards.js";
 import { isExtraDeckCard } from "../engine/extra-deck.js";
@@ -304,6 +305,8 @@ const RENDER_FALLBACK_MS = 100;
 const FINALE_ROLL_MS = 1700;
 // A shop cart is sent this long after the last tap, so a burst of taps is one message.
 const CART_DELAY_MS = 250;
+// Wait after a deck edit before the host gets it, so a run of taps is one message.
+const SHARE_DECK_MS = 500;
 // How long the room list request may take.
 const ROOM_LIST_TIMEOUT_MS = 10000;
 const button = (text, action, extra = "") =>
@@ -965,10 +968,11 @@ export class TagUI {
 
     // ★ in the search window keeps this player's cards marked Yes (user, 2026-11-20).
     searchMarks("tag-deck", () => this.view?.run);
-    // The teammate's cards follow this player's own while cards can be traded; `collection` holds both.
+    // The teammate's cards outside their deck follow this player's own while cards can be traded; `collection` holds both.
     const shared = sharedCollection(view, this.partnerRequests),
       collection = shared?.run || run,
       requested = new Set(shared?.requested),
+      offered = (i) => !shared?.inTheirDeck.has(i),
       partnerTile = (i) =>
         deckCardMarkup(
           partnerCardMarkup({
@@ -991,7 +995,7 @@ export class TagUI {
         run: collection,
         info: this.content.artifactInfo,
         searchKey: "tag-deck",
-      }),
+      }).filter(offered),
       inDeck = new Set(run.selected),
       name = (i) => lookup(run.pool[i])?.name || "";
 
@@ -1164,7 +1168,7 @@ export class TagUI {
 
     wireDeckToolbar(this.root, this, {
       searchKey: "tag-deck",
-      cards: () => collection.pool.map(lookup),
+      cards: () => collection.pool.filter((_, i) => offered(i)).map(lookup),
       idPrefix: "tag",
       render: () => this.render(),
     });
@@ -1929,7 +1933,34 @@ export class TagUI {
       throw error;
     }
   }
-  // The deck editor changed the deck: in the shop it is sent when the player returns to the shop, else saved as a local draft.
+  // Sends this player's edited deck to the host. The teammate sees which cards are left outside it (partner-cards.js), and
+  // a trade renumbers the deck the host knows.
+  async shareDeck() {
+    clearTimeout(this.deckTimer);
+    const view = this.view;
+    if (view?.phase === "shop") return this.flushShopDeck();
+    if (
+      view?.phase !== "draft" ||
+      view.trade?.status !== "idle" ||
+      !view.trade.partner ||
+      deckLocked(view) ||
+      !this.localDraft ||
+      JSON.stringify(this.localDraft.selected) === this.hostDeck
+    )
+      return;
+    await this.session.request("deck", [...this.localDraft.selected]);
+  }
+  // The same a moment after the last edit. Nothing is lost when it fails: going back to the shop, starting a trade and the
+  // lock-in all send the deck again.
+  shareDeckSoon() {
+    clearTimeout(this.deckTimer);
+    this.deckTimer = setTimeout(
+      () => this.shareDeck().catch(() => {}),
+      SHARE_DECK_MS,
+    );
+  }
+  // The deck editor changed the deck: it is kept on this device (the shop's edit here, the opponent screen's as a local
+  // draft) and sent to the host a moment later, or at once when this player waits for a trade.
   editDeck(selected) {
     const view = this.view;
     view.run.selected = selected;
@@ -1940,9 +1971,10 @@ export class TagUI {
         selected: [...selected],
         sent: false,
       };
-      if (view.trade?.votes?.[view.seat])
-        this.flushShopDeck().catch((error) => this.error(error));
     } else this.saveDraft();
+    if (view.trade?.votes?.[view.seat])
+      this.shareDeck().catch((error) => this.error(error));
+    else this.shareDeckSoon();
   }
   // A purchase or reroll runs when the second player locks in, so both screens play it from the view.
   async playShopEvent(event, previous) {
@@ -2064,7 +2096,8 @@ export class TagUI {
     }
 
     // Teammate's cards (Nemu on Discord, user 2026-11-20): while both pick, their collection and deck show read-only and a tap
-    // requests a copy. Requests are only a wish list; each player still picks what to send.
+    // requests a copy. Requests are only a wish list; each player still picks what to send. The copies in the teammate's deck
+    // can be looked at, not requested (CaptDarkMatter on Discord, 2026-12-31).
     const partner = !received && trade.partner,
       theirs = partner && this.tradeSide === "theirs",
       partnerSent = trade.sent[1 - view.seat],
@@ -2117,7 +2150,7 @@ export class TagUI {
     // A trade tile: the partner's cards can be requested, this player's own are offered (or inspected once received).
     const tile = ({ id, i }) =>
       theirs
-        ? `<button class="cardbtn ${this.tradeRequests.has(i) ? "selected" : ""}" data-tag="trade-request" data-id="${id}" data-index="${i}" ${partnerSent || waiting ? "disabled" : ""}><img draggable="false" loading="lazy" src="${this.image(id)}"><span>${esc(lookup(id)?.name || id)}</span>${partnerDeck.has(i) ? "<small>In their deck</small>" : ""}${partnerMods.has(i) ? "<small>Modified copy</small>" : ""}${this.tradeRequests.has(i) ? requested : ""}</button>`
+        ? `<button class="cardbtn ${this.tradeRequests.has(i) ? "selected" : ""}" data-tag="${partnerDeck.has(i) ? "inspect" : "trade-request"}" data-id="${id}" data-index="${i}" ${!partnerDeck.has(i) && (partnerSent || waiting) ? "disabled" : ""}><img draggable="false" loading="lazy" src="${this.image(id)}"><span>${esc(lookup(id)?.name || id)}</span>${partnerDeck.has(i) ? "<small>In their deck</small>" : ""}${partnerMods.has(i) ? "<small>Modified copy</small>" : ""}${this.tradeRequests.has(i) ? requested : ""}</button>`
         : `<button class="cardbtn ${!received && this.tradeSelection.has(i) ? "selected" : ""}" data-tag="${received ? "inspect" : "trade-card"}" data-id="${id}" data-index="${i}" ${!received && sent ? "disabled" : ""}><img draggable="false" loading="lazy" src="${this.image(id)}"><span>${esc(lookup(id)?.name || id)}</span>${!received && run.selected.includes(i) ? "<small>In your deck</small>" : ""}${!received && run.card_mods?.[i] ? "<small>Modified copy</small>" : ""}${!received && asked.has(i) ? requested : ""}</button>`;
 
     const controls = received
@@ -2359,7 +2392,7 @@ export class TagUI {
         const value = { id: trade.id };
         if (action === "trade-vote") {
           value.ready = !trade.votes[this.view.seat];
-          if (value.ready) await this.flushShopDeck();
+          if (value.ready) await this.shareDeck();
         }
         if (action === "trade-send") value.cards = [...this.tradeSelection];
         await this.session.request(action, value);
@@ -3360,9 +3393,11 @@ export class TagUI {
     const view = this.view,
       shared = view && sharedCollection(view, this.partnerRequests);
     if (!shared || view.paused || !this.session?.connected) return;
-    const tap = steadyTap(shared.run, tapIntent(el, "index")),
-      { selected } = applyTaps(shared.run, shared.requested, [tap]),
-      cards = selected.map((index) => index - shared.run.partner_from);
+    const cards = requestsAfterTap(
+      shared,
+      steadyTap(shared.run, tapIntent(el, "index")),
+    );
+    if (!cards) return this.renderSoon();
     this.partnerRequests = cards;
     playUISound("deck-select");
     this.renderSoon();
@@ -3440,6 +3475,7 @@ export class TagUI {
       this.status = "";
 
     view = structuredClone(view);
+    this.hostDeck = JSON.stringify(view.run?.selected); // before this device's own edits go over it
     // Absolute Random in Tag (2026-11-16): open this player's free Random Packs once, then clear them on the host.
     const free = view.run?.free_packs;
     if (
@@ -3489,6 +3525,9 @@ export class TagUI {
           view.run.opponent = view.run.routes.includes(this.localDraft.opponent)
             ? this.localDraft.opponent
             : null;
+        // Edits the host doesn't have yet: made in the shop, before a reload, or while the connection was gone.
+        if (JSON.stringify(this.localDraft.selected) !== this.hostDeck)
+          this.shareDeckSoon();
       }
     } else if (this.draftKey) {
       localStorage.removeItem(this.draftKey);
@@ -3773,6 +3812,7 @@ export class TagUI {
     this.quick?.cancel();
     setChatPlace(null);
     clearTimeout(this.cartTimer);
+    clearTimeout(this.deckTimer);
     cancelCharacterEntrance();
     this.closeStartingPacks?.();
     this.closeStartingPacks = null;

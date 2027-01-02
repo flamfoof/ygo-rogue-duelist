@@ -6,6 +6,6 @@ New payloads go to R2; small searchable metadata stays in Durable Objects. Exist
 
 Content-hash IDs stay unchanged, and per-bucket serialization prevents concurrent duplicate requests from both writing. A failed metadata write may leave an orphan object; a retry safely overwrites that same key. Listings and admin authentication keep the existing API contract. This does not eliminate the metadata writes or lift an already-exhausted Durable Object quota.
 
-## Old replays
+## Copied replays
 
-Replays older than 30 days are deleted only by hand, after `tools/replay_archive.mjs` has copied them to a folder on the maintainer's PC: run `copy <folder>`, `upload <folder>` (to a private GitHub repository, as releases) and, to free the PC, `trim <folder>`; then `delete <folder>` to count them and `delete <folder> --yes` to delete them. Flagged replays and replays the tool has not copied always stay. The Worker itself refuses to delete anything younger than `KEEP_DAYS`.
+`tools/replay_archive.mjs clean <folder>` copies the new replays, uploads the copies and then deletes them here; a failed step ends it before the deletion. A Windows task on the maintainer's PC runs it every week and `clean.log` in the folder records each run. By hand, replays are deleted after `tools/replay_archive.mjs` has copied them to a folder on the maintainer's PC: run `copy <folder>`, `upload <folder>` (to a private GitHub repository, as releases) and, to free the PC, `trim <folder>`; then `delete <folder>` to count them and `delete <folder> --yes` to delete them. Flagged replays and replays the tool has not copied always stay. The Worker itself refuses to delete a flagged replay.

@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "cpu-sample",
+  "name": "CPU Sample",
+  "version": "1.0.0",
+  "author": "YGO Rogue Duelist",
+  "description": "A mod's own CPU: it always attacks when it can, destroys the strongest monster it may choose, and leaves everything else to the game's CPU."
+}

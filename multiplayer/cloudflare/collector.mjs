@@ -13,6 +13,12 @@
 // 'collector:<players|rooms>:<id>:<n>' text chunks of 30,000 characters, '...:meta' {count}, 'collector:timing:<code>' (clock fields kept apart
 // because they change often), 'draftprune:budget'. Writes are saved only when the text changed, to spare the daily row allowance.
 import {
+  RANKED_KEY,
+  countMatch,
+  rankedReport,
+  rankedStats,
+} from "./ranked-stats.mjs";
+import {
   draftPool,
   draftOffer,
   openBooster,
@@ -215,9 +221,27 @@ const gameVersion = (body) =>
 // 2026-11-26), 6 = also "Starter relics" rooms (room.starterRelics, 2026-12-01), 7 = also tournament rules (deckTime,
 // turnLimit, allowance, timeoutDuel; collector-rules.js tournamentRules, 2026-12-19), 8 = leaving before the first duel
 // frees the seat in the lobby and keeps it for the reconnect time in the first draft (room.rejoin, 2026-12-22). Older
-// clients send none. 9 = also advanced settings (wins, relicOffer, packOffer, boosters, pickTime, lp, noFusions, relicRounds;
+// clients send none. 10 to 12 = the modes for three and four players (draft-ui.js). 13 = also reports deck changes for the AFK check
+// (IDLE_RULES, 2027-01-01). 9 = also advanced settings (wins, relicOffer, packOffer, boosters, pickTime, lp, noFusions, relicRounds;
 // collector-rules.js advancedRules, 2026-12-23).
 const draftProtocol = (body) => (Number.isInteger(body.draft) ? body.draft : 0);
+// The rules of every Draft Quick Match room. allowance: a player who drops has 3 minutes to come back instead of 5 (user,
+// 2026-12-29). pickTime, deckTime (user, 2027-01-01): 2 minutes for each relic and pack pick, 10 minutes for each
+// deck-building phase. timeoutDuel (same day): running out of turn time loses that duel only, unless that player did not
+// finish the deck in time either (room.lateDecks): then they are away and lose the match. Hosted rooms keep the host's own
+// settings.
+const QUICK_RULES = Object.freeze({
+  allowance: QUICK_ALLOWANCE,
+  pickTime: 120000,
+  deckTime: 600000,
+  timeoutDuel: true,
+});
+// AFK check (user, 2027-01-01): a Quick Match player who changes no card for idleTime while building a deck, without being
+// ready, loses the match (idleTimeUp). Only for draft protocol 13 clients, which report their changes (op "edit").
+// IDLE_GRACE: a change reported in the last second still arrives in time.
+const IDLE_RULES = Object.freeze({ idleTime: 300000 });
+const IDLE_GRACE = 10000;
+const IDLE_REASON = "AFK while building the deck";
 // Leaving before the first duel (user, 2026-12-22: "a leaving player should have 5 minutes to reconnect before the room
 // closes"; "if this happens before the draft ... it should just make his spot vacant again"). Rooms hosted by protocol 8
 // clients carry room.rejoin. In the lobby, a player other than the host who leaves, or whose hub reconnect time runs
@@ -410,8 +434,11 @@ export class CollectorRegistry {
         this.alarmAt = await this.ctx.storage.getAlarm();
       this.pruneBudget = (ctx.storage.get &&
         (await ctx.storage.get(PRUNE_KEY))) || { day: "", rows: 0 };
+      await this.loadTotals();
     });
   }
+  // DraftRegistry reads its ranked totals here.
+  async loadTotals() {}
   // Draft cleanup (2026-11-13): rooms and players were never deleted, and every wake lists all of them, so DraftRegistry
   // alone read ~4.4M of the 5M daily rows_read. Finished rooms go 2 h after their last activity (stuck ones after 48 h);
   // a Draft player (one per draft, dropped by the client afterwards) goes once it has no room and is a day old. Deleting a
@@ -553,6 +580,14 @@ export class CollectorRegistry {
         .filter((r) => r.phase === "drafting" && r.draftUntil && !r.left)
         .map((r) => r.draftUntil + DECK_TIME_GRACE),
       ...open.filter((r) => r.left).flatMap((r) => Object.values(r.left)),
+      // AFK check: wake when the first player who is not ready has changed nothing for too long (idleTimeUp).
+      ...open
+        .filter((r) => r.phase === "drafting" && r.editedAt && !r.left)
+        .flatMap((r) =>
+          r.editedAt
+            .filter((_, seat) => !r.ready?.[seat])
+            .map((at) => at + r.idleTime + IDLE_GRACE),
+        ),
       // Pick timer (advanced setting pickTime): wake when the pick's grace ends (DraftRegistry pickTimeUp).
       ...open
         .filter((r) => r.pickUntil)
@@ -712,6 +747,7 @@ export class CollectorRegistry {
       if (
         this.draftMode &&
         (this.leftTimeUp(room, now) ||
+          this.idleTimeUp(room, now) ||
           this.deckTimeUp(room, now) ||
           this.pickTimeUp(room, now) ||
           this.shopTimeUp(room, now)) &&
@@ -963,7 +999,11 @@ export class CollectorRegistry {
       report.seat >= 0 &&
       report.seat < roomSize(room)
     ) {
-      if (this.draftMode && room.timeoutDuel) {
+      if (
+        this.draftMode &&
+        room.timeoutDuel &&
+        !room.lateDecks?.includes(report.seat)
+      ) {
         if (room.phase === "duel" && report.game === room.game) {
           room.turn = report.turns;
           this.finishDuel(
@@ -1063,6 +1103,12 @@ export class CollectorRegistry {
               };
             });
         return this.reply({ rooms });
+      }
+      // The Draft tab of the Stats screen: ranked totals for everyone, without the ratings that look cheated.
+      if (op === "ranked" && this.draftMode) {
+        const { rating, ...totals } = rankedReport(this.ranked);
+        const { highest, average } = rating;
+        return this.reply({ ...totals, rating: { highest, average } });
       }
       if (op === "watch")
         return this.reply(
@@ -1371,11 +1417,14 @@ export class CollectorRegistry {
               draftProtocol(v) >= 9
                 ? advancedRules(v, roomSize(v))
                 : {}),
-              // Quick Match (user, 2026-12-29): a player who drops has 3 minutes to come back instead of 5.
+              // Quick Match: its own reconnect time and draft timers (QUICK_RULES).
               // Only Quick Match rooms count for the Draft rating (draft-rating.js; user, 2026-12-30).
               ...(this.draftMode && v.quick === true ? { quick: true } : {}),
               ...(this.draftMode && v.quick === true && draftProtocol(v) >= 9
-                ? { allowance: QUICK_ALLOWANCE }
+                ? QUICK_RULES
+                : {}),
+              ...(this.draftMode && v.quick === true && draftProtocol(v) >= 13
+                ? IDLE_RULES
                 : {}),
               ...(this.draftMode && v.net === 3 && draftProtocol(v) >= 8
                 ? { rejoin: true }
@@ -1459,6 +1508,10 @@ export class CollectorRegistry {
             if (hasAdvancedRules(room) && draftProtocol(v) < 9)
               throw Error(
                 "This room uses advanced settings. Update or refresh the game to join it.",
+              );
+            if (room.idleTime && draftProtocol(v) < 10)
+              throw Error(
+                "This room checks for AFK players. Update or refresh the game to join it.",
               );
             room.players.push(p.id);
             p.room = room.code;
@@ -1567,11 +1620,26 @@ export class CollectorRegistry {
               room.ready = Array(4).fill(false);
             }
           }
+          // The player changed a card of the deck they are building (deck-activity.js), for the AFK check.
+          if (
+            this.draftMode &&
+            op === "edit" &&
+            room.phase === "drafting" &&
+            room.editedAt
+          )
+            room.editedAt[seat] = Date.now();
           if (this.draftMode && op === "ready" && room.phase === "drafting") {
             const errors = this.deckErrors(p.deck, p, room);
             if (errors.length) throw Error(errors.join(" "));
             const n = roomSize(room);
             room.ready ??= Array(n).fill(false);
+            // At 0:00 the game readies its player by itself (draft-ui.js autoReady), so a ready after the deadline is late.
+            if (
+              !room.ready[seat] &&
+              room.draftUntil &&
+              Date.now() >= room.draftUntil
+            )
+              this.markLate(room, seat);
             room.ready[seat] = true;
             if (
               room.players.length === n &&
@@ -1905,6 +1973,24 @@ export class DraftRegistry extends CollectorRegistry {
     this.draftMode = true;
     this.validate = validateDraftDeck;
   }
+  async loadTotals() {
+    this.ranked = rankedStats(await this.ctx.storage.get?.(RANKED_KEY));
+  }
+  async persist() {
+    await super.persist();
+    if (!this.rankedChanged) return;
+    this.rankedChanged = false;
+    await this.ctx.storage.put(RANKED_KEY, this.ranked);
+  }
+  // Ranked totals (ranked-stats.mjs): a Quick Match, the first time it is decided. Duels played on after that change no
+  // rating (android/web/src/draft/draft-rating.js).
+  countRanked(room) {
+    if (!room.quick || room.players.length !== 2 || room.rankedMatch) return;
+    const players = room.players.map((id) => this.data.players[id]);
+    countMatch(this.ranked, players, room.winner);
+    room.rankedMatch = true;
+    this.rankedChanged = true;
+  }
   // Random Pack cards are checked against the seat's booster blocks (collector-rules.js randomAllowance).
   deckErrors(deck, player, room) {
     const seat = room ? room.players.indexOf(player.id) : -1;
@@ -2186,11 +2272,36 @@ export class DraftRegistry extends CollectorRegistry {
   // Deck-building time (tournament rule deckTime, 2026-12-19). Each deck-building phase ends at room.draftUntil. At 0:00
   // the client readies itself with its deck, filled up from its pool if it is short (draft-ui.js). DECK_TIME_GRACE later
   // the Worker does the same for anyone still not ready (a closed tab, a frozen client): the saved deck, filled from the
-  // pool (autoDraftDeck). A deck that still is not legal then loses the match for that player's team.
+  // pool (autoDraftDeck). The duel always starts (user, 2027-01-01), with a smaller deck if the pool has no more legal cards.
   deckClock(room, now = Date.now()) {
+    delete room.lateDecks;
     if (room.deckTime && room.phase === "drafting")
       room.draftUntil = now + room.deckTime;
     else delete room.draftUntil;
+    if (room.idleTime && room.phase === "drafting")
+      room.editedAt = Array(roomSize(room)).fill(now);
+    else delete room.editedAt;
+  }
+  // AFK check (IDLE_RULES). When everyone still building is AFK on both teams, nobody wins.
+  idleTimeUp(room, now = Date.now()) {
+    if (room.phase !== "drafting" || !room.editedAt || room.left) return false;
+    const teams = new Set(
+      room.editedAt.flatMap((at, seat) =>
+        !room.ready?.[seat] && now >= at + room.idleTime + IDLE_GRACE
+          ? [teamOf(room, seat)]
+          : [],
+      ),
+    );
+    if (!teams.size) return false;
+    if (teams.size > 1) {
+      this.expireBoth(room, now);
+      room.reason = IDLE_REASON;
+    } else this.finish(room, [...teams][0], IDLE_REASON);
+    return true;
+  }
+  // Quick Match: the seats whose deck was finished by the timer before this duel (QUICK_RULES timeoutDuel).
+  markLate(room, seat) {
+    if (room.quick) (room.lateDecks ??= []).push(seat);
   }
   deckTimeUp(room, now = Date.now()) {
     if (
@@ -2259,8 +2370,14 @@ export class DraftRegistry extends CollectorRegistry {
         room.loop ? room.minDeck : 40,
         randomAllowance(seat, (p.randomBoosters || []).length),
       );
-    if (this.deckErrors(deck, p, room).length) return false;
+    // Elsewhere a pool too small for a legal deck plays with a smaller one.
+    if (
+      (room.onslaught || room.rotating) &&
+      this.deckErrors(deck, p, room).length
+    )
+      return false;
     p.deck = deck;
+    this.markLate(room, seat);
     room.ready[seat] = true;
     return true;
   }
@@ -2372,6 +2489,7 @@ export class DraftRegistry extends CollectorRegistry {
       room.votes = {};
       this.teamWin(room, winner);
       this.record(room);
+      this.countRanked(room);
     } else this.startPicking(room, winner);
   }
   // A duel of a Rotating 1v1 cycle ended (winner 0 or 1 = that player of the pair, 2 = draw). The match is won, or the
@@ -2737,6 +2855,8 @@ export class DraftRegistry extends CollectorRegistry {
       room.claimed = true;
       this.teamWin(room, room.winner);
       this.record(room);
+      // Leaving loses the match, unless no duel was started yet.
+      if (room.game > 0) this.countRanked(room);
       return;
     }
     room.phase = "complete";
@@ -2780,10 +2900,12 @@ export class DraftRegistry extends CollectorRegistry {
       }),
     };
   }
-  // Runs one room tool action ({code, action}) on a Draft room; answers the room's adminInfo.
+  // Runs one room tool action ({code, action}) on a Draft room; answers the room's adminInfo. {ranked: true} answers the
+  // ranked totals instead (ranked-stats.mjs).
   async admin(request) {
-    const { code, action } = await request.json(),
+    const { code, action, ranked } = await request.json(),
       room = this.data.rooms[code];
+    if (ranked) return this.reply(rankedReport(this.ranked));
     if (!room || room.phase === "complete")
       return this.reply({ error: "No Draft room with that code." }, 404);
     if (action.kind === "info") return this.reply(this.adminInfo(room));

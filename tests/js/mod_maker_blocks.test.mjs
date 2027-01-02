@@ -17,6 +17,7 @@ const TYPES = {
   s_cont: ["Spell Card", "Continuous"],
   s_quick: ["Spell Card", "Quick-Play"],
   s_field: ["Spell Card", "Field"],
+  s_equip: ["Spell Card", "Equip"],
   t_normal: ["Trap Card", "Normal"],
   t_cont: ["Trap Card", "Continuous"],
 };

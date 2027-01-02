@@ -270,8 +270,8 @@ def weight(key: str, run: Run):
 
 # Offer weights (user, 2026-11-13). Every relic offer (shop, Relic Picker, cursed and choice offers) goes through offer_weights:
 # - weight(): family relics by their matching Deck cards, and RARITY, the relics that appear less often by design.
-# - The Deck: since 2026-11-14 its themes no longer multiply weights; each theme gets a chance per stock or offer instead
-#   (relic_affinity.theme_chances, themed_picks below). A relic whose cards are missing from the Deck still counts DEAD_RELIC.
+# - The Deck: each of its themes multiplies its relics' weight just enough to reach the theme's chance per stock or offer
+#   (relic_affinity.theme_chances, theme_boosts below). A relic whose cards are missing from the Deck still counts DEAD_RELIC.
 # - In the shop, the category picked after the Duel (x5, capped at BOOST_CAP) and the hidden loadout lists (x2).
 # - Plain relics (Merchant Urn, Demonic Sword...) count 1.
 # - Shop only: a relic offered and not bought counts SKIPPED for the next SKIP_VISITS stocks, and in the first
@@ -714,8 +714,7 @@ def _offer_weights_one(
     tiers = favor_tiers(favored)
     for key in options:
         rule, matches = detail[key]
-        # The Deck's themes act through theme chances (relic_affinity.theme_chances, themed_picks), not by multiplying weights,
-        # so the per-roll chances the user set are not exceeded (user, 2026-11-14).
+        # The Deck's themes are added per offer (theme_boosts): their multiplier depends on how many slots the offer has.
         if key in SHOP_RELICS:
             boost[key] = 1.0
             continue
@@ -765,7 +764,7 @@ def _offer_weights_one(
             and not (key in givers and boost[key] > 1)
         ):
             base *= FUSION_PIECE_BOOST
-        # Without deck multipliers there is nothing for plain relics to keep up with: they count 1 (theme chances, 2026-11-14).
+        # Without deck multipliers there is nothing for plain relics to keep up with here: they count 1.
         out[key] = (base, boost[key] if key in givers else 1.0, key in givers)
     return out
 
@@ -798,11 +797,10 @@ def team_theme_chances(run: Run):
 
 
 # A relic in two or more Deck themes (Sword and Shield: walls and high DEF; Ritual Dagger: the Ritual tag and the Ritual card
-# list) used to roll in each of them. Since 2026-12-19 (user, weight cleanup after GNiko on Discord) it belongs to the theme
-# with the highest chance for this Deck (ties: the more specific theme, the order themed_picks rolls in); the themes
-# themselves stay apart (relic-categories-overlap rule: never merge themes).
+# list) belongs to the theme with the highest chance for this Deck (user, 2026-12-19; ties: the more specific theme), so its
+# weight is raised once. The themes themselves stay apart (relic-categories-overlap rule: never merge themes).
 def theme_owners(order):
-    """{relic key: the theme id that may offer it} for themed_picks' sorted (theme id, chance tuple) list."""
+    """{relic key: the theme id that weighs it} for a (theme id, chance tuple) list, the most specific themes first."""
     owner, best = {}, {}
     for gid, (p, members, x, rank) in order:
         for k in members:
@@ -811,84 +809,117 @@ def theme_owners(order):
     return owner
 
 
-def themed_picks(remaining, count: int, run: Run, rng: Rng, w, favored=()):
-    """Theme chances (relic_affinity.theme_chances): each group the Deck fits rolls its chance that one of its relics is
-    offered; the chance a stock already gives a group without help is taken off, so the total stays on target. A group sharing
-    a strong relic with the shop category picked after the Duel goes up to THEME_CATEGORY, one sharing a medium relic to
-    THEME_CATEGORY_MEDIUM; light relics lift nothing (user, 2026-12-07). Picks are removed from `remaining`.
-    """
-    import relic_affinity as ra
-
-    chances = team_theme_chances(run)
-    tiers = favor_tiers(favored)
-    lifts = {"strong": ra.THEME_CATEGORY, "medium": ra.THEME_CATEGORY_MEDIUM}
-    picks = []
-    total = len(remaining)
-    wanted = min(count, total)
-    order = sorted(
-        chances.items(), key=lambda item: (item[1][3], -item[1][0], str(item[0]))
-    )
-    owner = theme_owners(order)
-    # Most specific themes roll first (archetypes, then gambling/burn-style themes, then Levels, then Attributes and Types).
-    for gid, (chance, members, strength, rank) in order:
-        if len(picks) >= wanted:
-            break
-        # A relic in several themes rolls only in the one the Deck fits best (user, 2026-12-19, weight cleanup).
-        members = [k for k in members if owner[k] == gid]
-        candidates = [k for k in members if k in remaining]
-        if not candidates:
-            continue
-        if tiers:
-            lift = max(
-                (lifts.get(tiers[k], 0.0) for k in members if k in tiers), default=0.0
-            )
-            if lift:
-                chance = max(chance, lift * min(1.0, strength))
-        # How often the stock offers the theme unaided, from the real weights (rarity, hold-backs, the category).
-        share = sum(w[k][0] * w[k][1] for k in candidates) / max(
-            1e-9, sum(w[k][0] * w[k][1] for k in remaining)
-        )
-        # Counted at 60%: other themes' picks and the random slots make the stock offer it a little less often than this.
-        natural = 0.6 * (1 - (1 - min(1.0, share)) ** (wanted - len(picks)))
-        extra_chance = (chance - natural) / (1 - natural) if natural < 1 else 0.0
-        if extra_chance > 0 and rng.random() < extra_chance:
-            pick = rng.choices(
-                candidates, weights=[max(1e-9, w[k][0]) for k in candidates], k=1
-            )[0]
-            picks.append(pick)
-            remaining.remove(pick)
-    return picks
-
-
-def _place(picks, result, rng: Rng):
-    """Insert the theme picks at random positions in result, so they are not always first."""
-    for key in picks:
-        result.insert(rng.randrange(len(result) + 1), key)
-    return result
-
-
-def sample(options, count: int, run: Run, rng: Rng, favored=(), favor=1):
-    """Pick `count` different relic keys from options by weight (theme picks first), for any non-shop offer."""
-    remaining = list(options)
-    result = []
-    relic_weights = offer_weights(remaining, run, favored, favor)
-    picks = themed_picks(remaining, count, run, rng, relic_weights, favored)
-    for _ in range(min(count - len(picks), len(remaining))):
-        key = rng.choices(
-            remaining,
-            weights=[relic_weights[k][0] * relic_weights[k][1] for k in remaining],
-            k=1,
-        )[0]
-        result.append(key)
-        remaining.remove(key)
-    return _place(picks, result, rng)
-
-
 # Shop relic slots (Thronior, Discord 2026-11-10): the first two use the full weighting; every further slot is random, so relics
 # with no weight modifier stop becoming rare by accident. In the random slots a relic the weighting boosts this visit counts a
 # little less than an ordinary relic; rarity, hold-backs, missing cards and the shop modifiers still apply.
 WEIGHTED_SHOP_SLOTS = 2
 RANDOM_SLOT_BOOSTED = 0.8
+# Themes lifted by the picked shop category are weighed on top of every relic_affinity.THEME_RANK.
+PICKED_RANK = -1
+MAX_THEME_CHANCE = 0.99  # no finite weight makes an offer certain (a mod may ask for 1)
+
+
+def _slot_weight(offer):
+    """A relic's weight in a weighted slot, before the Deck's themes."""
+    base, boost, _ = offer
+    return base * boost
+
+
+def _random_slot_weight(offer):
+    """A relic's weight in a random slot: its base, a boost only as x RANDOM_SLOT_BOOSTED."""
+    base, boost, giver = offer
+    if not giver:
+        return base
+    return base * (RANDOM_SLOT_BOOSTED if boost > 1 else min(1.0, boost))
+
+
+def _theme_multiplier(chance, group, rest, weighted_slots, random_miss):
+    """The multiplier (1 or more) for a theme's relics, weighing `group` together against `rest`, that makes `weighted_slots`
+    slots offer one of them with `chance`. `random_miss` is the chance that the random slots hold none of them.
+    """
+    if group <= 0 or rest <= 0 or random_miss <= 0:
+        return 1.0
+    miss = min(1.0, (1 - min(MAX_THEME_CHANCE, chance)) / random_miss)
+    slot_miss = miss ** (1 / weighted_slots)
+    return max(1.0, (1 / slot_miss - 1) * rest / group)
+
+
+def theme_boosts(
+    run: Run,
+    weights,
+    weighted_slots: int,
+    random_slots=0,
+    favored=(),
+    slot_weight=_slot_weight,
+):
+    """{relic key: multiplier} for the Deck's themes (relic_affinity.theme_chances), on top of `weights` (offer_weights).
+
+    Themes are weighed rank by rank, the broadest first (THEME_RANK). Each gets the multiplier that reaches its chance against
+    the broader themes' raised weights, as if it were the only theme of its rank (user, 2026-12-31); themes of one rank then
+    share the slots. A theme sharing a strong relic with the shop category picked after the Duel aims for THEME_CATEGORY, one
+    sharing a medium relic for THEME_CATEGORY_MEDIUM; light relics lift nothing.
+    """
+    import relic_affinity as ra
+
+    if not weights:
+        return {}
+    tiers = favor_tiers(favored)
+    lifts = {"strong": ra.THEME_CATEGORY, "medium": ra.THEME_CATEGORY_MEDIUM}
+    order = sorted(
+        team_theme_chances(run).items(),
+        key=lambda item: (item[1][3], -item[1][0], str(item[0])),
+    )
+    owner = theme_owners(order)
+    themes = []
+    for gid, (chance, members, strength, rank) in order:
+        members = [k for k in members if owner[k] == gid]
+        lift = max((lifts.get(tiers.get(k), 0.0) for k in members), default=0.0)
+        lift *= min(1.0, strength)
+        if lift > chance:
+            chance, rank = lift, PICKED_RANK
+        themes.append((rank, chance, [k for k in members if k in weights]))
+    themes.sort(key=lambda theme: -theme[0])
+    total = sum(slot_weight(offer) for offer in weights.values())
+    random_total = sum(_random_slot_weight(offer) for offer in weights.values())
+    out = {}
+    # The weight the current rank has added; the next rank counts it in `total`.
+    raised = 0.0
+    current_rank = None
+    for rank, chance, offered in themes:
+        if rank != current_rank:
+            total, raised, current_rank = total + raised, 0.0, rank
+        group = sum(slot_weight(weights[k]) for k in offered)
+        random_group = sum(_random_slot_weight(weights[k]) for k in offered)
+        random_share = random_group / random_total if random_total > 0 else 0.0
+        multiplier = _theme_multiplier(
+            chance,
+            group,
+            total - group,
+            weighted_slots,
+            (1 - random_share) ** random_slots,
+        )
+        out.update(dict.fromkeys(offered, multiplier))
+        raised += (multiplier - 1) * group
+    return out
+
+
+def _draw(slots, rng: Rng):
+    """One relic key per {key: weight} map in `slots`, never the same relic twice."""
+    result = []
+    for weights in slots:
+        left = {k: w for k, w in weights.items() if k not in result}
+        if not left:
+            break
+        result.append(rng.choices(list(left), weights=list(left.values()), k=1)[0])
+    return result
+
+
+def sample(options, count: int, run: Run, rng: Rng, favored=(), favor=1):
+    """Pick `count` different relic keys from options by weight, for any non-shop offer: every slot is a weighted one."""
+    weights = offer_weights(options, run, favored, favor)
+    boosts = theme_boosts(run, weights, min(count, len(weights)), 0, favored)
+    weighted = {k: _slot_weight(w) * boosts.get(k, 1.0) for k, w in weights.items()}
+    return _draw([weighted] * count, rng)
 
 
 # `weighted_taken` counts weighted slots already filled outside this call: the beaten opponent's guaranteed relic
@@ -905,27 +936,21 @@ def shop_sample(
     weighted_taken=0,
 ):
     """Pick the shop's relic stock: like sample(), but only the first WEIGHTED_SHOP_SLOTS slots use the full weights."""
-    remaining = list(options)
-    result = []
-    relic_weights = offer_weights(remaining, run, favored, favor, prices, shop=True)
-    picks = themed_picks(remaining, count, run, rng, relic_weights, favored)
-
-    def random_slot(k):
-        base, boost, giver = relic_weights[k]
-        return base * (
-            1.0 if not giver else RANDOM_SLOT_BOOSTED if boost > 1 else min(1.0, boost)
-        )
-
-    for slot in range(len(picks), len(picks) + min(count - len(picks), len(remaining))):
-        weights = (
-            [relic_weights[k][0] * relic_weights[k][1] for k in remaining]
-            if slot + weighted_taken < WEIGHTED_SHOP_SLOTS
-            else [random_slot(k) for k in remaining]
-        )
-        key = rng.choices(remaining, weights=weights, k=1)[0]
-        result.append(key)
-        remaining.remove(key)
-    return _place(picks, result, rng)
+    weights = offer_weights(options, run, favored, favor, prices, shop=True)
+    count = min(count, len(weights))
+    if count < 1:
+        return []
+    weighted_slots = max(0, min(count, WEIGHTED_SHOP_SLOTS - weighted_taken))
+    # In Tag the two guaranteed relics take both weighted slots. The Deck's themes then act in the first random slot, so
+    # they are never left out of a stock.
+    theme_slots = max(1, weighted_slots)
+    slot_weight = _slot_weight if weighted_slots else _random_slot_weight
+    boosts = theme_boosts(
+        run, weights, theme_slots, count - theme_slots, favored, slot_weight
+    )
+    themed = {k: slot_weight(w) * boosts.get(k, 1.0) for k, w in weights.items()}
+    plain = {k: _random_slot_weight(w) for k, w in weights.items()}
+    return _draw([themed] * theme_slots + [plain] * (count - theme_slots), rng)
 
 
 def note_skipped(run: Run, previous_stock) -> None:

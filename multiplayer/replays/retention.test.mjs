@@ -1,4 +1,4 @@
-// Old replays are deleted only once tools/replay_archive.mjs has copied them (user, 2026-12-29): the Worker's paged export
+// Replays are deleted only once tools/replay_archive.mjs has copied them (user, 2026-12-31: of any age): the Worker's paged export
 // and delete route, and the tool run against them.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import {
+  cleanArchive,
   copyBucket,
   deleteBucket,
   indexPage,
@@ -16,7 +17,7 @@ import {
   trimArchive,
   uploadArchive,
 } from "../../tools/replay_archive.mjs";
-import worker, { KEEP_DAYS, ReplayBucket, frame } from "./worker.mjs";
+import worker, { ReplayBucket, frame } from "./worker.mjs";
 
 const DAY = 86400000,
   TOKEN = "test-token",
@@ -84,14 +85,13 @@ async function withFolder(run) {
   }
 }
 
-test("copies every replay in pages, then deletes only the old unflagged ones", () =>
+test("copies every replay in pages, then deletes all but the flagged ones", () =>
   withFolder(async (folder) => {
     const { rows, server } = setUp(),
-      young = addReplay(rows, KEEP_DAYS - 1),
       flagged = addReplay(rows, 90, { flagged: true, report: { at: 1 } }),
       flaggedBeforeTheMark = addReplay(rows, 90, { report: { at: 1 } });
-    for (let i = 0; i < 1100; i++) addReplay(rows, 40);
-    assert.equal(await copyBucket(server, folder, BUCKET), 1103);
+    for (let i = 0; i < 1100; i++) addReplay(rows, i % 40);
+    assert.equal(await copyBucket(server, folder, BUCKET), 1102);
     const state = JSON.parse(
       await readFile(path.join(folder, BUCKET, "state.json"), "utf8"),
     );
@@ -102,12 +102,12 @@ test("copies every replay in pages, then deletes only the old unflagged ones", (
       gunzipSync(Buffer.from(rows.get(first.id).bytes)).toString("utf8"),
     );
     assert.equal(await deleteBucket(server, folder, BUCKET), 1100);
-    assert.equal(rows.size, 1103, "without --yes nothing is deleted");
+    assert.equal(rows.size, 1102, "without --yes nothing is deleted");
     const confirmed = { confirmed: true };
     assert.equal(await deleteBucket(server, folder, BUCKET, confirmed), 1100);
     assert.deepEqual(
       [...rows.keys()].sort(),
-      [young, flagged, flaggedBeforeTheMark].sort(),
+      [flagged, flaggedBeforeTheMark].sort(),
     );
     assert.equal(await deleteBucket(server, folder, BUCKET, confirmed), 0);
   }));
@@ -121,8 +121,7 @@ test("a replay that arrives after the copy is never deleted, and the next copy b
     await deleteBucket(server, folder, BUCKET, { confirmed: true });
     assert.deepEqual([...rows.keys()], [late]);
     assert.equal(await copyBucket(server, folder, BUCKET), 1);
-    const later = () => Date.now() + (KEEP_DAYS + 1) * DAY;
-    assert.equal(await deleteBucket(server, folder, BUCKET, { now: later }), 1);
+    assert.equal(await deleteBucket(server, folder, BUCKET), 1);
   }));
 
 test("a damaged copy deletes nothing", () =>
@@ -185,9 +184,30 @@ test("copies go to a private GitHub repository, are checked, and may then leave 
     assert.equal(await deleteBucket(server, folder, BUCKET, confirmed), 1);
   }));
 
-test("the delete route needs the maintainer's token and ids of its bucket, and refuses young replays", async () => {
+test("the weekly clean-up copies, uploads and deletes; a failed copy or upload deletes nothing", () =>
+  withFolder(async (folder) => {
+    const { rows, server } = setUp(),
+      oneBucket = (work) => work(BUCKET),
+      clean = (gh, using = server) =>
+        cleanArchive(using, folder, gh, oneBucket),
+      broken = { ...server, page: () => Promise.reject(Error("offline")) };
+    addReplay(rows, 0);
+    const flagged = addReplay(rows, 0, { flagged: true });
+    await assert.rejects(clean(fakeGitHub(), broken), /offline/);
+    await assert.rejects(clean(fakeGitHub({ damaged: true })), /arrive whole/);
+    await assert.rejects(clean(fakeGitHub({ isPrivate: false })), /private/);
+    assert.equal(rows.size, 2);
+    const result = await clean(fakeGitHub());
+    assert.equal(result.deleted, 1);
+    assert.deepEqual([...rows.keys()], [flagged]);
+    addReplay(rows, 0);
+    assert.equal((await clean(fakeGitHub())).deleted, 1);
+    assert.deepEqual([...rows.keys()], [flagged]);
+  }));
+
+test("the delete route needs the maintainer's token and ids of its bucket, and keeps flagged replays", async () => {
   const { rows, call } = setUp(),
-    young = addReplay(rows, 1),
+    flagged = addReplay(rows, 1, { flagged: true }),
     route = "https://replays.test/v1/replays/delete?bucket=",
     ask = (bucket, ids, token = TOKEN) =>
       call(route + bucket, {
@@ -195,10 +215,10 @@ test("the delete route needs the maintainer's token and ids of its bucket, and r
         headers: { Authorization: "Bearer " + token },
         body: JSON.stringify({ ids }),
       });
-  assert.equal((await ask(BUCKET, [young], "wrong")).ok, false);
-  assert.equal((await ask("cd", [young])).status, 400);
+  assert.equal((await ask(BUCKET, [flagged], "wrong")).ok, false);
+  assert.equal((await ask("cd", [flagged])).status, 400);
   assert.equal((await ask(BUCKET, ["flags"])).status, 400);
-  assert.deepEqual(await (await ask(BUCKET, [young])).json(), {
+  assert.deepEqual(await (await ask(BUCKET, [flagged])).json(), {
     deleted: 0,
     kept: 1,
   });

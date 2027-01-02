@@ -2,6 +2,8 @@
 // the mod's deck against a game deck, headless. The same duel loop as the deck balance sim (tools/deck-sim
 // sim_shared.mjs playGame, Watch CPU Duel's setup): 8,000 LP, five-card hands, a seeded CPU shuffle, each seat answered by
 // the CPU (engine.auto). No DOM here: the worker (mod-deck-test-worker.js) and Node tests run it.
+import { cpuAnswer } from "./mod-cpu-code.js";
+
 // Lua run at duel start: SHADOW_RUN_RNG 2 and the anti-streak hook (if the engine has it), so test duels use neutral
 // settings instead of any run's relics.
 export const NEUTRAL_PASSIVES =
@@ -47,7 +49,11 @@ export function playDeckGame(
   other,
   seed,
   testedSeat,
-  { maxTurns = LIMITS.maxTurns, maxDecisions = LIMITS.maxDecisions } = {},
+  {
+    maxTurns = LIMITS.maxTurns,
+    maxDecisions = LIMITS.maxDecisions,
+    name = "",
+  } = {},
 ) {
   const seats = testedSeat === 0 ? [tested, other] : [other, tested];
   let state,
@@ -70,7 +76,17 @@ export function playDeckGame(
       decisions < maxDecisions &&
       state.turn <= maxTurns
     ) {
-      state = engine.respond(engine.auto());
+      // A mod's CPU (code/cpu.js) plays the tested deck; the game's CPU plays the other, so the result compares them.
+      state = engine.respond(
+        engine.pending.player === testedSeat
+          ? cpuAnswer(engine, {
+              mode: "deck_test",
+              cpu: { name },
+              opponent: { name: other.name || "" },
+              boss: false,
+            })
+          : engine.auto(),
+      );
       decisions++;
     }
     if (!state.finished)

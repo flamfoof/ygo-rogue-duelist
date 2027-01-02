@@ -11146,6 +11146,21 @@ dialog:has(.coin-bonuses)::backdrop {
   min-height: 44px;
 }
 
+/* Autoplay (autobattle.js): a row of its own, filled and ticked while it is on. */
+.duel-options-grid > .autoplay-option {
+  grid-column: 1/-1;
+}
+
+.duel-options-grid > .autoplay-option[aria-pressed=true] {
+  border-color: #bcdff6;
+  background: #bcdff6;
+  color: #08202c;
+}
+
+.duel-options-grid > .autoplay-option[aria-pressed=true]::after {
+  content: " ✓";
+}
+
 /* A button alone in the last row (Save and quit) takes the whole row. */
 .duel-options-grid > button.main-action:last-child {
   grid-column: 1/-1;
@@ -17680,7 +17695,7 @@ dialog:has(> .reward-tally) {
   max-height: calc(var(--modal-viewport-height, 100vh) - 24px);
   max-height: calc(var(--modal-viewport-height, 100dvh) - 24px);
   box-sizing: border-box;
-  overflow: hidden;
+  overflow: hidden auto;
 }
 
 .reward-tally {
@@ -17706,7 +17721,12 @@ dialog:has(> .reward-tally) {
   min-height: 0;
 }
 
+/* Personal bests and notices can make the window taller than a phone in landscape: it scrolls, and Continue stays at its
+   bottom edge. It used to be cut off there, and the run could not go on (Discord, 2027-01-01). */
 .reward-tally > button {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   flex-shrink: 0;
   min-height: 44px;
   font-size: 20px;
@@ -28074,6 +28094,13 @@ html.compatibility-mode img[src$="sleeves/cards/rainbow.jpg"] {
   cursor: pointer;
 }
 
+/* No attack is left in your Battle Phase (phase-hint.js): the ways out, MP2 and EP, get a thick frame and a strong glow
+   in every duel look, Default included (it has no data-duel-theme). It doesn't move, so it costs nothing on weak phones. */
+:root:not(#_) .duel .phases.attacks-spent button:not(:disabled, .active, .phase-confirm) {
+  border-color: var(--phase-ready, var(--ui-accent)) !important;
+  box-shadow: inset 0 0 0 2px var(--phase-ready, var(--ui-accent)), 0 0 0 1px var(--phase-ready, var(--ui-accent)), 0 0 14px 4px var(--phase-ready, var(--ui-accent)) !important;
+}
+
 :root[data-duel-theme] .duel .phases button:disabled:not(.active) {
   opacity: 0.36 !important;
   filter: grayscale(1);
@@ -34236,10 +34263,10 @@ textarea) {
 }
 
 .inspect-step .inspect-mark.yes {
-  color: #ffffff;
-  border-color: var(--ui-accent);
-  background: rgba(58, 42, 7, 0.9333333333);
-  box-shadow: 0 0 8px rgba(var(--ui-accent-rgb), 0.33);
+  color: #06121a;
+  border-color: #ffffff;
+  background: var(--ui-accent);
+  box-shadow: 0 0 8px rgba(var(--ui-accent-rgb), 0.53);
 }
 
 .inspect-step .inspect-mark.no {
@@ -34280,11 +34307,15 @@ textarea) {
   overflow: visible;
 }
 
+/* The favourite star stands out on every card art (Discord, 2027-01-01): a dark star on a solid accent disc, a bit bigger. */
 .cardbtn .card-mark.yes {
-  background: rgba(58, 42, 7, 0.9333333333);
-  border-color: var(--ui-accent);
-  color: #ffffff;
-  box-shadow: 0 0 8px rgba(var(--ui-accent-rgb), 0.53);
+  width: 26px;
+  height: 26px;
+  font-size: 17px;
+  background: var(--ui-accent);
+  border-color: #ffffff;
+  color: #06121a;
+  box-shadow: 0 0 0 1px #06121a, 0 0 9px rgba(var(--ui-accent-rgb), 0.8);
 }
 
 .cardbtn .card-mark.no {
@@ -34332,9 +34363,11 @@ textarea) {
   height: 100%;
 }
 
-/* A poll to answer: a small red dot on the bell, the chat badge's red (survey-150k.js has-poll; 2026-12-10). The
+/* A poll to answer or its results to open: a small red dot on the bell, the chat badge's red (survey-150k.js has-poll,
+   2026-12-10; survey-150k-results.js has-results). The
    white rim keeps it apart from the logo's red characters, which reach the bell on phones. */
-.title .patch-notes-button.has-poll::after {
+.title .patch-notes-button.has-poll::after,
+.title .patch-notes-button.has-results::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -34624,10 +34657,10 @@ button.start-run.start-run-unlock:disabled {
 }
 
 .char-mark-tile .card-mark.yes {
-  background: rgba(58, 42, 7, 0.9333333333);
-  border-color: var(--ui-accent);
-  color: #ffffff;
-  box-shadow: 0 0 8px rgba(var(--ui-accent-rgb), 0.53);
+  background: var(--ui-accent);
+  border-color: #ffffff;
+  color: #06121a;
+  box-shadow: 0 0 0 1px #06121a, 0 0 9px rgba(var(--ui-accent-rgb), 0.8);
 }
 
 .char-mark-tile .card-mark.no {
@@ -39877,6 +39910,21 @@ button.fusion-hint:focus-visible b {
   font-size: clamp(17px, 3.4vmin, 24px);
 }
 
+/* Autobattle's Auto button (autobattle.js): lit while the CPU plays. */
+.duel .duel-tools.duel-tools-right > .autobattle-button {
+  width: auto;
+  min-width: clamp(34px, 6.4vmin, 46px);
+  padding: 0 4px;
+  font-size: clamp(10px, 1.9vmin, 14px);
+  opacity: 0.75;
+}
+
+.duel .duel-tools.duel-tools-right > .autobattle-button[aria-pressed=true] {
+  border-color: #bcdff6;
+  color: #bcdff6;
+  opacity: 1;
+}
+
 /* Collection › My decks (Dec 23, collection-decks.js): saved decks as tiles, "+ New Deck" first, × deletes. */
 .collection-decks {
   display: grid;
@@ -40197,6 +40245,82 @@ button.fusion-hint:focus-visible b {
 }
 .choices.procedure-choices button.effect-choice > span {
   flex-basis: 100%;
+}
+
+/* The effect of the way to Summon under the mouse, focused or tapped (mobile.js wayTexts; user, 2027-01-01). The texts lie
+   on top of each other, so the window keeps its height; a tap's choice shows while no other button is pointed at. */
+.way-texts {
+  display: grid;
+  margin-top: 8px;
+}
+.way-texts > p {
+  grid-area: 1/1;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: start;
+  white-space: pre-line;
+  visibility: hidden;
+}
+
+.choices:has(> button:nth-child(1):is(:hover, :focus-visible)) + .way-texts > p:nth-child(1),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(1)) + .way-texts > p:nth-child(1) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(2):is(:hover, :focus-visible)) + .way-texts > p:nth-child(2),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(2)) + .way-texts > p:nth-child(2) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(3):is(:hover, :focus-visible)) + .way-texts > p:nth-child(3),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(3)) + .way-texts > p:nth-child(3) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(4):is(:hover, :focus-visible)) + .way-texts > p:nth-child(4),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(4)) + .way-texts > p:nth-child(4) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(5):is(:hover, :focus-visible)) + .way-texts > p:nth-child(5),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(5)) + .way-texts > p:nth-child(5) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(6):is(:hover, :focus-visible)) + .way-texts > p:nth-child(6),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(6)) + .way-texts > p:nth-child(6) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(7):is(:hover, :focus-visible)) + .way-texts > p:nth-child(7),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(7)) + .way-texts > p:nth-child(7) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(8):is(:hover, :focus-visible)) + .way-texts > p:nth-child(8),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(8)) + .way-texts > p:nth-child(8) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(9):is(:hover, :focus-visible)) + .way-texts > p:nth-child(9),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(9)) + .way-texts > p:nth-child(9) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(10):is(:hover, :focus-visible)) + .way-texts > p:nth-child(10),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(10)) + .way-texts > p:nth-child(10) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(11):is(:hover, :focus-visible)) + .way-texts > p:nth-child(11),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(11)) + .way-texts > p:nth-child(11) {
+  visibility: visible;
+}
+
+.choices:has(> button:nth-child(12):is(:hover, :focus-visible)) + .way-texts > p:nth-child(12),
+.choices:not(:has(> button:is(:hover, :focus-visible))):has(> button.selected:nth-child(12)) + .way-texts > p:nth-child(12) {
+  visibility: visible;
 }
 
 /* The core's option question (2026-12-10): Kunai with Chain's "both" lists its two bullets on two lines; the lines before
@@ -40562,6 +40686,11 @@ button.fusion-hint:focus-visible b {
 .online-chat-mute[aria-pressed=true] {
   opacity: 0.75;
   text-decoration: line-through;
+}
+
+.cardgrid.copied-cards {
+  grid-template-columns: repeat(3, minmax(0, 120px));
+  justify-content: center;
 }
 
 /* Team chat in 2v2 Draft rooms and spectator chat (user, 2026-12-08): a Team/All switch before the text box (pastel
@@ -45662,7 +45791,10 @@ textarea) {
   padding: 6px 14px;
   font-size: clamp(12px, 1.8vw, 16px);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  text-align: center;
 }
 
 #draft-deck-clock.low {
@@ -46570,6 +46702,61 @@ small) {
   font-size: 13px;
 }
 
+/* The popup that offers the closed poll's results (survey-150k-results.js): one big button, and a plain way past it. */
+.results-popup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 460px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.results-popup p {
+  margin: 0;
+}
+
+.results-popup-sea {
+  width: 100%;
+  height: 170px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(#57b6e3, #145a8f 45%, #041428);
+}
+
+.results-popup-sea img {
+  height: 300px;
+}
+
+.results-popup .results-popup-play {
+  width: 100%;
+  min-height: 62px;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.results-popup .results-popup-skip {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted, #b9cedd);
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+@media (max-width: 520px) {
+  .poll-banner .survey-banner-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .poll-banner .survey-banner-actions button {
+    flex: 1;
+    margin: 0;
+  }
+}
 /* Spin to Win (shadow relic, relics_dec25): the 3-reel slot machine on the victory window (src/rewards/spin-to-win.js).
    Each reel has the basic look of the card "7"'s artwork (user, 2026-12-27): a white drum with sun rays between dark
    rails, red pointer arrows, red "YGO Matrix Book" numbers with a yellow outline. The frame around the reels stays
@@ -49324,4 +49511,46 @@ body.team-duel .duel .inspection {
 
 :root[data-duel-theme=paper] .duel-log :is(.log-life, .log-filters) * {
   color: var(--paper-text, #111);
+}
+
+/* HD card art (hd-card-art-window.js): the space a download takes and its progress, in the window opened from
+   Settings > Display. The bar itself is .mod-work-bar (_39-chat.scss). */
+.hd-art {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+}
+
+.hd-art p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.hd-art-space {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(188, 223, 246, 0.4);
+  border-radius: 8px;
+}
+
+.hd-art-space dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-art-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.hd-art-progress p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
 }

@@ -167,6 +167,7 @@ import {
   STARTER_RANDOM_POOL,
 } from "./draft-starters.js";
 import { QuickMatch } from "../multiplayer/quick-match.js";
+import { DeckActivity } from "./deck-activity.js";
 import { draftName, playerLabel } from "./draft-nickname.js";
 import {
   draftRating,
@@ -236,7 +237,8 @@ const button = (label, action, attrs = "") =>
 // and the tournament rules fold away too (hostOpen); both start folded every time the window opens.
 // `draft:10` plays Draft Onslaught rooms (one duel for everyone), `draft:11` Rotating 1v1 rooms (room.rotating);
 // `draft:12` plays both with four players too.
-const DRAFT_PROTOCOL = 12;
+// `draft:13` (2027-01-01) reports deck changes for the Quick Match AFK check (deck-activity.js).
+const DRAFT_PROTOCOL = 13;
 const QUICK_SETTINGS = Object.freeze({
   size: 2,
   // Only for the modes of three or four (ONSLAUGHT, ROTATING).
@@ -428,6 +430,7 @@ export class DraftUI extends CollectorUI {
       if (action === "collector-draft") {
         this.duelist.draftDeck = structuredClone(payload.deck);
         this.save();
+        this.noteDeckChange();
         return { duelists: [this.duelist] };
       }
       throw Error("Unsupported draft operation.");
@@ -453,6 +456,23 @@ export class DraftUI extends CollectorUI {
   }
   press(action, element) {
     if (!pressInOutEditor(this, action, element)) super.press(action, element);
+  }
+  // The Worker's clock.
+  serverNow() {
+    return Date.now() + (this.serverOffset || 0);
+  }
+  // AFK check of Quick Match (deck-activity.js): only rooms with room.idleTime report deck changes.
+  deckActivity() {
+    const phase = `${this.room?.code}:${this.room?.round || 0}`;
+    this.activity ??= new DeckActivity(() => this.api("edit"));
+    if (this.activity.phase !== phase) this.activity.reset(phase);
+    return this.activity;
+  }
+  noteDeckChange() {
+    if (this.room?.phase === "drafting" && this.room.idleTime) {
+      this.deckActivity().note(this.serverNow());
+      this.drawDeckClock();
+    }
   }
   // Deck-building time (tournament rule room.deckTime): a clock over every screen of the draft (boosters, editor, lobby).
   // At 0:00 the client readies itself with its deck, filled up from the pool where it is short (autoDraftDeck); the
@@ -520,8 +540,15 @@ export class DraftUI extends CollectorUI {
       el.setAttribute("role", "timer");
       document.body.append(el);
     }
-    el.classList.toggle("low", left <= 60000);
-    const text = `Deck building · ${clockText(left)} left`;
+    const activity = this.deckActivity(),
+      now = this.serverNow();
+    activity.report(now);
+    const afk = activity.warning(r, this.seat, now);
+    el.classList.toggle("low", left <= 60000 || afk !== null);
+    const text =
+      afk !== null && afk < left
+        ? `AFK? Change a card or press Ready · ${clockText(afk)} left`
+        : `Deck building · ${clockText(left)} left`;
     if (el.textContent !== text) el.textContent = text;
     this.drawAway();
     const key = r.code + ":" + (r.round || 0);
@@ -602,6 +629,7 @@ export class DraftUI extends CollectorUI {
   rulesLine(r) {
     const parts = [];
     if (r.deckTime) parts.push(`Deck building ${r.deckTime / 60000} min`);
+    if (r.idleTime) parts.push(`AFK limit ${r.idleTime / 60000} min`);
     if (r.turnLimit) parts.push(`Turn limit ${r.turnLimit}`);
     if (r.allowance) parts.push(`Reconnect time ${r.allowance / 60000} min`);
     if (r.timeoutDuel) parts.push("Turn timer loses the duel");
@@ -2257,6 +2285,7 @@ export class DraftUI extends CollectorUI {
     this.draft = this.deckFromPicked();
     this.duelist.draftDeck = structuredClone(this.draft);
     this.save();
+    this.noteDeckChange();
   }
   // Which cards the shop's bans and limits changed, once per shop.
   showListNews() {
@@ -2659,6 +2688,8 @@ export class DraftUI extends CollectorUI {
             if (!this.alive || this.room?.phase !== "drafting") return;
             this.duelist.packsFinishedRoom = key;
             this.save();
+            // The AFK limit starts when the boosters are open.
+            this.noteDeckChange();
             this.enqueue(() => this.action("edit"));
           },
           ownedBefore(this.duelist.pool, packs),

@@ -25,11 +25,11 @@ import { currentLanguage } from "../core/i18n.js";
 import { releasePicture } from "../cards/released-pictures.js";
 
 // Each style: its folder of frames, how a card picks its frame, and its drawing.
-// render: raise when the drawing changes, so cached pictures are drawn again (anime 8: MOMMOS's stars and Attributes).
+// render: raise when the drawing changes, so cached pictures are drawn again (anime 9: round Spell and Trap symbols).
 // printed: what the picture shows beside the art and the card's numbers, or null when the style cannot draw the card.
 const STYLES = {
   anime: {
-    render: 8,
+    render: 9,
     folder: "anime-card-frames",
     frameKind: animeFrameKind,
     frameFile,
@@ -74,6 +74,8 @@ const chosenStyle = () =>
   Object.keys(STYLES).find((style) =>
     document.documentElement.classList.contains(`${style}-cards`),
   );
+// Whether cards are shown in a style of their own (hd-card-art.js leaves those alone).
+export const styledCardsOn = () => !!chosenStyle();
 // The Card Style previews in Cosmetics (mobile.js cardStyleSetting) keep their own pictures.
 const PREVIEW_ATTRIBUTE = "data-card-style-preview";
 const PICTURE_TYPE = "image/jpeg";

@@ -1375,6 +1375,18 @@ def effect_reverser(scale) -> str:
     return f"do local D=(_G and _G.Duel) or Duel local damage=D.Damage if RogueRemedyUndo then {cancelled} else {wrapper} end end"
 
 
+def no_reversed_recovery(factor) -> str:
+    """The Withered Hope curse for the LP that Reversed Remedy makes out of effect damage (user, 2027-01-01). The core turns
+    that damage into LP without Duel.Recover, which the curse changes, and before EFFECT_CHANGE_DAMAGE applies, so
+    Duel.Damage scales it here. Damage made out of an LP gain (REASON_RRECOVER) is left alone.
+    """
+    return f"""do local D=(_G and _G.Duel) or Duel local damage=D.Damage
+D.Damage=function(p,val,r,...) r=r or REASON_EFFECT
+ if p==0 and RogueReversedRemedy and (r&REASON_EFFECT)~=0 and (r&REASON_RRECOVER)==0 and D.IsPlayerAffectedByEffect(0,EFFECT_REVERSE_DAMAGE) then
+  val=math.floor(val*{factor}) if val<=0 then return 0 end end
+ return damage(p,val,r,...) end end"""
+
+
 def shield_breaker(scale):
     """The Shield Breaker curse: you cannot Set monsters; amplified, your Special Summons also go only to Attack Position."""
     out = [player_rule("EFFECT_CANNOT_MSET", "1")]

@@ -1,5 +1,5 @@
 // Copies the players' replays from the replay Worker (multiplayer/replays/worker.mjs) to a folder on this PC, then lets
-// the Worker delete the copied ones older than its KEEP_DAYS, so the paid storage stops growing (user, 2026-12-29).
+// the Worker delete every copied one, however new (user, 2026-12-31), so the paid storage stays small.
 // Flagged replays are copied too, but stay on the Worker.
 //
 //   node tools/replay_archive.mjs copy <folder>            copies what is new since the last copy (resumes if stopped)
@@ -7,6 +7,9 @@
 //   node tools/replay_archive.mjs trim <folder>            removes uploaded copies from this PC (their lists stay)
 //   node tools/replay_archive.mjs delete <folder>          only counts the replays a deletion would remove
 //   node tools/replay_archive.mjs delete <folder> --yes    deletes them from the Worker; the copies stay
+//   node tools/replay_archive.mjs clean <folder>           copy, upload and delete in one go; a failed step ends it before
+//                                                          the deletion. The Windows task "YGO Replay Clean-up" runs it
+//                                                          weekly (user, 2026-12-31); results go to <folder>/clean.log
 //
 // The maintainer's token is read from multiplayer/replays/.admin-token (not in git).
 // <folder>/<bucket>/<number>.zst holds the unpacked texts of about 1,000 replays, compressed together: replays share most of
@@ -18,6 +21,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import {
+  appendFile,
   mkdir,
   readFile,
   readdir,
@@ -36,12 +40,10 @@ import {
 } from "node:zlib";
 import {
   EXPORT_BUCKETS,
-  KEEP_DAYS,
   MAX_DELETE_IDS,
 } from "../multiplayer/replays/worker.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DAY_MS = 86400000;
 const PARALLEL_BUCKETS = 4;
 const ATTEMPTS = 4;
 const RETRY_WAIT_MS = 2000;
@@ -158,7 +160,7 @@ export function replayServer({ url, token, fetchImpl = fetch }) {
 
 const stateFile = (folder) => path.join(folder, "state.json");
 // after: copied up to this time. files: pages written. run: the copy being made ({started, cursor}), or null.
-// deletedBefore: every unflagged replay received before this was deleted from the Worker.
+// deletedBefore: every copied, unflagged replay received before this was deleted from the Worker.
 const readState = (folder) =>
   readJSON(stateFile(folder), {
     after: 0,
@@ -294,31 +296,29 @@ export async function trimArchive(root) {
   return removed;
 }
 
-// Deletes one bucket's copied replays older than KEEP_DAYS from the Worker (confirmed), or only counts them. Each copy is
+// Deletes one bucket's copied replays from the Worker (confirmed), or only counts them. Each copy is
 // checked against its list first, so a damaged file deletes nothing.
 export async function deleteBucket(
   server,
   root,
   bucket,
-  { confirmed = false, now = Date.now } = {},
+  { confirmed = false } = {},
 ) {
   const folder = path.join(root, bucket),
     state = await readState(folder),
-    before = now() - KEEP_DAYS * DAY_MS,
     lists = await listNames(folder),
     ids = new Set();
   for (const name of lists) {
     const list = await readJSON(path.join(folder, name)),
-      old = list.replays.filter(
-        ({ received, flagged }) =>
-          !flagged && received >= state.deletedBefore && received < before,
+      waiting = list.replays.filter(
+        ({ received, flagged }) => !flagged && received >= state.deletedBefore,
       );
-    if (!old.length) continue;
+    if (!waiting.length) continue;
     // An uploaded file was checked on GitHub, and may be gone from this PC (trimArchive).
     const file = path.join(folder, name.replace(".json", ".zst"));
     if (!list.uploaded && sha256(await readFile(file)) !== list.sha256)
       throw Error(`${file} is damaged; nothing was deleted from its bucket.`);
-    for (const { id } of old) ids.add(id);
+    for (const { id } of waiting) ids.add(id);
   }
   if (!confirmed) return ids.size;
   let deleted = 0;
@@ -327,12 +327,13 @@ export async function deleteBucket(
     deleted += (await server.remove(bucket, all.slice(at, at + MAX_DELETE_IDS)))
       .deleted;
   // Replays not copied yet were received after state.after, so they are never skipped by this mark.
-  state.deletedBefore = Math.min(before, state.after);
+  state.deletedBefore = state.after;
   await writeState(folder, state);
   return deleted;
 }
 
-// Runs work(bucket) for all buckets, a few at a time, and returns the sum; one bucket's failure does not stop the others.
+// Runs work(bucket) for all buckets, a few at a time, and returns the sum. One bucket's failure does not stop the others,
+// but throws at the end.
 async function everyBucket(work) {
   let next = 0,
     total = 0,
@@ -352,20 +353,46 @@ async function everyBucket(work) {
     }
   };
   await Promise.all(Array.from({ length: PARALLEL_BUCKETS }, runner));
-  if (failed) {
-    console.error(`${failed} buckets failed. Run the same command again.`);
-    process.exitCode = 1;
-  }
+  if (failed)
+    throw Error(`${failed} buckets failed. Run the same command again.`);
   return total;
 }
 
-async function main([action, folder, flag]) {
-  if (!["copy", "upload", "trim", "delete"].includes(action) || !folder)
-    throw Error(
-      "Use: replay_archive.mjs copy|upload|trim|delete <folder> [--yes]",
+// Copies and uploads what is new, then deletes the copied replays from the Worker. Any failure throws before the deletion
+// starts. forBuckets can be replaced for tests. Returns {copied, uploaded, deleted}.
+export async function cleanArchive(server, root, gh, forBuckets = everyBucket) {
+  const copied = await forBuckets((b) => copyBucket(server, root, b)),
+    uploaded = await uploadArchive(root, gh),
+    deleted = await forBuckets((b) =>
+      deleteBucket(server, root, b, { confirmed: true }),
     );
+  return { copied, uploaded, deleted };
+}
+// Runs work() and adds its result or its error to <folder>/clean.log: nobody watches the weekly task.
+async function logged(folder, work) {
+  const log = (text) =>
+    appendFile(
+      path.join(folder, "clean.log"),
+      `${new Date().toISOString()} ${text}\n`,
+    );
+  try {
+    await log(`done ${JSON.stringify(await work())}`);
+  } catch (error) {
+    await log(`FAILED ${error.message}`);
+    throw error;
+  }
+}
+
+async function main([action, folder, flag]) {
+  if (
+    !["copy", "upload", "trim", "delete", "clean"].includes(action) ||
+    !folder
+  )
+    throw Error(
+      "Use: replay_archive.mjs copy|upload|trim|delete|clean <folder> [--yes]",
+    );
+  const gh = async (...args) => (await run("gh", args)).stdout;
   if (action === "upload") {
-    const gh = async (...args) => (await run("gh", args)).stdout;
     console.log(`Uploaded ${await uploadArchive(folder, gh)} files.`);
     return;
   }
@@ -386,14 +413,18 @@ async function main([action, folder, flag]) {
     console.log(`Copied ${copied} replays to ${folder}`);
     return;
   }
+  if (action === "clean") {
+    await logged(folder, () => cleanArchive(server, folder, gh));
+    return;
+  }
   const confirmed = flag === "--yes",
     count = await everyBucket((b) =>
       deleteBucket(server, folder, b, { confirmed }),
     );
   console.log(
     confirmed
-      ? `Deleted ${count} replays older than ${KEEP_DAYS} days from the Worker.`
-      : `${count} copied replays are older than ${KEEP_DAYS} days. Add --yes to delete them from the Worker.`,
+      ? `Deleted ${count} copied replays from the Worker.`
+      : `${count} copied replays can go. Add --yes to delete them from the Worker.`,
   );
 }
 

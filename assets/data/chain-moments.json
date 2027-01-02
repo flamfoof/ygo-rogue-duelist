@@ -1,5 +1,5 @@
 {
-  "about": "When Chain sometimes asks about a card, chosen by hand. Every other card's moments are read from its script by tools/chain_moments.mjs; run it after a change here. activate: playing the card from the hand or face-down. effect: its effect once face-up. The moments are in android/web/src/duel/chain-moments.js; ':mine' and ':theirs' limit one to a player's turn. The groups follow what players did in 12,415 recorded duels (2026-12-27): a moment is left out where they almost never used the card.",
+  "about": "When Chain sometimes asks about a card, chosen by hand. Every other card's moments are read from its script by tools/chain_moments.mjs; run it after a change here. activate: playing the card from the hand or face-down. effect: its effect once face-up. The moments are in android/web/src/duel/chain-moments.js; ':mine' and ':theirs' limit one to a player's turn. The groups follow what players did in 12,415 recorded duels (2026-12-27): a moment is left out where they almost never used the card. Spells that are not Quick-Play Spells are only ever offered in a chain once Set, under the relics Spell Sanctuary and Spell Ambush; every one has its group here, at the end, from 3,906 duels played with Spell Sanctuary (2027-01-01).",
   "groups": [
     {
       "why": "Only the opponent's declared attack matters.",
@@ -408,6 +408,668 @@
       "effect": "summon:mine chain_end:mine end_phase",
       "cards": [
         "Armed Dragon LV5"
+      ]
+    },
+    {
+      "why": "Field and Continuous Spells: face-up as early as possible, which is the start of the opponent's turn.",
+      "activate": "draw:theirs summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "A Legendary Ocean",
+        "Amazoness Village",
+        "Array of Revealing Light",
+        "Canyon",
+        "Centrifugal Field",
+        "Chorus of Sanctuary",
+        "Forest",
+        "Fusion Gate",
+        "Gaia Power",
+        "Harpies' Hunting Ground",
+        "Jurassic World",
+        "Luminous Spark",
+        "Mausoleum of the Emperor",
+        "Molten Destruction",
+        "Mountain",
+        "Mystic Plasma Zone",
+        "Necrovalley",
+        "Pandemonium",
+        "Rising Air Current",
+        "Sogen",
+        "The Sanctuary in the Sky",
+        "The Seal of Orichalcos",
+        "Umi",
+        "Umiiruka",
+        "Wasteland",
+        "Yami"
+      ]
+    },
+    {
+      "why": "Continuous Spells that pay off over several turns: at the start of the opponent's turn, or at the next good moment.",
+      "activate": "draw:theirs enemy_summon attack:theirs reply:theirs threat end_phase:theirs",
+      "cards": [
+        "7",
+        "Archfiend's Oath",
+        "Banner of Courage",
+        "Blessings of the Nile",
+        "Burning Land",
+        "Call of the Mummy",
+        "Card Shuffle",
+        "Card of Safe Return",
+        "Chain Energy",
+        "Continuous Destruction Punch",
+        "Convulsion of Nature",
+        "Dangerous Machine Type-6",
+        "Dark Room of Nightmare",
+        "Dark Snake Syndrome",
+        "Dust Barrier",
+        "Ectoplasmer",
+        "Frontline Base",
+        "Gravekeeper's Servant",
+        "Heart of the Underdog",
+        "Infinite Cards",
+        "Inspection",
+        "Jam Breeding Machine",
+        "Kishido Spirit",
+        "Lighten the Load",
+        "Mask of Dispel",
+        "Mass Driver",
+        "Mirage of Nightmare",
+        "Mokey Mokey Smackdown",
+        "Morale Boost",
+        "Non-Spellcasting Area",
+        "Poison Fangs",
+        "Precious Cards from Beyond",
+        "Prohibition",
+        "Recycle",
+        "Second Coin Toss",
+        "Senri Eye",
+        "Shifting Shadows",
+        "Soul Absorption",
+        "Spell Absorption",
+        "Spell Economics",
+        "Spiral Spear Strike",
+        "Spiritual Energy Settle Machine",
+        "Spring of Rebirth",
+        "Talisman of Trap Sealing",
+        "Temple of the Kings",
+        "The A. Forces",
+        "The World Tree",
+        "Toon World",
+        "Two-Man Cell Battle",
+        "Water Hazard",
+        "Wave-Motion Cannon",
+        "Weapon Change",
+        "Yellow Luster Shield"
+      ]
+    },
+    {
+      "why": "Stop attacks for a few turns: at the start of the opponent's turn, when they Summon, or when they attack.",
+      "activate": "draw:theirs enemy_summon attack:theirs threat",
+      "cards": [
+        "Swords of Concealing Light",
+        "Swords of Revealing Light"
+      ]
+    },
+    {
+      "why": "Hinder attacks or Summons for as long as they stay: when the opponent makes a move.",
+      "activate": "enemy_summon attack:theirs reply:theirs threat",
+      "cards": [
+        "D.D. Borderline",
+        "Ground Collapse",
+        "Insect Barrier",
+        "Kaiser Colosseum",
+        "Level Limit - Area B",
+        "Marshmallon Glasses",
+        "Messenger of Peace",
+        "Nightmare's Steelcage",
+        "Stumbling",
+        "The Dark Door",
+        "Toll",
+        "Vengeful Bog Spirit"
+      ]
+    },
+    {
+      "why": "Draw cards: in answer to something, or before the opponent's turn ends.",
+      "activate": "enemy_summon attack:theirs reply:theirs threat end_phase:theirs",
+      "cards": [
+        "Card Destruction",
+        "Card of Demise",
+        "Card of Sanctity",
+        "Chaos Greed",
+        "Cup of Ace",
+        "Graceful Charity",
+        "Magical Mallet",
+        "Pot of Greed",
+        "Upstart Goblin"
+      ]
+    },
+    {
+      "why": "Cards from the Deck or the Graveyard, and Life Points.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "A Feather of the Phoenix",
+        "Ancient Treasure",
+        "Blue Medicine",
+        "Dark Factory of Mass Production",
+        "Dian Keto the Cure Master",
+        "Double Spell",
+        "Emblem of Dragon Destroyer",
+        "Fairy of the Spring",
+        "Foolish Burial",
+        "Fusion Sage",
+        "Gather Your Mind",
+        "Goblin's Secret Remedy",
+        "Gryphon's Feather Duster",
+        "Hieroglyph Lithograph",
+        "Jade Insect Whistle",
+        "Magical Stone Excavation",
+        "Miracle Dig",
+        "Monster Reincarnation",
+        "Mooyan Curry",
+        "Painful Choice",
+        "Primal Seed",
+        "Rain of Mercy",
+        "Red Medicine",
+        "Reinforcement of the Army",
+        "Return of the Doomed",
+        "Salvage",
+        "Soul of the Pure",
+        "Spell Reproduction",
+        "Terraforming",
+        "The Graveyard in the Fourth Dimension",
+        "The Warrior Returning Alive",
+        "Token Thanksgiving",
+        "Toon Table of Contents"
+      ]
+    },
+    {
+      "why": "Start a countdown: with the other moves of the turn, or before the opponent's turn ends.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Different Dimension Capsule",
+        "Final Countdown",
+        "Gold Sarcophagus"
+      ]
+    },
+    {
+      "why": "Damage: with the other moves of the turn, and at the start of the opponent's turn when it wins the duel.",
+      "activate": "summon attack:theirs reply end_phase:theirs wins",
+      "cards": [
+        "Final Flame",
+        "Goblin Thief",
+        "Hinotama",
+        "Inferno Fire Blast",
+        "Meteor of Destruction",
+        "Ookazi",
+        "Raimei",
+        "Restructer Revolution",
+        "Sparks",
+        "Tremendous Fire"
+      ]
+    },
+    {
+      "why": "Destroy or banish monsters: after a Summon, on the opponent's attack, in answer to an effect or before their turn ends.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Acid Rain",
+        "Back to Square One",
+        "Breath of Light",
+        "Burst Stream of Destruction",
+        "Chaos End",
+        "Dark Core",
+        "Dark Hole",
+        "Dragon's Gunfire",
+        "Eradicating Aerosol",
+        "Eternal Drought",
+        "Eternal Rest",
+        "Exile of the Wicked",
+        "Final Destiny",
+        "Fish and Kicks",
+        "Fissure",
+        "Hammer Shot",
+        "Last Day of Witch",
+        "Lightning Vortex",
+        "Makiu, the Magical Mist",
+        "Mega Ton Magical Cannon",
+        "Mystic Box",
+        "Ojama Delta Hurricane!!",
+        "Raigeki",
+        "Share the Pain",
+        "Shield Crush",
+        "Smashing Ground",
+        "Soul Taker",
+        "Special Hurricane",
+        "The Law of the Normal",
+        "Thousand Knives",
+        "Thunder Crash",
+        "Tribute to the Doomed",
+        "Warrior Elimination"
+      ]
+    },
+    {
+      "why": "Remove a Set card: on the opponent's attack, in answer to an effect or before their turn ends.",
+      "activate": "attack:theirs summon:mine reply end_phase:theirs",
+      "cards": [
+        "Nobleman of Crossout",
+        "Nobleman of Extermination"
+      ]
+    },
+    {
+      "why": "Destroy a single Spell or Trap: also at the start of the opponent's turn and after they Set a card.",
+      "activate": "draw:theirs set:theirs summon:mine attack:theirs reply",
+      "cards": [
+        "Bait Doll",
+        "De-Spell",
+        "Stamping Destruction"
+      ]
+    },
+    {
+      "why": "Clear Spells and Traps.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "A Wingbeat of Giant Dragon",
+        "Dark Magic Attack",
+        "Double Snare",
+        "Giant Trunade",
+        "Harpie's Feather Duster",
+        "Heavy Storm",
+        "Remove Trap",
+        "Spiritualism"
+      ]
+    },
+    {
+      "why": "Borrow a monster until the End Phase: take the attacker, or Tribute it in your own turn.",
+      "activate": "summon:mine attack:theirs threat",
+      "cards": [
+        "Brain Control",
+        "Change of Heart",
+        "Mind Control"
+      ]
+    },
+    {
+      "why": "Trade or return monsters for good.",
+      "activate": "summon:theirs attack:theirs reply:theirs threat",
+      "cards": [
+        "Creature Swap",
+        "Owner's Seal",
+        "The Mask of Remnants"
+      ]
+    },
+    {
+      "why": "Revive a monster: as a blocker, for your own Summons, or before the opponent's turn ends.",
+      "activate": "summon attack:theirs reply:theirs threat end_phase:theirs",
+      "cards": [
+        "Autonomous Action Unit",
+        "Battery Charger",
+        "Book of Life",
+        "Dimension Distortion",
+        "Dimension Fusion",
+        "Midnight Festival: Ghost Train",
+        "Monster Reborn",
+        "Question",
+        "Silent Doom",
+        "Soul Charge",
+        "Surface",
+        "The Shallow Grave"
+      ]
+    },
+    {
+      "why": "Midnight Games: a party game at the first chance against an attacker, or before the opponent's turn ends.",
+      "activate": "summon:theirs attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Midnight Festival: Admit One",
+        "Midnight Festival: Balloon Darts",
+        "Midnight Festival: Goldfish Scoop",
+        "Midnight Festival: Grand Finale",
+        "Midnight Festival: Lucky Dip",
+        "Midnight Festival: Rock, Paper, Scissors",
+        "Midnight Festival: Scavenger Hunt",
+        "Midnight Festival: The Auction",
+        "Midnight Festival: Truth or Dare",
+        "Pass the Parcel",
+        "Pinky Promise",
+        "The Midnight Festival Continues!",
+        "Three-Legged Race",
+        "Tug of War"
+      ]
+    },
+    {
+      "why": "Equip Spells that revive a monster.",
+      "activate": "draw:theirs summon attack:theirs threat",
+      "cards": [
+        "Fulfillment of the Contract",
+        "Premature Burial",
+        "Re-Fusion"
+      ]
+    },
+    {
+      "why": "Excavate a monster: at the first chance.",
+      "activate": "draw:theirs summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Monster Gate",
+        "Reasoning"
+      ]
+    },
+    {
+      "why": "New monsters from the hand, Deck or Extra Deck, once what they need is there.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Beastly Mirror Ritual",
+        "Big Wave Small Wave",
+        "Black Illusion Ritual",
+        "Black Luster Ritual",
+        "Black Magic Ritual",
+        "Chosen One",
+        "Cocoon of Evolution - S",
+        "Commencement Dance",
+        "Contract with Exodia",
+        "Contract with the Abyss",
+        "Contract with the Dark Master",
+        "Curse of the Masked Beast",
+        "Dark Magic Curtain",
+        "Earth Chant",
+        "Elegant Egotist",
+        "Enchanting Fitting Room",
+        "Fortress Whale's Oath",
+        "Garma Sword Oath",
+        "Hamburger Recipe",
+        "Incandescent Ordeal",
+        "Insect Imitation",
+        "Javelin Beetle Pact",
+        "Knight's Title",
+        "Last Will",
+        "Level Up!",
+        "Machine Duplication",
+        "Metamorphosis",
+        "Mustering of the Dark Scorpions",
+        "Novox's Prayer",
+        "Polymerization",
+        "Release Restraint",
+        "Resurrection of Chakra",
+        "Revival of Dokurorider",
+        "Sage's Stone",
+        "Shinato's Ark",
+        "The Flute of Summoning Dragon",
+        "The Puppet Magic of Dark Ruler",
+        "Tribute Doll",
+        "Turtle Oath",
+        "Ultra Evolution Pill",
+        "War-Lion Ritual",
+        "White Dragon Ritual",
+        "Zera Ritual"
+      ]
+    },
+    {
+      "why": "Tokens: as blockers, or at the end of the opponent's turn to use on yours.",
+      "activate": "enemy_summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Fiend's Sanctuary",
+        "Multiplication of Ants",
+        "Stray Lambs"
+      ]
+    },
+    {
+      "why": "The opponent's hand: while they play it, or before their turn ends.",
+      "activate": "enemy_summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Ante",
+        "Confiscation",
+        "D.D. Designator",
+        "Delinquent Duo",
+        "Dragged Down into the Grave",
+        "Exchange",
+        "Fengsheng Mirror",
+        "Reversal Quiz",
+        "Royal Tribute",
+        "The Forceful Sentry",
+        "The Inexperienced Spy"
+      ]
+    },
+    {
+      "why": "Look at cards: clicked in your own turn; otherwise only worth it when the card would be lost.",
+      "activate": "threat",
+      "cards": [
+        "Abyssal Designator",
+        "Ancient Telescope",
+        "Dark Designator",
+        "Seal of the Ancients",
+        "Yu-Jo Friendship"
+      ]
+    },
+    {
+      "why": "Banish cards from a Graveyard: in answer to an effect that needs them, or before the opponent's turn ends.",
+      "activate": "reply end_phase:theirs",
+      "cards": [
+        "Gravedigger Ghoul",
+        "Soul Release"
+      ]
+    },
+    {
+      "why": "Turn an attacker to Defense Position or face-down.",
+      "activate": "enemy_summon attack:theirs reply",
+      "cards": [
+        "Block Attack",
+        "Darkness Approaches"
+      ]
+    },
+    {
+      "why": "Change battle positions for your own attacks.",
+      "activate": "summon reply",
+      "cards": [
+        "Earthquake",
+        "Stop Defense"
+      ]
+    },
+    {
+      "why": "Flips a monster face-up: your own Flip monster, or a Set one you want to attack.",
+      "activate": "summon attack:theirs reply end_phase:theirs",
+      "cards": [
+        "Book of Taiyou"
+      ]
+    },
+    {
+      "why": "Prepare your own Battle Phase.",
+      "activate": "reply end_phase:theirs",
+      "cards": [
+        "Dark-Piercing Light",
+        "Mesmeric Control"
+      ]
+    },
+    {
+      "why": "Activated in your own Standby Phase only.",
+      "activate": "standby:mine",
+      "cards": [
+        "Curse of Fiend"
+      ]
+    },
+    {
+      "why": "Change ATK and DEF for this turn's battles.",
+      "activate": "summon attack reply",
+      "cards": [
+        "Amazoness Spellcaster",
+        "Midnight Festival: Costume Swap",
+        "Riryoku",
+        "Shield & Sword",
+        "Thousand Energy",
+        "Triangle Ecstasy Spark",
+        "Triangle Power",
+        "Wild Nature's Release"
+      ]
+    },
+    {
+      "why": "For the battles of this turn, but activated in Main Phase 1 only.",
+      "activate": "summon before_attacks reply",
+      "cards": [
+        "After the Struggle"
+      ]
+    },
+    {
+      "why": "Help your own attacks or Summons this turn (click them on the field); otherwise only worth it when they would be lost.",
+      "activate": "summon:mine threat",
+      "cards": [
+        "Checkmate",
+        "Cost Down",
+        "Delta Attacker",
+        "Diffusion Wave-Motion",
+        "Overpowering Eye",
+        "Secret Pass to the Treasures",
+        "Soul Exchange",
+        "The Secret of the Bandit",
+        "Union Attack"
+      ]
+    },
+    {
+      "why": "Answer an effect.",
+      "activate": "reply",
+      "cards": [
+        "Magic Reflector",
+        "Spirit Elimination",
+        "The Cheerful Coffin"
+      ]
+    },
+    {
+      "why": "Protects your Set cards through the opponent's turn.",
+      "activate": "draw:theirs reply",
+      "cards": [
+        "Timidity"
+      ]
+    },
+    {
+      "why": "Takes one of your monsters out of danger.",
+      "activate": "attack:theirs reply",
+      "cards": [
+        "Dimensionhole"
+      ]
+    },
+    {
+      "why": "Trades monsters for their return once it is destroyed.",
+      "activate": "summon attack:theirs reply",
+      "cards": [
+        "Different Dimension Gate"
+      ]
+    },
+    {
+      "why": "Only at the start of Main Phase 1, where the relic offers it itself.",
+      "activate": "any",
+      "cards": [
+        "Cold Wave"
+      ]
+    },
+    {
+      "why": "Equip Spells that raise ATK or DEF: after a Summon, when attacked, with your own effects, or before they are lost.",
+      "activate": "summon attack:theirs own_chain threat",
+      "cards": [
+        "7 Completed",
+        "Axe of Despair",
+        "Ballista of Rampart Smashing",
+        "Beast Fangs",
+        "Big Bang Shot",
+        "Black Pendant",
+        "Book of Secret Arts",
+        "Burning Spear",
+        "Buster Rancher",
+        "Butterfly Dagger - Elma",
+        "Cestus of Dagla",
+        "Cyber Shield",
+        "Dark Energy",
+        "Dragon Treasure",
+        "Dragonic Attack",
+        "Electro-Whip",
+        "Elf's Light",
+        "Follow Wind",
+        "Fuhma Shuriken",
+        "Fusion Sword Murasame Blade",
+        "Fusion Weapon",
+        "Gilded Crown Everybody Wants",
+        "Gravity Axe - Grarl",
+        "Gust Fan",
+        "Horn of Light",
+        "Horn of the Unicorn",
+        "Insect Armor with Laser Cannon",
+        "Invigoration",
+        "Laser Cannon Armor",
+        "Legendary Sword",
+        "Lightning Blade",
+        "Machine Conversion Factory",
+        "Mage Power",
+        "Malevolent Nuzzler",
+        "Mask of Brutality",
+        "Megamorph",
+        "Mystical Moon",
+        "Power of Kaishin",
+        "Raise Body Heat",
+        "Ritual Weapon",
+        "Rod of Silence - Kay'est",
+        "Salamandra",
+        "Shine Palace",
+        "Silver Bow and Arrow",
+        "Steel Shell",
+        "Stim-Pack",
+        "Sword of Dark Destruction",
+        "Sword of Deep-Seated",
+        "Sword of Dragon's Soul",
+        "Sword of the Soul-Eater",
+        "United We Stand",
+        "Vile Germs",
+        "Violet Crystal",
+        "Wicked-Breaking Flamberge - Baou"
+      ]
+    },
+    {
+      "why": "Pays Life Points back when it leaves the field, so answering an effect with it is worth it too.",
+      "activate": "summon attack:theirs chain end_phase:theirs",
+      "cards": [
+        "Magic Formula"
+      ]
+    },
+    {
+      "why": "Equip Spells for your own attacks.",
+      "activate": "summon:mine attack:theirs own_chain threat",
+      "cards": [
+        "Cyclon Laser",
+        "Fairy Meteor Crush",
+        "Hydro Pressure Cannon",
+        "Magical Labyrinth",
+        "Opti-Camouflage Armor",
+        "Orb of Yasaka",
+        "Rod of the Mind's Eye",
+        "Shooting Star Bow - Ceal",
+        "Twin Swords of Flashing Light - Tryce"
+      ]
+    },
+    {
+      "why": "Equip Spells that protect or change a monster.",
+      "activate": "summon attack:theirs reply:theirs threat",
+      "cards": [
+        "Amplifier",
+        "Demotion",
+        "Heart of Clear Water",
+        "Metalsilver Armor",
+        "Mirror of Yata",
+        "Necklace of Command",
+        "Raregold Armor",
+        "Ring of Magnetism",
+        "Scroll of Bewitchment",
+        "Smoke Grenade of the Thief"
+      ]
+    },
+    {
+      "why": "Equip Spells that stop or weaken an opponent's monster: before it can attack.",
+      "activate": "draw:theirs enemy_summon attack:theirs reply:theirs threat",
+      "cards": [
+        "Ekibyo Drakmord",
+        "Flint",
+        "Germ Infection",
+        "Mask of the Accursed",
+        "Paralyzing Potion"
+      ]
+    },
+    {
+      "why": "Equip Spells that take control of a monster.",
+      "activate": "summon attack:theirs threat",
+      "cards": [
+        "Comic Hand",
+        "Falling Down",
+        "Snatch Steal"
       ]
     }
   ]

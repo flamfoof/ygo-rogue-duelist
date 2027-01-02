@@ -21,6 +21,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -87,13 +88,19 @@ class Pace:
         time.sleep(max(0.0, turn - time.monotonic()))
 
 
-def download(card_id: int, folder: Path, pace: Pace) -> str:
-    """Store one picture; return "ok", "missing" or why it failed."""
+def download(
+    card_id: int,
+    folder: Path,
+    pace: Pace,
+    convert: Callable[[bytes], bytes] = card_sized,
+    suffix: str = ".jpg",
+) -> str:
+    """Store one converted picture; return "ok", "missing" or why it failed."""
     problem = ""
     for _ in range(ATTEMPTS):
         pace.wait()
         try:
-            data = card_sized(read_url(PICTURE.format(card_id)))
+            data = convert(read_url(PICTURE.format(card_id)))
         except urllib.error.HTTPError as error:
             if error.code == 404:
                 return "missing"
@@ -106,7 +113,7 @@ def download(card_id: int, folder: Path, pace: Pace) -> str:
         else:
             part = folder / f"{card_id}.part"
             part.write_bytes(data)
-            part.replace(folder / f"{card_id}.jpg")
+            part.replace(folder / f"{card_id}{suffix}")
             return "ok"
     return problem
 

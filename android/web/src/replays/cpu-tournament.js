@@ -395,6 +395,7 @@ export function shuffleSlots(tournament, random = Math.random) {
 // One duel played out at once with the tournament's rules (Skip, tests). e: an initialised MobileDuel; main/extra: both
 // sides' card lists. Returns the engine's finished result, a turn-limit result, or null (no result in 8000 steps, or
 // alive() turned false while it yielded).
+// answer(engine): the CPU's answer to the pending prompt (cpu-viewer.js lets mods' CPUs play).
 // teams: a Tag Duel's two teams (tag-duel.js startTag; e is then a TagDuel) instead of main/extra.
 // Engine answers one duel may take before playOutDuel gives up on it.
 const MAX_DUEL_STEPS = 8000;
@@ -404,7 +405,13 @@ export async function playOutDuel(
   extra,
   seed,
   rules,
-  { passives = "", alive = () => true, teams = null, names } = {},
+  {
+    passives = "",
+    alive = () => true,
+    teams = null,
+    names,
+    answer = (e) => e.auto(e.pending),
+  } = {},
 ) {
   let state = teams
     ? engine.startTag({
@@ -435,7 +442,7 @@ export async function playOutDuel(
     !state.finished && engine.pending && step < MAX_DUEL_STEPS;
     step++
   ) {
-    state = engine.respond(engine.auto(engine.pending));
+    state = engine.respond(answer(engine));
     if (Array.isArray(engine.visuals)) engine.visuals.length = 0;
     const limit = turnLimitResult(state, rules.turnLimit);
     if (limit) return limit;

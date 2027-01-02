@@ -283,6 +283,38 @@ describe("Dec 26 wish shadow relics in the core", () => {
     expect(fuse([LEVELS[2]], [SERVANT, ROCK]).offered).toBe(false);
   });
 
+  it("Straight Field: a Special Summon may Tribute the monster of the same Level as its cost", () => {
+    const [MAGICIAN, KNIGHT, TITLE] = [
+      "Dark Magician",
+      "Dark Magician Knight",
+      "Knight's Title",
+    ].map(id);
+    const title = (field) =>
+      straightWith({ field, hand: [TITLE, KNIGHT], use: TITLE });
+    const knight = title([MAGICIAN]);
+    expect(knight.offered).toBe(true);
+    // The Knight destroys a card when it is Summoned: here, itself.
+    expect(knight.grave).toEqual(expect.arrayContaining([MAGICIAN, KNIGHT]));
+    // Metamorphosis looks for the Fusion Monster inside its cost: only the Level 3 monster can pay for a Level 3 one.
+    const [METAMORPHOSIS, FUSION] = ["Metamorphosis", "Flame Ghost"].map(id);
+    const changed = straightWith({
+      field: [LEVELS[2], KURIBOH],
+      hand: [METAMORPHOSIS],
+      extra: [FUSION],
+      use: METAMORPHOSIS,
+    });
+    expect(changed.field.sort()).toEqual([FUSION, KURIBOH].sort());
+    // Summoner Monk's cost is a discard, so it stays on the field and no Level 4 monster may join it.
+    const MONK = id("Summoner Monk");
+    const monk = straightWith({
+      field: [MONK],
+      hand: [],
+      extra: [LEVELS[3], LEVELS[3], LEVELS[3]],
+      use: MONK,
+    });
+    expect(monk.offered).toBe(false);
+  });
+
   it("Sacrifices Must Be Made: an empty field at the End Phase loses", () => {
     play("sacrifices", {});
     expect(duel.finished?.player).toBe(1);
@@ -299,6 +331,65 @@ describe("Dec 26 wish shadow relics in the core", () => {
     expect(count(KURIBOH, 0, L.GRAVE)).toBe(1);
     expect(duel.finished?.player).toBe(1);
     expect(Number(duel.finished?.reason)).toBe(SACRIFICE_WIN);
+  });
+
+  describe("Sacrifices Must Be Made: effects of the card it sends (user, 2027-01-01)", () => {
+    const LADYBUG = id("Skull-Mark Ladybug");
+    const LADYBUG_LP = 1000;
+    const HAND_LIMIT = 6;
+    const MST = id("Mystical Space Typhoon");
+    const setCard = (code, side) =>
+      `Duel.MoveToField(Duel.CreateToken(${side},${code}),${side},${side},LOCATION_SZONE,POS_FACEDOWN,true)`;
+    it.each([
+      ["your card on your turn", 0, 1],
+      ["the opponent's card on their turn", 1, 2],
+    ])("trigger: %s", (_, side, turns) => {
+      const both = `${toField(KURIBOH, 1 - side)} ${toField(LADYBUG, side)}`;
+      play("sacrifices", { setup: both, turns });
+      expect(count(LADYBUG, side, L.GRAVE)).toBe(1);
+      expect(duel.lp[side]).toBe(START_LP + LADYBUG_LP);
+    });
+    it("comes after the hand size discard, and only once", () => {
+      const drawn = `Duel.Draw(0,${HAND_LIMIT},REASON_RULE) ${toField(KURIBOH, 0)} ${toField(KURIBOH, 0)}`;
+      let discardedWith = 0;
+      play("sacrifices", {
+        setup: drawn,
+        plan: (m) => {
+          if (m.type === M.SELECT_CARD && m.selects[0].location === L.HAND)
+            discardedWith = cards(0, L.MZONE).length;
+          return null;
+        },
+      });
+      expect(discardedWith).toBe(2);
+      expect(cards(0, L.HAND).length).toBe(HAND_LIMIT);
+      expect(cards(0, L.MZONE).length).toBe(1);
+    });
+    it("waits until the other player passes their Set card, which isn't forced on them", () => {
+      const windows = [];
+      duel.respond = function (answer) {
+        const m = this.pending;
+        if (m.type === M.SELECT_CHAIN && m.lastStep !== undefined)
+          windows.push([m.player, m.forced, ...m.selects.map((c) => c.code)]);
+        return Object.getPrototypeOf(this).respond.call(this, answer);
+      };
+      try {
+        play("sacrifices", {
+          setup: `${toField(LADYBUG, 0)} ${setCard(MST, 0)} ${setCard(MST, 1)}`,
+          plan: (m) =>
+            m.type === M.SELECT_CARD
+              ? {
+                  type: R.SELECT_CARD,
+                  indicies: [m.selects.findIndex((c) => c.code === LADYBUG)],
+                }
+              : null,
+        });
+      } finally {
+        delete duel.respond;
+      }
+      expect(windows).toEqual([[1, false, MST]]);
+      expect(duel.lp[0]).toBe(START_LP + LADYBUG_LP);
+      expect(count(MST, 1, L.SZONE)).toBe(1);
+    });
   });
 
   it("Sacrifices Must Be Made: the skipped turn 1 of a player who goes second costs nothing (Discord, Dec 30)", () => {

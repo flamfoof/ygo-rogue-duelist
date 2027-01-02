@@ -195,6 +195,7 @@ end""")
     from approved_relic_effects import (
         battle_rules,
         effect_reverser,
+        no_reversed_recovery,
         hand_limit_value,
         hand_limiter,
         miller,
@@ -685,6 +686,8 @@ Duel.RegisterEffect(e,0) end""")
     lines.append(mirrored_script(run))
     if "effect_reverser" in run.get("curses", []):
         lines.append(effect_reverser(scale))
+    if recovery:
+        lines.append(no_reversed_recovery(factor))
     if "shield_breaker" in run.get("curses", []):
         lines.append(shield_breaker(scale))
     if "no_specials" in run.get("curses", []):

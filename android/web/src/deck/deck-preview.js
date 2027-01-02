@@ -20,12 +20,13 @@ export function deckPreviewCards(deck, card) {
   );
 }
 // Overlays the modal with the preview and makes the modal's other children inert (not focusable) meanwhile.
-// card(id) -> card data, cardButton(id, attrs) -> markup, details(card) -> detail markup. The returned overlay has
+// card(id) -> card data, cardButton(id, attrs) -> markup, details(card) -> detail markup,
+// detailsShown(overlay) runs once it is on screen. The returned overlay has
 // closePreview(), which closeDialog() in mobile.js calls: first it leaves the card detail, then closes.
 export function openDeckPreview(
   modal,
   deck,
-  { card, cardButton, esc, details, sound = () => {} },
+  { card, cardButton, esc, details, detailsShown = () => {}, sound = () => {} },
 ) {
   const previousFocus = document.activeElement,
     background = [...modal.children];
@@ -67,6 +68,7 @@ export function openDeckPreview(
     inspecting = true;
     sound("inspect-open");
     overlay.innerHTML = `<div class="modal-head"><h2>${esc(inspected.name)}</h2><button data-preview-close>Back</button></div>${details(inspected)}`;
+    detailsShown(overlay);
     overlay.querySelector("button").focus();
   });
   background.forEach((element) => (element.inert = true));

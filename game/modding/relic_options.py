@@ -82,6 +82,10 @@ _EVENT_CODES_BY = {
             "effect": ["EVENT_DAMAGE"],
         },
     ),
+    "card_is_set": (
+        "card",
+        {"monster": ["EVENT_MSET"], "st": ["EVENT_SSET"]},
+    ),
 }
 _MONSTER = {"kind": "monster"}
 _ST = {"kind": "st"}
@@ -173,7 +177,7 @@ def filter_words(selector, many=False) -> str:
 
 def check_filter(selector) -> None:
     """Raises ValueError when a filter has a setting that does not exist or a wrong value."""
-    known = set(mod_blocks.DATA["selector"]) | {"setname", "codes"}
+    known = {*mod_blocks.DATA["selector"], "setname", "codes", "mentions_name"}
     if not isinstance(selector, dict) or set(selector) - known:
         raise ValueError("a card filter has a setting the game does not know")
     for name, value in selector.items():

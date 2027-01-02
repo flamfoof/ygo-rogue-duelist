@@ -1,0 +1,44 @@
+{
+ "Autoplay": {
+  "ar": "لعب تلقائي",
+  "de": "Autospiel",
+  "es": "Juego automático",
+  "fr": "Jeu automatique",
+  "id": "Main Otomatis",
+  "it": "Gioco automatico",
+  "ja": "オートプレイ",
+  "ko": "자동 플레이",
+  "pt": "Jogo automático",
+  "tr": "Otomatik Oynatma",
+  "zh": "自动战斗",
+  "zh-tw": "自動戰鬥"
+ },
+ "Play this Duel yourself": {
+  "ar": "العب هذه المبارزة بنفسك",
+  "de": "Dieses Duell selbst spielen",
+  "es": "Jugar este Duelo tú mismo",
+  "fr": "Jouer ce Duel soi-même",
+  "id": "Mainkan Duel ini sendiri",
+  "it": "Gioca tu questo Duello",
+  "ja": "このデュエルを自分でプレイ",
+  "ko": "이 듀얼을 직접 플레이",
+  "pt": "Jogar este Duelo você mesmo",
+  "tr": "Bu Düelloyu kendin oyna",
+  "zh": "自己进行这场决斗",
+  "zh-tw": "自己進行這場決鬥"
+ },
+ "Let the CPU play": {
+  "ar": "دع الحاسوب يلعب",
+  "de": "CPU spielen lassen",
+  "es": "Dejar que juegue la CPU",
+  "fr": "Laisser jouer le CPU",
+  "id": "Biarkan CPU bermain",
+  "it": "Fai giocare la CPU",
+  "ja": "CPUに任せる",
+  "ko": "CPU에게 맡기기",
+  "pt": "Deixar a CPU jogar",
+  "tr": "CPU oynasın",
+  "zh": "让CPU代打",
+  "zh-tw": "讓CPU代打"
+ }
+}

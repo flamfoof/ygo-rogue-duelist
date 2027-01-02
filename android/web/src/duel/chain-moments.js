@@ -51,16 +51,23 @@ const inOwnMainPhase = (phase, mine) =>
 // Your own effect that clears more than one card (Heavy Storm, Giant Trunade): what it takes is lost if not chained.
 const CLEARS_CARDS =
   /\b(?:destroy|return|banish|shuffle|send|remove)\b[^.]{0,40}\b(?:all|every|each|as many)\b/i;
-// True if one of your own chain links takes the offered card: it targets it, or it clears the field.
-function threatensOwnCard(link, choice, prompt, context) {
-  const targeted = link.targets?.some(
+const targetsOwnCard = (link, choice, prompt) =>
+  !!link.targets?.some(
     (target) =>
       target.controller === prompt.player &&
       target.location === choice.location &&
       target.sequence === choice.sequence,
   );
-  return targeted || CLEARS_CARDS.test(context.card?.(link.code)?.desc || "");
-}
+// True if one of your own chain links takes the offered card: it targets it, or it clears the field.
+const threatensOwnCard = (link, choice, prompt, context) =>
+  targetsOwnCard(link, choice, prompt) ||
+  CLEARS_CARDS.test(context.card?.(link.code)?.desc || "");
+// An effect that clears Spells and Traps, whoever controls it. CLEARS_CARDS also matches one that only clears monsters.
+const CLEARS_BACKROW =
+  /\b(?:destroy|return|banish|shuffle|send|remove)\b[^.]{0,40}\b(?:all|every|each|as many)\b[^.]{0,40}\b(?:spells?|traps?|cards)\b/i;
+// The damage a burn card states: "Inflict 500 damage", "Decrease your opponent's Life Points by 300 points".
+const BURN_DAMAGE =
+  /\b(?:inflict|decrease your opponent[’']s life points by) (\d+)/i;
 // The game cards' extra moments: test(window), with the window built by chainWindow().
 const GAME_MOMENTS = {
   // A Summon outside your own Main Phase.
@@ -75,6 +82,23 @@ const GAME_MOMENTS = {
           (link.controller ?? link.player) !== prompt.player ||
           threatensOwnCard(link, choice, prompt, context),
       )),
+  // An effect in the chain takes the offered card: it targets it, or it clears the Spells and Traps.
+  threat: ({ chain, prompt, context }, choice) =>
+    chain.some(
+      (link) =>
+        targetsOwnCard(link, choice, prompt) ||
+        CLEARS_BACKROW.test(context.card?.(link.code)?.desc || ""),
+    ),
+  // A chain of your own effects only.
+  own_chain: ({ chain, prompt }) =>
+    chain.length > 0 &&
+    chain.every((link) => (link.controller ?? link.player) === prompt.player),
+  // The opponent has just drawn, and the damage this card states would win the duel.
+  wins: ({ timing, mine, context }, choice) => {
+    if (mine || !(timing & Timing.DRAW)) return false;
+    const stated = BURN_DAMAGE.exec(context.card?.(choice.code)?.desc || "");
+    return !!stated && Number(stated[1]) >= context.enemyLp;
+  },
   // While a monster is being Summoned, when a Summon can be negated: the core sends that window without timing bits.
   summoning: ({ timing, chain }) => !timing && !chain.length,
   // The start of the Damage Step, after a face-down monster is flipped by the attack.

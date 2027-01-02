@@ -2,6 +2,8 @@
 // players do differently from the CPU in the same position. Each rule can be switched per seat for the ON/OFF deck sims:
 // e.cpuReviewRules[name]=[seat0,seat1] (or true/false for both seats); otherwise its default below applies. A rule is on
 // when the CPU won as often or more often with it in those sims. e.ruleFired?.(name,p) lets a sim count how often one acts.
+// A rule is on or off for both seats, or [player seat, opponent seat].
+const PLAYER_SEAT_ONLY = [true, false];
 export const HUMAN_RULES = {
   lockTrapHold: true,
   endPhaseRemoval: false,
@@ -25,11 +27,15 @@ export const HUMAN_RULES = {
   raigekiHold: true,
   dusterOne: true,
   bluffSet: true,
+  // Review of 1,000 player decks (Dec 31): on when the CPU plays the player's seat, where they were measured. CPU opponents
+  // gained nothing from them.
+  flipFirst: PLAYER_SEAT_ONLY,
+  reaperDirect: PLAYER_SEAT_ONLY,
+  safeAttacker: PLAYER_SEAT_ONLY,
 };
 export function humanRule(e, p, name) {
-  const v = e?.cpuReviewRules?.[name],
-    on = Array.isArray(v) ? v[p] : v;
-  return on === undefined || on === null ? !!HUMAN_RULES[name] : !!on;
+  const forSeat = (v) => (Array.isArray(v) ? v[p] : v);
+  return !!(forSeat(e?.cpuReviewRules?.[name]) ?? forSeat(HUMAN_RULES[name]));
 }
 export const ruleFired = (e, name, p) => {
   e?.ruleFired?.(name, p);
@@ -283,6 +289,46 @@ export function bluffSetIndex(e, p, sets, L) {
     return -1;
   ruleFired(e, "bluffSet", p);
   return index;
+}
+
+// The rules below come from the review of 1,000 player decks (Dec 31), where the CPU played the decks of recorded Duels.
+
+// Flip monsters that remove a monster when flipped, and those that use their Flip effect turn after turn. Players Set
+// Man-Eater Bug in 85% of the Duels they drew it and Gravekeeper's Spy in 74%, the CPU in 40% and 47%: it Summoned a plain
+// attacker instead, turn after turn, while a monster it could not beat attacked.
+const FLIP_FIRST = new Set([
+  "Man-Eater Bug",
+  "Old Vindictive Magician",
+  "Penguin Soldier",
+  "Hane-Hane",
+  "Gravekeeper's Guard",
+  "Gravekeeper's Spy",
+  "Swarm of Scarabs",
+  "Swarm of Locusts",
+  "Stealth Bird",
+  "Des Koala",
+  "Medusa Worm",
+]);
+// Index in `sets` of a Flip monster to Set instead of Normal Summoning `chosen`, or -1: `chosen` beats none of their monsters,
+// or nobody can attack yet.
+export function flipFirstIndex(e, p, smart, { chosen, sets, enemy, threat }) {
+  const index = sets.findIndex((c) => FLIP_FIRST.has(e.name(c.code)));
+  if (index < 0 || !chosen || !smart.effectsEnabled(p)) return -1;
+  const waits = enemy.length
+    ? smart.projectedAttack(chosen) <= threat
+    : smart.openingTurn;
+  if (!waits || !humanRule(e, p, "flipFirst")) return -1;
+  ruleFired(e, "flipFirst", p);
+  return index;
+}
+
+// True when `attacker` should not attack into their Set cards because Magic Cylinder would finish us, and another of our
+// monsters with less ATK than our Life Points (`others`) can make an attack that wins.
+export function riskyAttacker(e, p, { attack, others }) {
+  if (attack < e.lp[p] || !others.some((atk) => atk < e.lp[p])) return false;
+  if (!humanRule(e, p, "safeAttacker")) return false;
+  ruleFired(e, "safeAttacker", p);
+  return true;
 }
 
 // Before the attacks, Raigeki stays in hand against one or two monsters our best attacker beats anyway: players leading like

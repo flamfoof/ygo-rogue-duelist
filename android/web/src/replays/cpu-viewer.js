@@ -53,6 +53,7 @@ import {
 import { tournamentSetupMarkup } from "./tournament-setup.js";
 import { TagDuel } from "../engine/tag-duel.js";
 import { freeTagTeams } from "../modes/free-tag-duel.js";
+import { cpuAnswer } from "../mods/mod-cpu-code.js";
 export { shuffleCPUDeck } from "../ai/cpu-deck-model.js";
 // Duel script for spectator duels: the second RNG mode and the anti-streak hook, no relics or curses. Also in mod-deck-test-core.js.
 const PASSIVES =
@@ -695,14 +696,29 @@ export class CPUViewer {
     const replay = this.decisions.slice(0, -1);
     await this.start(true, { replay, paused: true });
   }
-  // Plays one CPU decision: the recorded answer `saved` when replaying, else the engine's own auto() choice (which also
-  // updates the CPU's bookkeeping); remembers it for Step back.
+  // Who a mod's CPU (mod-cpu-code.js) plays for when `player` has to answer.
+  duelFacts(player) {
+    const duelist = (side) => {
+      const id = this.actorId(side);
+      return { id, name: this.content.characters[id]?.name || "" };
+    };
+    return {
+      mode: "watch",
+      cpu: duelist(player),
+      opponent: duelist(1 - player),
+      boss: false,
+    };
+  }
+  // Plays one CPU decision: the recorded answer `saved` when replaying, else the CPU's own choice (auto() also updates
+  // the CPU's bookkeeping); remembers it for Step back.
   applyDecision(saved) {
     const prompt = this.engine.pending;
     const actor =
       this.content.characters[this.actorId(prompt.player)]?.name || "CPU";
     // Re-run policy bookkeeping, but replay the exact recorded core response.
-    const generated = this.engine.auto(prompt),
+    const generated = saved
+        ? this.engine.auto(prompt)
+        : cpuAnswer(this.engine, this.duelFacts(prompt.player)),
       response = structuredClone(saved ?? generated);
     this.decisions.push(structuredClone(response));
     this.history.push(
@@ -1416,6 +1432,7 @@ export class CPUViewer {
             alive: () => token === this.generation,
             teams: tag ? freeTagTeams(decks, main) : null,
             names,
+            answer: (e) => cpuAnswer(e, this.duelFacts(e.pending.player)),
           },
         );
         if (token !== this.generation) return;

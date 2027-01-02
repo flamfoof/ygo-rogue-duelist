@@ -143,6 +143,18 @@
     0 0 6px -1px var(--phase-ready, var(--ui-accent)) !important;
   cursor: pointer;
 }
+/* No attack is left in your Battle Phase (phase-hint.js): the ways out, MP2 and EP, get a thick frame and a strong glow
+   in every duel look, Default included (it has no data-duel-theme). It doesn't move, so it costs nothing on weak phones. */
+:root:not(#_)
+  .duel
+  .phases.attacks-spent
+  button:not(:disabled, .active, .phase-confirm) {
+  border-color: var(--phase-ready, var(--ui-accent)) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--phase-ready, var(--ui-accent)),
+    0 0 0 1px var(--phase-ready, var(--ui-accent)),
+    0 0 14px 4px var(--phase-ready, var(--ui-accent)) !important;
+}
 :root[data-duel-theme] .duel .phases button:disabled:not(.active) {
   opacity: 0.36 !important;
   filter: grayscale(1);

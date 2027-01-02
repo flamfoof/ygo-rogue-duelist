@@ -1090,20 +1090,18 @@ class TagCampaign:
     def requested_copies(self, seat: int) -> list[int]:
         """Indices into the teammate's pool of the copies `seat` asked for. A request can outlive changes to that pool, so a
         copy that is no longer at its index counts for another copy of the same card, and one the teammate no longer has drops out.
+        The copies in the teammate's deck are not up for trade (CaptDarkMatter on Discord, 2026-12-31), so they count as gone.
         """
-        pool = self.players[1 - seat]["pool"]
+        teammate = self.players[1 - seat]
+        pool = teammate["pool"]
+        # Pool indices still open to a request: every copy outside the deck, each once.
+        spare = set(range(len(pool))) - set(teammate.get("selected", []))
         copies: list[int] = []
         for index, card in self.trade_requests()[seat]:
-            if index in copies or index >= len(pool) or pool[index] != card:
-                index = next(
-                    (
-                        i
-                        for i, other in enumerate(pool)
-                        if other == card and i not in copies
-                    ),
-                    None,
-                )
+            if index not in spare or pool[index] != card:
+                index = next((i for i in sorted(spare) if pool[i] == card), None)
             if index is not None:
+                spare.remove(index)
                 copies.append(index)
         return copies
 
@@ -2102,7 +2100,7 @@ class TagCampaign:
             return
 
         if action == "ready":
-            # Commit the final local draft atomically; intermediate edits never travel.
+            # Commit the final local draft atomically: the edits sent before it (tag-ui.js shareDeck) can be a moment old.
 
             self.ready[seat] = False
 
