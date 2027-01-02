@@ -224,7 +224,7 @@ def dispatch(raw):
 
         setup = (
             draft_relics.onslaught_setup
-            if len(value["relics"]) == 3
+            if len(value["relics"]) > 2
             else draft_relics.duel_setup
         )
         return partial(setup(value))

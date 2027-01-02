@@ -41,3 +41,31 @@ def test_three_player_relics_load_from_the_browsers_paths(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == 3
+
+
+ASK_FOR_SETUP = """
+import json, sys
+sys.path.insert(0, "game")
+import game_path; game_path.install()
+import draft_relics, mobile_backend
+relic = draft_relics.offers()[0]["key"]
+deck = {"main": [], "extra": []}
+counts = []
+for players in (3, 4):
+    value = {"relics": [[relic]] * players, "characters": list(range(players)),
+             "decks": [deck] * players, "seed": 1}
+    request = json.dumps({"action": "draft-duel-setup", "value": value})
+    counts.append(len(json.loads(mobile_backend.dispatch(request))["result"]["scripts"]))
+print(json.dumps(counts))
+"""
+
+
+def test_the_app_gets_a_relic_script_for_each_of_three_or_four_players():
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", ASK_FOR_SETUP],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == [3, 4]
