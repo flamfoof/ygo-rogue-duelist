@@ -775,7 +775,7 @@ test("the shop and the Hourfae: boosters bring cards the player lacks, and their
   ]);
 });
 
-test("every shop and reroll sells the player's character pack and two other packs", () => {
+test("a shop opens with the player's character pack, and rerolls have other packs", () => {
   const context = { relics: null, version: "0.2.72", lists: [], decks: [] },
     packsOf = ({ shop }) =>
       shop.stock.filter(({ kind }) => kind === "pack").map(({ id }) => id);
@@ -787,9 +787,10 @@ test("every shop and reroll sells the player's character pack and two other pack
       for (let rerolls = 0; rerolls < 4; rerolls++) {
         const packs = packsOf(player);
         assert.equal(new Set(packs).size, 3);
-        // Ryou Bakura and others without a character pack get a random duelist's.
-        if (DRAFT_PACKS.includes(pack)) assert.equal(packs[0], pack);
-        else assert.ok(DRAFT_PACKS.includes(packs[0]));
+        assert.ok(DRAFT_PACKS.includes(packs[0]));
+        // Ryou Bakura and others have no character pack.
+        if (DRAFT_PACKS.includes(pack))
+          assert.equal(packs.indexOf(pack), rerolls ? -1 : 0);
         reroll(player, undefined, context);
       }
     }
