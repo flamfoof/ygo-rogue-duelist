@@ -9,6 +9,8 @@
 // multiplayer/cloudflare/draft-starters.test.mjs (the room option).
 // Marker for "draw one from STARTER_RANDOM_POOL when the draft starts" (Ryou Bakura's Fortune's Favorite loadout).
 export const STARTER_RANDOM = "random";
+// What loadoutStarter says for a duelist of a mod; draftStarter makes it STARTER_RANDOM.
+const MOD_STARTER = "mod-starter";
 // Ryou Bakura's Fortune's Favorite draws one of these when the draft starts (the Worker draws it once for the room).
 export const STARTER_RANDOM_POOL = [
   "pendulum",
@@ -115,6 +117,7 @@ export const DUEL_STARTERS_OUTSIDE_DRAFT_POOL = [
 export function draftStarter(character, variant, startingRelic) {
   const swap = STARTER_REPLACEMENTS[`${character}:${variant === 1 ? 1 : 0}`];
   if (swap) return swap[0];
+  if (startingRelic === MOD_STARTER) return STARTER_RANDOM;
   return typeof startingRelic === "string" &&
     startingRelic &&
     startingRelic !== "none" &&
@@ -123,10 +126,13 @@ export function draftStarter(character, variant, startingRelic) {
     : null;
 }
 // The loadout's starting relic from a content/catalog character (variant 1 reads the alternate loadout's).
-export const loadoutStarter = (c, variant) =>
-  variant === 1 && c?.alternate
+// A duelist a mod adds draws a random one: the mod's own relic may be for the campaign.
+export const loadoutStarter = (c, variant) => {
+  if (c?.mod_key) return MOD_STARTER;
+  return variant === 1 && c?.alternate
     ? (c.alternate.starting_relic ?? c.starting_relic)
     : c?.starting_relic;
+};
 // The relic actually dealt: STARTER_RANDOM draws from the pool.
 export function dealStarter(key, random = Math.random) {
   return key === STARTER_RANDOM

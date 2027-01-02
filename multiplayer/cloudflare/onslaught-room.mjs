@@ -27,6 +27,7 @@ import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" }
 import shadowRelics from "../../assets/data/onslaught-shadow-relics.json" with { type: "json" };
 import { MIDNIGHT_PACKS, RANDOM_PACK } from "./draft-pool.mjs";
 import { TURN_TIME } from "./hub.mjs";
+import { INCOMPATIBLE_RELICS } from "../../android/web/src/onslaught/onslaught-incompatible-list.js";
 import { startingLists } from "./onslaught-bans.mjs";
 import { restartHexes, scoreHexes, startHexes } from "./onslaught-hex.mjs";
 import { createHex } from "../../android/web/src/onslaught/onslaught-hex.js";
@@ -90,8 +91,8 @@ const RELIC_TEXTS = Object.fromEntries(
     .map(([key, { text, clean }]) => [key, { text, clean }]),
 );
 
-// Relics an Onslaught duel cannot play yet: they set an opening hand.
-export const EXCLUDED_RELICS = ["eye", "rulebook"];
+// Relics an Onslaught room never offers.
+export const EXCLUDED_RELICS = INCOMPATIBLE_RELICS.map(({ id }) => id);
 
 // Room fields for a new room from the host request. Throws what the host is told.
 export function onslaughtHost(v, protocol, loop) {

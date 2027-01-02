@@ -365,3 +365,65 @@
     }
   }
 }
+
+// The window of cards and relics that do not work with three or four players (onslaught-incompatible.js).
+.incompatible-open {
+  display: block;
+  margin: 8px auto;
+}
+
+.incompatible-list {
+  text-align: left;
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+    padding: 6px;
+    border: 1px solid #b58a4a66;
+    border-radius: 6px;
+  }
+  .offer-art {
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 64px;
+
+    > * {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+  }
+  .incompatible-unknown {
+    border: 1px dashed currentcolor;
+    border-radius: 4px;
+    opacity: 0.6;
+  }
+  .incompatible-name {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: bold;
+    text-align: left;
+  }
+  small {
+    display: block;
+    opacity: 0.75;
+  }
+  p {
+    margin: 2px 0 0;
+  }
+}

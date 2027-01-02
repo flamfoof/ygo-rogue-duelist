@@ -49217,6 +49217,65 @@ body.team-duel .duel .inspection {
     height: 146px;
   }
 }
+.incompatible-open {
+  display: block;
+  margin: 8px auto;
+}
+
+.incompatible-list {
+  text-align: left;
+}
+.incompatible-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.incompatible-list li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid rgba(181, 138, 74, 0.4);
+  border-radius: 6px;
+}
+.incompatible-list .offer-art {
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 64px;
+}
+.incompatible-list .offer-art > * {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.incompatible-list .incompatible-unknown {
+  border: 1px dashed currentcolor;
+  border-radius: 4px;
+  opacity: 0.6;
+}
+.incompatible-list .incompatible-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+}
+.incompatible-list small {
+  display: block;
+  opacity: 0.75;
+}
+.incompatible-list p {
+  margin: 2px 0 0;
+}
+
 .hex-news {
   margin: 4px 0 0;
   font-size: 13px;

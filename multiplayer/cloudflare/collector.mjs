@@ -65,7 +65,8 @@ import {
   COLLECTOR_SEASON_OPEN,
   SEASON_CLOSED_TEXT,
 } from "../../android/web/src/collector/collector-roster.js";
-import cards from "./collector-cards.json" with { type: "json" };
+import { cards } from "./draft-cards.mjs";
+import { DraftMods } from "./draft-mods.mjs";
 import {
   isDuelAdmin,
   isShowAdmin,
@@ -1152,6 +1153,14 @@ export class CollectorRegistry {
         await this.persist();
         return this.reply({ leaderboard: list });
       }
+      // The mods of this player's rooms (draft-mods.mjs); sent before the player registers.
+      if (this.draftMode && op === "mods")
+        return this.reply(
+          await this.mods.take(
+            v,
+            Object.values(this.data.rooms).map(({ version }) => version),
+          ),
+        );
       // First contact: creates the player. Draft players get a pool dealt by the server (draftPool) instead of one sent by the client; Collector pools come from the client, limited to known card ids.
       if (op === "register") {
         if (!p) {
@@ -1163,6 +1172,7 @@ export class CollectorRegistry {
                 undefined,
                 draftProtocol(v) >= 2,
                 modern && q?.variant === 1 ? 1 : 0,
+                this.mods.worldOf(gameVersion(v)),
               );
             q = { ...q, ...generated };
             v.duelist = q;
@@ -1476,7 +1486,8 @@ export class CollectorRegistry {
               !!room.loop !== !!(this.draftMode && p.loop)
             )
               throw Error(
-                `This room is on ${room.version ? "version " + room.version : "an older version"} of the game. Both players need the same version: update or refresh the game.`,
+                this.mods?.mismatch(room.version, gameVersion(v)) ??
+                  `This room is on ${room.version ? "version " + room.version : "an older version"} of the game. Both players need the same version: update or refresh the game.`,
               );
             if (room.onslaught && draftProtocol(v) < onslaughtProtocol(room))
               throw Error(
@@ -1975,6 +1986,8 @@ export class DraftRegistry extends CollectorRegistry {
   }
   async loadTotals() {
     this.ranked = rankedStats(await this.ctx.storage.get?.(RANKED_KEY));
+    this.mods = new DraftMods(this.ctx.storage);
+    await this.mods.load();
   }
   async persist() {
     await super.persist();
@@ -2059,6 +2072,7 @@ export class DraftRegistry extends CollectorRegistry {
       round,
       offer: draftOffer(undefined, {
         version: room.version ?? null,
+        world: this.mods.worldOf(room.version),
         relics: relicRound(room, round),
         randomPack: !!room.randomPack,
         relicCount: roomOffer(room, "relic"),
@@ -2067,7 +2081,12 @@ export class DraftRegistry extends CollectorRegistry {
         allRandom: room.players.every((id) => {
           const player = this.data.players[id];
           return (
-            !!player && randomizedLoadout(player.character, player.variant)
+            !!player &&
+            randomizedLoadout(
+              player.character,
+              player.variant,
+              this.mods.worldOf(room.version),
+            )
           );
         }),
       }),
@@ -2193,7 +2212,11 @@ export class DraftRegistry extends CollectorRegistry {
       if (!player) return null;
       let record;
       try {
-        record = loadout(player.character, player.variant === 1 ? 1 : 0);
+        record = loadout(
+          player.character,
+          player.variant === 1 ? 1 : 0,
+          this.mods.worldOf(room.version),
+        );
       } catch {
         return null;
       }
@@ -2593,6 +2616,7 @@ export class DraftRegistry extends CollectorRegistry {
     return {
       relics: room.noRelics ? null : room.relics[seat],
       version: room.version,
+      world: this.mods.worldOf(room.version),
       lists: room.onslaught.lists,
       round: room.round,
       decks: room.players

@@ -3,7 +3,8 @@
 // rerollPrice }. What everyone bought takes effect together when the shop closes (settleLists).
 import { secureRandom } from "./draft-pool.mjs";
 import { LIST_PRICES } from "../../android/web/src/onslaught/onslaught-lists.js";
-import cards from "./collector-cards.json" with { type: "json" };
+import { INCOMPATIBLE_CARDS } from "../../android/web/src/onslaught/onslaught-incompatible-list.js";
+import { cardsById } from "./draft-cards.mjs";
 import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 
 const OFFERS = 3;
@@ -16,21 +17,16 @@ const REROLL_PRICES = [10, 20, 40];
 export const OWNER_COINS = 30;
 
 // The Hourfae can be banned like any card. They are never limited: a Deck holds 1 copy of each anyway.
-const cardNames = new Map(
-  [...cards, ...hourfae.cards].map(({ id, name }) => [id, name]),
-);
+const hourfaeNames = new Map(hourfae.cards.map(({ id, name }) => [id, name]));
 // The name the lists know a card by. Random Pack cards, which only the clients know, have none and stay off the lists.
-export const listedName = (id) => cardNames.get(id);
+export const listedName = (id) =>
+  cardsById.get(id)?.name ?? hourfaeNames.get(id);
 
-// Banned in every three-player room, and never offered to be lifted. Different Dimension Gate returns a monster to a
-// player who may be sitting out, which the engine cannot do: the duel would stop for good.
-const ALWAYS_BANNED = [56460688];
-
-// The lists a new room starts with.
+// The lists a new room starts with: the cards that do not work there, never offered to be lifted.
 export const startingLists = () =>
-  ALWAYS_BANNED.map((id) => ({
+  INCOMPATIBLE_CARDS.map(({ id, name }) => ({
     id,
-    name: listedName(id),
+    name,
     limit: 0,
     round: 0,
     fixed: true,

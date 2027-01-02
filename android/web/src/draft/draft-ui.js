@@ -37,6 +37,11 @@ import {
   seatMark,
   onslaughtAwayMarkup,
 } from "../onslaught/onslaught-lobby.js";
+import {
+  INCOMPATIBLE_TITLE,
+  incompatibleButton,
+  incompatibleMarkup,
+} from "../onslaught/onslaught-incompatible.js";
 import { midpointMarkup } from "../onslaught/onslaught-midpoint.js";
 import {
   CHANGED_HINT,
@@ -123,6 +128,7 @@ import {
 } from "../collector/collector-rules.js";
 import { replayVersion } from "../generated/replay-version.js";
 import { roomVersion } from "../mods/mod-loader.js";
+import { shareMods } from "./draft-mods.js";
 import { relicImage, relicArtwork } from "../cosmetics/ui-art.js";
 import { relicCard } from "../relics/relic-inspect.js";
 import {
@@ -661,7 +667,7 @@ export class DraftUI extends CollectorUI {
         ...HOST_ROWS.filter(([key]) => key === "relics"),
         ...ONSLAUGHT_HOST_ROWS,
       ];
-      return `<div class="draft-host-window"><div class="draft-host-group">${rows.map(row).join("")}<div class="draft-host-row"><span>Room list</span><div class="draft-host-choices">${listingFields()}</div></div></div>${onslaughtHostNote(s)}<div class="draft-host-actions">${button("Reset to Quick Match", "host-reset")}${button("Host room", "host-confirm", 'class="primary"')}</div></div>`;
+      return `<div class="draft-host-window"><div class="draft-host-group">${rows.map(row).join("")}<div class="draft-host-row"><span>Room list</span><div class="draft-host-choices">${listingFields()}</div></div></div>${onslaughtHostNote(s)}${incompatibleButton()}<div class="draft-host-actions">${button("Reset to Quick Match", "host-reset")}${button("Host room", "host-confirm", 'class="primary"')}</div></div>`;
     }
     const rotating = s.size === ROTATING,
       offered = (rows) =>
@@ -1045,6 +1051,11 @@ export class DraftUI extends CollectorUI {
       throw error;
     }
     return result;
+  }
+  // A new duelist joins the Worker, which deals the first boosters.
+  async register() {
+    await shareMods(this);
+    await this.sync(await this.api("register", { duelist: this.duelist }));
   }
   // Merges the Worker's copy of this player's record (pool, packs, ...) into this.duelist and saves it.
   async sync(result) {
@@ -1969,7 +1980,7 @@ export class DraftUI extends CollectorUI {
                       return `<div class="tag-player-portrait ${player ? "" : "tag-empty"}">${characterInfo ? `<img src="assets/${esc(characterInfo.sprite)}" alt="${esc(characterInfo.name)}">` : ""}<strong>${player ? esc(player.name) : "Waiting for opponent"}</strong>${player ? this.seatState(room, i, drafting) + (room.quick ? ratingBadge(player.elo) : "") : "<small></small>"}${this.starterSet(room, i)}</div>`;
                     })
                     .join("")}</div>`
-        }${room.rotating ? `<p class="draft-no-relics-note"><strong>Rotating 1v1</strong> · ${rotatingRules(size)}</p>` : ""}${room.onslaught ? `<p class="draft-no-relics-note">${onslaughtRulesLine(room.onslaught, room.noRelics)}</p>` : room.noRelics ? '<p class="draft-no-relics-note"><strong>No relics</strong> · Every duel in this room is played without relics.</p>' : ""}${room.starterRelics ? '<p class="draft-no-relics-note"><strong>Starter relics</strong> · Each player also plays their duelist’s starter relic.</p>' : this.starterMissing === room.code ? '<p class="draft-no-relics-note">Starter relics are not available yet. This room plays without them.</p>' : ""}${hasTournamentRules(room) ? `<p class="draft-no-relics-note"><strong>Tournament rules</strong> · ${esc(this.rulesLine(room))}</p>` : this.rulesMissing === room.code ? '<p class="draft-no-relics-note">Tournament rules are not available yet. This room plays without them.</p>' : ""}${hasAdvancedRules(room) && !room.onslaught ? `<p class="draft-no-relics-note"><strong>Advanced settings</strong> · ${esc(this.advancedLine(room))}</p>` : this.advancedMissing === room.code ? '<p class="draft-no-relics-note">Advanced settings are not available yet. This room plays without them.</p>' : ""}${room.onslaught ? onslaughtAwayMarkup(room) + hexMarkup(this) : ""}<p>${drafting ? `Open your boosters and build your deck (at least ${this.minDeck()} cards).` : size === 4 ? "All four players must be ready to open boosters." : size === 3 ? "All three players must be ready to open boosters." : "Both players must be ready to open boosters."}</p><div class="draft-room-actions">${drafting ? button("Open boosters", "packs", ready ? "disabled" : "") + button("Edit deck", "edit", ready ? "disabled" : "") : ""}${(ready || !drafting) && this.hasDeck() ? button("View cards", "view-deck") : ""}${button(ready ? "Ready — waiting…" : drafting ? "Ready for Duel" : "Ready", drafting ? "ready-draft" : "open-ready", ready || !this.paired() ? "disabled" : "")}${button(room.loop && room.game > 0 ? "Leave match" : this.seat === 0 ? "Cancel room" : "Leave room", "leave")}</div></section>`,
+        }${room.rotating ? `<p class="draft-no-relics-note"><strong>Rotating 1v1</strong> · ${rotatingRules(size)}</p>` : ""}${room.onslaught ? `<p class="draft-no-relics-note">${onslaughtRulesLine(room.onslaught, room.noRelics)}</p>${incompatibleButton()}` : room.noRelics ? '<p class="draft-no-relics-note"><strong>No relics</strong> · Every duel in this room is played without relics.</p>' : ""}${room.starterRelics ? '<p class="draft-no-relics-note"><strong>Starter relics</strong> · Each player also plays their duelist’s starter relic.</p>' : this.starterMissing === room.code ? '<p class="draft-no-relics-note">Starter relics are not available yet. This room plays without them.</p>' : ""}${hasTournamentRules(room) ? `<p class="draft-no-relics-note"><strong>Tournament rules</strong> · ${esc(this.rulesLine(room))}</p>` : this.rulesMissing === room.code ? '<p class="draft-no-relics-note">Tournament rules are not available yet. This room plays without them.</p>' : ""}${hasAdvancedRules(room) && !room.onslaught ? `<p class="draft-no-relics-note"><strong>Advanced settings</strong> · ${esc(this.advancedLine(room))}</p>` : this.advancedMissing === room.code ? '<p class="draft-no-relics-note">Advanced settings are not available yet. This room plays without them.</p>' : ""}${room.onslaught ? onslaughtAwayMarkup(room) + hexMarkup(this) : ""}<p>${drafting ? `Open your boosters and build your deck (at least ${this.minDeck()} cards).` : size === 4 ? "All four players must be ready to open boosters." : size === 3 ? "All three players must be ready to open boosters." : "Both players must be ready to open boosters."}</p><div class="draft-room-actions">${drafting ? button("Open boosters", "packs", ready ? "disabled" : "") + button("Edit deck", "edit", ready ? "disabled" : "") : ""}${(ready || !drafting) && this.hasDeck() ? button("View cards", "view-deck") : ""}${button(ready ? "Ready — waiting…" : drafting ? "Ready for Duel" : "Ready", drafting ? "ready-draft" : "open-ready", ready || !this.paired() ? "disabled" : "")}${button(room.loop && room.game > 0 ? "Leave match" : this.seat === 0 ? "Cancel room" : "Leave room", "leave")}</div></section>`,
       );
       return;
     }
@@ -2039,9 +2050,7 @@ export class DraftUI extends CollectorUI {
               deck: { main: [], side: [], extra: [] },
             };
             this.save();
-            await this.sync(
-              await this.api("register", { duelist: this.duelist }),
-            );
+            await this.register();
             ready = this.duelist;
           }
           return {
@@ -2465,6 +2474,14 @@ export class DraftUI extends CollectorUI {
       this.showHostWindow();
       return;
     }
+    if (action === "incompatible-list") {
+      this.dialog(INCOMPATIBLE_TITLE, incompatibleMarkup(this));
+      return;
+    }
+    if (action === "incompatible-inspect") {
+      this.inspectOffer(el.dataset.kind, el.dataset.id);
+      return;
+    }
     if (action === "starter-random") {
       this.dialog(
         "Random starter relic",
@@ -2604,7 +2621,7 @@ export class DraftUI extends CollectorUI {
         deck: { main: [], side: [], extra: [] },
       };
       this.save();
-      await this.sync(await this.api("register", { duelist: this.duelist }));
+      await this.register();
       if (action === "draft-join") {
         this.mode = "join";
         (this.roomBrowser ??= new RoomBrowser()).reset();

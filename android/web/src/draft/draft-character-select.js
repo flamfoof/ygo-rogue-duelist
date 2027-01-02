@@ -26,23 +26,16 @@ const esc = (text) =>
 // hostMarkup, user 2026-12-19): this screen offers only Quick Match, Join and Host.
 // Starting packs open their pack window on a click, as in solo (Nori, Discord 2026-12-20; draft-ui.js 'inspect-pack').
 // variant 1 (2026-11-16): the second loadout's packs and signature cards, unlocked as in solo (unlocked).
-// The rooms Worker deals Draft pools from its own base-game catalog (draft-pool.mjs), so a duelist a mod adds
-// (mod_hooks.py sets mod_key) gets "Choose a playable character." there and is greyed out (user, 2026-12-27, Discord
-// Dec 25). This build's own servers deal from the same base-game catalog.
-const fromMod = (character) => !!character.mod_key;
 // Not in Draft Duels (user, 2026-11-17): Copycat's standard loadout (it copies an opponent) and both Dueling Engine
 // loadouts (Structure Deck runs). They stay greyed out; Copycat's Randomizer stays playable. The Worker refuses them too.
 export const draftBlocked = (character, variant = 0) =>
   !!character &&
-  (!!character.engine_deck ||
-    (!!character.copycat && variant !== 1) ||
-    fromMod(character));
-// True when a Draft room may pick the character: never a Dueling Engine loadout or a mod duelist the servers can't deal,
+  (!!character.engine_deck || (!!character.copycat && variant !== 1));
+// True when a Draft room may pick the character: never a Dueling Engine loadout,
 // and Copycat only through its alternate loadout once unlocked.
 export const draftCharacterOpen = (character, unlocked) =>
   !!character &&
   !character.engine_deck &&
-  !fromMod(character) &&
   (!character.copycat || (!!character.alternate && unlocked));
 // The relic this loadout brings to rooms with Starter relics (draft-starters.js: not always the campaign's), as Tag shows it.
 function starterRelic(content, key) {

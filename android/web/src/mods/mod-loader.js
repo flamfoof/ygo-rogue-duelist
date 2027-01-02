@@ -1081,6 +1081,27 @@ export const modsInfo = () => ({
     ? { name: state.test.record.manifest.name, origin: state.test.origin }
     : null,
 });
+const settingText = (value) =>
+  typeof value === "boolean" ? (value ? "on" : "off") : String(value);
+// The loaded mods with the player's settings in words, for telling two players what differs (mod-differences.js):
+// [{ name, version, settings: { label: value } }].
+export const modSettings = () =>
+  state.mods.map((mod) => {
+    const values = optionValues(mod);
+    return {
+      name: mod.manifest.name,
+      version: String(mod.manifest.version),
+      settings: Object.fromEntries(
+        (mod.manifest.options || [])
+          .filter(({ id }) => id in values)
+          .map(({ id, label, choices }) => [
+            label || id,
+            choices?.find(({ value }) => value === values[id])?.label ??
+              settingText(values[id]),
+          ]),
+      ),
+    };
+  });
 // Rooms pair only players with the same mods (developer, 2026-12-01). The rooms Worker accepts versions up to 24
 // characters (/^\d[\w.+-]{0,23}$/), so the mark is "+m" and 12 hex digits of the mod-set hash.
 export const roomVersion = (version) =>

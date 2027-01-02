@@ -24,7 +24,8 @@ import { TagDuel } from "../engine/tag-duel.js";
 import { M } from "../engine/duel.js";
 import { replayVersion } from "../generated/replay-version.js";
 import { findDuelist } from "../replays/replay-files.js";
-import { modsInfo } from "../mods/mod-loader.js";
+import { modsInfo, modSettings } from "../mods/mod-loader.js";
+import { modDifferences } from "../mods/mod-differences.js";
 import { cpuAnswer, tagDuelFacts } from "../mods/mod-cpu-code.js";
 import { isDuelAdmin, isRunAdmin, showAdminText } from "./room-admin.js";
 import {
@@ -162,10 +163,13 @@ export function mismatchMessage(partnerBuild, ownBuild = replayVersion) {
 
 // Rooms pair only players with the same mods (developer, 2026-12-01): the hello names each side's mods, so a refused
 // player learns which ones to turn on or off.
+// `partnerSettings`: the partner's modSettings(), which older versions of the game do not send.
 export function modMismatchMessage(
   partnerMods = [],
   ownMods = modsInfo().mods.map((mod) => `${mod.name} v${mod.version}`),
+  partnerSettings = null,
 ) {
+  if (partnerSettings) return modDifferences(modSettings(), partnerSettings);
   const list = (names) => (names.length ? names.join(", ") : "no mods");
   return `You and your partner need the same mods. You have ${list(ownMods)}; your partner has ${list(partnerMods)}. Change them in Mods on the main menu, restart, then try again.`;
 }
@@ -391,6 +395,7 @@ export class TagSession {
       contentHash: await this.contentHash,
       modHash: modsInfo().hash,
       mods: modsInfo().mods.map((mod) => `${mod.name} v${mod.version}`),
+      modSettings: modSettings(),
       duel: { key: this.duelKey, applied: this.log.length },
     };
   }
@@ -528,6 +533,10 @@ export class TagSession {
           Array.isArray(message.mods)
             ? message.mods.map(String).slice(0, MAX_PARTNER_MODS)
             : [],
+          undefined,
+          Array.isArray(message.modSettings)
+            ? message.modSettings.slice(0, MAX_PARTNER_MODS)
+            : null,
         ),
       );
     if (

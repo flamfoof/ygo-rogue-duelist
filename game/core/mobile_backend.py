@@ -254,6 +254,10 @@ def dispatch(raw):
             run["free_packs"] = []
             g.save(run)
         return json.dumps(state(), ensure_ascii=False)
+    if action == "draft-mod-relics":
+        import draft_relics
+
+        return partial(draft_relics.mod_offers())
     if action == "draft-random-cards":
         return partial(random_cards.draft_cards(value or {}))
     if action == "random-cards":

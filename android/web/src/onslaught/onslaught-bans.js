@@ -2,6 +2,7 @@
 // what changed when the shop closed. Offers and prices come from the Worker (onslaught-bans.mjs).
 import { esc } from "../survey/survey-common.js";
 import { LIST_PRICES, MAX_COPIES, copyLimit } from "./onslaught-lists.js";
+import { incompatibleButton } from "./onslaught-incompatible.js";
 import { coins, offerDetails } from "./onslaught-screen.js";
 
 const LIMIT_NAMES = {
@@ -82,12 +83,14 @@ function rowMarkup(ui, row, closed) {
 }
 
 function currentLists(ui) {
-  const lists = roomLists(ui).toSorted((a, b) => a.limit - b.limit);
+  const lists = roomLists(ui)
+    .filter(({ fixed }) => !fixed)
+    .toSorted((a, b) => a.limit - b.limit);
   const entries = lists.map(
     ({ id, name, limit }) =>
       `<li><button data-kind="card" data-draft-inspect="${id}" data-collector="shop-list-card" data-id="${id}" aria-label="${esc(`${name}: ${LIMIT_NAMES[limit]}`)}">${cardArt(ui, id)}${limitMark(limit)}</button></li>`,
   );
-  return `<section class="list-now"><h3>On the list now</h3>${entries.length ? `<ul data-keep-scroll="lists">${entries.join("")}</ul>` : '<p class="list-empty">No card is banned or limited yet.</p>'}</section>`;
+  return `<section class="list-now"><h3>On the list now</h3>${entries.length ? `<ul data-keep-scroll="lists">${entries.join("")}</ul>` : '<p class="list-empty">No card is banned or limited yet.</p>'}${incompatibleButton()}</section>`;
 }
 
 // `closed`: the player is done shopping.

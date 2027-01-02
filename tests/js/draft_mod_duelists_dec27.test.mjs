@@ -1,5 +1,5 @@
-// Mod duelists in Draft Duels (user, 2026-12-27; Discord Dec 25): the rooms Worker deals Draft pools from its
-// base-game catalog, so a duelist a mod adds is greyed out there (draft-character-select.js draftBlocked).
+// Mod duelists in Draft Duels: open like the game's own, now that the rooms Worker learns a mod's packs
+// (draft-mods.js, multiplayer/cloudflare/draft-mods.mjs).
 import { describe, expect, it } from "vitest";
 
 globalThis.localStorage ??= {
@@ -12,11 +12,11 @@ const yugi = { name: "Yugi" };
 const patchouli = { name: "Patchouli", mod_key: "patchouli" };
 
 describe("mod duelists in Draft Duels", () => {
-  it("are greyed out", async () => {
+  it("can be chosen", async () => {
     const { draftBlocked, draftCharacterOpen } = await import(select);
-    expect(draftBlocked(patchouli)).toBe(true);
-    expect(draftBlocked(patchouli, 1)).toBe(true);
-    expect(draftCharacterOpen(patchouli, true)).toBe(false);
+    expect(draftBlocked(patchouli)).toBe(false);
+    expect(draftBlocked(patchouli, 1)).toBe(false);
+    expect(draftCharacterOpen(patchouli, true)).toBe(true);
     expect(draftBlocked(yugi)).toBe(false);
     expect(draftCharacterOpen(yugi, false)).toBe(true);
   });

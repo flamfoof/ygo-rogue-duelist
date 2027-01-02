@@ -91,9 +91,10 @@ def shadow(key: str) -> bool:
     return key in ar.CURSED_IDS or key.startswith("cursed_")
 
 
-def eligible(online=True):
+def eligible(online=True, among=None):
     """Every relic that changes a duel: no shop/coin relics, removed relics or relics that ask for a campaign choice.
     `online` False is for Free Duels against the CPU (sandbox.py), which also offer the relics kept out of online matches.
+    `among` narrows the check to these relics.
     Shadow relics were included from 2026-11-13 and are left out since 2026-12-23 (shadow); fused relics are not
     offered (user, 2026-11-15: they made matches unfair too fast)."""
     import re
@@ -104,7 +105,8 @@ def eligible(online=True):
     keys = []
     for key, info in content.ART_INFO.items():
         if (
-            key in ar.REMOVED
+            (among is not None and key not in among)
+            or key in ar.REMOVED
             or key in ar.CHOICE_RELICS
             or key in relic_fusions.KEYS
             or key in NOT_IN_DUEL
@@ -185,6 +187,17 @@ def weight(key: str):
 def offers():
     """The Worker's draft-relics.json: each eligible relic with its draw weight."""
     return [{"key": key, "weight": weight(key)} for key in eligible()]
+
+
+def mod_offers():
+    """The relics mods add that a Draft room can offer: [key, draw weight, price], for the rooms Worker
+    (multiplayer/cloudflare/draft-mods.mjs)."""
+    import mod_hooks
+
+    return [
+        [key, weight(key), int(content.ARTIFACTS[key][1] or 0)]
+        for key in eligible(among=mod_hooks.MOD_RELICS)
+    ]
 
 
 SHADOW_DATA = game_path.DATA / "onslaught-shadow-relics.json"

@@ -5,16 +5,15 @@
 import {
   BOOSTER_SIZE,
   buildable,
-  DRAFT_PACKS,
-  DRAFT_RELIC_WEIGHTS,
+  BASE_WORLD,
   drawWeighted,
   draftRelicsFor,
   loadout,
   MIDNIGHT_PACKS,
   openBooster,
   packCards,
+  relicWeight,
   secureRandom,
-  SET_PACKS,
 } from "./draft-pool.mjs";
 import {
   chosenChanges,
@@ -28,7 +27,7 @@ import {
   withinLists,
 } from "../../android/web/src/onslaught/onslaught-lists.js";
 import { EXCLUDED_RELICS } from "./onslaught-room.mjs";
-import cards from "./collector-cards.json" with { type: "json" };
+import { cardsById } from "./draft-cards.mjs";
 import prices from "./shop-prices.json" with { type: "json" };
 
 export const SHOP_TIME = 180000;
@@ -43,7 +42,6 @@ const DEFAULT_TIER = 2;
 const REROLL_PRICES = [10, 20, 40, 60, 100, 150];
 const REROLL_PRICE_STEP = 50;
 
-const cardsById = new Map(cards.map((card) => [card.id, card]));
 const randomInt = (low, high) =>
   low + Math.floor(secureRandom() * (high - low + 1));
 const randomOf = (items) => items[randomInt(0, items.length - 1)];
@@ -96,45 +94,45 @@ const drawFrom = (ids, mayStock) => {
 
 // The player's character pack, which the shop always sells and takes the featured singles from. Loadouts without one get
 // a random duelist's.
-function duelistPack({ character, variant }) {
-  const { pack } = loadout(character, variant);
-  return DRAFT_PACKS.includes(pack) ? pack : randomOf(DRAFT_PACKS);
+function duelistPack({ character, variant }, world) {
+  const { pack } = loadout(character, variant, world);
+  return world.draftPacks.includes(pack) ? pack : randomOf(world.draftPacks);
 }
 
-function drawRelics(owned, version) {
+const relicPrice = (key, world) =>
+  prices.relics[key] ?? world.relics.find((relic) => relic.key === key).price;
+
+function drawRelics(owned, version, world) {
   const relics = [];
   while (relics.length < RELIC_COUNT) {
-    const free = draftRelicsFor(version).filter(
+    const free = draftRelicsFor(version, world).filter(
       (key) =>
         !EXCLUDED_RELICS.includes(key) &&
         !owned.includes(key) &&
         !relics.some(({ id }) => id === key),
     );
     if (!free.length) break;
-    const id = drawWeighted(
-      free,
-      secureRandom,
-      (key) => DRAFT_RELIC_WEIGHTS[key],
+    const id = drawWeighted(free, secureRandom, (key) =>
+      relicWeight(key, world),
     );
-    relics.push({ kind: "relic", id, price: prices.relics[id] });
+    relics.push({ kind: "relic", id, price: relicPrice(id, world) });
   }
   return relics;
 }
 
-// `context` in this file: { relics, version, lists, round, decks } for one player: their relics (null in rooms
+// `context` in this file: { relics, version, world, lists, round, decks } for one player: their relics (null in rooms
 // without relics), the room's version, ban and limit lists and round, and the other players' Decks.
-function drawStock(player, { relics, version, lists }) {
+function drawStock(player, { relics, version, lists, world = BASE_WORLD }) {
   const skip = { used: new Set(), owned: ownedCopies(player.pool), lists };
-  const ownPack = duelistPack(player);
+  const ownPack = duelistPack(player, world);
+  const otherPacks = [...world.setPacks, ...world.draftPacks];
   const featured = packCards(ownPack);
   // The character pack, a Midnight pack and any other, which may be another duelist's.
   const taken = [ownPack, ...MIDNIGHT_PACKS];
   const packs = [
     ownPack,
     randomOf(MIDNIGHT_PACKS),
-    randomOf(
-      [...SET_PACKS, ...DRAFT_PACKS].filter((id) => !taken.includes(id)),
-    ),
+    randomOf(otherPacks.filter((id) => !taken.includes(id))),
   ];
   const stock = [
     ...drawSingles(
@@ -152,12 +150,11 @@ function drawStock(player, { relics, version, lists }) {
     ...drawSingles(
       GENERAL_SINGLES,
       "general",
-      (mayStock) =>
-        drawFrom(packCards(randomOf([...SET_PACKS, ...DRAFT_PACKS])), mayStock),
+      (mayStock) => drawFrom(packCards(randomOf(otherPacks)), mayStock),
       skip,
     ),
     ...packs.map((id) => ({ kind: "pack", id, price: packPrice(id) })),
-    ...(relics ? drawRelics(relics, version) : []),
+    ...(relics ? drawRelics(relics, version, world) : []),
   ];
   return stock.map((item) => ({ ...item, sold: false }));
 }
