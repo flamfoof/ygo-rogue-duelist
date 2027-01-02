@@ -2072,7 +2072,7 @@ export class DraftRegistry extends CollectorRegistry {
       round,
       offer: draftOffer(undefined, {
         version: room.version ?? null,
-        world: this.mods.worldOf(room.version),
+        world: this.mods.worldFor(room),
         relics: relicRound(room, round),
         randomPack: !!room.randomPack,
         relicCount: roomOffer(room, "relic"),
@@ -2085,7 +2085,7 @@ export class DraftRegistry extends CollectorRegistry {
             randomizedLoadout(
               player.character,
               player.variant,
-              this.mods.worldOf(room.version),
+              this.mods.worldFor(room),
             )
           );
         }),
@@ -2215,7 +2215,7 @@ export class DraftRegistry extends CollectorRegistry {
         record = loadout(
           player.character,
           player.variant === 1 ? 1 : 0,
-          this.mods.worldOf(room.version),
+          this.mods.worldFor(room),
         );
       } catch {
         return null;
@@ -2616,7 +2616,7 @@ export class DraftRegistry extends CollectorRegistry {
     return {
       relics: room.noRelics ? null : room.relics[seat],
       version: room.version,
-      world: this.mods.worldOf(room.version),
+      world: this.mods.worldFor(room),
       lists: room.onslaught.lists,
       round: room.round,
       decks: room.players

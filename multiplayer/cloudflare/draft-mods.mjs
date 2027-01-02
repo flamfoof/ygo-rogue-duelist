@@ -176,6 +176,12 @@ export class DraftMods {
   worldOf(version) {
     return this.sets.get(modMark(version))?.world ?? BASE_WORLD;
   }
+  // The world a room deals from. Mod relics do not work with three or four players in one duel
+  // (onslaught-incompatible-list.js).
+  worldFor(room) {
+    const world = this.worldOf(room.version);
+    return room.onslaught ? { ...world, relics: [] } : world;
+  }
   // The operation "mods": { version, mods, upload? }. Answers whether the Worker knows this set of mods; a client it does
   // not know it from sends the same again with `upload`. `inUse`: the versions of the open rooms.
   async take({ version, mods, upload }, inUse) {

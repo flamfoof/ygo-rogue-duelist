@@ -117,6 +117,10 @@ test("a set of mods has its own boosters and relics and survives a restart", asy
   const relics = draftRelicsFor("0.2.75", mine);
   assert.ok(relics.includes("mod_relic"));
   assert.ok(!relics.includes("cursed_mod_relic"), "no shadow relics");
+  assert.equal(after.worldFor({ version: VERSION }), mine);
+  const onslaught = after.worldFor({ version: VERSION, onslaught: {} });
+  assert.ok(!draftRelicsFor("0.2.75", onslaught).includes("mod_relic"));
+  assert.deepEqual(onslaught.draftPacks, mine.draftPacks);
   assert.equal(after.worldOf("0.2.75"), BASE_WORLD);
   assert.equal(packCards("MOD-OWN").length, 12);
 });
