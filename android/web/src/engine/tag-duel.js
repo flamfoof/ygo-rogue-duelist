@@ -15,6 +15,9 @@ const FNV_PRIME = 16777619;
 const NO_PROMPT_TYPE = 255;
 // Duelists on each side of a Tag duel; both sides have the same number.
 const TAG_TEAM_SIZES = [2, 3, 4];
+// Master Rule 2 as text: the engine reads it like the number. Rogue Duelist Expanded leaves its Extra Monster Zones out of a
+// duel that asks for rules 2; players who turned them on want them in Draft Duels too (user, 2027-01-01).
+const MASTER_RULE_2 = "2";
 // The fight on now and the one after it, each as [attacker, defender] with {side, seat}. A side changes its duelist at
 // the start of its own turn (the core's tag_swap; nobody changes on turn 1), so the defender is whoever acted last.
 export function tagFights({ activeSeats, teamSize, turnPlayer }) {
@@ -145,7 +148,7 @@ export class TagDuel extends MobileDuel {
       passives,
       enemyDraw,
       this.pvp && !this.team ? null : teams,
-      rules,
+      rules === 2 ? MASTER_RULE_2 : rules,
       extraZones,
     );
   }

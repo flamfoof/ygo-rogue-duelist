@@ -43,6 +43,7 @@ import {
   extraZoneRules,
   extraZoneScript,
   spellSlotOfBit,
+  withoutSharedZones,
   zoneNumber,
 } from "./extra-zones.js";
 export { M, R, I, B, L, P };
@@ -251,7 +252,7 @@ export class DuelEngine {
   }
   // Before start(..., extraZones): added columns need the patched core (extra-zones.js). Without any, nothing changes.
   async useExtraZones(extraZones) {
-    if (extraZones) this.core = await createOnslaughtCore();
+    if (extraZones) this.core = withoutSharedZones(await createOnslaughtCore());
   }
   // Creates the duel: deck/enemy = Main Deck card codes, extra/enemyExtra = Extra Deck codes, lp/enemyLP = starting LP,
   // draw/enemyDraw = opening hand sizes, seed = shuffle seed, passives = Lua text for relics and curses (loaded after the
@@ -340,7 +341,7 @@ export class DuelEngine {
       fitted = (script) =>
         script && extraZones ? extraZoneScript(script) : script;
     this.h = this.core.createDuel({
-      flags: rules === 2 ? D.MODE_MR2 : (D.MODE_MR1 ?? D.MODE_GOAT),
+      flags: Number(rules) === 2 ? D.MODE_MR2 : (D.MODE_MR1 ?? D.MODE_GOAT),
       seed: passives.includes("-- SHADOW_RUN_RNG 2")
         ? expandedSeed(seed)
         : [BigInt(seed), 17n, 71n, 31n],

@@ -1,7 +1,10 @@
 // Additional Field Spaces, a room option of Tag Duels: one to three columns of zones beside the usual five, for both sides.
 // They need the patched core (tools/onslaught_engine), which keeps them in slots a duel without Extra Monster Zones
 // and Pendulum Zones leaves free: Monster Zones 5 to 7 and Spell & Trap Zones 6 to 8. Slot 5 stays the Field Zone.
-import { OcgLocation as L } from "../../vendor/package/dist/index.js";
+import {
+  OcgDuelMode as D,
+  OcgLocation as L,
+} from "../../vendor/package/dist/index.js";
 
 export const MAX_EXTRA_ZONES = 3;
 // Their place in DuelEngine.start(...) and in a replay, which has none for the usual field.
@@ -12,6 +15,20 @@ const FIELD_ZONE = 5;
 // Field Zone's.
 const LAST_SPELL_ZONE = 8;
 const SPELL_BITS = 8;
+
+// The patched core for a duel with added columns. A mod can ask for Extra Monster Zones in every duel (Rogue Duelist
+// Expanded does); the added columns already use those slots, so the duel goes without them.
+export function withoutSharedZones(core) {
+  const shared = BigInt(D.EMZONE) | BigInt(D.FSX_MMZONE);
+  return {
+    ...core,
+    createDuel: (options) =>
+      core.createDuel({
+        ...options,
+        flags: BigInt(options.flags) & ~shared,
+      }),
+  };
+}
 
 // The slots of one row of the board, from its first column to its last.
 export const columnSlots = (location, extraZones = 0) =>
