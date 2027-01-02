@@ -163,3 +163,11 @@ game.
 - **Random relics.** One more every 2 duels: 1 from duel 2, 2 from duel 4, 3 from duel 6.
 - **Bosses** (duels 3, 6 and 9) keep their own relics and always get 3 random ones on top.
 - None of these relics on easy mode or the relic-free level.
+
+## Additional Field Spaces
+
+The host chooses 0 to 3 added columns. Both sides get that many more Monster Zones and Spell & Trap Zones in every duel
+of the room. The choice is saved with the run.
+
+- The CPU mostly plans with five columns. It fills added Spell & Trap Zones more often than added Monster Zones.
+- Cards that name a fixed zone do not know the added ones. Zone-locking effects cannot lock the third added Monster Zone.
