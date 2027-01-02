@@ -95,6 +95,11 @@ function cardBadges(ui, id, name) {
   return `${owned ? ownedBadge(owned, copyLimit(roomLists(ui), name)) : ""}${cardLimitMark(ui, name)}`;
 }
 
+// The stock item of a tile as the solo shop's hover details (mobile.js) know it; nothing for a tile of the solo shop.
+export function onslaughtShopItem({ dataset: { kind, draftInspect } }) {
+  return draftInspect && { kind: SOLO_KINDS[kind], id: draftInspect };
+}
+
 // The item as the solo shop's helpers know it.
 function soloItem({ content }, item) {
   const solo = { ...item, kind: SOLO_KINDS[item.kind] };
@@ -103,7 +108,7 @@ function soloItem({ content }, item) {
 
 function product(ui, { item, index }) {
   const { kind, id, price, sold } = item;
-  const { name, text, art } = offerDetails(ui, kind, id);
+  const { name, art } = offerDetails(ui, kind, id);
   const chosen = !sold && shopMarks(ui).items.has(index);
   const tooDear = !sold && !chosen && price > ui.shopCoinsLeft;
   const disabled = sold || tooDear || isDone(ui);
@@ -116,7 +121,7 @@ function product(ui, { item, index }) {
     ultra && "shop-ultra",
   ].filter(Boolean);
   const label = sold ? `${name}, sold` : `Select ${name}`;
-  return `<div class="${classes.join(" ")}"><div class="product-art" data-collector="shop-mark" data-index="${index}" data-kind="${kind}" data-draft-inspect="${esc(id)}" title="${esc(kind === "card" ? name : `${name}: ${text}`)}" ${disabled ? 'aria-disabled="true"' : ""}>${art}<span class="price-badge">${sold ? "SOLD" : coins(price)}</span>${kind === "card" ? cardBadges(ui, id, name) : ""}<button class="purchase-check" role="checkbox" aria-checked="${chosen}" aria-label="${esc(label)}" data-collector="shop-mark" data-index="${index}" ${disabled ? "disabled" : ""}><span class="purchase-tick" aria-hidden="true"></span></button></div>${kind === "relic" ? `<small>${esc(name)}</small>` : ""}</div>`;
+  return `<div class="${classes.join(" ")}"><div class="product-art" data-collector="shop-mark" data-index="${index}" data-kind="${kind}" data-draft-inspect="${esc(id)}" ${disabled ? 'aria-disabled="true"' : ""}>${art}<span class="price-badge">${sold ? "SOLD" : coins(price)}</span>${kind === "card" ? cardBadges(ui, id, name) : ""}<button class="purchase-check" role="checkbox" aria-checked="${chosen}" aria-label="${esc(label)}" data-collector="shop-mark" data-index="${index}" ${disabled ? "disabled" : ""}><span class="purchase-tick" aria-hidden="true"></span></button></div>${kind === "relic" ? `<small>${esc(name)}</small>` : ""}</div>`;
 }
 
 // The stock's items of one group or kind, each with its position in the stock.

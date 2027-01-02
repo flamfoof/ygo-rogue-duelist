@@ -16,7 +16,7 @@ export function installMouseDetails(root, describe, showTip = () => true) {
     '.draft-scroll .cardbtn,.cde-card>button[data-id],.cardbtn[data-collector="toggle"],.shop-product .product-art';
   const selector =
     growSelector +
-    ',[data-pack],img[src^="assets/packs/"],[data-curse],.duel [data-relic],.duel [data-enemy-relic]';
+    ',.onslaught-shop [data-draft-inspect],[data-pack],img[src^="assets/packs/"],[data-curse],.duel [data-relic],.duel [data-enemy-relic]';
   let active = null,
     timer = null,
     tip = null;

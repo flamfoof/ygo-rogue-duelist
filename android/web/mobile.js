@@ -1018,6 +1018,7 @@ import {
   onslaughtCardList,
   ownPackEntries,
 } from "./src/onslaught/onslaught-cards.js";
+import { onslaughtShopItem } from "./src/onslaught/onslaught-shop.js";
 import { openPacks } from "./src/packs/pack-opening.js";
 
 import { isCardWin, playCardWin } from "./src/duel/exodia-finale.js";
@@ -24946,7 +24947,8 @@ installMouseDetails(
     if (packId) return packDetails(packId);
 
     if (el.matches(".product-art")) {
-      const item = run?.shop?.[Number(el.dataset.shopItem)];
+      const item =
+        onslaughtShopItem(el) ?? run?.shop?.[Number(el.dataset.shopItem)];
       if (!item) return null;
 
       if (item.kind === "mod") return modShopInfo(item);
