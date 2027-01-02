@@ -703,7 +703,7 @@ import {
 } from "./src/duel/duel-presentation.js";
 import { smartContext, relicTableKinds } from "./src/ai/smart_policy.js";
 
-import { playlists, duelTheme } from "./src/audio/music-config.js";
+import { playlists, duelTheme, roomTrack } from "./src/audio/music-config.js";
 
 import {
   allCardsPackDescription,
@@ -2480,16 +2480,7 @@ function screenMusic() {
     (tagUI.view.run.round + 1) % 3 === 0
   )
     return "boss";
-  if (screen === "tag")
-    return tagUI?.view?.phase === "shop"
-      ? "shop"
-      : tagUI?.view?.phase === "complete"
-        ? "victory"
-        : tagUI?.view?.phase === "gameover"
-          ? "defeat"
-          : tagUI?.view?.phase === "draft"
-            ? "draft"
-            : "characters";
+  if (screen === "tag") return roomTrack(tagUI?.view?.phase);
   return "title";
 }
 
@@ -20644,6 +20635,9 @@ async function openCollector(draftMode = false) {
         screen = "tag";
         engine = null;
         snapshot = null;
+        // onResult picks the music of a finished match, and the next duel of a Rotating 1v1 cycle starts at once.
+        if (!["complete", "gameover", "next-duel"].includes(view.phase))
+          track(roomTrack(view.phase));
       }
     },
 
@@ -20838,15 +20832,7 @@ async function openTag() {
                 : ((view.run.round || 0) + 1) % 3 === 0
                   ? "boss"
                   : "duel")
-          : view.phase === "shop"
-            ? "shop"
-            : view.phase === "complete"
-              ? "victory"
-              : view.phase === "gameover"
-                ? "defeat"
-                : view.phase === "draft"
-                  ? "draft"
-                  : "characters",
+          : roomTrack(view.phase),
       );
       if (view.phase !== "duel") {
         document

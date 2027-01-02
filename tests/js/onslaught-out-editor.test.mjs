@@ -1,5 +1,7 @@
-// The deck editor of a player who is out of a three-player duel: who may open it, and what closes it.
+// A player who is out of a duel: the deck editor they get, who may open it and what closes it; the surrender that puts
+// them there; and the music of an online room once its duel is over.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { roomTrack } from "../../android/web/src/audio/music-config.js";
 import {
   canEditWhileOut,
   closeOutEditor,
@@ -71,4 +73,46 @@ it("closes with Back and when the duel ends", () => {
     expect(layer.remove).toHaveBeenCalledOnce();
     expect(ui.outEditor).toBeNull();
   }
+});
+
+it("opens for the watching player of a Rotating 1v1 duel", () => {
+  const ui = player({ isOut: () => false, spectating: true });
+  expect(canEditWhileOut(ui)).toBe(true);
+});
+
+it("sends a surrender again until the player is out", async () => {
+  // Loads the game's sound code, which needs a page.
+  document.addEventListener = vi.fn();
+  vi.stubGlobal("window", { addEventListener: vi.fn() });
+  vi.stubGlobal(
+    "Audio",
+    class {
+      addEventListener() {}
+    },
+  );
+  const { surrenderOnslaughtDuel } =
+    await import("../../android/web/src/onslaught/onslaught-client.js");
+  vi.useFakeTimers();
+  const sent = [],
+    ui = player({
+      alive: true,
+      room: { phase: "duel", game: 3 },
+      isOut: () => sent.length === 3,
+      hubSend: (frame) => sent.push(frame),
+    });
+  surrenderOnslaughtDuel(ui, 3);
+  vi.advanceTimersByTime(60000);
+  expect(sent).toEqual(Array(3).fill({ t: "surrender", game: 3 }));
+  // A surrender meant for a duel that is over must not count for the next one.
+  sent.length = 0;
+  surrenderOnslaughtDuel(ui, 2);
+  expect(sent).toEqual([]);
+  vi.useRealTimers();
+});
+
+it("plays no duel music between the duels of an online room", () => {
+  expect(roomTrack("shopping")).toBe("shop");
+  expect(roomTrack("picking")).toBe("draft");
+  for (const phase of ["midpoint", "decided", "paused", undefined])
+    expect(roomTrack(phase)).toBe("characters");
 });

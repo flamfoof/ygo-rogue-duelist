@@ -1,5 +1,5 @@
 // What a Rotating 1v1 duel adds to the screen: the current duel and the next one at the top of the card text column,
-// and everyone's wins and who is watching at its foot. A change of pairs adds one line to the top box for a moment, and
+// and everyone's wins, who is watching and the watcher's Edit deck button at its foot. A change of pairs adds one line to the top box for a moment, and
 // a watcher's emotes appear beside their name, as they have no side of the field. It uses the boxes, styles and player
 // colors of Draft Onslaught (onslaught/onslaught-hud.js).
 import { playEmoteSound } from "../duel/duel-emotes.js";
@@ -8,6 +8,7 @@ import {
   markSides,
   removeOnslaughtHud,
 } from "../onslaught/onslaught-hud.js";
+import { editButton } from "../onslaught/onslaught-out-editor.js";
 import { seatName } from "../onslaught/onslaught-lobby.js";
 import { esc } from "../survey/survey-common.js";
 import {
@@ -75,7 +76,7 @@ function winsMarkup(ui) {
       (wins, seat) =>
         `<li class="${watching.includes(seat) ? "is-away" : ""}">${playerTag(room, seat, me)} <span>${wins} ${wins === 1 ? "win" : "wins"}</span>${watching.includes(seat) ? " <em>Watching</em>" : ""}${shown(seat)}</li>`,
     );
-  return `<ul class="onslaught-life">${rows.join("")}</ul>`;
+  return `<ul class="onslaught-life">${rows.join("")}</ul>${editButton(ui)}`;
 }
 
 // Draws the boxes; safe to call every second. `sides`: the seats on the near and the far side of the field.

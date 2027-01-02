@@ -20,6 +20,8 @@ const NOTICE_SECONDS = 6;
 const VOTE_RETRY_MS = [1000, 1500, 2500, 4000, 8000];
 // How long an answer may wait for the hub to hand the prompt over before the player is told why.
 const HELD_NOTICE_MS = 10000;
+// Pause before a surrender that is not in the log yet is sent again.
+const SURRENDER_RETRY_MS = 2000;
 const OUT_REASONS = {
   time: "ran out of turn time and is out of this game.",
   surrender: "surrendered this game.",
@@ -304,6 +306,26 @@ export async function updateOnslaughtDuel(ui, room) {
   drawOnslaughtHud(ui);
   if (ui.duelLog.confirmed !== ui.applied) return;
   sendResult(ui, room, key);
+}
+
+// Gives up the current duel. A lost connection drops the message, so it is sent again until the hub's log has it; the
+// hub ignores repeats.
+export function surrenderOnslaughtDuel(ui, game) {
+  clearTimeout(ui.surrenderTimer);
+  const { room } = ui;
+  if (
+    !ui.alive ||
+    room?.phase !== "duel" ||
+    room.game !== game ||
+    ui.game?.finished ||
+    ui.isOut(ui.seat)
+  )
+    return;
+  ui.hubSend({ t: "surrender", game });
+  ui.surrenderTimer = setTimeout(
+    () => surrenderOnslaughtDuel(ui, game),
+    SURRENDER_RETRY_MS,
+  );
 }
 
 // Sends our answer to the pending prompt, or holds it until the hub hands us the prompt. Nothing is applied until the

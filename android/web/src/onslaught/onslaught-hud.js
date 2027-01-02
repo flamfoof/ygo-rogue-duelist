@@ -4,7 +4,7 @@
 // Rotating 1v1v1 rooms fill the same two boxes with their own text (draft/rotating-hud.js).
 import { esc } from "../survey/survey-common.js";
 import { activeCurses } from "./onslaught-hex-panel.js";
-import { canEditWhileOut, openOutEditor } from "./onslaught-out-editor.js";
+import { editButton, openOutEditor } from "./onslaught-out-editor.js";
 import { saveControlsMarkup } from "./onslaught-save-controls.js";
 
 const TURNS_ID = "onslaught-turns";
@@ -99,12 +99,6 @@ function turnsMarkup(ui, table, room) {
     ${ui.showTurns ? `<ol class="onslaught-ahead">${table.ahead.map((fight, i) => `<li>Turn ${table.turn + i + 1}: ${fightLine(table, room, fight)}</li>`).join("")}</ol>` : ""}`;
 }
 
-// For a player who is out: something to do until the next game.
-const editButton = (ui) =>
-  canEditWhileOut(ui)
-    ? '<button type="button" class="primary" data-onslaught-edit>Edit deck</button>'
-    : "";
-
 const playersMarkup = (ui, table, room) =>
   `<ul class="onslaught-life">${lifeLine(ui, table, room)}</ul>${editButton(ui)}${absentPrompts(ui, table, room)}${saveControlsMarkup(room)}`;
 
@@ -132,14 +126,16 @@ function onClick(ui, event) {
   }
 }
 
-// One of the two boxes, created on first use.
+// One of the two boxes, created on first use. Its clicks go to the room screen that drew it last: a player who left and
+// came back has a new one.
 function box(ui, id) {
   let element = document.getElementById(id);
-  if (element) return element;
-  element = document.createElement("aside");
-  element.id = id;
-  element.addEventListener("click", (event) => onClick(ui, event));
-  document.body.append(element);
+  if (!element) {
+    element = document.createElement("aside");
+    element.id = id;
+    document.body.append(element);
+  }
+  element.onclick = (event) => onClick(ui, event);
   return element;
 }
 

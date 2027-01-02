@@ -20,6 +20,7 @@ import {
   answerOnslaughtDuel,
   followOnslaughtDuel,
   rollForSeats,
+  surrenderOnslaughtDuel,
   updateOnslaughtDuel,
 } from "../onslaught/onslaught-client.js";
 import {
@@ -1132,6 +1133,10 @@ export class DraftUI extends CollectorUI {
       duelMap(room).slot(this.seat) < 0
     );
   }
+  // True while the deck editor may lie over the duel: in Draft Onslaught it closes by itself (onslaught-client.js).
+  sitsOut(room) {
+    return room?.phase === "duel" && (!!room.onslaught || this.watches(room));
+  }
   // mobile.js: a watching player of a room may still send emotes (a spectator of the room list may not).
   get watcherEmotes() {
     return this.spectating;
@@ -1161,7 +1166,7 @@ export class DraftUI extends CollectorUI {
   // Handles every Worker answer { room, seat, record, now }: stores the room, links the hub, and shows the screen that fits room.phase.
   // result.now is the Worker clock, used (serverOffset) to judge who is connected.
   async accept(result) {
-    if (result.room?.phase !== "duel") closeOutEditor(this);
+    if (!this.sitsOut(result.room)) closeOutEditor(this);
     // A three-player match names its winners, not one winner: the screens here read room.winner.
     const winners = result.room?.onslaught?.match.winners;
     if (winners?.length)
@@ -1336,8 +1341,7 @@ export class DraftUI extends CollectorUI {
   async request(action, value) {
     if (!this.room?.onslaught || this.room.phase !== "duel")
       return super.request(action, value);
-    if (action === "surrender")
-      this.hubSend({ t: "surrender", game: this.room.game });
+    if (action === "surrender") surrenderOnslaughtDuel(this, this.room.game);
     else if (action === "duel-response") answerOnslaughtDuel(this, value, wire);
     else return super.request(action, value);
   }
@@ -2069,7 +2073,9 @@ export class DraftUI extends CollectorUI {
   // Closes the pack screen and the resize listener on top of CollectorUI.destroy().
   destroy() {
     super.destroy();
+    clearTimeout(this.surrenderTimer);
     closeOutEditor(this);
+    removeOnslaughtHud();
     this.closePacks?.();
     this.closePacks = null;
     if (this.onResize) window.removeEventListener("resize", this.onResize);

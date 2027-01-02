@@ -13,6 +13,17 @@ export const playlists = {
   champion: ["ygo-tf3-22"],
   packs: ["ygo-wc11-30"],
 };
+// Playlist per phase of an online room between its duels; any other phase plays the lobby's ("characters").
+const roomPhaseTracks = {
+  draft: "draft",
+  picking: "draft",
+  drafting: "draft",
+  shop: "shop",
+  shopping: "shop",
+  complete: "victory",
+  gameover: "defeat",
+};
+export const roomTrack = (phase) => roomPhaseTracks[phase] || "characters";
 // Boss duel theme per boss name (the opponent name as the game shows it). Several bosses share a track.
 export const bossThemes = {
   "Yami Yugi": "ygo-tf3-39",
