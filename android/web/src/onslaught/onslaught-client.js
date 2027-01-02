@@ -297,7 +297,7 @@ export async function updateOnslaughtDuel(ui, room) {
     const scenes = ui.game.takeScenes(),
       silent = ui.restoring || (fresh && ui.applied);
     for (const { cues, board } of silent ? scenes.slice(-1) : scenes) {
-      showSideRelics(ui.view.run, board.tag.onslaught, room);
+      showSideRelics(ui.view?.run, board.tag.onslaught, room);
       await ui.onDuel(board, silent ? [] : cues);
       if (!ui.alive) return;
       drawOnslaughtHud(ui);
