@@ -2801,6 +2801,11 @@ export class TagUI {
       this.showHostWindow();
       return;
     }
+    if (action === "host-spaces") {
+      this.host.extraZones = Number(el.dataset.spaces);
+      this.showHostWindow();
+      return;
+    }
     if (action === "host-listed") {
       setListed(el.dataset.listed);
       this.showHostWindow();
@@ -2827,6 +2832,7 @@ export class TagUI {
       this.resumeSlot = resumed ? slot : null;
       this.resumeRun = resumed || null;
       this.hostPlayers = resumed ? run.characters.length : this.host.players;
+      this.hostSpaces = this.host.extraZones || 0;
       await this.action("host", el);
       return;
     }
@@ -2884,6 +2890,7 @@ export class TagUI {
           mode: this.mode || "",
           slot: hosting && !this.resumeSlot ? (this.hostSlot ?? null) : null,
           resumeSlot: hosting ? (this.resumeSlot ?? null) : null,
+          extraZones: this.quickHosting ? 0 : this.hostSpaces,
           content: this.content,
           backend: this.backend,
           onView: (nextView) => this.update(nextView),

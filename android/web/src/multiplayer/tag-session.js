@@ -195,6 +195,7 @@ export class TagSession {
     onAbandoned = () => {},
     duelFactory = null,
     randomCards = null,
+    extraZones = 0, // columns added to both sides of the field (extra-zones.js)
   }) {
     this.sleeve = sleeve;
     this.partnerSleeve = null;
@@ -216,6 +217,7 @@ export class TagSession {
       onAbandoned,
       duelFactory,
       randomCards,
+      extraZones,
     });
     this.packEvents = new Set();
     this.pending = new Map();
@@ -542,6 +544,7 @@ export class TagSession {
       level: this.level,
       easy: !!this.easy,
       ...(this.mode ? { mode: this.mode } : {}),
+      ...(this.extraZones ? { extraZones: this.extraZones } : {}),
       lobby: true,
       ...(this.slot ? { slot: this.slot } : {}),
     });
@@ -1197,6 +1200,7 @@ export class TagSession {
           ...this.content.tokenCards,
         ]).init();
     this.randomCards?.prepare?.(this.engine);
+    await this.engine.useExtraZones(config.extraZones);
     this.engine.startTag(config);
     this.noteDuelists();
     this.duelSeed = config.seed;

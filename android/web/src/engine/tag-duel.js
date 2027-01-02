@@ -106,6 +106,7 @@ export class TagDuel extends MobileDuel {
     faces = null, // character ids in the order of `names`, for duels where a player may go by a nickname (Draft)
     mode = "tag",
     rules = null,
+    extraZones = 0, // columns of zones added to both sides (extra-zones.js); needs useExtraZones first
   }) {
     this.presentationKey = seed;
     this.team = mode === "team";
@@ -145,6 +146,7 @@ export class TagDuel extends MobileDuel {
       enemyDraw,
       this.pvp && !this.team ? null : teams,
       rules,
+      extraZones,
     );
   }
   // Tracks which partner placed each field card and the Tag swap (M.TAG_SWAP), then lets MobileDuel handle the message.

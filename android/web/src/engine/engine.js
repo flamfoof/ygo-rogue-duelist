@@ -37,11 +37,17 @@ import createCore, {
   ocgMessageTypeStrings,
 } from "../../vendor/package/dist/index.js";
 import { systemStrings } from "../generated/system-strings.js";
+import { createOnslaughtCore } from "../onslaught/onslaught-engine-core.js";
+import {
+  columnSlots,
+  extraZoneRules,
+  extraZoneScript,
+  spellSlotOfBit,
+  zoneNumber,
+} from "./extra-zones.js";
 export { M, R, I, B, L, P };
 // Effect names the card database leaves blank, where one card offers two effects from the same zone and the menu could only
 // say "Activate" (flag def16c3d, 2026-11-28: Second Goblin's position change beside its Union unequip). Keyed code:string.
-// The 5 Main Monster Zones (the core's MZONE list continues with the Extra Monster Zones).
-const MAIN_MONSTER_ZONES = 5;
 // Opening hand size for both duelists unless start() is told otherwise.
 const OPENING_HAND = 5;
 // sumSelection's search stops after this many nodes.
@@ -243,10 +249,14 @@ export class DuelEngine {
     this.core = await sharedCore();
     return this;
   }
+  // Before start(..., extraZones): added columns need the patched core (extra-zones.js). Without any, nothing changes.
+  async useExtraZones(extraZones) {
+    if (extraZones) this.core = await createOnslaughtCore();
+  }
   // Creates the duel: deck/enemy = Main Deck card codes, extra/enemyExtra = Extra Deck codes, lp/enemyLP = starting LP,
   // draw/enemyDraw = opening hand sizes, seed = shuffle seed, passives = Lua text for relics and curses (loaded after the
   // base scripts), tagTeams = [[{main, extra}...], [...]] for 2v2 (else one duelist per side), rules = 2 for Master Rule 2
-  // (else the MR1/Goat flags). All arguments are recorded for replays (startRecording). Returns the first snapshot.
+  // (else the MR1/Goat flags), extraZones = columns of zones added to both sides (useExtraZones first). All arguments are recorded for replays (startRecording). Returns the first snapshot.
   start(
     deck,
     enemy,
@@ -260,7 +270,9 @@ export class DuelEngine {
     enemyDraw = OPENING_HAND,
     tagTeams = null,
     rules = null,
+    extraZones = 0,
   ) {
+    this.extraZones = extraZones;
     this.riteVault = null;
     this.presentationDuel = (this.presentationDuel || 0) + 1;
     startRecording(this, [
@@ -276,6 +288,7 @@ export class DuelEngine {
       enemyDraw,
       tagTeams,
       rules,
+      ...(extraZones ? [extraZones] : []),
     ]);
     this.deckReversed = false;
     this.revealedTop = [false, false];
@@ -323,6 +336,9 @@ export class DuelEngine {
     this.coreStep = "creating the duel";
     this.countdownTurns = countdownTurns(tagTeams);
     const countdown = countdownRules(this.scripts, this.countdownTurns);
+    const { extraZones } = this,
+      fitted = (script) =>
+        script && extraZones ? extraZoneScript(script) : script;
     this.h = this.core.createDuel({
       flags: rules === 2 ? D.MODE_MR2 : (D.MODE_MR1 ?? D.MODE_GOAT),
       seed: passives.includes("-- SHADOW_RUN_RNG 2")
@@ -335,7 +351,8 @@ export class DuelEngine {
         drawCountPerTurn: 1,
       },
       cardReader: (code) => this.data[code] || null,
-      scriptReader: (name) => countdown.scripts[name.split("/").pop()] || null,
+      scriptReader: (name) =>
+        fitted(countdown.scripts[name.split("/").pop()]) || null,
       errorHandler: (type, text) => {
         // Dec 23b: the cards that won (win-source.js), read when MSG_WIN comes; not a script error.
         const won = parseWinSource(text);
@@ -354,8 +371,18 @@ export class DuelEngine {
     });
     if (!this.h) throw Error("EDOPro could not create the duel.");
     this.coreStep = "loading the base scripts";
-    for (const name of ["constant.lua", "utility.lua"])
-      this.core.loadScript(this.h, name, this.scripts[name]);
+    this.core.loadScript(this.h, "constant.lua", this.scripts["constant.lua"]);
+    if (extraZones)
+      this.core.loadScript(
+        this.h,
+        "shadow-extra-zones.lua",
+        extraZoneRules(extraZones),
+      );
+    this.core.loadScript(
+      this.h,
+      "utility.lua",
+      fitted(this.scripts["utility.lua"]),
+    );
     if (countdown.rule)
       this.core.loadScript(this.h, "shadow-countdown.lua", countdown.rule);
     this.core.loadScript(this.h, "shadow-forced-source.lua", forcedSourceRules);
@@ -394,7 +421,7 @@ export class DuelEngine {
     this.core.loadScript(this.h, "shadow-battle-lock.lua", battleLockRules);
     if (passives) {
       this.coreStep = "loading relics and curses";
-      this.core.loadScript(this.h, "shadow-passives.lua", passives);
+      this.core.loadScript(this.h, "shadow-passives.lua", fitted(passives));
     }
     this.coreStep = "loading shadow-stat-cap.lua";
     this.core.loadScript(this.h, "shadow-stat-cap.lua", statCapRules);
@@ -670,7 +697,7 @@ export class DuelEngine {
         ) || []
     );
   }
-  // The state the UI draws: LP, turn, phase, pending prompt, and per player the zones (monsters = the 5 Main Monster Zones)
+  // The state the UI draws: LP, turn, phase, pending prompt, and per player the zones (monsters = the Main Monster Zones)
   // and deck/extra counts. deckTop is the revealed top card when the deck is face-up.
   snapshot() {
     return {
@@ -680,8 +707,12 @@ export class DuelEngine {
       player: this.player,
       pending: this.pending,
       finished: this.finished,
+      extraZones: this.extraZones || 0,
       players: [0, 1].map((player) => ({
-        monsters: this.query(player, L.MZONE).slice(0, MAIN_MONSTER_ZONES),
+        monsters: this.query(player, L.MZONE).slice(
+          0,
+          columnSlots(L.MZONE, this.extraZones).length,
+        ),
         spells: this.query(player, L.SZONE),
         hand: this.query(player, L.HAND),
         grave: this.query(player, L.GRAVE),
@@ -844,7 +875,7 @@ export class DuelEngine {
         let places = [];
         for (let side = 0; side < 2; side++)
           for (const [location, offset, count] of [
-            [L.MZONE, 0, 5],
+            [L.MZONE, 0, columnSlots(L.MZONE, this.extraZones).length],
             [L.SZONE, 8, 8],
           ])
             for (let zone = 0; zone < count; zone++)
@@ -852,11 +883,14 @@ export class DuelEngine {
                 places.push({
                   player: side === 0 ? prompt.player : 1 - prompt.player,
                   location,
-                  sequence: zone,
+                  sequence:
+                    location === L.SZONE
+                      ? spellSlotOfBit(zone, this.extraZones)
+                      : zone,
                 });
         for (const place of places)
           add(
-            `${place.player === prompt.player ? "Your" : "Opponent’s"} ${place.location === L.MZONE ? "monster" : "spell / trap"} zone ${place.sequence + 1}`,
+            `${place.player === prompt.player ? "Your" : "Opponent’s"} ${place.location === L.MZONE ? "monster" : "spell / trap"} zone ${zoneNumber(place.location, place.sequence)}`,
             {
               type:
                 prompt.type === M.SELECT_PLACE

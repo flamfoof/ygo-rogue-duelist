@@ -3,6 +3,7 @@
 // window, keeps the choices and hosts. The Challenge level buttons also stand in Tag's Quick Match window, because the
 // search matches players by them. Rows and choice buttons share the Draft Host window's styles (_44-draft-host.scss).
 import { unlockedLevel } from "../campaign/difficulty-preference.js";
+import { MAX_EXTRA_ZONES } from "../engine/extra-zones.js";
 import { modModes } from "../mods/mod-modes-ui.js";
 import { lastPlayed } from "../packs/experience-ui.js";
 import { listingChoice, roomNameField } from "./room-list.js";
@@ -104,6 +105,21 @@ const playersRow = ({ players = 2 }) =>
       .join(""),
   );
 
+// Columns of zones beside the usual five, for both sides, in every duel of the run (extra-zones.js). A run that goes on
+// keeps them.
+const spacesRow = ({ extraZones = 0 }) =>
+  row(
+    "Additional Field Spaces",
+    Array.from({ length: MAX_EXTRA_ZONES + 1 }, (_, count) =>
+      choice(
+        String(count),
+        "spaces:" + count,
+        count === extraZones,
+        `data-tag="host-spaces" data-spaces="${count}"`,
+      ),
+    ).join(""),
+  );
+
 // Which seats the joiners of a resumed run get.
 const resumeNote = (players) =>
   players > 3
@@ -120,8 +136,8 @@ function savedRunRow(run, resume, content) {
   return `<div class="tag-host-saved"><p>${names} · <span>Last played: ${esc(lastPlayed(run.last_played_at))}</span></p><div class="draft-host-choices">${choice("Continue", "resume", resume, 'data-tag="host-resume" data-resume="1"')}${choice("Overwrite", "overwrite", !resume, 'data-tag="host-resume"')}</div><p class="draft-host-note">${resume ? resumeNote(run.characters.length) : "The new run replaces the run in this slot."}</p></div>`;
 }
 
-// The whole window. `host` is {slots, slot, resume, players}: the save slots, the chosen one, whether its run goes on,
-// and how many players a new run has.
+// The whole window. `host` is {slots, slot, resume, players, extraZones}: the save slots, the chosen one, whether its run
+// goes on, and how many players and added columns of zones a new run has.
 export function tagHostMarkup({ profile, character, content, chosen, host }) {
   const { listed } = listingChoice(),
     saved = host.slots.find((entry) => entry.slot === host.slot)?.run || null;
@@ -130,7 +146,7 @@ export function tagHostMarkup({ profile, character, content, chosen, host }) {
     saved && host.resume
       ? row("Challenge level", `<b>${levelName(saved)}</b>`)
       : tagLevelRow({ profile, character, content, chosen });
-  return `<div class="draft-host-window tag-host-window"><div class="draft-host-group">${levelRow}${saved && host.resume ? row("Players", `<b>${saved.characters.length}</b>`) : playersRow(host)}${row(
+  return `<div class="draft-host-window tag-host-window"><div class="draft-host-group">${levelRow}${saved && host.resume ? row("Players", `<b>${saved.characters.length}</b>`) : playersRow(host)}${saved && host.resume ? row("Additional Field Spaces", `<b>${saved.extra_zones || 0}</b>`) : spacesRow(host)}${row(
     "Who can join",
     choice(
       "Everyone",

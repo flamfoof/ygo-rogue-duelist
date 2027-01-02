@@ -53,6 +53,9 @@ MAX_CARD_MARKS = 5000  # card marks read from one 'marks' command
 MAX_DECK_INDICES = 100  # pool indices one deck selection may hold
 ROOM_TOOL_MAX_COPIES = 3  # copies of one card the room tool adds at once
 
+# The most columns of zones a room can add to both sides of the field (MAX_EXTRA_ZONES in extra-zones.js).
+MAX_EXTRA_ZONES = 3
+
 
 class TagCampaign:
     """The state and rules of one Tag run (see the module docstring). Rules raise ValueError with a player-facing message."""
@@ -67,6 +70,7 @@ class TagCampaign:
         variants=(0, 0),
         easy: bool = False,
         mode=None,
+        extra_zones: int = 0,
     ) -> None:
 
         if len(characters) not in (2, *tag_team.LARGE_SIZES) or len(profiles) != len(
@@ -74,6 +78,8 @@ class TagCampaign:
         ):
             raise ValueError("Two to four players are required.")
 
+        # Additional Field Spaces: columns of zones added to both sides in every duel (extra-zones.js).
+        self.extra_zones = min(MAX_EXTRA_ZONES, max(0, int(extra_zones)))
         self.profiles = deepcopy(profiles)
         self.trade = self.new_trade(len(profiles))
         self.shopping = self.new_shopping(len(profiles))
@@ -1023,6 +1029,7 @@ class TagCampaign:
                 duel=self.duel,
                 paused=self.paused,
                 rng_state=self.rng.getstate(),
+                extra_zones=self.extra_zones,
                 **({"cpu": self.cpu} if self.large_team else {}),
             )
         )
@@ -1331,6 +1338,7 @@ class TagCampaign:
         ):
             setattr(self, key, deepcopy(data[key]))
         self.cpu = list(data.get("cpu") or [])
+        self.extra_zones = data.get("extra_zones", 0)
 
         # Requests of a trade saved before 2026-12-30 hold the pool index alone. One past the end of the pool is dropped: that
         # save was made after the cards changed hands.
@@ -2323,9 +2331,14 @@ class TagCampaign:
                 for key in ("character", "opponent")
             ],
             "responses": [],
+            **self.added_zones(),
         }
 
         self.phase = "duel"
+
+    def added_zones(self) -> dict[str, int]:
+        """The duel setting of Additional Field Spaces; nothing for the usual field."""
+        return {"extraZones": self.extra_zones} if self.extra_zones else {}
 
     def choose_finale_mode(self, mode) -> None:
 
@@ -2572,6 +2585,7 @@ class TagCampaign:
             "passives": "\n".join(scripts),
             "names": [[content.CHARACTERS[r["character"]]["name"]] for r in runs],
             "responses": [],
+            **self.added_zones(),
         }
 
         self.finale["status"] = "playing"

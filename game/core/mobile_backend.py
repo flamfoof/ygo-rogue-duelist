@@ -366,6 +366,7 @@ def dispatch(raw):
                 variants=value.get("variants", (0, 0)),
                 easy=bool(value.get("easy")),
                 mode=value.get("mode") or None,
+                extra_zones=value.get("extraZones", 0),
             )
             tag_session.room_code = value["code"]
             tag_session.save_slot = slot_of(value)

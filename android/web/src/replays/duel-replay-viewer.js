@@ -8,6 +8,7 @@ import { installRandomCards } from "./replays.js";
 import { drawReplayPictures } from "../cards/random-cards.js";
 import { replayVersion } from "../generated/replay-version.js";
 import { relicIconArt } from "../cosmetics/ui-art.js";
+import { EXTRA_ZONES_ARGUMENT } from "../engine/extra-zones.js";
 import {
   curseIconFile,
   curseStacks,
@@ -111,6 +112,8 @@ export class ReplayViewer extends CPUViewer {
       if (generation !== this.generation) return;
       this.pictures = pictures;
     }
+    await created.useExtraZones(this.record.start[EXTRA_ZONES_ARGUMENT]);
+    if (generation !== this.generation) return;
     this.state = this.engine.start(...this.record.start);
     // Watching must never record over the stored duel.
     this.engine.replayRecord = null;

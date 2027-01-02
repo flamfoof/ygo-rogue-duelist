@@ -949,7 +949,7 @@ dialog .actions > button + button,
   width: 86%;
   height: 94%;
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(var(--field-columns, 9), minmax(0, 1fr));
   grid-template-rows: repeat(2, 1fr) 25px repeat(2, 1fr);
   gap: 3px 5px;
   transform: rotateX(17deg);
@@ -1063,7 +1063,7 @@ dialog .actions > button + button,
 
 /* Phase strip: one button per duel phase; .active is the current phase. */
 .phases {
-  grid-column: 3/8;
+  grid-column: 3/-3;
   grid-row: 3;
   display: flex;
   gap: 3px;
@@ -8931,7 +8931,7 @@ dialog:has(.victory-receipt)[open] {
     font-size: 17px;
   }
   .duel .phases {
-    grid-column: 2/9;
+    grid-column: 2/-2;
   }
   .duel .phases button {
     font-size: 10px;
@@ -41572,6 +41572,15 @@ button.fusion-hint:focus-visible b {
     overscroll-behavior: contain;
   }
 }
+/* Draft Duels fits its roster to the screen in portrait too. */
+.draft-character-select .roster.roster-many {
+  grid-template-rows: none;
+  grid-auto-rows: calc((100% - 35px) / 6);
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .variant-selector.variant-selector-many {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

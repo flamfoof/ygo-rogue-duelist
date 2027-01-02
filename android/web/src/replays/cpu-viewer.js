@@ -54,6 +54,7 @@ import { tournamentSetupMarkup } from "./tournament-setup.js";
 import { TagDuel } from "../engine/tag-duel.js";
 import { freeTagTeams } from "../modes/free-tag-duel.js";
 import { cpuAnswer } from "../mods/mod-cpu-code.js";
+import { boardStyle, columnSlots, gridColumn } from "../engine/extra-zones.js";
 export { shuffleCPUDeck } from "../ai/cpu-deck-model.js";
 // Duel script for spectator duels: the second RNG mode and the anti-streak hook, no relics or curses. Also in mod-deck-test-core.js.
 const PASSIVES =
@@ -782,29 +783,56 @@ export class CPUViewer {
     }
     const state = this.state,
       duelists = this.characters.map((id) => this.content.characters[id]),
-      rows = [];
+      rows = [],
+      { extraZones = 0 } = state;
     this.preview ??= state.players[0].hand.find(Boolean)?.code;
     rows.push(
       this.pile(1, "deck", 2, 1),
-      this.pile(1, "extra", 8, 1),
+      this.pile(1, "extra", 8 + extraZones, 1),
       this.pile(1, "grave", 2, 2),
       this.pile(1, "banished", 1, 2),
-      this.zone(state.players[1].spells[5], 1, L.SZONE, 5, 8, 2, "Field"),
+      this.zone(
+        state.players[1].spells[5],
+        1,
+        L.SZONE,
+        5,
+        8 + extraZones,
+        2,
+        "Field",
+      ),
     );
-    for (let i = 0; i < 5; i++) {
-      rows.push(
-        this.zone(state.players[1].spells[i], 1, L.SZONE, i, 7 - i, 1),
-        this.zone(state.players[1].monsters[i], 1, L.MZONE, i, 7 - i, 2),
-        this.zone(state.players[0].monsters[i], 0, L.MZONE, i, i + 3, 4),
-        this.zone(state.players[0].spells[i], 0, L.SZONE, i, i + 3, 5),
-      );
-    }
+    const monsterSlots = columnSlots(L.MZONE, extraZones),
+      spellSlots = columnSlots(L.SZONE, extraZones);
+    for (const player of [1, 0])
+      for (const [index, slot] of monsterSlots.entries()) {
+        const { monsters, spells } = state.players[player],
+          spellSlot = spellSlots[index],
+          column = gridColumn(player, index);
+        rows.push(
+          this.zone(
+            spells[spellSlot],
+            player,
+            L.SZONE,
+            spellSlot,
+            column,
+            player ? 1 : 5,
+          ),
+          this.zone(
+            monsters[slot],
+            player,
+            L.MZONE,
+            slot,
+            column,
+            player ? 2 : 4,
+          ),
+        );
+      }
     rows.push(
       this.zone(state.players[0].spells[5], 0, L.SZONE, 5, 2, 4, "Field"),
       this.pile(0, "extra", 2, 5),
-      this.pile(0, "grave", 8, 4),
-      this.pile(0, "banished", 9, 4),
-      this.pile(0, "deck", 8, 5),
+      this.pile(0, "grave", 8 + extraZones, 4),
+      this.pile(0, "banished", 9 + extraZones, 4),
+      this.pile(0, "deck", 8 + extraZones, 5),
     );
     // EDOPro phase values; the Battle Phase's steps (0x8 .. 0x80) all light BP.
     rows.push(
@@ -847,7 +875,7 @@ export class CPUViewer {
       )
       .join(
         "",
-      )}</select></div><div><button data-cpu="back" ${this.decisions?.length ? "" : "disabled"}>Step back</button><button data-cpu="step" ${state.finished ? "disabled" : ""}>Step</button></div><button data-cpu="reveal">${this.reveal ? "Hide" : "Reveal"} hands / sets</button><small>Inspecting pauses playback</small></div></aside><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(state.lp[0])}</strong><span>${esc(duelists[0].name)}</span></div><div class="turn">TURN<b>${state.turn}</b></div><div class="life enemy"><span>${esc(duelists[1].name)}</span><strong>${lpText(state.lp[1])}</strong></div></div><div class="field-wrap cpu-field"><div class="enemy-hand cpu-hand">${hand(1)}</div><img class="field-character" src="assets/${duelists[1].sprite}" alt="CPU 2"><img class="field-character own" src="assets/${duelists[0].sprite}" alt="CPU 1"><div class="mat">${rows.join("")}</div><div class="cpu-status" role="status">${esc(this.error || status)}</div></div><div class="hand cpu-hand">${hand(0)}</div><div class="duel-tools duel-tools-left"><button data-cpu="log">Log</button>${this.options.flag ? '<button data-cpu="flag">Send a Flag</button>' : ""}<button data-cpu="restart">Replay seed</button></div><div class="duel-tools duel-tools-right"><button data-cpu="setup">Matchup</button><button data-cpu="exit">Exit</button></div></section></div>`;
+      )}</select></div><div><button data-cpu="back" ${this.decisions?.length ? "" : "disabled"}>Step back</button><button data-cpu="step" ${state.finished ? "disabled" : ""}>Step</button></div><button data-cpu="reveal">${this.reveal ? "Hide" : "Reveal"} hands / sets</button><small>Inspecting pauses playback</small></div></aside><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(state.lp[0])}</strong><span>${esc(duelists[0].name)}</span></div><div class="turn">TURN<b>${state.turn}</b></div><div class="life enemy"><span>${esc(duelists[1].name)}</span><strong>${lpText(state.lp[1])}</strong></div></div><div class="field-wrap cpu-field"><div class="enemy-hand cpu-hand">${hand(1)}</div><img class="field-character" src="assets/${duelists[1].sprite}" alt="CPU 2"><img class="field-character own" src="assets/${duelists[0].sprite}" alt="CPU 1"><div class="mat"${boardStyle(extraZones)}>${rows.join("")}</div><div class="cpu-status" role="status">${esc(this.error || status)}</div></div><div class="hand cpu-hand">${hand(0)}</div><div class="duel-tools duel-tools-left"><button data-cpu="log">Log</button>${this.options.flag ? '<button data-cpu="flag">Send a Flag</button>' : ""}<button data-cpu="restart">Replay seed</button></div><div class="duel-tools duel-tools-right"><button data-cpu="setup">Matchup</button><button data-cpu="exit">Exit</button></div></section></div>`;
     const field = [state.players[0].spells[5], state.players[1].spells[5]].find(
       (card) => card && card.position & POS_FACEUP,
     );

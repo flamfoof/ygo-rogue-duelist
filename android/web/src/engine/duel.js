@@ -10,6 +10,7 @@ import {
 import { trapResolved, turnEnded } from "../duel/lasting-traps.js";
 import { forcedSourceCode, battleLockState } from "./prompt-sources.js";
 import { coreAnswer } from "./last-step.js";
+import { EXTRA_ZONES_ARGUMENT, lockedZones } from "./extra-zones.js";
 import { attackLine, battleCause, negationLine } from "./log-lines.js";
 import { relicGrants } from "../duel/effect-chooser.js";
 import { dnaSurgeryRace } from "../ai/dna-surgery-policy.js";
@@ -523,6 +524,10 @@ export class MobileDuel extends DuelEngine {
     this.aiModifiers = JSON.parse(
       String(args[8] || "").match(/^-- SHADOW_RUN_AI (.+)$/m)?.[1] || "{}",
     );
+    const extraZones = args[EXTRA_ZONES_ARGUMENT] || 0;
+    if (extraZones)
+      this.aiModifiers.spellTrapZones =
+        (this.aiModifiers.spellTrapZones ?? 5) + extraZones;
     this.relicGrants = relicGrants(args[8]);
     this.fusionSupport = {};
     this.fusionMaterialCandidates = [];
@@ -1319,7 +1324,7 @@ export class MobileDuel extends DuelEngine {
         from.location === L.SZONE &&
         to.location === L.MZONE &&
         from.controller === to.controller &&
-        from.sequence < 5 &&
+        from.sequence !== 5 &&
         this.cards.get(Number(m.card))?.data?.type & 4
       )
         zones[to.controller]?.set(to.sequence, from.sequence);
@@ -2669,9 +2674,12 @@ export class MobileDuel extends DuelEngine {
       for (const c of state.players[1]?.monsters || [])
         if (c && this.maskedMonsters.isMasked({ ...c, location: L.MZONE }, L))
           c.masked = true;
-    // players[p].locked: that player's locked zones as bits, Monster Zones 0-4 and Spell & Trap Zones 8-13 (mobile.js zone()).
+    // players[p].locked: that player's locked zones as bits, Monster Zones from 0 and Spell & Trap Zones from 8 (mobile.js zone()).
     state.players.forEach((side, player) => {
-      let bits = ((this.disabledField || 0) >>> (16 * player)) & 0xffff;
+      let bits = lockedZones(
+        ((this.disabledField || 0) >>> (16 * player)) & 0xffff,
+        this.extraZones,
+      );
       for (const z of this.trapMonsterZones?.[player]?.values() || [])
         bits |= 1 << (8 + z);
       side.locked = bits;
@@ -4754,7 +4762,7 @@ export class MobileDuel extends DuelEngine {
         // would then destroy any monster Normal Summoned or Set first. Flip it before that monster.
         if (!m.summons.length && !m.monster_sets.length) return false;
         const backrow = this.query(p, L.SZONE).filter(
-          (x, i) => x && (x.sequence ?? i) < 5,
+          (x, i) => x && (x.sequence ?? i) !== 5,
         ).length;
         const spellSets = Math.min(
           Math.max(0, (this.aiModifiers?.spellTrapZones ?? 5) - 1 - backrow),
@@ -5090,7 +5098,7 @@ export class MobileDuel extends DuelEngine {
       }
       // Keep one main back-row slot free for spells from hand; the Field Zone is separate.
       const backrowCount = this.query(p, L.SZONE).filter(
-        (c, i) => c && (c.sequence ?? i) < 5,
+        (c, i) => c && (c.sequence ?? i) !== 5,
       ).length;
       // Spell Sanctuary (shadow relic, 2026-11-19): no Spell can be activated from the hand, so every Spell is Set to be used
       // from the next turn on, and no slot is kept free for one. A Field Spell goes to the Field Zone, whatever the back row.

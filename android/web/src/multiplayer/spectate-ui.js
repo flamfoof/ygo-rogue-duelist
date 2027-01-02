@@ -399,6 +399,11 @@ export class SpectateUI {
       return;
     }
     this.randomCards?.prepare?.(engine);
+    await engine.useExtraZones(config.extraZones);
+    if (!this.alive) {
+      engine.destroy();
+      return;
+    }
     engine.startTag(config);
     this.engine = engine;
     this.duelKey = keyOf(config.seed);

@@ -110,7 +110,8 @@
   width: 86%;
   height: 94%;
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  // More columns with Additional Field Spaces (extra-zones.js).
+  grid-template-columns: repeat(var(--field-columns, 9), minmax(0, 1fr));
   grid-template-rows: repeat(2, 1fr) 25px repeat(2, 1fr);
   gap: 3px 5px;
   transform: rotateX(17deg);
@@ -212,7 +213,7 @@
 }
 /* Phase strip: one button per duel phase; .active is the current phase. */
 .phases {
-  grid-column: 3/8;
+  grid-column: 3/-3;
   grid-row: 3;
   display: flex;
   gap: 3px;

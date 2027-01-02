@@ -238,10 +238,32 @@ index 0000000..96e3daa
 +	return true;
 +}
 diff --git a/card.cpp b/card.cpp
-index f5362e1..f658912 100644
+index f5362e1..c15bf86 100644
 --- a/card.cpp
 +++ b/card.cpp
-@@ -3310,6 +3310,9 @@ int32_t card::is_special_summonable(uint8_t playerid, uint32_t summon_type) {
+@@ -1490,6 +1490,21 @@ uint32_t card::get_column_zone(int32_t loc1, int32_t left, int32_t right) {
+ 	int32_t seq = current.sequence;
+ 	if(!(loc1 & LOCATION_ONFIELD) || !(loc2 & LOCATION_ONFIELD) || left < 0 || right < 0)
+ 		return 0;
++	if(pduel->game_field->extra_columns) {
++		// The added columns lie beside the fifth one and face each other.
++		if(!pduel->game_field->is_in_column(loc2, seq))
++			return 0;
++		if(seq >= 5) {
++			const uint32_t added = loc2 & LOCATION_SZONE ? seq - 6 : seq - 5;
++			const uint32_t monster = 1u << (5 + added);
++			const uint32_t spell = pduel->game_field->szone_mask_bit(6 + added) << 8;
++			if(loc1 & LOCATION_MZONE)
++				zones |= monster | (monster << 16);
++			if(loc1 & LOCATION_SZONE)
++				zones |= spell | (spell << 16);
++			return zones & ~(loc2 & LOCATION_SZONE ? spell : monster);
++		}
++	}
+ 	if(loc2 & LOCATION_SZONE && seq >= 5)
+ 		return 0;
+ 	if (loc2 & LOCATION_MZONE && (seq == 5 || seq == 6))
+@@ -3310,6 +3325,9 @@ int32_t card::is_special_summonable(uint8_t playerid, uint32_t summon_type) {
  int32_t card::is_can_be_special_summoned(effect* reason_effect, uint32_t sumtype, uint8_t sumpos, uint8_t sumplayer, uint8_t toplayer, uint8_t nocheck, uint8_t nolimit, uint32_t zone) {
  	if(reason_effect->get_handler() == this)
  		reason_effect->status |= EFFECT_STATUS_SUMMON_SELF;
@@ -251,7 +273,7 @@ index f5362e1..f658912 100644
  	if(current.location == LOCATION_MZONE)
  		return FALSE;
  	if(current.location == LOCATION_REMOVED && (current.position & POS_FACEDOWN))
-@@ -3432,6 +3435,11 @@ int32_t card::is_setable_szone(uint8_t playerid, uint8_t ignore_fd) {
+@@ -3432,6 +3450,11 @@ int32_t card::is_setable_szone(uint8_t playerid, uint8_t ignore_fd) {
  int32_t card::is_affect_by_effect(effect* peffect) {
  	if(is_status(STATUS_SUMMONING) && (peffect && peffect->code != EFFECT_CANNOT_DISABLE_SUMMON && peffect->code != EFFECT_CANNOT_DISABLE_SPSUMMON))
  		return FALSE;
@@ -264,9 +286,18 @@ index f5362e1..f658912 100644
  		return TRUE;
  	if(peffect->is_immuned(this))
 diff --git a/card.h b/card.h
-index 6a728d3..d674268 100644
+index 6a728d3..9220e12 100644
 --- a/card.h
 +++ b/card.h
+@@ -64,7 +64,7 @@ struct card_state {
+ 			return true;
+ 		if((loc & LOCATION_MMZONE) && loc_info.location == LOCATION_MZONE && loc_info.sequence < 5)
+ 			return true;
+-		if((loc & LOCATION_STZONE) && loc_info.location == LOCATION_SZONE && loc_info.sequence < 5)
++		if((loc & LOCATION_STZONE) && loc_info.location == LOCATION_SZONE && (loc_info.sequence < 5 || (loc_info.sequence > 5 && !loc_info.pzone)))
+ 			return true;
+ 		if((loc & LOCATION_FZONE) && loc_info.location == LOCATION_SZONE && loc_info.sequence == 5)
+ 			return true;
 @@ -152,8 +152,8 @@ public:
  	int32_t unique_function{};
  	effect* unique_effect{};
@@ -384,7 +415,7 @@ index e2ef45e..507877a 100644
  	int32_t has_count_limit() const {
  		return is_flag(EFFECT_FLAG_COUNT_LIMIT);
 diff --git a/field.cpp b/field.cpp
-index fdef22a..73ac0ea 100644
+index fdef22a..a042fe4 100644
 --- a/field.cpp
 +++ b/field.cpp
 @@ -61,7 +61,7 @@ bool tevent::operator< (const tevent& rhs) const {
@@ -396,7 +427,97 @@ index fdef22a..73ac0ea 100644
  	core.duel_options = options.flags;
  	nil_event.event_code = 0;
  	nil_event.event_cards = nullptr;
-@@ -1278,6 +1278,8 @@ void field::add_effect(effect* peffect, uint8_t owner_player) {
+@@ -604,9 +604,9 @@ int32_t field::is_field_location_valid(uint32_t location, uint32_t sequence) {
+ 	if((location & LOCATION_ONFIELD) == 0)
+ 		return TRUE;
+ 	if(location == LOCATION_MZONE) {
+-		return sequence < 7;
++		return sequence < player[0].list_mzone.size();
+ 	} else if(location == LOCATION_SZONE) {
+-		return sequence < 8;
++		return sequence < player[0].list_szone.size();
+ 	} else if(location == LOCATION_FZONE) {
+ 		return sequence < 2;
+ 	} else if(location == LOCATION_PZONE) {
+@@ -632,7 +632,7 @@ int32_t field::is_location_useable(uint32_t playerid, uint32_t location, uint32_
+ 	if (location == LOCATION_MZONE) {
+ 		if(flag & (0x1u << sequence))
+ 			return FALSE;
+-		if(sequence >= 5) {
++		if(sequence >= 5 && !extra_columns) {
+ 			uint32_t oppo = player[1 - playerid].disabled_location | player[1 - playerid].used_location;
+ 			if(oppo & (0x1u << (11 - sequence)))
+ 				return FALSE;
+@@ -712,15 +712,17 @@ int32_t field::get_useable_count_other(card* pcard, uint8_t playerid, uint8_t lo
+ int32_t field::get_tofield_count(card* pcard, uint8_t playerid, uint8_t location, uint32_t uplayer, uint32_t reason, uint32_t zone, uint32_t* list) {
+ 	if (location != LOCATION_MZONE && location != LOCATION_SZONE)
+ 		return 0;
++	const uint32_t columns = column_zones(location);
++	zone = with_added_columns(location, zone);
+ 	uint32_t flag = player[playerid].disabled_location | player[playerid].used_location;
+ 	if(location == LOCATION_MZONE) {
+ 		flag |= ~get_forced_zones(pcard, playerid, location, uplayer, reason);
+-		flag = (flag | ~zone) & 0x1f;
++		flag = (flag | ~zone) & columns;
+ 	} else
+-		flag = ((flag >> 8) | ~zone) & 0x1f;
+-	int32_t count = 5 - field_used_count[flag];
++		flag = ((flag >> 8) | ~zone) & columns;
++	int32_t count = column_count() - field_used_count[flag];
+ 	if(location == LOCATION_MZONE)
+-		flag |= (1u << 5) | (1u << 6);
++		flag |= ((1u << 5) | (1u << 6)) & ~columns;
+ 	if(list)
+ 		*list = flag;
+ 	return count;
+@@ -760,8 +762,8 @@ int32_t field::get_spsummonable_count_fromex_rule4(card* pcard, uint8_t playerid
+ }
+ int32_t field::get_mzone_limit(uint8_t playerid, uint8_t uplayer, uint32_t reason) {
+ 	uint32_t used_flag = player[playerid].used_location;
+-	used_flag = used_flag & 0x1f;
+-	int32_t max = 5;
++	used_flag = used_flag & column_zones(LOCATION_MZONE);
++	int32_t max = column_count();
+ 	int32_t used_count = field_used_count[used_flag];
+ 	if(is_flag(DUEL_EMZONE)) {
+ 		max = 7;
+@@ -786,11 +788,11 @@ int32_t field::get_mzone_limit(uint8_t playerid, uint8_t uplayer, uint32_t reaso
+ }
+ int32_t field::get_szone_limit(uint8_t playerid, uint8_t uplayer, uint32_t reason) {
+ 	uint32_t used_flag = player[playerid].used_location;
+-	used_flag = (used_flag >> 8) & 0x1f;
++	used_flag = (used_flag >> 8) & column_zones(LOCATION_SZONE);
+ 	effect_set eset;
+ 	if(uplayer < 2)
+ 		filter_player_effect(playerid, EFFECT_MAX_SZONE, &eset);
+-	int32_t max = 5;
++	int32_t max = column_count();
+ 	for(const auto& peff : eset) {
+ 		pduel->lua->add_param<LuaParam::INT>(playerid);
+ 		pduel->lua->add_param<LuaParam::INT>(uplayer);
+@@ -806,7 +808,7 @@ int32_t field::get_forced_zones(card* pcard, uint8_t playerid, uint8_t location,
+ 	if(location != LOCATION_MZONE)
+ 		return 0xff;
+ 	effect_set eset;
+-	uint32_t res = 0xff7fff7f;
++	uint32_t res = ~missing_mzone();
+ 	if(uplayer < 2)
+ 		filter_player_effect(uplayer, EFFECT_MUST_USE_MZONE, &eset);
+ 	if(pcard)
+@@ -923,9 +925,10 @@ void field::get_cards_in_zone(card_set* cset, uint32_t zone, int32_t playerid, i
+ 		}
+ 	}
+ 	if(location & LOCATION_SZONE) {
+-		uint32_t icheck = 0x1 << 8;
++		const uint32_t szones = unpacked_locations(zone) >> 8;
++		uint32_t icheck = 0x1;
+ 		for(auto& pcard : player[playerid].list_szone) {
+-			if(zone & icheck) {
++			if(szones & icheck) {
+ 				if(pcard)
+ 					cset->insert(pcard);
+ 			}
+@@ -1278,6 +1281,8 @@ void field::add_effect(effect* peffect, uint8_t owner_player) {
  		peffect->effect_owner = owner_player;
  		peffect->id = peffect->initial_id = infos.field_id++;
  	}
@@ -405,7 +526,7 @@ index fdef22a..73ac0ea 100644
  	peffect->card_type = peffect->owner->data.type;
  	effect_container::iterator it;
  	if (!(peffect->type & EFFECT_TYPE_ACTIONS)) {
-@@ -1496,6 +1498,9 @@ void field::filter_affected_cards(effect* peffect, card_set* cset) {
+@@ -1496,6 +1501,9 @@ void field::filter_affected_cards(effect* peffect, card_set* cset) {
  	uint8_t self = peffect->get_handler_player();
  	if(self == PLAYER_NONE)
  		return;
@@ -415,7 +536,7 @@ index fdef22a..73ac0ea 100644
  	std::vector<card_vector*> cvec;
  	uint16_t range = peffect->s_range;
  	for(uint32_t p = 0; p < 2; ++p) {
-@@ -1529,6 +1534,8 @@ void field::filter_inrange_cards(effect* peffect, card_set* cset) {
+@@ -1529,6 +1537,8 @@ void field::filter_inrange_cards(effect* peffect, card_set* cset) {
  	uint8_t self = peffect->get_handler_player();
  	if(self == PLAYER_NONE)
  		return;
@@ -424,7 +545,16 @@ index fdef22a..73ac0ea 100644
  	uint16_t range = peffect->s_range;
  	std::vector<card_vector*> cvec;
  	for(uint32_t p = 0; p < 2; ++p) {
-@@ -2224,6 +2231,8 @@ int32_t field::adjust_grant_effect() {
+@@ -1853,7 +1863,7 @@ int32_t field::check_release_list(uint8_t playerid, int32_t min, int32_t /*max*/
+ 	int32_t rcount = get_release_list(playerid, &relcard, &relcard, &relcard_oneof, use_hand, fun, exarg, exc, exg, use_oppo, reason);
+ 	if(check_field) {
+ 		int32_t ct = 0;
+-		zone &= (0x1f & get_forced_zones(to_check, playerid, LOCATION_MZONE, to_player, LOCATION_REASON_TOFIELD));
++		zone = with_added_columns(LOCATION_MZONE, zone) & (column_zones(LOCATION_MZONE) & get_forced_zones(to_check, playerid, LOCATION_MZONE, to_player, LOCATION_REASON_TOFIELD));
+ 		ct = get_useable_count(to_check, playerid, LOCATION_MZONE, to_player, LOCATION_REASON_TOFIELD, zone);
+ 		if(ct < min) {
+ 			has_to_choose_one = true;
+@@ -2224,6 +2234,8 @@ int32_t field::adjust_grant_effect() {
  }
  void field::add_unique_card(card* pcard) {
  	uint8_t con = pcard->current.controler;
@@ -433,7 +563,7 @@ index fdef22a..73ac0ea 100644
  	if(pcard->unique_pos[0])
  		core.unique_cards[con].insert(pcard);
  	if(pcard->unique_pos[1])
-@@ -2232,6 +2241,8 @@ void field::add_unique_card(card* pcard) {
+@@ -2232,6 +2244,8 @@ void field::add_unique_card(card* pcard) {
  }
  void field::remove_unique_card(card* pcard) {
  	uint8_t con = pcard->current.controler;
@@ -442,7 +572,7 @@ index fdef22a..73ac0ea 100644
  	if(con == PLAYER_NONE)
  		return;
  	if(pcard->unique_pos[0])
-@@ -2241,6 +2252,8 @@ void field::remove_unique_card(card* pcard) {
+@@ -2241,6 +2255,8 @@ void field::remove_unique_card(card* pcard) {
  }
  // return: pcard->unique_effect or 0
  effect* field::check_unique_onfield(card* pcard, uint8_t controler, uint8_t location, card* icard) {
@@ -451,8 +581,17 @@ index fdef22a..73ac0ea 100644
  	for(auto& ucard : core.unique_cards[controler]) {
  		if((ucard != pcard) && (ucard != icard) && ucard->is_position(POS_FACEUP) && ucard->get_status(STATUS_EFFECT_ENABLED)
  			&& !ucard->get_status(STATUS_DISABLED | STATUS_FORBIDDEN)
+@@ -2576,7 +2592,7 @@ int32_t field::check_tribute(card* pcard, int32_t min, int32_t max, group* mg, u
+ 		max = m;
+ 	if(min > max)
+ 		return FALSE;
+-	zone &= (0x1f & get_forced_zones(pcard, toplayer, LOCATION_MZONE, sumplayer, LOCATION_REASON_TOFIELD));
++	zone = with_added_columns(LOCATION_MZONE, zone) & (column_zones(LOCATION_MZONE) & get_forced_zones(pcard, toplayer, LOCATION_MZONE, sumplayer, LOCATION_REASON_TOFIELD));
+ 	int32_t s = 0;
+ 	int32_t ct = get_tofield_count(pcard, toplayer, LOCATION_MZONE, sumplayer, LOCATION_REASON_TOFIELD, zone);
+ 	if(ct <= 0 && max <= 0)
 diff --git a/field.h b/field.h
-index cd2493f..31d70f0 100644
+index cd2493f..4e5212e 100644
 --- a/field.h
 +++ b/field.h
 @@ -164,11 +164,11 @@ struct field_info {
@@ -614,14 +753,104 @@ index cd2493f..31d70f0 100644
  	card* temp_card;
  	field_info infos;
  	//lpcost cost[2];
+@@ -409,12 +442,73 @@ public:
+ 	tevent nil_event;
+ 
+ 	static constexpr auto field_used_count = ([]() constexpr {
+-		std::array<int32_t, 32> ret{};
++		std::array<int32_t, 512> ret{};
+ 		for(size_t i = 0; i < ret.size(); ++i) {
+ 			ret[i] = bit::popcnt(i);
+ 		}
+ 		return ret;
+ 	})();
++	// Columns added to the right of the usual five (0 to MAX_EXTRA_COLUMNS), for Shadow Run's Tag Duels. Without Extra
++	// Monster Zones and Pendulum Zones, their slots are free: Monster Zones 5 to 7, Spell & Trap Zones 6 to 8 (5 is the
++	// Field Zone).
++	static constexpr uint8_t MAX_EXTRA_COLUMNS = 3;
++	uint8_t extra_columns{ 0 };
++	void set_extra_columns(uint8_t count) {
++		extra_columns = std::min(count, MAX_EXTRA_COLUMNS);
++		if(extra_columns < MAX_EXTRA_COLUMNS)
++			return;
++		for(auto& info : player.slots) {
++			info.list_mzone.resize(8, nullptr);
++			info.list_szone.resize(9, nullptr);
++		}
++	}
++	int32_t column_count() const { return 5 + extra_columns; }
++	uint32_t column_zones(uint32_t location) const {
++		const uint32_t added = (1u << extra_columns) - 1;
++		return 0x1fu | (added << (location == LOCATION_SZONE ? 6 : 5));
++	}
++	// A request for all five usual columns means the added ones too.
++	uint32_t with_added_columns(uint32_t location, uint32_t zone) const {
++		return (zone & 0x1f) == 0x1f ? zone | column_zones(location) : zone;
++	}
++	// The Spell & Trap Zones of both players that hold no card of a column, as SelectPlace flags.
++	uint32_t closed_szones() const {
++		const uint32_t closed = packed_szones(~column_zones(LOCATION_SZONE)) << 8;
++		return closed | (closed << 16);
++	}
++	uint32_t closed_mzones() const {
++		const uint32_t closed = ~column_zones(LOCATION_MZONE) & 0xff;
++		return closed | (closed << 16);
++	}
++	// Zone masks for both players have 8 bits for the Spell & Trap Zones. With three added columns, Zone 8 takes the bit
++	// of the Field Zone there, which no such mask offers.
++	static constexpr uint32_t FIELD_ZONE_BIT = 1u << 5;
++	static constexpr uint32_t LAST_SZONE_BIT = 1u << 8;
++	uint32_t packed_szones(uint32_t zones) const {
++		if(extra_columns < MAX_EXTRA_COLUMNS)
++			return zones & 0xff;
++		return (zones & 0xff & ~FIELD_ZONE_BIT) | (zones & LAST_SZONE_BIT ? FIELD_ZONE_BIT : 0);
++	}
++	uint32_t szone_mask_bit(uint32_t sequence) const {
++		return sequence == 8 ? FIELD_ZONE_BIT : 1u << sequence;
++	}
++	// One player's half of such a mask as their used_location and disabled_location hold it, and back.
++	uint32_t unpacked_locations(uint32_t half) const {
++		half &= 0xffff;
++		if(extra_columns == MAX_EXTRA_COLUMNS && (half & (FIELD_ZONE_BIT << 8)))
++			half = (half & ~(FIELD_ZONE_BIT << 8)) | (LAST_SZONE_BIT << 8);
++		return half;
++	}
++	uint32_t packed_locations(uint32_t locations) const {
++		return (locations & 0xff) | (packed_szones(locations >> 8) << 8);
++	}
++	// The bit of Monster Zone 7, which usually does not exist, for both players.
++	uint32_t missing_mzone() const {
++		return extra_columns == MAX_EXTRA_COLUMNS ? 0 : 0x800080;
++	}
++	bool is_in_column(uint32_t location, uint32_t sequence) const {
++		return (column_zones(location) >> sequence) & 1;
++	}
+ 	explicit field(duel* pduel, const OCG_DuelOptions& options);
+ 	~field() = default;
+ 	void reload_field_info();
+@@ -637,7 +731,7 @@ public:
+ 	void release(card* target, effect* reason_effect, uint32_t reason, uint8_t reason_player);
+ 	void send_to(card_set targets, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t playerid, uint16_t destination, uint32_t sequence, uint8_t position, bool ignore = false);
+ 	void send_to(card* target, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t playerid, uint16_t destination, uint32_t sequence, uint8_t position, bool ignore = false);
+-	void move_to_field(card* target, uint8_t move_player, uint8_t playerid, uint16_t destination, uint8_t positions, bool enable = false, uint8_t ret = 0, uint8_t zone = 0xff, bool rule = false, uint8_t reason = 0, bool confirm = true);
++	void move_to_field(card* target, uint8_t move_player, uint8_t playerid, uint16_t destination, uint8_t positions, bool enable = false, uint8_t ret = 0, uint32_t zone = 0xff, bool rule = false, uint8_t reason = 0, bool confirm = true);
+ 	void change_position(card_set targets, effect* reason_effect, uint8_t reason_player, uint8_t au, uint8_t ad, uint8_t du, uint8_t dd, uint32_t flag, bool enable = false);
+ 	void change_position(card* target, effect* reason_effect, uint8_t reason_player, uint8_t npos, uint32_t flag, bool enable = false);
+ 	void operation_replace(uint32_t type, uint16_t step, group* targets);
 diff --git a/libdebug.cpp b/libdebug.cpp
-index b38629f..d7e318a 100644
+index b38629f..007e092 100644
 --- a/libdebug.cpp
 +++ b/libdebug.cpp
-@@ -194,6 +194,38 @@ LUA_STATIC_FUNCTION(ReloadFieldEnd) {
+@@ -194,6 +194,44 @@ LUA_STATIC_FUNCTION(ReloadFieldEnd) {
  		return yield();
  	return 0;
  }
++// Adds columns to both fields (field::extra_columns): call before the duel starts.
++LUA_STATIC_FUNCTION(SetExtraColumns) {
++	check_param_count(L, 1);
++	pduel->game_field->set_extra_columns(lua_get<uint8_t>(L, 1));
++	return 0;
++}
 +// Duels of three or four (bench.cpp). Turns the mode on: call before the duel starts.
 +LUA_STATIC_FUNCTION(EnableRotation) {
 +	pduel->game_field->rotation.enabled = true;
@@ -657,6 +886,88 @@ index b38629f..d7e318a 100644
  template<int message_code, size_t max_len>
  int32_t write_string_message(lua_State* L) {
  	check_param_count(L, 1);
+diff --git a/libduel.cpp b/libduel.cpp
+index c186307..1dc29d2 100644
+--- a/libduel.cpp
++++ b/libduel.cpp
+@@ -733,7 +733,7 @@ LUA_STATIC_FUNCTION(MoveSequence) {
+ 	} else if(location == LOCATION_MZONE && field.is_flag(DUEL_EMZONE)) {
+ 		if(seq > 6)
+ 			lua_error(L, "Invalid sequence");
+-	} else if ((location == LOCATION_MZONE || location == LOCATION_SZONE) && seq > 4)
++	} else if ((location == LOCATION_MZONE || location == LOCATION_SZONE) && !field.is_in_column(location, seq))
+ 		lua_error(L, "Invalid sequence");
+ 
+ 	auto& core = field.core;
+@@ -1376,7 +1376,7 @@ LUA_STATIC_FUNCTION(ShuffleSetCard) {
+ 		return 0;
+ 	if(ms[ct]->current.position & POS_FACEUP)
+ 		return 0;
+-	if(ms[ct]->current.sequence > 4)
++	if(!pduel->game_field->is_in_column(loc, ms[ct]->current.sequence))
+ 		return 0;
+ 	seq[ct] = ms[ct]->current.sequence;
+ 	++it;
+@@ -1388,7 +1388,7 @@ LUA_STATIC_FUNCTION(ShuffleSetCard) {
+ 			return 0;
+ 		if(current.position & POS_FACEUP)
+ 			return 0;
+-		if(current.sequence > 4)
++		if(!pduel->game_field->is_in_column(loc, current.sequence))
+ 			return 0;
+ 		if(current.controler != tp)
+ 			return 0;
+@@ -1784,7 +1784,7 @@ LUA_STATIC_FUNCTION(GetUsableMZoneCount) {
+ 	uint32_t flag1, flag2;
+ 	int32_t ct1 = pduel->game_field->get_tofield_count(nullptr, playerid, LOCATION_MZONE, uplayer, LOCATION_REASON_TOFIELD, zone, &flag1);
+ 	int32_t ct2 = pduel->game_field->get_spsummonable_count_fromex(nullptr, playerid, uplayer, zone, &flag2);
+-	int32_t ct3 = field::field_used_count[~(flag1 | flag2) & 0x1f];
++	int32_t ct3 = field::field_used_count[~(flag1 | flag2) & pduel->game_field->column_zones(LOCATION_MZONE)];
+ 	int32_t count = ct1 + ct2 - ct3;
+ 	int32_t limit = pduel->game_field->get_mzone_limit(playerid, uplayer, LOCATION_REASON_TOFIELD);
+ 	if(count > limit)
+@@ -3123,7 +3123,9 @@ LUA_STATIC_FUNCTION(SelectDisableField) {
+ 	auto location1 = lua_get<uint16_t>(L, 3);
+ 	auto location2 = lua_get<uint16_t>(L, 4);
+ 	bool all_field = lua_get<bool, false>(L, 6);
+-	uint32_t filter = 0xe0e0e0e0;
++	// The mask of EFFECT_DISABLE_FIELD has no bit for Monster Zone 7 (0x80 means "none"), so it cannot be chosen.
++	const uint32_t closed = 0x800080 | pduel->game_field->closed_mzones() | pduel->game_field->closed_szones();
++	uint32_t filter = closed;
+ 	if(all_field){
+ 		filter = pduel->game_field->is_flag(DUEL_EMZONE) ? 0x800080 : 0xE000E0;
+ 		filter |= pduel->game_field->get_pzone_zones_flag();
+@@ -3162,7 +3164,7 @@ LUA_STATIC_FUNCTION(SelectDisableField) {
+ 			else
+ 				++ct2;
+ 		}
+-		flag = (flag & 0xffff00ff) | (plist << 8);
++		flag = (flag & 0xffff00ff) | ((all_field ? plist : pduel->game_field->packed_szones(plist)) << 8);
+ 	}
+ 	if(location2 & LOCATION_MZONE) {
+ 		ct3 = pduel->game_field->get_useable_count(nullptr, 1 - playerid, LOCATION_MZONE, PLAYER_NONE, 0, 0xff, &plist);
+@@ -3196,9 +3198,9 @@ LUA_STATIC_FUNCTION(SelectDisableField) {
+ 			else
+ 				++ct4;
+ 		}
+-		flag = (flag & 0xffffff) | (plist << 24);
++		flag = (flag & 0xffffff) | ((all_field ? plist : pduel->game_field->packed_szones(plist)) << 24);
+ 	}
+-	flag |= filter | ((all_field) ? 0x800080 : 0xe0e0e0e0);
++	flag |= filter | ((all_field) ? 0x800080 : closed);
+ 	if(count > ct1 + ct2 + ct3 + ct4)
+ 		count = ct1 + ct2 + ct3 + ct4;
+ 	if(count == 0)
+@@ -3213,7 +3215,8 @@ LUA_STATIC_FUNCTION(SelectDisableField) {
+ 			uint8_t p = pduel->game_field->returns.at<int8_t>(pa);
+ 			uint8_t l = pduel->game_field->returns.at<int8_t>(pa + 1);
+ 			uint8_t s = pduel->game_field->returns.at<int8_t>(pa + 2);
+-			dfflag |= 0x1u << (s + (p == playerid ? 0 : 16) + (l == LOCATION_MZONE ? 0 : 8));
++			const uint32_t bit = l == LOCATION_MZONE ? 0x1u << s : pduel->game_field->szone_mask_bit(s) << 8;
++			dfflag |= bit << (p == playerid ? 0 : 16);
+ 			pa += 3;
+ 		}
+ 		lua_pushinteger(L, dfflag);
 diff --git a/ocgapi.cpp b/ocgapi.cpp
 index 26dc09c..813ab9a 100644
 --- a/ocgapi.cpp
@@ -679,8 +990,176 @@ index 26dc09c..813ab9a 100644
  		if(info.loc & LOCATION_OVERLAY) {
  			insert_value<int16_t>(buffer, 0);
  		} else {
+diff --git a/operations.cpp b/operations.cpp
+index af20bab..8c8a014 100644
+--- a/operations.cpp
++++ b/operations.cpp
+@@ -337,7 +337,8 @@ void field::send_to(card_set targets, effect* reason_effect, uint32_t reason, ui
+ void field::send_to(card* target, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t playerid, uint16_t destination, uint32_t sequence, uint8_t position, bool ignore) {
+ 	send_to(card_set{ target }, reason_effect, reason, reason_player, playerid, destination, sequence, position, ignore);
+ }
+-void field::move_to_field(card* target, uint8_t move_player, uint8_t playerid, uint16_t destination, uint8_t positions, bool enable, uint8_t ret, uint8_t zone, bool rule, uint8_t reason, bool confirm) {
++void field::move_to_field(card* target, uint8_t move_player, uint8_t playerid, uint16_t destination, uint8_t positions, bool enable, uint8_t ret, uint32_t zone, bool rule, uint8_t reason, bool confirm) {
++	zone &= extra_columns == MAX_EXTRA_COLUMNS ? 0x1ff : 0xff;
+ 	if(!(destination & (LOCATION_MZONE | LOCATION_MMZONE | LOCATION_EMZONE | LOCATION_SZONE | LOCATION_STZONE | LOCATION_PZONE | LOCATION_FZONE)) || !positions)
+ 		return;
+ 	if(destination & LOCATION_PZONE && target->current.is_location(LOCATION_PZONE) && playerid == target->current.controler)
+@@ -1230,14 +1231,14 @@ bool field::process(Processors::SwapControl& arg) {
+ 		}
+ 		int32_t ct = get_useable_count(nullptr, p1, LOCATION_MZONE, reason_player, LOCATION_REASON_CONTROL);
+ 		for(auto& pcard : targets1->container) {
+-			if(pcard->current.sequence >= 5)
++			if(!is_in_column(LOCATION_MZONE, pcard->current.sequence))
+ 				--ct;
+ 		}
+ 		if(ct < 0)
+ 			return FALSE;
+ 		ct = get_useable_count(nullptr, p2, LOCATION_MZONE, reason_player, LOCATION_REASON_CONTROL);
+ 		for(auto& pcard : targets2->container) {
+-			if(pcard->current.sequence >= 5)
++			if(!is_in_column(LOCATION_MZONE, pcard->current.sequence))
+ 				--ct;
+ 		}
+ 		if(ct < 0)
+@@ -1265,7 +1266,7 @@ bool field::process(Processors::SwapControl& arg) {
+ 		uint8_t s1 = pcard1->current.sequence;
+ 		uint32_t flag;
+ 		get_useable_count(nullptr, p1, LOCATION_MZONE, reason_player, LOCATION_REASON_CONTROL, 0xff, &flag);
+-		flag = (flag & ~(1 << s1) & 0xff) | ~0x1f;
++		flag = (flag & ~(1 << s1) & 0xff) | ~column_zones(LOCATION_MZONE);
+ 		card* pcard2 = *targets2->it;
+ 		auto message = pduel->new_message(MSG_HINT);
+ 		message->write<uint8_t>(HINT_SELECTMSG);
+@@ -1281,7 +1282,7 @@ bool field::process(Processors::SwapControl& arg) {
+ 		uint8_t s2 = pcard2->current.sequence;
+ 		uint32_t flag;
+ 		get_useable_count(nullptr, p2, LOCATION_MZONE, reason_player, LOCATION_REASON_CONTROL, 0xff, &flag);
+-		flag = (flag & ~(1 << s2) & 0xff) | ~0x1f;
++		flag = (flag & ~(1 << s2) & 0xff) | ~column_zones(LOCATION_MZONE);
+ 		card* pcard1 = *targets1->it;
+ 		auto message = pduel->new_message(MSG_HINT);
+ 		message->write<uint8_t>(HINT_SELECTMSG);
+@@ -2867,11 +2868,11 @@ bool field::process(Processors::SpellSetGroup& arg) {
+ 		get_useable_count(target, toplayer, LOCATION_SZONE, setplayer, LOCATION_REASON_TOFIELD, 0xff, &flag);
+ 		flag |= core.set_group_used_zones;
+ 		if(setplayer == toplayer) {
+-			flag = ((flag & 0xff) << 8) | 0xffff00ff;
++			flag = (packed_szones(flag) << 8) | 0xffff00ff;
+ 		} else {
+-			flag = ((flag & 0xff) << 24) | 0xffffff;
++			flag = (packed_szones(flag) << 24) | 0xffffff;
+ 		}
+-		flag |= 0xe080e080;
++		flag |= missing_mzone() | closed_szones();
+ 		auto message = pduel->new_message(MSG_HINT);
+ 		message->write<uint8_t>(HINT_SELECTMSG);
+ 		message->write<uint8_t>(setplayer);
+@@ -2897,7 +2898,7 @@ bool field::process(Processors::SpellSetGroup& arg) {
+ 		if(target->data.type & TYPE_FIELD) {
+ 			zone = 1 << 5;
+ 		} else {
+-			for(uint32_t i = 0; i < 7; ++i) {
++			for(uint32_t i = 0; i < 9; ++i) {
+ 				zone = 1 << i;
+ 				if(core.set_group_used_zones & zone) {
+ 					core.set_group_used_zones &= ~zone;
+@@ -4531,7 +4532,7 @@ bool field::process(Processors::SendTo& arg) {
+ 		card* pcard = *param->cvit;
+ 		uint32_t flag;
+ 		get_useable_count(pcard, pcard->current.controler, LOCATION_SZONE, pcard->current.controler, LOCATION_REASON_TOFIELD, 0xff, &flag);
+-		flag = ((flag << 8) & 0xff00) | 0xffffe0ff;
++		flag = (packed_szones(flag) << 8) | 0xffff00ff | closed_szones();
+ 		auto message = pduel->new_message(MSG_HINT);
+ 		message->write<uint8_t>(HINT_SELECTMSG);
+ 		message->write<uint8_t>(pcard->current.controler);
+@@ -4935,9 +4936,10 @@ bool field::process(Processors::MoveToField& arg) {
+ 			emplace_process<Processors::SelectPlace>(move_player, flag, 1);
+ 		} else {
+ 			uint32_t flag;
++			zone = with_added_columns(location, zone);
+ 			uint32_t lreason = reason ? reason : (target->current.location == LOCATION_MZONE) ? LOCATION_REASON_CONTROL : LOCATION_REASON_TOFIELD;
+ 			int32_t ct = get_useable_count(target, playerid, location, move_player, lreason, zone, &flag);
+-			if(location == LOCATION_MZONE && (zone & 0x60) && (zone != 0xff) && !rule) {
++			if(!extra_columns && location == LOCATION_MZONE && (zone & 0x60) && (zone != 0xff) && !rule) {
+ 				if((zone & 0x20) && is_location_useable(playerid, location, 5)) {
+ 					flag = flag & ~(1u << 5);
+ 					++ct;
+@@ -4957,7 +4959,7 @@ bool field::process(Processors::MoveToField& arg) {
+ 			if(ct <= 0 || ~flag == 0)
+ 				return TRUE;
+ 			if(!confirm && (zone & (zone - 1)) == 0) {
+-				for(uint8_t seq = 0; seq < 8; ++seq) {
++				for(uint8_t seq = 0; seq < 9; ++seq) {
+ 					if((1 << seq) & zone) {
+ 						returns.set<int8_t>(2, seq);
+ 						return FALSE;
+@@ -4970,16 +4972,16 @@ bool field::process(Processors::MoveToField& arg) {
+ 			}
+ 			if(move_player == playerid) {
+ 				if(location == LOCATION_SZONE)
+-					flag = ((flag & 0xff) << 8) | 0xffff00ff;
++					flag = (packed_szones(flag) << 8) | 0xffff00ff;
+ 				else
+ 					flag = (flag & 0xff) | 0xffffff00;
+ 			} else {
+ 				if(location == LOCATION_SZONE)
+-					flag = ((flag & 0xff) << 24) | 0xffffff;
++					flag = (packed_szones(flag) << 24) | 0xffffff;
+ 				else
+ 					flag = ((flag & 0xff) << 16) | 0xff00ffff;
+ 			}
+-			flag |= 0xe080e080;
++			flag |= missing_mzone() | closed_szones();
+ 			auto message = pduel->new_message(MSG_HINT);
+ 			message->write<uint8_t>(HINT_SELECTMSG);
+ 			message->write<uint8_t>(move_player);
+@@ -5652,7 +5654,7 @@ bool field::process(Processors::SelectRelease& arg) {
+ 	case 0: {
+ 		if(check_field) {
+ 			int32_t ct = 0;
+-			zone &= (0x1f & get_forced_zones(to_check, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD));
++			zone = with_added_columns(LOCATION_MZONE, zone) & (column_zones(LOCATION_MZONE) & get_forced_zones(to_check, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD));
+ 			ct = get_useable_count(to_check, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD, zone);
+ 			if(ct < min) {
+ 				arg.must_choose_one = std::make_unique<card_set>();
+@@ -5807,7 +5809,7 @@ bool field::process(Processors::SelectTribute& arg) {
+ 	switch(arg.step) {
+ 	case 0: {
+ 		core.operated_set.clear();
+-		zone &= (0x1f & get_forced_zones(target, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD));
++		zone = with_added_columns(LOCATION_MZONE, zone) & (column_zones(LOCATION_MZONE) & get_forced_zones(target, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD));
+ 		int32_t ct = get_tofield_count(target, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD, zone);
+ 		if(ct > 0) {
+ 			auto message = pduel->new_message(MSG_HINT);
+@@ -5833,7 +5835,7 @@ bool field::process(Processors::SelectTribute& arg) {
+ 	}
+ 	case 1: {
+ 		int32_t rmax = 0;
+-		zone &= (0x1f & get_forced_zones(target, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD));
++		zone = with_added_columns(LOCATION_MZONE, zone) & (column_zones(LOCATION_MZONE) & get_forced_zones(target, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD));
+ 		int32_t ct = get_tofield_count(target, toplayer, LOCATION_MZONE, playerid, LOCATION_REASON_TOFIELD, zone);
+ 		card_set must_choose_one;
+ 		for(auto& pcard : core.release_cards) {
+diff --git a/playerop.cpp b/playerop.cpp
+index 8600d11..2f12224 100644
+--- a/playerop.cpp
++++ b/playerop.cpp
+@@ -581,9 +581,11 @@ bool field::process(Processors::SelectPlace& arg) {
+ 				return retry();
+ 			const bool ismzone = location == LOCATION_MZONE;
+ 			uint8_t sequence = returns.at<uint8_t>(pt + 2);
+-			if(sequence > 7 - ismzone) //szone allow max of 8 zones, so 0-7, mzones 7 zones, so 0-6
++			if(sequence >= (ismzone ? player[select_player].list_mzone.size() : player[select_player].list_szone.size()))
+ 				return retry();
+-			uint32_t to_check = 0x1u << sequence;
++			if(!ismzone && sequence == 5 && extra_columns == MAX_EXTRA_COLUMNS)
++				return retry();
++			uint32_t to_check = ismzone ? 0x1u << sequence : szone_mask_bit(sequence);
+ 			if(!ismzone)
+ 				to_check <<= 8;
+ 			if(!isplayerid)
 diff --git a/processor.cpp b/processor.cpp
-index d2c6c09..d469fd9 100644
+index d2c6c09..21f3fea 100644
 --- a/processor.cpp
 +++ b/processor.cpp
 @@ -1398,6 +1398,8 @@ int32_t field::process_single_event(effect* peffect, const tevent& e, chain_list
@@ -723,7 +1202,166 @@ index d2c6c09..d469fd9 100644
  			auto message = pduel->new_message(MSG_WIN);
  			message->write<uint8_t>(winp);
  			message->write<uint8_t>(rea);
-@@ -4708,7 +4717,7 @@ bool field::process(Processors::Adjust& arg) {
+@@ -4446,32 +4455,34 @@ void field::adjust_all() {
+ }
+ void field::refresh_location_info_instant() {
+ 	effect_set eset;
+-	uint32_t dis1 = player[0].disabled_location | (player[1].disabled_location << 16);
++	uint32_t dis1 = packed_locations(player[0].disabled_location) | (packed_locations(player[1].disabled_location) << 16);
+ 	player[0].disabled_location = 0;
+ 	player[1].disabled_location = 0;
+ 	filter_field_effect(EFFECT_DISABLE_FIELD, &eset);
+ 	for(const auto& peff : eset) {
+ 		uint32_t value = peff->get_value();
+-		player[0].disabled_location |= value & 0xff7f;
+-		player[1].disabled_location |= (value >> 16) & 0xff7f;
++		player[0].disabled_location |= unpacked_locations(value & 0xff7f);
++		player[1].disabled_location |= unpacked_locations((value >> 16) & 0xff7f);
+ 	}
+ 	eset.clear();
+ 	filter_field_effect(EFFECT_USE_EXTRA_MZONE, &eset);
+ 	for(const auto& peff : eset) {
+ 		uint32_t p = peff->get_handler_player();
+ 		uint32_t value = peff->get_value();
+-		player[p].disabled_location |= (value >> 16) & 0x1f;
++		player[p].disabled_location |= (value >> 16) & column_zones(LOCATION_MZONE);
+ 	}
+ 	eset.clear();
+ 	filter_field_effect(EFFECT_USE_EXTRA_SZONE, &eset);
+ 	for(const auto& peff : eset) {
+ 		uint32_t p = peff->get_handler_player();
+ 		uint32_t value = peff->get_value();
+-		player[p].disabled_location |= (value >> 8) & 0x1f00;
++		player[p].disabled_location |= (value >> 8) & (column_zones(LOCATION_SZONE) << 8);
++	}
++	if(!extra_columns) {
++		player[0].disabled_location |= (((player[1].disabled_location >> 5) & 1) << 6) | (((player[1].disabled_location >> 6) & 1) << 5);
++		player[1].disabled_location |= (((player[0].disabled_location >> 5) & 1) << 6) | (((player[0].disabled_location >> 6) & 1) << 5);
+ 	}
+-	player[0].disabled_location |= (((player[1].disabled_location >> 5) & 1) << 6) | (((player[1].disabled_location >> 6) & 1) << 5);
+-	player[1].disabled_location |= (((player[0].disabled_location >> 5) & 1) << 6) | (((player[0].disabled_location >> 6) & 1) << 5);
+-	uint32_t dis2 = player[0].disabled_location | (player[1].disabled_location << 16);
++	uint32_t dis2 = packed_locations(player[0].disabled_location) | (packed_locations(player[1].disabled_location) << 16);
+ 	if(dis1 != dis2) {
+ 		auto message = pduel->new_message(MSG_FIELD_DISABLED);
+ 		message->write<uint32_t>(dis2);
+@@ -4485,7 +4496,7 @@ bool field::process(Processors::RefreshLoc& arg) {
+ 			player[0].used_location |= 0x1111;
+ 			player[1].used_location |= 0x1111;
+ 		}
+-		arg.previously_disabled_locations = (player[0].disabled_location & 0xffff) | (player[1].disabled_location << 16);
++		arg.previously_disabled_locations = packed_locations(player[0].disabled_location) | (packed_locations(player[1].disabled_location) << 16);
+ 		player[0].disabled_location = 0;
+ 		player[1].disabled_location = 0;
+ 		core.disfield_effects.clear();
+@@ -4495,8 +4506,8 @@ bool field::process(Processors::RefreshLoc& arg) {
+ 		for(const auto& peff : eset) {
+ 			uint32_t value = peff->get_value();
+ 			if(value && !peff->is_flag(EFFECT_FLAG_REPEAT)) {
+-				player[0].disabled_location |= value & 0xff7f;
+-				player[1].disabled_location |= (value >> 16) & 0xff7f;
++				player[0].disabled_location |= unpacked_locations(value & 0xff7f);
++				player[1].disabled_location |= unpacked_locations((value >> 16) & 0xff7f);
+ 			} else
+ 				core.disfield_effects.push_back(peff);
+ 		}
+@@ -4505,8 +4516,8 @@ bool field::process(Processors::RefreshLoc& arg) {
+ 		for(const auto& peff : eset) {
+ 			uint32_t p = peff->get_handler_player();
+ 			uint32_t value = peff->get_value();
+-			player[p].disabled_location |= (value >> 16) & 0x1f;
+-			if((uint32_t)field_used_count[(value >> 16) & 0x1f] < (value & 0xffff))
++			player[p].disabled_location |= (value >> 16) & column_zones(LOCATION_MZONE);
++			if((uint32_t)field_used_count[(value >> 16) & column_zones(LOCATION_MZONE)] < (value & 0xffff))
+ 				core.extra_mzone_effects.push_back(peff);
+ 		}
+ 		eset.clear();
+@@ -4514,8 +4525,8 @@ bool field::process(Processors::RefreshLoc& arg) {
+ 		for(const auto& peff : eset) {
+ 			uint32_t p = peff->get_handler_player();
+ 			uint32_t value = peff->get_value();
+-			player[p].disabled_location |= (value >> 8) & 0x1f00;
+-			if((uint32_t)field_used_count[(value >> 16) & 0x1f] < (value & 0xffff))
++			player[p].disabled_location |= (value >> 8) & (column_zones(LOCATION_SZONE) << 8);
++			if((uint32_t)field_used_count[(value >> 16) & column_zones(LOCATION_SZONE)] < (value & 0xffff))
+ 				core.extra_szone_effects.push_back(peff);
+ 		}
+ 		return FALSE;
+@@ -4544,12 +4555,12 @@ bool field::process(Processors::RefreshLoc& arg) {
+ 			disabled_locations = 0x80;
+ 		if(arg.current_disable_field_effect->get_handler_player() == 0) {
+ 			arg.current_disable_field_effect->value = disabled_locations;
+-			player[0].disabled_location |= disabled_locations & 0xff7f;
+-			player[1].disabled_location |= (disabled_locations >> 16) & 0xff7f;
++			player[0].disabled_location |= unpacked_locations(disabled_locations & 0xff7f);
++			player[1].disabled_location |= unpacked_locations((disabled_locations >> 16) & 0xff7f);
+ 		} else {
+ 			arg.current_disable_field_effect->value = ((disabled_locations << 16) | (disabled_locations >> 16));
+-			player[1].disabled_location |= disabled_locations & 0xff7f;
+-			player[0].disabled_location |= (disabled_locations >> 16) & 0xff7f;
++			player[1].disabled_location |= unpacked_locations(disabled_locations & 0xff7f);
++			player[0].disabled_location |= unpacked_locations((disabled_locations >> 16) & 0xff7f);
+ 		}
+ 		returns.set<uint32_t>(0, disabled_locations);
+ 		arg.step = 0;
+@@ -4564,15 +4575,15 @@ bool field::process(Processors::RefreshLoc& arg) {
+ 		arg.current_disable_field_effect = peffect;
+ 		core.extra_mzone_effects.erase(core.extra_mzone_effects.begin());
+ 		uint32_t p = peffect->get_handler_player();
+-		uint32_t mzone_flag = (player[p].disabled_location | player[p].used_location) & 0x1f;
+-		if(mzone_flag == 0x1f) {
++		uint32_t mzone_flag = (player[p].disabled_location | player[p].used_location) & column_zones(LOCATION_MZONE);
++		if(mzone_flag == column_zones(LOCATION_MZONE)) {
+ 			arg.step = 4;
+ 			return FALSE;
+ 		}
+ 		int32_t val = peffect->get_value();
+-		int32_t dis_count = (val & 0xffff) - field_used_count[(val >> 16) & 0x1f];
+-		int32_t empty_count = 5 - field_used_count[mzone_flag];
+-		uint32_t flag = mzone_flag | 0xffffffe0;
++		int32_t dis_count = (val & 0xffff) - field_used_count[(val >> 16) & column_zones(LOCATION_MZONE)];
++		int32_t empty_count = column_count() - field_used_count[mzone_flag];
++		uint32_t flag = mzone_flag | ~column_zones(LOCATION_MZONE);
+ 		if(dis_count > empty_count)
+ 			dis_count = empty_count;
+ 		arg.dis_count = dis_count;
+@@ -4603,15 +4614,15 @@ bool field::process(Processors::RefreshLoc& arg) {
+ 		arg.current_disable_field_effect = peffect;
+ 		core.extra_szone_effects.erase(core.extra_szone_effects.begin());
+ 		uint32_t p = peffect->get_handler_player();
+-		uint32_t szone_flag = ((player[p].disabled_location | player[p].used_location) >> 8) & 0x1f;
+-		if(szone_flag == 0x1f) {
++		uint32_t szone_flag = ((player[p].disabled_location | player[p].used_location) >> 8) & column_zones(LOCATION_SZONE);
++		if(szone_flag == column_zones(LOCATION_SZONE)) {
+ 			arg.step = 6;
+ 			return FALSE;
+ 		}
+ 		int32_t val = peffect->get_value();
+-		uint32_t dis_count = (val & 0xffff) - field_used_count[(val >> 16) & 0x1f];
+-		uint32_t empty_count = 5 - field_used_count[szone_flag];
+-		uint32_t flag = (szone_flag << 8) | 0xffffe0ff;
++		uint32_t dis_count = (val & 0xffff) - field_used_count[(val >> 16) & column_zones(LOCATION_SZONE)];
++		uint32_t empty_count = column_count() - field_used_count[szone_flag];
++		uint32_t flag = (packed_szones(szone_flag) << 8) | 0xffff00ff | closed_szones();
+ 		if(dis_count > empty_count)
+ 			dis_count = empty_count;
+ 		arg.dis_count = dis_count;
+@@ -4634,9 +4645,11 @@ bool field::process(Processors::RefreshLoc& arg) {
+ 		return FALSE;
+ 	}
+ 	case 7: {
+-		player[0].disabled_location |= (((player[1].disabled_location >> 5) & 1) << 6) | (((player[1].disabled_location >> 6) & 1) << 5);
+-		player[1].disabled_location |= (((player[0].disabled_location >> 5) & 1) << 6) | (((player[0].disabled_location >> 6) & 1) << 5);
+-		uint32_t dis = player[0].disabled_location | (player[1].disabled_location << 16);
++		if(!extra_columns) {
++			player[0].disabled_location |= (((player[1].disabled_location >> 5) & 1) << 6) | (((player[1].disabled_location >> 6) & 1) << 5);
++			player[1].disabled_location |= (((player[0].disabled_location >> 5) & 1) << 6) | (((player[0].disabled_location >> 6) & 1) << 5);
++		}
++		uint32_t dis = packed_locations(player[0].disabled_location) | (packed_locations(player[1].disabled_location) << 16);
+ 		if(dis != arg.previously_disabled_locations) {
+ 			auto message = pduel->new_message(MSG_FIELD_DISABLED);
+ 			message->write<uint32_t>(dis);
+@@ -4708,7 +4721,7 @@ bool field::process(Processors::Adjust& arg) {
  						core.overdraw[0] = core.overdraw[1] = false;
  					}
  			}
@@ -732,7 +1370,16 @@ index d2c6c09..d469fd9 100644
  				auto message = pduel->new_message(MSG_WIN);
  				message->write<uint8_t>(winp);
  				message->write<uint8_t>(rea);
-@@ -5039,6 +5048,17 @@ bool field::process(Processors::Startup& arg) {
+@@ -4845,7 +4858,7 @@ bool field::process(Processors::Adjust& arg) {
+ 		uint8_t tp = infos.turn_player;
+ 		card_set destroy_set;
+ 		for(uint8_t p = 0; p < 2; ++p) {
+-			for(uint8_t i = 0; i < 5; ++i) {
++			for(size_t i = 0; i < player[tp].list_szone.size(); ++i) {
+ 				card* pcard = player[tp].list_szone[i];
+ 				if(pcard && pcard->equiping_target && !pcard->is_affected_by_effect(EFFECT_EQUIP_LIMIT, pcard->equiping_target))
+ 					destroy_set.insert(pcard);
+@@ -5039,6 +5052,17 @@ bool field::process(Processors::Startup& arg) {
  
  			}
  		}
@@ -750,3 +1397,23 @@ index d2c6c09..d469fd9 100644
  		emplace_process<Processors::Turn>(0);
  		return TRUE;
  	}
+diff --git a/processor_unit.h b/processor_unit.h
+index df24776..46857ba 100644
+--- a/processor_unit.h
++++ b/processor_unit.h
+@@ -367,13 +367,13 @@ struct MoveToField : public Process<false> {
+ 	bool enable;
+ 	uint8_t ret;
+ 	bool pzone;
+-	uint8_t zone;
++	uint32_t zone;
+ 	bool rule;
+ 	uint8_t location_reason;
+ 	bool confirm;
+ 	card* target;
+ 	MoveToField(uint16_t step_, card* target_, bool enable_, uint8_t ret_, bool pzone_,
+-						 uint8_t zone_, bool rule_, uint8_t location_reason_, bool confirm_) :
++						 uint32_t zone_, bool rule_, uint8_t location_reason_, bool confirm_) :
+ 		Process(step_), enable(enable_), ret(ret_) , pzone(pzone_) , zone(zone_) , rule(rule_) ,
+ 		location_reason(location_reason_) , confirm(confirm_), target(target_) {}
+ };

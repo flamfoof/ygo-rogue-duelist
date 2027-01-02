@@ -538,6 +538,11 @@ import {
   reprintResultMarkup,
   inkNoticeMarkup,
 } from "./src/relics/reprint-order-ui.js";
+import {
+  boardStyle,
+  columnSlots,
+  gridColumn,
+} from "./src/engine/extra-zones.js";
 import { cpuAnswers, cpuPlaysForYou } from "./src/relics/puzzlebox.js";
 import {
   autobattleAllowed,
@@ -12485,39 +12490,49 @@ function renderDuel() {
     document.dispatchEvent(new Event("duel-background-change"));
   }
 
+  const { extraZones = 0 } = board;
   rows.push(collectorResponseOverlay(board, !!tagUI?.isCollector));
 
   // Opponent sits across the table: their main deck is on our left, zones reverse.
 
   rows.push(
     pile(1, "deck", 2, 1),
-    pile(1, "extra", 8, 1),
+    pile(1, "extra", 8 + extraZones, 1),
     pile(1, "grave", 2, 2),
     pile(1, "banished", 1, 2),
-    zone(board.players[1].spells[5], 1, L.SZONE, 5, 8, 2, "Field"),
+    zone(board.players[1].spells[5], 1, L.SZONE, 5, 8 + extraZones, 2, "Field"),
   );
 
-  for (let i = 0; i < 5; i++) {
-    rows.push(
-      zone(board.players[1].spells[i], 1, L.SZONE, i, 7 - i, 1),
-      zone(board.players[1].monsters[i], 1, L.MZONE, i, 7 - i, 2),
-    );
-    rows.push(
-      zone(board.players[0].monsters[i], 0, L.MZONE, i, i + 3, 4),
-      zone(board.players[0].spells[i], 0, L.SZONE, i, i + 3, 5),
-    );
-  }
+  const monsterSlots = columnSlots(L.MZONE, extraZones),
+    spellSlots = columnSlots(L.SZONE, extraZones);
+  for (const player of [1, 0])
+    for (const [index, slot] of monsterSlots.entries()) {
+      const { monsters, spells } = board.players[player],
+        spellSlot = spellSlots[index],
+        column = gridColumn(player, index);
+      rows.push(
+        zone(
+          spells[spellSlot],
+          player,
+          L.SZONE,
+          spellSlot,
+          column,
+          player ? 1 : 5,
+        ),
+        zone(monsters[slot], player, L.MZONE, slot, column, player ? 2 : 4),
+      );
+    }
 
   rows.push(
     zone(board.players[0].spells[5], 0, L.SZONE, 5, 2, 4, "Field"),
     pile(0, "extra", 2, 5),
-    pile(0, "grave", 8, 4),
-    pile(0, "banished", 9, 4),
-    pile(0, "deck", 8, 5),
+    pile(0, "grave", 8 + extraZones, 4),
+    pile(0, "banished", 9 + extraZones, 4),
+    pile(0, "deck", 8 + extraZones, 5),
   );
 
   rows.push(
-    `<button id="chain-toggle" data-do="toggle-chain" class="chain-control ${!heldAlwaysChain && (rightClickNoChain || chainMode === "never") ? "chain-disabled" : !heldAlwaysChain && !rightClickNoChain && chainMode === "sometimes" ? "chain-sometimes" : ""}" aria-label="Chain prompts" aria-pressed="${heldAlwaysChain ? "true" : rightClickNoChain ? "false" : chainMode === "sometimes" ? "mixed" : chainMode === "always"}" title="${chainLabel()}" style="grid-column:9;grid-row:5"><img src="textures/chain.png" alt=""><span>${chainLabel()}</span></button>`,
+    `<button id="chain-toggle" data-do="toggle-chain" class="chain-control ${!heldAlwaysChain && (rightClickNoChain || chainMode === "never") ? "chain-disabled" : !heldAlwaysChain && !rightClickNoChain && chainMode === "sometimes" ? "chain-sometimes" : ""}" aria-label="Chain prompts" aria-pressed="${heldAlwaysChain ? "true" : rightClickNoChain ? "false" : chainMode === "sometimes" ? "mixed" : chainMode === "always"}" title="${chainLabel()}" style="grid-column:${9 + extraZones};grid-row:5"><img src="textures/chain.png" alt=""><span>${chainLabel()}</span></button>`,
   );
 
   rows.push(
@@ -12528,7 +12543,7 @@ function renderDuel() {
   app.querySelectorAll(".hand-temp").forEach((node) => node.remove());
   renderDuelDOM(
     app,
-    `<div class="duel"><aside class="inspection">${/* Bounty List: the current Bounty above the card details (real birb on Discord, Dec 16; user, Dec 19) */ bountyBanner(run).replace('class="bounty-banner"', 'class="bounty-banner duel-bounty"')}${previewMarkup()}</aside><div class="portrait-relics">${duelRelicRail()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(board.lp[0])}</strong><span>${esc((own.playerName || own.name) + (tagUI?.seatTag?.(0) ?? ""))}</span></div><div class="turn">TURN<b>${displayTurn}</b>${tagUI?.room?.turnLimit ? `<small class="turn-limit" title="Turn limit">/${tagUI.room.turnLimit}</small>` : ""}</div>${countdownChips()}<div class="life enemy"><span>${run.encore_active && !angryGrandpa(run) ? "World Champion" : esc((opponent.playerName || opponent.name) + (tagUI?.seatTag?.(1) ?? ""))}</span><strong>${lpText(board.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${board.players[1].hand.map((entry, i) => (engine.handRevealed?.(0, entry) ? `<button data-inspect="${entry.code}" data-preview="${entry.code}" data-location="1,${L.HAND},${i}" aria-label="Inspect revealed card"><img src="${image(entry.code)}" alt="${esc(engine.name(entry.code))}"></button>` : `<img src="${enemyBack}" alt="Hidden card">`)).join("")}</div><img class="field-character" src="assets/${opponent.sprite}">${run.fallen_routes?.[run.opponent] ? '<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>' : ""}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat">${rows.join("")}</div></div>${promptMarkup(pending)}<div class="hand"${handStyle}>${board.players[0].hand
+    `<div class="duel"><aside class="inspection">${/* Bounty List: the current Bounty above the card details (real birb on Discord, Dec 16; user, Dec 19) */ bountyBanner(run).replace('class="bounty-banner"', 'class="bounty-banner duel-bounty"')}${previewMarkup()}</aside><div class="portrait-relics">${duelRelicRail()}</div><section class="duel-main"><div class="duel-particles" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37 + 7) % 100}%;--y:${(i * 19 + 3) % 100}%;--delay:-${(i * 1.7).toFixed(2)}s;--duration:${10 + (i % 6)}s;--mote-steps:${2 * (10 + (i % 6))}"></i>`).join("")}</div><div class="lpbar"><div class="life"><strong>${lpText(board.lp[0])}</strong><span>${esc((own.playerName || own.name) + (tagUI?.seatTag?.(0) ?? ""))}</span></div><div class="turn">TURN<b>${displayTurn}</b>${tagUI?.room?.turnLimit ? `<small class="turn-limit" title="Turn limit">/${tagUI.room.turnLimit}</small>` : ""}</div>${countdownChips()}<div class="life enemy"><span>${run.encore_active && !angryGrandpa(run) ? "World Champion" : esc((opponent.playerName || opponent.name) + (tagUI?.seatTag?.(1) ?? ""))}</span><strong>${lpText(board.lp[1])}</strong></div></div><div class="field-wrap"><div class="enemy-hand">${board.players[1].hand.map((entry, i) => (engine.handRevealed?.(0, entry) ? `<button data-inspect="${entry.code}" data-preview="${entry.code}" data-location="1,${L.HAND},${i}" aria-label="Inspect revealed card"><img src="${image(entry.code)}" alt="${esc(engine.name(entry.code))}"></button>` : `<img src="${enemyBack}" alt="Hidden card">`)).join("")}</div><img class="field-character" src="assets/${opponent.sprite}">${run.fallen_routes?.[run.opponent] ? '<span class="uc-opponent-tag uc-field-tag" title="Ultimate Collector opponent">UC</span>' : ""}<img class="field-character own" data-do="duel-emotes" role="button" tabindex="0" aria-label="Send an emote" src="assets/${own.sprite}"><div class="mat"${boardStyle(extraZones)}>${rows.join("")}</div></div>${promptMarkup(pending)}<div class="hand"${handStyle}>${board.players[0].hand
       .map((entry, i) => {
         if (!entry) return "";
         if (!entry.code)

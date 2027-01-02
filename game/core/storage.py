@@ -756,6 +756,7 @@ def tag_slots():
                 challenge_level=players[0].get("challenge_level", 0),
                 easy=bool(players[0].get("easy")),
                 phase=data.get("phase"),
+                extra_zones=data.get("extra_zones", 0),
                 last_played_at=data.get("saved_at"),
             )
         slots.append(dict(slot=slot, run=summary))

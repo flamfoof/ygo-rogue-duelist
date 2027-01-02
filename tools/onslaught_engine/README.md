@@ -47,6 +47,13 @@ The debug build is larger and needs its own JavaScript: to use it, copy `ENGINE_
 - The client drives it through `android/web/src/onslaught/onslaught-duel.js`, which plans each change from the turn
   rules and passes it to the engine with `Debug.Rotate`.
 
+## Additional Field Spaces
+
+Tag Duels can give both sides up to three more columns. `Debug.SetExtraColumns(n)` resizes the zone lists before the duel:
+Monster Zones 6 to 8, and Spell & Trap Zones after the Field Zone (sequences 6 to 8). `field.h` holds the bit layout of
+those zones in the combined masks. `android/web/src/engine/extra-zones.js` is the client side and rewrites card scripts
+that count on five columns. The third added Monster Zone has no bit in "disable a zone" effects, so none can lock it.
+
 ## Leaving midway
 
 Out of turn time, surrendering or being left behind takes a player out in the middle of a duel
