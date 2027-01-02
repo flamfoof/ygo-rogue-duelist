@@ -173,10 +173,9 @@ export function place(turns, players) {
 
 // The life bars take their players' colors, and a player who is not in the turn loses the chain button.
 function markBody(table, room, view) {
-  const seat = table.seat,
-    side = view.boardSide(seat) ?? view.watchSide[seat];
+  const { seat, near } = table;
   markSides(
-    [side, 1 - side].map((s) => roomSeat(room, table.sides[s])),
+    [near, 1 - near].map((s) => roomSeat(room, table.sides[s])),
     view.boardSide(seat) === null,
   );
 }

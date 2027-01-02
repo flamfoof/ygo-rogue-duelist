@@ -308,6 +308,8 @@ export class OnslaughtView extends TagDuel {
       names: this.seatNames,
       logPlayers: this.logPlayers,
       sides: [...sides],
+      // The side drawn nearest to `seat`: their own, or where they were last.
+      near: this.boardSide(seat) ?? this.watchSide[seat],
       lifePoints: [...lifePoints],
       lifePointHistory,
       alive: [...game.alive],

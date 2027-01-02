@@ -21305,7 +21305,8 @@ async function drawTagDuel(board, cues, owner, card) {
     player: board.player,
     lp: board.lp,
   });
-  if (board.tag.pvp && !engine.aiModifiers)
+  // In Draft Onslaught the players on the board change, and their relics with them.
+  if (board.tag.pvp && (!engine.aiModifiers || board.tag.onslaught))
     engine.aiModifiers = pvpStatModifiers(owner.view);
   if (drawFirst) renderDuel();
   await card?.close();
@@ -22207,11 +22208,14 @@ function relicUsedSet() {
   }
   return usedRelics.keys;
 }
+// A relic in that set. Two players of a Draft Onslaught duel may own the same one (showSideRelics).
+const usedRelicKey = (id) => `${state.run?.relic_seat ?? ""}:${id}`;
 // True if that once-per-Duel relic has been used in this duel.
-const relicUsed = (id) => screen === "duel" && relicUsedSet().has(id);
+const relicUsed = (id) =>
+  screen === "duel" && relicUsedSet().has(usedRelicKey(id));
 // Marks a once-per-Duel relic as used and greys its icon in the relic bar.
 function markRelicUsed(id) {
-  relicUsedSet().add(id);
+  relicUsedSet().add(usedRelicKey(id));
   for (const el of document.querySelectorAll(
     `.active-relic-strip [data-relic="${CSS.escape(id)}"]`,
   )) {

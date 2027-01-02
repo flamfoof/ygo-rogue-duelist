@@ -9,6 +9,7 @@ import { decode } from "../multiplayer/tag-session.js";
 import { showAdminText } from "../multiplayer/room-admin.js";
 import { OnslaughtView } from "./onslaught-view.js";
 import { onslaughtCardList } from "./onslaught-cards.js";
+import { showSideRelics } from "./onslaught-side-relics.js";
 import { createOnslaughtCore } from "./onslaught-engine-core.js";
 import { drawOnslaughtHud } from "./onslaught-hud.js";
 import { closeOutEditor } from "./onslaught-out-editor.js";
@@ -296,6 +297,7 @@ export async function updateOnslaughtDuel(ui, room) {
     const scenes = ui.game.takeScenes(),
       silent = ui.restoring || (fresh && ui.applied);
     for (const { cues, board } of silent ? scenes.slice(-1) : scenes) {
+      showSideRelics(ui.view.run, board.tag.onslaught, room);
       await ui.onDuel(board, silent ? [] : cues);
       if (!ui.alive) return;
       drawOnslaughtHud(ui);
