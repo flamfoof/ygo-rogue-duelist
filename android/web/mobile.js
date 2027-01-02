@@ -479,11 +479,12 @@ import { newRecordsMarkup, runAgainMarkup } from "./src/campaign/run-end.js";
 import { fitButtonLabels } from "./src/shop/label-fit.js";
 import { bountyBanner } from "./src/campaign/bounty-banner.js";
 import {
-  activationBlock,
+  activationCause,
   attackBlock,
   SET_TURN_TEXT,
   ATTACK_BLOCK_TEXT,
 } from "./src/duel/activation-reasons.js";
+import { blinkCause } from "./src/duel/cause-blink.js";
 import {
   explainOnlineError,
   explainNetworkError,
@@ -11151,8 +11152,9 @@ function tapActivateOpponentChain(player, loc, seq, code) {
 
 // "Why can't I?" (2026-11-14): a Spell/Trap in hand or Set with no Activate gets a greyed Activate that explains why
 // (activation-reasons.js; it replaces the Trapbound Idol cost note from flag f237e2b0). Read-only, computed on open.
+// Returns activationCause's {reason, relics, curses, cards}, or null when there is nothing to explain.
 function activationReason(player, loc, seq, code) {
-  if (player !== 0 || !engine || !snapshot || engine.finished) return "";
+  if (player !== 0 || !engine || !snapshot || engine.finished) return null;
   const cardInfo = card(code),
     spellCard = loc === L.SZONE ? snapshot.players[0]?.spells?.[seq] : null,
     self = snapshot.players[0] || {};
@@ -11164,8 +11166,10 @@ function activationReason(player, loc, seq, code) {
         x.position & POS_FACEUP &&
         SET_TURN_TEXT.test(card(x.code)?.desc || ""),
     );
-  return activationBlock({
+  const cause = activationCause({
     setTurnException,
+    code,
+    fieldCards: workingFieldCards(),
     type: cardInfo?.data?.type ?? engine.cards?.get?.(code)?.data?.type,
     desc: cardInfo?.desc,
     loc,
@@ -11184,6 +11188,24 @@ function activationReason(player, loc, seq, code) {
     M,
     L,
   });
+  return cause.reason ? cause : null;
+}
+// Every face-up card on the field whose effects are not negated, as activation-reasons.js lockingCards reads them.
+function workingFieldCards() {
+  const zones = [
+    ["monsters", L.MZONE],
+    ["spells", L.SZONE],
+  ];
+  return [0, 1].flatMap((player) =>
+    zones.flatMap(([list, loc]) =>
+      (snapshot.players[player]?.[list] || []).flatMap((x, seq) => {
+        if (!x || !(x.position & POS_FACEUP) || x.masked || x.is_disabled)
+          return [];
+        const { name, desc } = card(x.code) || {};
+        return name ? [{ player, loc, seq, name, desc }] : [];
+      }),
+    ),
+  );
 }
 // flag Dec 9 (c26c782639): the same greyed button for a monster of yours that cannot attack now (attackBlock).
 function attackReason(player, loc, seq) {
@@ -11223,7 +11245,8 @@ function attackReason(player, loc, seq) {
   });
 }
 // Adds a disabled "Activate" button to the popup, with the reason it cannot be used (see activationReason).
-function greyedActivate(pop, reason, el, label = "Activate") {
+// onShow runs with each tap, when the reason appears.
+function greyedActivate(pop, reason, el, label = "Activate", onShow = null) {
   const b = document.createElement("button");
   b.textContent = label;
   b.className = "greyed";
@@ -11239,6 +11262,7 @@ function greyedActivate(pop, reason, el, label = "Activate") {
       b.after(note);
     }
     note.textContent = reason;
+    onShow?.();
     if (el.isConnected)
       pop.style.top =
         Math.max(4, pageRect(el).top - pop.offsetHeight - 8) + "px";
@@ -11584,11 +11608,19 @@ function showCardActions(el, player, loc, seq, code) {
     pop.append(b);
   }
 
-  const reason =
+  const cause =
     busy || state.settings.explainActions === false
-      ? ""
+      ? null
       : activationReason(player, loc, seq, code);
-  if (reason) pop.prepend(greyedActivate(pop, reason, el));
+  if (cause)
+    pop.prepend(
+      greyedActivate(pop, cause.reason, el, "Activate", () =>
+        blinkCause(document, cause, el, {
+          relicSides: engine?.aiModifiers?.activeRelics,
+          roomSeat: tagUI?.seat,
+        }),
+      ),
+    );
   const attackWhy =
     busy || state.settings.explainActions === false
       ? ""

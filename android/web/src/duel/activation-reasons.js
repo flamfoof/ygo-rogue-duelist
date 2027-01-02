@@ -20,6 +20,9 @@ const STATUS_SET_TURN = 0x10,
 
 // The texts shown for a greyed Activate (mobile.js opens them when the player taps it).
 const POSITION_ATTACK = 0x3; // POS_FACEUP_ATTACK 0x1 | POS_FACEDOWN_ATTACK 0x2
+const DOUBLE_SUMMON = 43422537;
+// Relics that already give as many Normal Summons as Double Summon does, which its own rule refuses (c43422537.lua).
+const EXTRA_SUMMON_RELICS = ["cursed_bloodletting", "cursed_conscription_drum"];
 const RELIC_LP_COST = 300; // Trapbound Idol's cost, and Spell/Trap Jammer's before the Challenge LVL doubling
 export const ACTIVATION_REASONS = {
   trapInHand: "Traps must be Set before they can be activated.",
@@ -39,10 +42,14 @@ export const ACTIVATION_REASONS = {
   counter:
     "Counter Traps can only be activated in response to the specific action they name.",
   generic: "This card’s activation conditions aren’t met right now.",
+  // {0} is the relic that already gives the extra Normal Summons.
+  extraSummons:
+    "{0} already gives you at least as many Normal Summons as this card would.",
   // activationSuspects (Discord Dec 19): the generic line plus the curses and relics that may be the cause. {0} is their names.
   suspects:
     "This card’s activation conditions aren’t met right now. It may be stopped by {0}.",
 };
+const SUSPECTS_START = ACTIVATION_REASONS.suspects.split("{0}")[0];
 // Spell Sanctuary (shadow relic, 2026-11-19): your Spells are activated only once Set, from the next turn on. {0} is the relic.
 const SANCTUARY = {
   hand: "{0}: Spells must be Set before they can be activated.",
@@ -95,7 +102,7 @@ function handTrapReason(info, inMainPhase) {
 
 // Returns the reason text, or '' when no greyed Activate belongs in the menu (the card is not your Spell/Trap in hand
 // or Set, or the engine already lists an activation for it).
-// info: {type, desc, loc, seq, faceDown, status, pending, turnPlayer, phase, lp, spells, modifiers, relicName, relicText, curseName, M, L}
+// info: {code, type, desc, loc, seq, faceDown, status, pending, turnPlayer, phase, lp, spells, fieldCards, modifiers, relicName, relicText, curseName, M, L}
 export function activationBlock(info) {
   const { type = 0, desc = "", loc, seq, pending: pending, M, L } = info,
     typeBits = Number(type) || 0;
@@ -180,11 +187,80 @@ export function activationBlock(info) {
     return reasons.zonesFull;
   const cost = activationCost(info, spell);
   if (cost) return cost;
-  if (trap && typeBits & TYPE_COUNTER) return reasons.counter;
-  const suspects = activationSuspects(info, text, trap);
+  const locks = lockingCards(info, { trap, quick }).map((card) => card.name);
+  if (trap && typeBits & TYPE_COUNTER && !locks.length) return reasons.counter;
+  const summonRelic =
+    info.code === DOUBLE_SUMMON &&
+    EXTRA_SUMMON_RELICS.find((key) =>
+      info.modifiers?.activeRelics?.[0]?.includes(key),
+    );
+  if (summonRelic && !locks.length)
+    return reasons.extraSummons.replace(
+      "{0}",
+      info.relicName?.(summonRelic) || summonRelic,
+    );
+  const suspects = [
+    ...new Set([...locks, ...activationSuspects(info, text, trap)]),
+  ];
   return suspects.length
     ? reasons.suspects.replace("{0}", suspects.join(", "))
     : reasons.generic;
+}
+
+// Sentences that lock Spells or Traps only for a while, once, or for chosen cards: the card on the field proves nothing.
+const PASSING_LOCK_TEXT = /\b(until|when|this turn|this card|selected)\b/i,
+  SPELL_LOCK_TEXT =
+    /\bSpell Cards\b[^.]*cannot be activated|cannot activate Spell/i,
+  QUICK_LOCK_TEXT = /cannot activate Quick-Play Spell/i,
+  TRAP_LOCK_TEXT =
+    /\bTrap Cards\b[^.]*cannot be activated|cannot activate Trap/i,
+  // Anti-Spell Fragrance.
+  SET_FIRST_TEXT = /must Set Spell Cards before activating/i;
+// The face-up cards on the field whose text stops this Spell or Trap.
+// info.fieldCards: {player, loc, seq, name, desc} of every face-up card whose effects are not negated.
+function lockingCards(info, { trap, quick }) {
+  const inBattle = !!(Number(info.phase) & BATTLE_PHASES);
+  const locks = (sentence, player) => {
+    if (!trap && SET_FIRST_TEXT.test(sentence)) return true;
+    if (/^\s*Your opponent/i.test(sentence) && player === 0) return false;
+    if (/during the Battle Phase/i.test(sentence) && !inBattle) return false;
+    // "While this card is face-up on the field" is a lasting lock.
+    const rule = sentence.replace(/While this card is face-up[^,]*,/i, "");
+    if (PASSING_LOCK_TEXT.test(rule)) return false;
+    if (trap) return TRAP_LOCK_TEXT.test(rule);
+    return SPELL_LOCK_TEXT.test(rule) || (quick && QUICK_LOCK_TEXT.test(rule));
+  };
+  return (info.fieldCards || []).filter((card) =>
+    String(card.desc || "")
+      .split(/[.\n]/)
+      .some((sentence) => locks(sentence, card.player)),
+  );
+}
+
+// activationBlock's reason with what it names, for the purple blink (cause-blink.js): relic and curse keys, and cards on
+// the field. All three are empty when the card's own conditions or the timing are the reason.
+export function activationCause(info) {
+  const names = { relics: new Map(), curses: new Map() };
+  const noting = (map, nameOf) => (key) => {
+    const name = nameOf?.(key) || key;
+    map.set(key, name);
+    return name;
+  };
+  const reason = activationBlock({
+    ...info,
+    relicName: noting(names.relics, info.relicName),
+    curseName: noting(names.curses, info.curseName),
+  });
+  const named = (map) =>
+    [...map].filter(([, name]) => reason.includes(name)).map(([key]) => key);
+  return {
+    reason,
+    relics: named(names.relics),
+    curses: named(names.curses),
+    cards: (info.fieldCards || []).filter(
+      (card) => reason.startsWith(SUSPECTS_START) && reason.includes(card.name),
+    ),
+  };
 }
 
 // Discord Dec 19 (TheLarvi: "If a card effect is disabled by a relic there should be some feedback e.g. dark magic curtain

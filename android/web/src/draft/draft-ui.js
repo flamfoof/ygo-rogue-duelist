@@ -1896,7 +1896,7 @@ export class DraftUI extends CollectorUI {
     if (renderSaveScreen(this)) return;
     if (this.mode === "characters") {
       this.selectedCharacter ??= this.content.playable[0];
-      this.root.innerHTML = draftCharacterSelect(
+      const markup = draftCharacterSelect(
         this.content,
         this.selectedCharacter,
         this.image,
@@ -1910,6 +1910,9 @@ export class DraftUI extends CollectorUI {
           ),
         },
       );
+      keepScroll(this.root, () => {
+        this.root.innerHTML = markup;
+      });
       addSavedButton(this);
       return;
     }
