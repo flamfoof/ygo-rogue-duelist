@@ -7,8 +7,6 @@ import { curseById } from "./onslaught-hex.js";
 import { seatName } from "./onslaught-lobby.js";
 import { seatBadge } from "./onslaught-screen.js";
 
-const SEATS = [0, 1, 2];
-
 // What this player has marked so far, forgotten after the next duel.
 function marks(ui) {
   if (ui.hexMarks?.game !== ui.room.game) ui.hexMarks = { game: ui.room.game };
@@ -39,10 +37,12 @@ const newsMarkup = (room) =>
 function windowMarkup(ui, offered) {
   const { room, seat: me } = ui;
   const { rival, curse } = marks(ui);
-  const rivals = SEATS.filter((seat) => seat !== me).map(
-    (seat) =>
-      `<button type="button" class="hex-choice p${seat + 1}" data-collector="hex-rival" data-seat="${seat}" aria-pressed="${seat === rival}">${seatBadge(seat)}<b>${esc(seatName(room, seat))}</b></button>`,
-  );
+  const rivals = [...room.players.keys()]
+    .filter((seat) => seat !== me)
+    .map(
+      (seat) =>
+        `<button type="button" class="hex-choice p${seat + 1}" data-collector="hex-rival" data-seat="${seat}" aria-pressed="${seat === rival}">${seatBadge(seat)}<b>${esc(seatName(room, seat))}</b></button>`,
+    );
   const curses = offered.map((id) => {
     const { name, text } = curseById(id);
     return `<button type="button" class="hex-choice hex-curse" data-collector="hex-curse" data-curse="${id}" aria-pressed="${id === curse}"><b>${name}</b><span>${text}</span></button>`;

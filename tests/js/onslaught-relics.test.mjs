@@ -10,7 +10,7 @@ import {
   OcgPosition as P,
   OcgQueryFlags as Q,
 } from "../../android/web/vendor/package/dist/index.js";
-import { BENCH } from "../../android/web/src/onslaught/onslaught-duel.js";
+import { BENCHES } from "../../android/web/src/onslaught/onslaught-duel.js";
 import {
   CARDS,
   count,
@@ -73,7 +73,7 @@ function duel(relics, { elves = true, clean } = {}) {
   return duelWith(
     (d) => {
       if (!elves) return;
-      for (const side of [0, 1, BENCH])
+      for (const side of [0, 1, BENCHES[0]])
         d.addCard(side, CARDS.mysticalElf, L.MZONE, 0, P.FACEUP_ATTACK);
     },
     setupOptions(relics, clean),
@@ -177,7 +177,7 @@ describe.skipIf(!engine)("relics in a three-player duel", () => {
     expect([0, 1, 2].map((s) => handSize(plain, s) - handSize(d, s))).toEqual([
       1, 1, 0,
     ]);
-    expect(atk(d, 0)).toBe(ELF_ATK + (d.sideOf(0) === BENCH ? 0 : 200));
+    expect(atk(d, 0)).toBe(ELF_ATK + (d.sideOf(0) === BENCHES[0] ? 0 : 200));
     expect(d.errors).toEqual([]);
   });
 

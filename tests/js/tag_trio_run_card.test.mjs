@@ -1,4 +1,4 @@
-// Run card and Run History of a three-player Tag run: both teammates are named and drawn; two players as before.
+// Run card and Run History of a three- or four-player Tag run: every teammate is named and drawn; two players as before.
 import { expect, it } from "vitest";
 import {
   runCardData,
@@ -11,6 +11,7 @@ const content = {
     0: { name: "Yami Yugi", sprite: "yugi.png" },
     1: { name: "Seto Kaiba", sprite: "kaiba.png" },
     2: { name: "Joey Wheeler", sprite: "joey.png" },
+    3: { name: "Mai Valentine", sprite: "mai.png" },
   },
   artifacts: {},
   artifactInfo: {},
@@ -43,6 +44,14 @@ it("names both teammates on the run card and its file", () => {
   );
   expect(runCardName(trio, content)).toBe(
     "YGO Rogue Duelist - Yami Yugi, Seto Kaiba and Joey Wheeler - Tag Loss",
+  );
+});
+
+it("names all three teammates of a team of four", () => {
+  const quad = { ...trio, history_partners: [1, 2, 3] };
+  expect(card(quad).tag.mates).toHaveLength(3);
+  expect(runCardName(quad, content)).toBe(
+    "YGO Rogue Duelist - Yami Yugi, Seto Kaiba, Joey Wheeler and Mai Valentine - Tag Loss",
   );
 });
 

@@ -14,16 +14,22 @@ export const levelText = [
 ];
 // Shown for level -1, the run without relics or curses.
 export const relicFreeText = "Disable all relics or curses";
-// The levels that name LP, as a team of three plays them (game/run/tag_team.py).
-const trioLevelText = {
-  1: "All enemies start with 12000 LP, and 800 more each duel",
-  4: "Start with 6000 LP; between-duel healing cap 6000 LP",
+// The levels that name LP, as teams of three and four play them (game/run/tag_team.py).
+const teamLevelText = {
+  3: {
+    1: "All enemies start with 12000 LP, and 800 more each duel",
+    4: "Start with 6000 LP; between-duel healing cap 6000 LP",
+  },
+  4: {
+    1: "All enemies start with 16000 LP, and 800 more each duel",
+    4: "Start with 8000 LP; between-duel healing cap 8000 LP",
+  },
 };
-// Rule text for a level, or "" when the level is unknown. `trio`: a three-player Tag run's numbers.
-export const levelDescription = (level, trio = false) =>
+// Rule text for a level, or "" when the level is unknown. `teamSize`: a three- or four-player Tag run's numbers.
+export const levelDescription = (level, teamSize) =>
   level === -1
     ? relicFreeText
-    : (trio && trioLevelText[level]) || levelText[level] || "";
+    : teamLevelText[teamSize]?.[level] || levelText[level] || "";
 // The badge has the level's own colour everywhere (mobile.css .level-badge[data-challenge-level]), as completed duelists do.
 export const levelBadge = (level) =>
   `<span class="level-badge challenge-level-badge" data-challenge-level="${Math.min(level, 6)}" aria-label="Level ${level}"><span>LVL</span><strong>${level}</strong></span>`;

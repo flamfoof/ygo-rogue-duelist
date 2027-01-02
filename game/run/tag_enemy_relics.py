@@ -30,7 +30,7 @@ def pool():
 def count(run: Run) -> int:
     """How many random relics the opponents of this run's next duel have."""
     if (
-        not tag_team.trio(run)
+        not tag_team.large_team(run)
         or easy_mode.active(run)
         or run.get("challenge_level") == RELICLESS_LEVEL
     ):

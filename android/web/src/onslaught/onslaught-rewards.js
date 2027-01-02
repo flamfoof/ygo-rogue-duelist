@@ -1,10 +1,10 @@
-// The rewards screen between the games of a three-player room (room setting "Draft picks"): the pick order at the top,
+// The rewards screen between the games of a Draft Onslaught room (room setting "Draft picks"): the pick order at the top,
 // one row of relics and one of packs, and a bar with your own choice. draft-ui.js draws it for rooms with
 // room.onslaught; 1v1 and 2v2 keep DraftUI.pickingMarkup. Offers and players come from the room, so other sizes work.
 import { esc } from "../survey/survey-common.js";
 import { hexMarkup } from "./onslaught-hex-panel.js";
 import { onslaughtAwayMarkup, seatName } from "./onslaught-lobby.js";
-import { MATCH_TARGET, gamePoints } from "./onslaught-scoring.js";
+import { gamePoints, matchTarget } from "./onslaught-scoring.js";
 import {
   offerDetails,
   seatBadge,
@@ -12,7 +12,7 @@ import {
 } from "./onslaught-screen.js";
 
 const DETAIL_HINT = "Hold a tile to read more.";
-const PLACES = ["1st", "2nd", "3rd"];
+const PLACES = ["1st", "2nd", "3rd", "4th"];
 const KINDS = ["relic", "pack"];
 // The Main Deck minimum of a round (draft-pool.mjs minDeckFor).
 const deckMinimum = (round) => Math.min(40, 20 + 10 * round);
@@ -46,11 +46,12 @@ function orderMarkup(ui) {
   const { room, seat: me } = ui;
   const now = pickingSeat(room);
   const next = room.pickOrder.filter((seat) => !room.picks[seat])[1];
+  const last = room.pickOrder.at(-1);
   const state = (seat) => {
     if (room.picks[seat]?.skipped) return ["is-done is-skipped", "Skipped"];
     if (room.picks[seat]) return ["is-done", "Picked"];
     if (seat === now) return ["is-now", seat === me ? "Your turn" : "Picking"];
-    return ["", seat === next ? "Up next" : "Last"];
+    return ["", seat === next ? "Up next" : seat === last ? "Last" : "Waiting"];
   };
   const seats = room.pickOrder.map((seat) => {
     const [status, label] = state(seat);
@@ -86,7 +87,7 @@ export function standingsMarkup(ui) {
     .sort((a, b) => points[b] - points[a])
     .map(
       (seat) =>
-        `<tr><td>${seatBadge(seat)} ${esc(seatName(room, seat))}</td><td>${earned ? `+${earned[seat]}` : ""}</td><td><b>${points[seat]}</b> / ${MATCH_TARGET}</td><td>${matchesWon[seat]}</td><td><span class="draft-relic-set">${ui.relicIcons(seat)}</span></td></tr>`,
+        `<tr><td>${seatBadge(seat)} ${esc(seatName(room, seat))}</td><td>${earned ? `+${earned[seat]}` : ""}</td><td><b>${points[seat]}</b> / ${matchTarget(room.size)}</td><td>${matchesWon[seat]}</td><td><span class="draft-relic-set">${ui.relicIcons(seat)}</span></td></tr>`,
     );
   return `<table class="onslaught-table"><thead><tr><th>Player</th><th>Last game</th><th>Points</th><th>Matches won</th><th>Relics</th></tr></thead><tbody>${rows.join("")}</tbody></table>${pastGamesMarkup(ui)}`;
 }

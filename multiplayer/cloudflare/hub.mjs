@@ -226,16 +226,21 @@ function chatLine(frame) {
   return text && !hasSlur(text) ? { id, seq, text } : null;
 }
 
-// Three-player Tag rooms are a star: every guest talks to the host, who passes on what the others need. The host's
+// Three- and four-player Tag rooms are a star: every guest talks to the host, who passes on what the others need. The host's
 // frames name their seat first ({"to":2,...}), which the hub takes off; a guest's frames get "from" put last, so it
 // overrules one the guest wrote.
-const TAG_SEATS = [0, 1, 2];
-const TRIO = TAG_SEATS.length;
-const TO_SEAT = /^\{"to":([12]),/;
-const CHECK_SEAT = /^check(?::([12]))?$/;
+const TAG_SEATS = [0, 1, 2, 3];
+const TO_SEAT = /^\{"to":([123]),/;
+const CHECK_SEAT = /^check(?::([123]))?$/;
+// True for a room of three or four, where the host links every guest.
+const isStar = (players) => players === 3 || players === 4;
 // The seats this seat's frames can go to. `players` comes from the registry (X-Players), 2 when it is missing.
 const linkedSeats = ({ seat, players }) =>
-  players !== TRIO ? [1 - seat] : seat === 0 ? [1, 2] : [0];
+  !isStar(players)
+    ? [1 - seat]
+    : seat === 0
+      ? TAG_SEATS.slice(1, players)
+      : [0];
 
 // Tag rooms: forwards frames between seats, including WebRTC signalling. Traffic is never stored: the sender keeps
 // unacknowledged frames and resends them when the partner returns.
@@ -297,13 +302,14 @@ export class TagHub extends Hub {
       return response;
     }
     const seat = Number(request.headers.get("X-Seat")),
-      players = Number(request.headers.get("X-Players")) === TRIO ? TRIO : 2;
+      size = Number(request.headers.get("X-Players")),
+      players = isStar(size) ? size : 2;
     if (!TAG_SEATS.slice(0, players).includes(seat))
       return reply(403, { error: "Invalid seat." });
     await this.ctx.storage.delete("emptySince");
     this.replace(seat);
     const { server, response } = this.accept(seat);
-    if (players === TRIO)
+    if (isStar(players))
       server.serializeAttachment({
         ...server.deserializeAttachment(),
         players,
@@ -335,13 +341,13 @@ export class TagHub extends Hub {
     this.tellLinked({ seat, players }, true);
     return response;
   }
-  // Tells the linked seats that this one came or went; in a three-player room the host also hears which guest it was.
+  // Tells the linked seats that this one came or went; in a three- or four-player room the host also hears which guest it was.
   tellLinked(attachment, online) {
     for (const other of linkedSeats(attachment))
       this.tell(other, {
         hub: "peer",
         online,
-        ...(attachment.players === TRIO ? { seat: attachment.seat } : {}),
+        ...(isStar(attachment.players) ? { seat: attachment.seat } : {}),
       });
   }
   // Sends a JSON frame to every live socket of one seat.
@@ -388,7 +394,7 @@ export class TagHub extends Hub {
       this.chat(ws, attachment, message);
       return;
     }
-    const trio = attachment.players === TRIO,
+    const star = isStar(attachment.players),
       linked = linkedSeats(attachment);
     const check = CHECK_SEAT.exec(message);
     if (check) {
@@ -397,7 +403,7 @@ export class TagHub extends Hub {
         this.tell(attachment.seat, {
           hub: "peer",
           online: false,
-          ...(trio ? { seat } : {}),
+          ...(star ? { seat } : {}),
         });
       return;
     }
@@ -425,12 +431,13 @@ export class TagHub extends Hub {
         return;
     }
     let other = linked[0];
-    if (trio && attachment.seat === 0) {
+    if (star && attachment.seat === 0) {
       const addressed = TO_SEAT.exec(message);
-      if (!addressed) return;
+      // A frame for a seat this room does not have goes nowhere.
+      if (!addressed || !linked.includes(Number(addressed[1]))) return;
       other = Number(addressed[1]);
       message = "{" + message.slice(addressed[0].length);
-    } else if (trio)
+    } else if (star)
       message = message.slice(0, -1) + `,"from":${attachment.seat}}`;
     for (const peer of this.sockets(other))
       try {
@@ -466,7 +473,7 @@ export class TagHub extends Hub {
   // Room tool actions go to both seats: each shows text and emotes itself, and the host alone applies duel and run
   // changes, which then reach the guest through the duel log or the next view, so the two devices never disagree.
   async admin(action) {
-    // Seat 2 is listed only while someone holds it, so a two-player room answers as before.
+    // Seats 2 and 3 are listed only while someone holds them, so a two-player room answers as before.
     const seats = TAG_SEATS.filter((seat) => seat < 2 || this.online(seat)),
       online = seats.map((seat) => this.online(seat));
     if (action.kind !== "info") {
@@ -1478,7 +1485,7 @@ export class MatchHub extends Hub {
     if (frame.t === "result") {
       // A two-sided duel names its winner (2 = draw); a three-player duel its finishing places.
       const result = meta.onslaught
-        ? cleanResult(frame)
+        ? cleanResult(frame, this.size())
         : [0, 1, 2].includes(frame.winner)
           ? { winner: frame.winner }
           : null;

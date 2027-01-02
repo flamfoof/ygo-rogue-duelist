@@ -7,22 +7,21 @@ import {
   SAVABLE_PHASES,
   seatVoters,
 } from "../../android/web/src/onslaught/onslaught-save-rules.js";
-import { PLAYERS } from "../../android/web/src/onslaught/onslaught-turns.js";
 import { SHOP_TIME } from "./onslaught-shop.mjs";
 
-// Requests of a three-player room that are about saving.
+// Requests of a Draft Onslaught room that are about saving.
 export const SAVE_OPS = new Set(["resume", "seat-vote"]);
 
-const perSeat = (value) => Array(PLAYERS).fill(value);
+const perSeat = (room, value) => room.players.map(() => value);
 
-// Closes the room until all three continue. Timers and away marks start over then.
+// Closes the room until everyone continues. Timers and away marks start over then.
 function saveRoom(room, now = Date.now()) {
   if (!SAVABLE_PHASES.includes(room.phase)) return;
   room.saved = {
     at: now,
     from: room.phase,
-    back: perSeat(false),
-    versions: perSeat(null),
+    back: perSeat(room, false),
+    versions: perSeat(room, null),
   };
   room.phase = "saved";
   for (const field of ["offline", "missing", "left", "draftUntil", "pickUntil"])
@@ -30,7 +29,7 @@ function saveRoom(room, now = Date.now()) {
   delete room.claim;
 }
 
-// Goes on once all three are back on one game version. After a game update a half-played duel starts again from its
+// Goes on once everyone is back on one game version. After a game update a half-played duel starts again from its
 // first turn with the same Decks.
 function resumeRoom(registry, room) {
   const { back, versions, from } = room.saved;
@@ -53,7 +52,7 @@ export const isSaveReport = (room, { type }) =>
     type === "resume" ||
     (room.phase === "saved" && type !== "away"));
 
-// The match hub's reports: everyone connected agreed to save, or all three are connected to a saved room. A saved room
+// The match hub's reports: everyone connected agreed to save, or all are connected to a saved room. A saved room
 // takes no other report.
 export async function takeSaveReport(registry, room, { type }) {
   if (type === "save") saveRoom(room);
@@ -81,12 +80,12 @@ export function claimSeat(room, player, version) {
     id: player.id,
     name: player.name,
     version,
-    votes: perSeat(null),
+    votes: perSeat(room, null),
   };
   player.claim = room.code;
 }
 
-// For the asking player's replies: the request still waiting for the two others, or nothing.
+// For the asking player's replies: the request still waiting for the others, or nothing.
 export function pendingClaim(rooms, player) {
   const code = player.claim;
   return !player.room && code && rooms[code]?.claim?.id === player.id
@@ -115,7 +114,7 @@ function giveSeat(registry, room, seat) {
   before.room = null;
   room.players[seat] = claim.id;
   // Tells the match hub to start this seat's reconnect time over.
-  room.taken ??= perSeat(0);
+  room.taken ??= perSeat(room, 0);
   room.taken[seat]++;
   room.seen[seat] = Date.now();
   if (room.saved) {
@@ -125,7 +124,7 @@ function giveSeat(registry, room, seat) {
   delete room.claim;
 }
 
-// A member's answer to the request: {seat, agree}. Both others agreeing hands the seat over.
+// A member's answer to the request: {seat, agree}. All others agreeing hands the seat over.
 function voteSeat(registry, room, voter, { seat, agree }) {
   if (!room.claim) throw Error("Nobody is asking for a seat.");
   if (!agree) {
@@ -135,7 +134,7 @@ function voteSeat(registry, room, voter, { seat, agree }) {
   if (!emptySeats(room).includes(seat) || seat === voter)
     throw Error("That seat is not empty.");
   room.claim.votes[voter] = seat;
-  if (seatVoters(seat).every((other) => room.claim.votes[other] === seat))
+  if (seatVoters(room, seat).every((other) => room.claim.votes[other] === seat))
     giveSeat(registry, room, seat);
 }
 

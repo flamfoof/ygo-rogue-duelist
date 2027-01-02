@@ -1,10 +1,10 @@
-// Rotating 1v1v1 Draft: who the match hub (hub.mjs MatchHub) waits for, and what being away or slow costs there.
-// Only the two duelists act, vote and run clocks; the third player watches and being away costs them nothing.
+// Rotating 1v1 Draft: who the match hub (hub.mjs MatchHub) waits for, and what being away or slow costs there.
+// Only the two duelists act, vote and run clocks; the others watch and being away costs them nothing.
 // - Away when their next duel starts: they forfeit that duel, DROP_GRACE after they left.
 // - Away during their duel until their reconnect time is used up, or out of turn time: they lose that duel.
 // - Away at the Draft Screen or deck building until their reconnect time is used up: the registry picks and builds for
-//   them (collector.mjs playForAbsent), so the two others go on.
-// Nothing happens while all three are away. Before the first duel the usual Draft rules apply.
+//   them (collector.mjs playForAbsent), so the others go on.
+// Nothing happens while everyone is away. Before the first duel the usual Draft rules apply.
 // `meta` is the hub's state row; meta.rotating.duelists the two room seats of the current duel.
 import { DROP_GRACE } from "./hub.mjs";
 

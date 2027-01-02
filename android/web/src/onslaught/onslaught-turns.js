@@ -1,62 +1,61 @@
 // Draft Onslaught turn rules (docs/online-ideas/draft-onslaught.md on the online-ideas branch), for the client and the Worker: who fights whom,
 // eliminations, turn order reversal, the turn limit and instant wins. A game is a plain object that can be stored as
-// JSON; every function returns a new one. Players are seats 0, 1 and 2 (A, B and C in dice order).
+// JSON; every function returns a new one. Players are seats 0 to 2, or 0 to 3 in a game of four (A, B, C and D in dice
+// order).
 
-export const PLAYERS = 3;
-export const DEFAULT_TURN_LIMIT = 66;
-// Nobody can attack on turns 1 and 2 (Suggested in the document).
-export const DEFAULT_ATTACK_BAN_TURNS = 2;
-// Both reversal cards are usable once everyone has had a turn.
-export const REVERSAL_FIRST_TURN = 3;
-// Final Countdown counts 30 turns with three players, the printed 20 with two.
-const COUNTDOWN_TURNS = { 3: 30, 2: 20 };
+// How many can play.
+export const PLAYER_COUNTS = [3, 4];
+export const PLAYERS = PLAYER_COUNTS[0];
+export const DEFAULT_TURN_LIMITS = { 3: 66, 4: 96 };
+// With fewer players left, a reversal would change nothing.
+export const REVERSAL_PLAYERS = 3;
+// Final Countdown counts 10 turns for each player left: the printed 20 with two.
+const COUNTDOWN_TURNS_EACH = 10;
 
-// [turn player, opponent] of each turn; both orders repeat after six.
+// The turn players of each order by number of players; the turns of a list repeat.
 const PATTERNS = {
-  pairs: [
-    [0, 1],
-    [1, 0],
-    [2, 1],
-    [0, 2],
-    [2, 0],
-    [1, 2],
-  ],
-  circle: [
-    [0, 1],
-    [1, 2],
-    [2, 0],
-    [0, 1],
-    [1, 2],
-    [2, 0],
-  ],
+  // The turn player fights whoever had the turn before. Each player attacks every other equally often.
+  pairs: {
+    3: [0, 1, 2, 0, 2, 1],
+    4: [0, 2, 1, 3, 0, 1, 2, 0, 3, 2, 3, 1],
+  },
+  // The turn player fights whoever has the turn after.
+  circle: { 3: [0, 1, 2], 4: [0, 1, 2, 3] },
 };
 
-const SEATS = [0, 1, 2];
+const seatsOf = (game) => game.alive.map((_, seat) => seat);
 
-const livingSeats = (game) => SEATS.filter((seat) => game.alive[seat]);
+const livingSeats = (game) => seatsOf(game).filter((seat) => game.alive[seat]);
 
-// The fight the turn order gives for `turn`; `slots` maps the pattern's positions to seats.
+// The fight, [turn player, opponent], the turn order gives for its `turn`; `slots` maps the pattern's positions to
+// seats.
 function patternFight(order, slots, turn) {
-  const pattern = PATTERNS[order];
-  return pattern[(turn - 1) % pattern.length].map((slot) => slots[slot]);
+  const actors = PATTERNS[order][slots.length];
+  const at = (t) => slots[actors[(t - 1 + actors.length) % actors.length]];
+  return [at(turn), at(order === "pairs" ? turn - 1 : turn + 1)];
 }
 
 export function createGame({
+  players = PLAYERS,
   order = "pairs",
-  turnLimit = DEFAULT_TURN_LIMIT,
-  attackBanTurns = DEFAULT_ATTACK_BAN_TURNS,
+  turnLimit = DEFAULT_TURN_LIMITS[players],
+  // Nobody can attack before the last player's first turn (Suggested in the document).
+  attackBanTurns = players - 1,
 } = {}) {
   if (!PATTERNS[order]) throw new Error(`Unknown turn order: ${order}`);
+  const seats = Array.from({ length: players }, (_, seat) => seat);
   return {
     order,
     turnLimit,
     attackBanTurns,
     turn: 1,
-    slots: [...SEATS],
-    fight: patternFight(order, SEATS, 1),
-    alive: [true, true, true],
+    slots: seats,
+    // Turns before the turn order started: it starts anew when four become three.
+    before: 0,
+    fight: patternFight(order, seats, 1),
+    alive: seats.map(() => true),
     // The last turn each seat had as turn player, 0 for none yet.
-    lastActed: [1, 0, 0],
+    lastActed: seats.map((seat) => +(seat === 0)),
     // Seats that went out, in order; players out at once share a group.
     knockouts: [],
     reversing: false,
@@ -70,12 +69,13 @@ export const canAttack = (game) => game.turn > game.attackBanTurns;
 export const isOnBoard = (game, seat) => game.fight.includes(seat);
 
 export const countdownTarget = (game) =>
-  COUNTDOWN_TURNS[livingSeats(game).length];
+  COUNTDOWN_TURNS_EACH * livingSeats(game).length;
 
+// Both reversal cards are usable once everyone has had a turn.
 export const canReverse = (game) =>
   !game.result &&
-  game.turn >= REVERSAL_FIRST_TURN &&
-  livingSeats(game).length === PLAYERS;
+  game.turn >= game.alive.length &&
+  livingSeats(game).length >= REVERSAL_PLAYERS;
 
 // A reversal card resolved: it takes effect at the end of this turn, and a second one cancels it.
 export function reverseOrder(game) {
@@ -83,11 +83,21 @@ export function reverseOrder(game) {
   return { ...game, reversing: !game.reversing };
 }
 
-// The two players not taking this turn trade places in the order.
+// Of the players not taking this turn, the one who would be up first and the one who would be up last trade places in
+// the order.
 function nextSlots(game) {
   if (!game.reversing) return game.slots;
-  const actor = game.fight[0];
-  const [first, second] = SEATS.filter((seat) => seat !== actor);
+  const coming = [];
+  for (
+    let turn = game.turn + 1;
+    coming.length < game.slots.length - 1;
+    turn++
+  ) {
+    const [actor] = patternFight(game.order, game.slots, turn - game.before);
+    if (actor !== game.fight[0] && !coming.includes(actor)) coming.push(actor);
+  }
+  const first = coming[0];
+  const second = coming.at(-1);
   return game.slots.map((seat) => {
     if (seat === first) return second;
     return seat === second ? first : seat;
@@ -101,7 +111,7 @@ function duelFight(game) {
   if (game.lastActed[first] === game.lastActed[second]) {
     // Neither has had a turn: the first of them the turn order reaches.
     for (let turn = game.turn + 1; ; turn++) {
-      [actor] = patternFight(game.order, game.slots, turn);
+      [actor] = patternFight(game.order, game.slots, turn - game.before);
       if (game.alive[actor]) break;
     }
   }
@@ -110,7 +120,7 @@ function duelFight(game) {
 
 export function nextFight(game) {
   if (livingSeats(game).length < PLAYERS) return duelFight(game);
-  return patternFight(game.order, nextSlots(game), game.turn + 1);
+  return patternFight(game.order, nextSlots(game), game.turn + 1 - game.before);
 }
 
 // The next turn, without looking at the turn limit.
@@ -137,7 +147,7 @@ export const comingTurns = (game, count) =>
   upcomingFights(game, count + 1).slice(1);
 
 // Far enough ahead for any wait, several reversals included.
-const LONGEST_WAIT = 18;
+const LONGEST_WAIT = 24;
 
 // How many turns until `seat` takes one; 0 if they are out or the turn limit comes first.
 export function turnsUntil(game, seat) {
@@ -174,6 +184,18 @@ export function eliminationReward(game, seat, out = [seat]) {
   return out.includes(facing) ? null : facing;
 }
 
+// One of four went out: the others play on in the turn order of three, whoever has waited longest first. If this turn's
+// player is still in, this is that order's first turn.
+function orderOfThree(game) {
+  const [actor] = game.fight;
+  const waiting = livingSeats(game)
+    .filter((seat) => seat !== actor)
+    .sort((a, b) => game.lastActed[a] - game.lastActed[b]);
+  return game.alive[actor]
+    ? { slots: [actor, ...waiting], before: game.turn - 1 }
+    : { slots: waiting, before: game.turn };
+}
+
 // The players in `seats` are out at the same moment. The turn under way goes on without them.
 export function eliminate(game, seats) {
   assertRunning(game);
@@ -182,6 +204,7 @@ export function eliminate(game, seats) {
   const alive = game.alive.map((living, seat) => living && !out.includes(seat));
   const next = { ...game, alive, knockouts: [...game.knockouts, out] };
   const left = livingSeats(next);
+  if (left.length === PLAYERS) return { ...next, ...orderOfThree(next) };
   if (left.length > 1) return next;
   return finish(next, "last-standing", left.length ? [left] : []);
 }
@@ -189,7 +212,7 @@ export function eliminate(game, seats) {
 // Exodia, Final Countdown, Destiny Board and Last Turn win against everyone.
 export function winByCard(game, winner) {
   assertRunning(game);
-  const others = SEATS.filter((seat) => seat !== winner);
+  const others = seatsOf(game).filter((seat) => seat !== winner);
   const result = { reason: "instant-win", places: [[winner], others] };
   return { ...game, result };
 }

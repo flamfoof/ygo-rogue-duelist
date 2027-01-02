@@ -1,7 +1,7 @@
-// What a Rotating 1v1v1 duel adds to the screen: the current duel and the next one at the top of the card text column,
+// What a Rotating 1v1 duel adds to the screen: the current duel and the next one at the top of the card text column,
 // and everyone's wins and who is watching at its foot. A change of pairs adds one line to the top box for a moment, and
-// the watcher's emotes appear beside their name, as they have no side of the field. It uses the boxes, styles and player colors of the other
-// three-player mode (onslaught/onslaught-hud.js).
+// a watcher's emotes appear beside their name, as they have no side of the field. It uses the boxes, styles and player
+// colors of Draft Onslaught (onslaught/onslaught-hud.js).
 import { playEmoteSound } from "../duel/duel-emotes.js";
 import {
   drawHudBoxes,
@@ -11,10 +11,10 @@ import {
 import { seatName } from "../onslaught/onslaught-lobby.js";
 import { esc } from "../survey/survey-common.js";
 import {
-  PAIRS,
   currentPair,
   followingPair,
-  watchingSeat,
+  pairsOf,
+  watchingSeats,
 } from "./rotating-rules.js";
 
 function playerTag(room, seat, me) {
@@ -54,9 +54,10 @@ export function showWatcherEmote(ui, seat, emoji) {
 function duelsMarkup(ui) {
   const { room, seat: me } = ui;
   const { rotating } = room,
-    lastOfCycle = rotating.duel === PAIRS.length - 1;
+    duels = pairsOf(rotating).length,
+    lastOfCycle = rotating.duel === duels - 1;
   return `<div class="onslaught-now">
-      <span>Duel ${rotating.duel + 1}/${PAIRS.length} · Cycle ${rotating.cycle}</span>
+      <span>Duel ${rotating.duel + 1}/${duels} · Cycle ${rotating.cycle}</span>
       <span>Current: ${pairLine(room, currentPair(rotating), me)}</span>
       <span class="next">${lastOfCycle ? "Next cycle" : "Next"}: ${pairLine(room, followingPair(rotating), me)}</span>
       ${noticeLine(ui)}
@@ -69,10 +70,10 @@ function winsMarkup(ui) {
       emote?.seat === seat && Date.now() < emote.until
         ? ` <b class="rotating-emote">${esc(emote.emoji)}</b>`
         : "",
-    watching = watchingSeat(room.rotating),
+    watching = watchingSeats(room.rotating),
     rows = room.score.map(
       (wins, seat) =>
-        `<li class="${seat === watching ? "is-away" : ""}">${playerTag(room, seat, me)} <span>${wins} ${wins === 1 ? "win" : "wins"}</span>${seat === watching ? " <em>Watching</em>" : ""}${shown(seat)}</li>`,
+        `<li class="${watching.includes(seat) ? "is-away" : ""}">${playerTag(room, seat, me)} <span>${wins} ${wins === 1 ? "win" : "wins"}</span>${watching.includes(seat) ? " <em>Watching</em>" : ""}${shown(seat)}</li>`,
     );
   return `<ul class="onslaught-life">${rows.join("")}</ul>`;
 }
@@ -87,7 +88,7 @@ export function drawRotatingHud(ui, sides) {
     !document.querySelector(".duel")
   )
     return removeOnslaughtHud();
-  markSides(sides, seat === watchingSeat(room.rotating));
+  markSides(sides, watchingSeats(room.rotating).includes(seat));
   const changed = drawHudBoxes(ui, duelsMarkup(ui), winsMarkup(ui));
   // A first drawing of the notice: take it away on time, not at the next second.
   if (changed && ui.nextDuelNote && !ui.nextDuelNote.timed) {

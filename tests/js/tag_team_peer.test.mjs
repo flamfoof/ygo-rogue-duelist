@@ -1,4 +1,4 @@
-// The host's links in a three-player Tag room: one per guest over one hub socket, each with its own numbering.
+// The host's links in a three- or four-player Tag room: one per guest over one hub socket, each with its own numbering.
 import { describe, expect, it } from "vitest";
 import { TeamPeer } from "../../android/web/src/multiplayer/tag-team-peer.js";
 
@@ -6,7 +6,7 @@ import { TeamPeer } from "../../android/web/src/multiplayer/tag-team-peer.js";
 function wire(peers) {
   const queue = [];
   peers.forEach((peer, seat) => {
-    Object.assign(peer, { seat, players: 3, closed: false });
+    Object.assign(peer, { seat, players: peers.length, closed: false });
     peer.request = async () => ({});
     peer.connectHub();
     peer.hub.stop();
@@ -16,7 +16,7 @@ function wire(peers) {
       ping() {},
       stop() {},
       send(text) {
-        const [address, to] = /^\{"to":([12]),/.exec(text) || [];
+        const [address, to] = /^\{"to":([123]),/.exec(text) || [];
         queue.push(
           seat
             ? [0, text.slice(0, -1) + `,"from":${seat}}`]
@@ -34,11 +34,14 @@ function wire(peers) {
   };
 }
 
-describe("three-player Tag links", () => {
+describe.each([3, 4])("the links of a %i-player Tag room", (size) => {
   it("keeps the guests apart and reaches all of them at once", () => {
-    const inbox = [[], [], []],
+    const seats = Array.from({ length: size }, (_, seat) => seat),
+      guests = seats.slice(1),
+      last = size - 1,
+      inbox = seats.map(() => []),
       states = [];
-    const peers = [0, 1, 2].map(
+    const peers = seats.map(
       (seat) =>
         new TeamPeer("http://localhost:1", {
           onMessage: (payload, from) => inbox[seat].push([payload, from]),
@@ -47,26 +50,21 @@ describe("three-player Tag links", () => {
           },
         }),
     );
-    const [host, one, two] = peers,
+    const [host] = peers,
       flush = wire(peers);
-    host.hubMessage(JSON.stringify({ hub: "welcome", peers: [1, 2] }));
+    host.hubMessage(JSON.stringify({ hub: "welcome", peers: guests }));
     flush();
-    expect(states).toEqual([1, 2]);
+    expect(states).toEqual(guests);
 
-    host.send("both");
-    host.send("second only", 2);
-    one.send("from one");
-    two.send("from two");
+    host.send("all");
+    host.send("last only", last);
+    for (const seat of guests) peers[seat].send("from " + seat);
     flush();
-    expect(inbox[0]).toEqual([
-      ["from one", 1],
-      ["from two", 2],
-    ]);
-    expect(inbox[1].map(([payload]) => payload)).toEqual(["both"]);
-    expect(inbox[2].map(([payload]) => payload)).toEqual([
-      "both",
-      "second only",
-    ]);
+    expect(inbox[0]).toEqual(guests.map((seat) => ["from " + seat, seat]));
+    for (const seat of guests)
+      expect(inbox[seat].map(([payload]) => payload)).toEqual(
+        seat === last ? ["all", "last only"] : ["all"],
+      );
     peers.forEach((peer) => peer.suspend());
   });
 });

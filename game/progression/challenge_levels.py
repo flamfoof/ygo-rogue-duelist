@@ -7,7 +7,7 @@ campaign_expansion.py checks and awards levels, android/mobile_backend.py serves
 
 import storage
 from game_types import Profile, Run
-from tag_team import TRIO_COUNTDOWN_EXTRA, trio
+from tag_team import countdown_extra, large_team
 
 # Player-facing text of each level, indexed by level number.
 AMPLIFIED_LEVEL = 2  # Amplified Boss Curses: curses count twice from this level
@@ -38,18 +38,23 @@ def top():
     return len(DESCRIPTIONS) - 1
 
 
-# The levels that name LP, as a team of three plays them (tag_team.life_points).
-TRIO_DESCRIPTIONS = {
-    1: "All enemies start with 12000 LP, and 800 more each duel",
-    4: "Start with 6000 LP; between-duel healing capped at 6000 LP",
+# The levels that name LP, as teams of three and four play them (tag_team.life_points).
+TEAM_DESCRIPTIONS = {
+    3: {
+        1: "All enemies start with 12000 LP, and 800 more each duel",
+        4: "Start with 6000 LP; between-duel healing capped at 6000 LP",
+    },
+    4: {
+        1: "All enemies start with 16000 LP, and 800 more each duel",
+        4: "Start with 8000 LP; between-duel healing capped at 8000 LP",
+    },
 }
 
 
 def level_description(run: Run, level: int) -> str:
     """The rule Challenge Level `level` adds, in this run's numbers."""
-    if trio(run) and level in TRIO_DESCRIPTIONS:
-        return TRIO_DESCRIPTIONS[level]
-    return DESCRIPTIONS[level]
+    team = TEAM_DESCRIPTIONS.get(run.get("tag_players"), {})
+    return team[level] if level in team else DESCRIPTIONS[level]
 
 
 def highest(profile: Profile, character):
@@ -145,8 +150,8 @@ def curse_description(run: Run, key: str, default):
     """Text of curse `key` for this run: the amplified wording from Level 2 up, else `default`."""
     if run.get("challenge_level", 0) < AMPLIFIED_LEVEL:
         return (
-            trio_time_limit(default, 20)
-            if key == "time_limit" and trio(run)
+            team_time_limit(run, default, 20)
+            if key == "time_limit" and large_team(run)
             else default
         )
     # Discord Dec 9 (Nori): amplified Time Limit reads "after 15 turns ... (counting that turn as the 1st turn)", not "20 turns
@@ -181,13 +186,15 @@ def curse_description(run: Run, key: str, default):
         "ashen_droll": "You cannot add cards to your hand, except by drawing them, and you cannot draw cards, except for your normal draw (1 card) in your Draw Phase.",
         "ojamagic": 'At the start of the Duel: Special Summon 2 "Ojama Tokens" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.',
     }.get(key, default)
-    return trio_time_limit(text, 15) if key == "time_limit" and trio(run) else text
+    if key == "time_limit" and large_team(run):
+        return team_time_limit(run, text, 15)
+    return text
 
 
-def trio_time_limit(text, turns):
-    """Time Limit's text for a team of three, whose countdown is 10 turns longer (long-countdown.js)."""
+def team_time_limit(run: Run, text, turns):
+    """Time Limit's text for a large team, whose countdown is longer (long-countdown.js)."""
     return text.replace(
-        f"after {turns} turns", f"after {turns + TRIO_COUNTDOWN_EXTRA} turns"
+        f"after {turns} turns", f"after {turns + countdown_extra(run)} turns"
     )
 
 

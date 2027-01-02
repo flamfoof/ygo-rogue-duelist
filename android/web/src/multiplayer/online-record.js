@@ -5,7 +5,7 @@
 // Each result carries a key (mode, room code, duel number and end time or seed). The backend's online-result command
 // (storage.add_online_results) remembers the keys in the profile, so a reconnect, a reload or a repeated poll of the
 // same room never counts a duel twice; the set below only spares the backend repeated calls in one session.
-import { teamOf, roomSize } from "../collector/collector-rules.js";
+import { isTeamRoom, teamOf, roomSize } from "../collector/collector-rules.js";
 
 // Mode key -> label for the Device stats page. The keys are saved in profile.online_record, so they must not change.
 export const ONLINE_MODES = Object.freeze([
@@ -59,12 +59,12 @@ export function roomResults(draft, result) {
     room.players.length !== roomSize(room)
   )
     return [];
-  const mode = draft ? (room.size === 4 ? "draft-2v2" : "draft") : "collector",
+  const mode = draft ? (isTeamRoom(room) ? "draft-2v2" : "draft") : "collector",
     team = teamOf(room, seat),
     games = Array.isArray(room.games) ? room.games : [],
     out = [];
   for (const game of games) {
-    // A Rotating 1v1v1 duel names its two seats, and its winner by place in that pair; the watching player has none.
+    // A Rotating 1v1 duel names its two seats, and its winner by place in that pair; the watching player has none.
     const side = game?.pair ? game.pair.indexOf(seat) : team;
     if (side >= 0 && (game?.winner === 0 || game?.winner === 1))
       out.push({

@@ -1,4 +1,6 @@
-"""Three-player Tag: a whole run with three bosses at once, the shop's three-way agreement, saves, and a seat the CPU plays."""
+"""Tag with three and four players: a whole run with a boss per player at once, the shop's shared agreement, saves, and
+a seat the CPU plays.
+"""
 
 import json
 
@@ -12,18 +14,24 @@ import tag_enemy_relics
 import tag_team
 from tag_campaign import TagCampaign
 
-YUGI, KAIBA, JOEY = 0, 1, 2
-TEAM = [YUGI, KAIBA, JOEY]
+YUGI, KAIBA, JOEY, MAI = 0, 1, 2, 3
+DUELISTS = [YUGI, KAIBA, JOEY, MAI]
 SPARE_CARDS = 60  # enough different cards for the largest minimum deck a boss leaves
-PACKS_IN_SHOP = 7
+PACKS_IN_SHOP = {3: 7, 4: 9}
 
 
-def new_team(level=0, seed=5):
-    """A three-player run whose players have enough cards for a deck."""
+@pytest.fixture(params=tag_team.LARGE_SIZES, ids=["three", "four"])
+def size(request):
+    """How many players the team has."""
+    return request.param
+
+
+def new_team(size, level=0, seed=5):
+    """A run of `size` players who have enough cards for a deck."""
     profile = storage.profile()
     profile["character_levels"] = {str(YUGI): 6}
-    profile["unlocked"] = list(TEAM)
-    tag = TagCampaign(TEAM, [profile] * 3, level=level, seed=seed)
+    profile["unlocked"] = DUELISTS[:size]
+    tag = TagCampaign(DUELISTS[:size], [profile] * size, level=level, seed=seed)
     spare = [cid for cid in g.BY_ID if not g.is_extra(cid)][:SPARE_CARDS]
     for run in tag.players:
         run["pool"] += spare
@@ -58,14 +66,18 @@ def win(tag):
         send(tag, 0, "cursed-choose", tag.shared["cursed_offer"]["options"][0])
 
 
-def test_a_run_of_nine_duels_with_three_bosses_each_time():
-    tag = new_team()
-    assert tag.shared["lp"] >= 12000
+def test_a_run_of_nine_duels_with_a_boss_per_player(size):
+    tag = new_team(size)
+    assert tag.shared["lp"] >= 4000 * size
     curses = []
     for duel in range(1, 10):
+        if duel % 3:
+            assert len(tag.players[0]["routes"]) == (6 if size == 4 else 5)
+        else:
+            assert len(tag.players[0]["routes"]) == size
         lock_in(tag, tag.seats)
         assert tag.phase == "duel"
-        assert [len(team) for team in tag.duel["teams"]] == [3, 3]
+        assert [len(team) for team in tag.duel["teams"]] == [size, size]
         if duel % 3 == 0:
             curses.append(len(tag.shared["curses"]))
         # A reload in the middle of the run changes nothing.
@@ -74,24 +86,27 @@ def test_a_run_of_nine_duels_with_three_bosses_each_time():
         if duel == 9:
             break
         packs = [item for item in tag.shared["shop"] if item["kind"] == "pack"]
-        assert len(packs) == PACKS_IN_SHOP
+        assert len(packs) == PACKS_IN_SHOP[size]
+        guaranteed = [item for item in packs if item.get("opponent_pack")]
+        assert 1 <= len(guaranteed) <= size
         for seat in tag.seats:
             assert tag.phase == "shop"
             send(tag, seat, "shop-lock", dict(intent="next"))
         assert tag.phase == "draft"
     assert tag.phase == "complete"
-    assert len(tag.beaten()) == 27
-    # Up to 1 and 2 curses from each of the three bosses, never more than 6 together; repeats of a curse that does not
-    # stack count once.
-    assert 1 < curses[0] <= 3 and 3 < curses[1] <= 6 and 3 < curses[2] <= 6
+    assert len(tag.beaten()) == 9 * size
+    # Each boss brings up to 1 and 2 curses (1 each with four players), never more than 6 together; repeats of a curse
+    # that does not stack count once.
+    most = [min(6, size * min(boss, 6 // size)) for boss in (1, 2, 3)]
+    assert all(1 < count <= limit for count, limit in zip(curses, most)), curses
 
     for seat in tag.seats:
         send(tag, seat, "loop-vote", True)
     assert (tag.phase, tag.shared["loop"]) == ("shop", 1)
 
 
-def test_all_three_must_press_buy():
-    tag = new_team()
+def test_everyone_must_press_buy(size):
+    tag = new_team(size)
     lock_in(tag, tag.seats)
     win(tag)
     tag.shared["gold"] = 500
@@ -102,33 +117,34 @@ def test_all_three_must_press_buy():
     for seat in tag.seats:
         send(tag, seat, "shop-cart", dict(items=[singles[seat]]))
     with pytest.raises(ValueError):
-        send(tag, 2, "shop-cart", dict(items=[singles[0]]))
+        send(tag, size - 1, "shop-cart", dict(items=[singles[0]]))
     before = [len(run["pool"]) for run in tag.players]
     buy = dict(intent="buy", cartRev=tag.shopping["cart_rev"])
-    assert send(tag, 0, "shop-lock", buy)["kind"] == "locked"
-    assert send(tag, 1, "shop-lock", buy)["kind"] == "locked"
-    assert send(tag, 2, "shop-lock", buy)["kind"] == "buy"
+    for seat in range(size - 1):
+        assert send(tag, seat, "shop-lock", buy)["kind"] == "locked"
+    assert send(tag, size - 1, "shop-lock", buy)["kind"] == "buy"
     assert [len(run["pool"]) for run in tag.players] == [n + 1 for n in before]
 
 
-def test_the_cpu_agrees_for_a_missing_player():
-    tag = new_team(level=4)
-    assert tag.shared["lp"] == tag_team.TRIO * 2000
-    lock_in(tag, [0, 1])
+def test_the_cpu_agrees_for_a_missing_player(size):
+    tag = new_team(size, level=4)
+    assert tag.shared["lp"] == size * 2000
+    here = range(size - 1)
+    lock_in(tag, here)
     assert tag.phase == "draft"
-    tag.set_cpu([2])
+    tag.set_cpu([size - 1])
     assert tag.phase == "duel"
     win(tag)
-    for seat in (0, 1):
+    for seat in here:
         send(tag, seat, "shop-lock", dict(intent="next"))
     assert tag.phase == "draft"
     tag.set_cpu([])
-    lock_in(tag, [0, 1])
+    lock_in(tag, here)
     assert tag.phase == "draft"
 
 
-def test_a_trio_run_stays_in_its_slot_and_a_duo_still_ends_with_its_final_duel():
-    tag = new_team()
+def test_a_team_run_stays_in_its_slot_and_a_duo_still_ends_with_its_final_duel(size):
+    tag = new_team(size)
     lock_in(tag, tag.seats)
     win(tag)
     storage.write(storage.tag_slot_path(1), tag.checkpoint())
@@ -145,13 +161,22 @@ def test_a_trio_run_stays_in_its_slot_and_a_duo_still_ends_with_its_final_duel()
 
 
 @pytest.mark.parametrize("level", [0, 6])
-def test_three_bosses_show_and_apply_at_most_six_curses(level):
-    tag = new_team(level=level)
+def test_bosses_show_and_apply_at_most_six_curses(size, level):
+    tag = new_team(size, level=level)
     for duel in range(1, 10):
         for curses in (tag.players[0].get("route_curses") or {}).values():
-            assert len(curses) <= tag_team.TRIO_BOSS_CURSES
+            assert len(curses) <= tag_team.CURSE_LIMIT // size
+        shown = [
+            curse
+            for curses in (tag.players[0].get("route_curses") or {}).values()
+            for curse in curses
+        ]
         lock_in(tag, tag.seats)
-        assert len(tag.shared["curses"]) <= tag_team.TRIO_CURSE_LIMIT, duel
+        assert len(tag.shared["curses"]) <= tag_team.CURSE_LIMIT, duel
+        # The duel applies the curses the bosses showed (a repeat that does not stack counts once).
+        # (From level 6 earlier curses stay, so the bosses show only the new ones.)
+        if level == 0 and duel % 3 == 0:
+            assert set(tag.shared["curses"]) == set(shown), duel
         win(tag)
         if duel < 9:
             for seat in tag.seats:
@@ -168,12 +193,14 @@ def test_challenge_level_rules_name_the_raised_life_points():
     text = challenge_levels.level_description
     assert "12000 LP" in text(dict(tag_players=3), 1)
     assert "6000 LP" in text(dict(tag_players=3), 4)
+    assert "16000 LP" in text(dict(tag_players=4), 1)
+    assert "8000 LP" in text(dict(tag_players=4), 4)
     assert "8000 LP" in text(dict(tag_players=None), 1)
     assert "4000 LP" in text(dict(tag_players=None), 4)
 
 
-def test_opponents_get_stronger_with_every_duel():
-    tag = new_team(level=1)
+def test_opponents_get_stronger_with_every_duel(size):
+    tag = new_team(size, level=1)
     relics, life = [], []
     for duel in range(1, 10):
         lock_in(tag, tag.seats)
@@ -191,8 +218,8 @@ def test_opponents_get_stronger_with_every_duel():
     # One more every second duel up to three; bosses (every third duel) always have three.
     assert relics == [0, 1, 3, 2, 2, 3, 3, 3, 3]
     purses = 4000 * approved_relics.copies(tag.shared, "cursed_loaded_purse")
-    assert life[0] == 12000
-    assert life[-1] - purses == 18400
+    assert life[0] == 4000 * size
+    assert life[-1] - purses == 4000 * size + 6400
 
 
 def test_two_players_and_relicless_runs_meet_no_random_relics():
@@ -203,8 +230,8 @@ def test_two_players_and_relicless_runs_meet_no_random_relics():
     assert tag_team.enemy_life_points(dict(run, tag_players=None), 8000) == 8000
 
 
-def test_the_lp_endless_adds_is_raised_for_three_too():
-    tag = new_team(level=4)
+def test_the_lp_endless_adds_is_raised_for_a_large_team_too(size):
+    tag = new_team(size, level=4)
     for duel in range(1, 10):
         lock_in(tag, tag.seats)
         win(tag)
@@ -216,6 +243,18 @@ def test_the_lp_endless_adds_is_raised_for_three_too():
     for seat in tag.seats:
         send(tag, seat, "shop-lock", dict(intent="next"))
     lock_in(tag, tag.seats)
-    # (8000 LP + 2000 for the loop) and half again; the run's first duel adds nothing. The team may have been offered Loaded Purse, which adds 4000.
+    # (8000 LP + 2000 for the loop), half of it per player; the run's first duel adds nothing. The team may have been offered Loaded Purse, which adds 4000.
     purses = approved_relics.copies(tag.shared, "cursed_loaded_purse")
-    assert tag.duel["enemyLP"] == 15000 + 4000 * purses
+    assert tag.duel["enemyLP"] == 5000 * size + 4000 * purses
+
+
+@pytest.mark.parametrize(
+    "players, packs, countdown, bonus",
+    [(3, 7, 10, 50), (4, 9, 20, 75)],
+)
+def test_the_numbers_that_grow_with_the_team(players, packs, countdown, bonus):
+    run = dict(tag_players=players)
+    assert 3 + tag_team.extra_shop_packs(players) == packs
+    assert tag_team.countdown_extra(run) == countdown
+    assert tag_team.slow_turns(run) == countdown // 2
+    assert tag_team.victory_bonus(players) == bonus

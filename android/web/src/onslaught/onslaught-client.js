@@ -1,6 +1,6 @@
-// The room side of a three-player duel on this device: what DraftUI (draft-ui.js) does differently in such a room.
+// The room side of a Draft Onslaught duel on this device: what DraftUI (draft-ui.js) does differently in such a room.
 // It keeps an OnslaughtView in step with the hub's answer log. An answer of ours is applied only when the hub sends it
-// back, so a surrender or time-out that reaches the hub first cannot split the three clients.
+// back, so a surrender or time-out that reaches the hub first cannot split the clients.
 // Wire seat numbers are room seats; the duel's seats are room.onslaught.order.
 import { playerLabel } from "../draft/draft-nickname.js";
 import { play3DToss } from "../duel/toss-3d.js";
@@ -65,7 +65,7 @@ export async function rollForSeats(ui, room) {
   }
 }
 
-// The duel's relic scripts and opening-card costs by game seat, built the same way on all three clients from the room.
+// The duel's relic scripts and opening-card costs by game seat, built the same way on all clients from the room.
 async function relicSetup(ui, room) {
   if (!room.relics?.some((relics) => relics.length))
     return { scripts: [], fewer: [] };
@@ -115,7 +115,7 @@ async function createView(ui, room) {
   return view;
 }
 
-// Applies a logged answer. One the engine refuses is refused by all three engines alike, so it counts as a step that
+// Applies a logged answer. One the engine refuses is refused by all engines alike, so it counts as a step that
 // changed nothing and the same player is asked again; otherwise the hub's log would be stuck on it for good.
 function applyAnswer(ui, room, event) {
   const view = ui.game;

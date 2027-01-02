@@ -716,8 +716,8 @@ def tag_run_over(data):
     # A lost run (gameover) or a played final duel cannot continue. A won run ('complete') can still loop.
     if not isinstance(data, dict) or data.get("phase") == "gameover":
         return True
-    # Three players have no final duel: their finale reads "finished" from the start (tag_campaign.new_finale).
-    if len(data.get("players") or ()) == tag_team.TRIO:
+    # Three or four players have no final duel: their finale reads "finished" from the start (tag_campaign.new_finale).
+    if len(data.get("players") or ()) in tag_team.LARGE_SIZES:
         return False
     return (data.get("finale") or {}).get("status") == "finished"
 
@@ -745,7 +745,7 @@ def tag_slots():
             data = None
         players = data.get("players") if isinstance(data, dict) else None
         summary = None
-        if isinstance(players, list) and len(players) in (2, 3):
+        if isinstance(players, list) and len(players) in (2, *tag_team.LARGE_SIZES):
             shared = data.get("shared") or {}
             summary = dict(
                 characters=[p.get("character") for p in players],

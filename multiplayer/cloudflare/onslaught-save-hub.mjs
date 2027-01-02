@@ -1,23 +1,23 @@
 // Pausing and saving Draft Onslaught rooms: the match hub's side (onslaught-save.mjs is the registry's). The hub collects
 // the save votes of the players who are connected, keeps a saved duel's answer log while its clocks stand still, and
-// tells the registry when all three are connected again. `hub` is the MatchHub (hub.mjs).
+// tells the registry when everyone is connected again. `hub` is the MatchHub (hub.mjs).
 import {
   SAVABLE_PHASES,
   SAVE_KEEP_MS,
 } from "../../android/web/src/onslaught/onslaught-save-rules.js";
-import { PLAYERS } from "../../android/web/src/onslaught/onslaught-turns.js";
 
-const SEATS = Array.from({ length: PLAYERS }, (_, seat) => seat);
+const seatsOf = ({ size }) => Array.from({ length: size }, (_, seat) => seat);
 
 export const isSaved = (meta) => meta?.phase === "saved";
 
-// Everyone connected agrees. One player alone may save only once both others have used up their offline time.
+// Everyone connected agrees. One player alone may save only once all others have used up their offline time.
 function agreedToSave(hub) {
-  const online = SEATS.filter((seat) => hub.online(seat)),
+  const seats = seatsOf(hub.meta),
+    online = seats.filter((seat) => hub.online(seat)),
     { gone } = hub.away();
   return (
     online.every((seat) => hub.meta.saveVotes.includes(seat)) &&
-    (online.length > 1 || gone.length === PLAYERS - 1)
+    (online.length > 1 || gone.length === seats.length - 1)
   );
 }
 
@@ -53,9 +53,10 @@ async function freeze(hub, summary) {
 function thaw(hub, allowance, grace) {
   const meta = hub.meta,
     now = Date.now();
-  meta.disconnectLeft = SEATS.map(() => allowance);
-  meta.offlineAt = SEATS.map((seat) => (hub.online(seat) ? null : now));
-  meta.chargedAt = SEATS.map(() => null);
+  const seats = seatsOf(meta);
+  meta.disconnectLeft = seats.map(() => allowance);
+  meta.offlineAt = seats.map((seat) => (hub.online(seat) ? null : now));
+  meta.chargedAt = seats.map(() => null);
   meta.clockAt = now + grace;
   meta.saveVotes = [];
   delete meta.savedUntil;
@@ -64,7 +65,7 @@ function thaw(hub, allowance, grace) {
 
 // A seat given to a new player (room.taken counts them) starts with the full reconnect time.
 function resetTakenSeats(meta, taken, allowance) {
-  for (const seat of SEATS)
+  for (const seat of seatsOf(meta))
     if (taken[seat] !== (meta.taken?.[seat] ?? 0)) {
       meta.disconnectLeft[seat] = allowance;
       meta.chargedAt[seat] = null;
@@ -92,10 +93,14 @@ export function applySaved(hub, summary, { allowance, grace }) {
   return null;
 }
 
-// After a player connects: once all three are there, the registry may go on with the saved match. Not awaited, because
+// After a player connects: once everyone is there, the registry may go on with the saved match. Not awaited, because
 // the registry is waiting for this connect.
 export function reportAllBack(hub) {
-  if (!isSaved(hub.meta) || !SEATS.every((seat) => hub.online(seat))) return;
+  if (
+    !isSaved(hub.meta) ||
+    !seatsOf(hub.meta).every((seat) => hub.online(seat))
+  )
+    return;
   const sent = hub.post({ type: "resume" });
   hub.ctx.waitUntil?.(sent);
 }

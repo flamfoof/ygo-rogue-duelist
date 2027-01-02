@@ -1,5 +1,5 @@
-// The midpoint reward of a three-player match (room setting "Shadow relics"): after game 2 everyone takes a shadow
-// relic. Last place takes one without its drawback, or skips; the other two must take one with it.
+// The midpoint reward of a Draft Onslaught match (room setting "Shadow relics"): after game 2 everyone takes a shadow
+// relic. Last place takes one without its drawback, or skips; the others must take one with it.
 import { gamePoints } from "../../android/web/src/onslaught/onslaught-scoring.js";
 import shadowRelics from "../../assets/data/onslaught-shadow-relics.json" with { type: "json" };
 
@@ -9,7 +9,6 @@ export const SHADOW_RELICS = shadowRelics;
 
 const OFFERED = 3;
 const AFTER_GAMES = 2;
-const SEATS = [0, 1, 2];
 const SKIP = -1;
 
 // Fewest points; a tie goes to whoever finished lower in the last game, and if that is tied too, to all of them.
@@ -18,7 +17,7 @@ export function lastPlaces(points, gamePointsEarned) {
     const least = Math.min(...seats.map((seat) => value[seat]));
     return seats.filter((seat) => value[seat] === least);
   };
-  return lowest(lowest(SEATS, points), gamePointsEarned);
+  return lowest(lowest([...points.keys()], points), gamePointsEarned);
 }
 
 export const midpointDue = (room) =>
@@ -39,7 +38,8 @@ export function openMidpoint(room) {
     room.onslaught.match.points,
     gamePoints(room.games.at(-1)),
   );
-  const offers = SEATS.map((seat) =>
+  const seats = [...room.players.keys()];
+  const offers = seats.map((seat) =>
     draw(
       Object.keys(SHADOW_RELICS).filter(
         (key) =>
@@ -49,11 +49,11 @@ export function openMidpoint(room) {
       OFFERED,
     ),
   );
-  room.onslaught.clean ??= SEATS.map(() => []);
+  room.onslaught.clean ??= seats.map(() => []);
   room.onslaught.midpoint = {
     offers,
     last,
-    picks: SEATS.map(() => null),
+    picks: seats.map(() => null),
   };
   room.phase = "midpoint";
 }
@@ -100,5 +100,6 @@ export function pickForMissing(room, random = randomShare) {
 
 // The pick timer ran out.
 export function timeUpMidpoint(room, random = randomShare) {
-  for (const seat of stillChoosing(room, SEATS)) chooseFor(room, seat, random);
+  for (const seat of stillChoosing(room, [...room.players.keys()]))
+    chooseFor(room, seat, random);
 }

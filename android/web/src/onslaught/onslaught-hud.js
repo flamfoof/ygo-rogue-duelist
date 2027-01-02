@@ -1,4 +1,4 @@
-// What a three-player duel adds to the screen. At the top of the card text column: who is fighting now and next, with
+// What a Draft Onslaught duel adds to the screen. At the top of the card text column: who is fighting now and next, with
 // the coming turns on request. At its foot: everyone's LP, who is sitting out, and the choice to continue without a
 // player whose offline time is used up. The column shrinks to make room (_53-onslaught.scss), so no text runs under.
 // Rotating 1v1v1 rooms fill the same two boxes with their own text (draft/rotating-hud.js).
@@ -38,7 +38,7 @@ function lifeLine(ui, table, room) {
     .map((_, seat) => {
       const state = !table.alive[seat]
         ? "out"
-        : seat === table.sittingOut
+        : table.sittingOut.includes(seat)
           ? "sitting out"
           : "";
       const curses = activeCurses(room, roomSeat(room, seat))
@@ -73,7 +73,7 @@ function absentPrompts(ui, table, room) {
       const chosen = votes[wire] || [],
         mine = chosen.includes(ui.seat);
       return `<div class="onslaught-absent" role="group">
-        <p>${playerTag(table, room, seat)} has no offline time left.${chosen.length && !mine ? " The other player chose to continue." : ""}${mine ? " Waiting for the other player to agree." : ""}</p>
+        <p>${playerTag(table, room, seat)} has no offline time left.${chosen.length && !mine ? " Someone chose to continue." : ""}${mine ? " Waiting for the others to agree." : ""}</p>
         <button type="button" data-onslaught-absent="${wire}" data-drop="">Keep waiting</button>
         <button type="button" data-onslaught-absent="${wire}" data-drop="1">Continue without them</button>
       </div>`;
@@ -83,7 +83,7 @@ function absentPrompts(ui, table, room) {
 
 // For the player sitting out: when their own turn comes.
 function upLine({ seat, sittingOut, upIn }) {
-  if (seat !== sittingOut || !upIn) return "";
+  if (!sittingOut.includes(seat) || !upIn) return "";
   const when = upIn === 1 ? "next turn" : `in ${upIn} turns`;
   return `<span class="onslaught-up">You're up ${when}</span>`;
 }

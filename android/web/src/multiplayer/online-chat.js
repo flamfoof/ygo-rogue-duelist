@@ -32,6 +32,7 @@ import {
   spectatorSeat,
   validSender,
 } from "./chat-core.js";
+import { isTeamRoom } from "../collector/collector-rules.js";
 import { hasSlur } from "./chat-filter.js";
 // ICON, CLOSE: fixed SVG icons (the only markup set through innerHTML here).
 const ICON =
@@ -157,7 +158,7 @@ function linkFor(ui) {
       room: String(room?.code || ""),
       seat: ui.seat,
       size: players.length || 2,
-      teams: !!ui.isDraft && room?.size === 4 && ui.hubTeamChat === true,
+      teams: !!ui.isDraft && isTeamRoom(room) && ui.hubTeamChat === true,
       ready: ui.hubChat === true && !!ui.hub?.isOpen,
       old: ui.hubChat === false,
       send: (frame) =>

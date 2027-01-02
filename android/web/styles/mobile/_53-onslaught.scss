@@ -13,6 +13,10 @@
 .onslaught-seat.p3 strong {
   color: #8be38b;
 }
+.onslaught-player.p4,
+.onslaught-seat.p4 strong {
+  color: #c79bff;
+}
 
 #onslaught-turns,
 #onslaught-players {
@@ -136,6 +140,10 @@ $seat-bars: (
     #43a84f,
     #1a5423,
   ),
+  4: (
+    #8d5cd6,
+    #3c2068,
+  ),
 );
 
 @each $seat, $colors in $seat-bars {
@@ -185,8 +193,11 @@ $seat-bars: (
   }
 }
 
+// One column per seat, three or four.
 .tag-room-players.onslaught-seats {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 
 .onslaught-dice {

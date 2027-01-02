@@ -43,7 +43,7 @@ describe("match", () => {
     games.reduce((next, places) => recordGame(next, finish(places)), match);
 
   it("is won by the first player to reach 9", () => {
-    let match = record(createMatch(), [[0], [1], [2]], [[0], [1], [2]]);
+    let match = record(createMatch(3), [[0], [1], [2]], [[0], [1], [2]]);
     expect([match.points, match.winners]).toEqual([[6, 4, 2], []]);
     match = record(match, [[0], [1], [2]]);
     expect([match.points, match.winners]).toEqual([[9, 6, 3], [0]]);
@@ -51,7 +51,7 @@ describe("match", () => {
 
   it("is shared by everyone with the top score of 9 or more", () => {
     const match = record(
-      createMatch(),
+      createMatch(3),
       [[0], [1], [2]],
       [[1], [0], [2]],
       [[0], [1], [2]],
@@ -66,7 +66,7 @@ describe("match", () => {
 
   it("can end in a three-way tie after an instant win", () => {
     const match = record(
-      createMatch(),
+      createMatch(3),
       [[1], [0], [2]],
       [[1], [0], [2]],
       [[0], [1, 2]],
@@ -81,7 +81,7 @@ describe("match", () => {
 
   it("starts again from 0 when playing on, and remembers the match winner", () => {
     const won = record(
-      createMatch(),
+      createMatch(3),
       [[0], [1], [2]],
       [[0], [1], [2]],
       [[0], [1], [2]],
@@ -121,7 +121,7 @@ describe("match length and ties", () => {
     }
     for (const places of ORDERS)
       play(recordGame(match, finish(places)), games + 1, chance / 6);
-  })(createMatch(), 0, 1);
+  })(createMatch(3), 0, 1);
 
   it("takes 3 to 5 games, about 82% of them 4", () => {
     expect(Object.keys(lengths)).toEqual(["3", "4", "5"]);

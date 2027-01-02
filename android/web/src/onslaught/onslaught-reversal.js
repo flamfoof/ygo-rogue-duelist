@@ -1,7 +1,7 @@
 // Reversing the turn order from a card script. The Hourfae cards (assets/data/hourfae-cards.json,
 // card-scripts/custom/c1900005xx.lua) ask for a reversal here, in the engine's Lua, and the driver (onslaught-duel.js)
 // applies it to the turn rules. A reversal waits until the end of its turn and can still be stopped until then.
-import { PLAYERS, REVERSAL_FIRST_TURN, nextFight } from "./onslaught-turns.js";
+import { REVERSAL_PLAYERS, nextFight } from "./onslaught-turns.js";
 
 // A script talks to the driver with Debug.Message lines that start like this.
 const REQUEST = "[onslaught] ";
@@ -13,9 +13,10 @@ export const reversalRules = `
 EVENT_REVERSAL_PENDING=EVENT_CUSTOM+190000500
 -- The turn order was reversed, at the very end of a turn. ev = the seat whose next turn was moved back.
 EVENT_ORDER_REVERSED=EVENT_CUSTOM+190000501
--- players, nextSeat and pending come from the driver (reversalState). reversals lists the turns that ended in a
+-- players (still in), seats (at the start), sitters (the engine's numbers of the players sitting out), nextSeat and
+-- pending come from the driver (reversalState). reversals lists the turns that ended in a
 -- reversal; owed counts the cards each seat draws when it is next on the board.
-ONSLAUGHT_ORDER={players=${PLAYERS},nextSeat=1,pending=false,reversals={},owed={[0]=0,[1]=0,[2]=0}}
+ONSLAUGHT_ORDER={players=${REVERSAL_PLAYERS},seats=${REVERSAL_PLAYERS},sitters={},nextSeat=1,pending=false,reversals={},owed={[0]=0,0,0,0}}
 
 local function toggle()
 	ONSLAUGHT_ORDER.pending=not ONSLAUGHT_ORDER.pending
@@ -23,12 +24,12 @@ local function toggle()
 end
 -- With two players left a card that would reverse draws for its user instead.
 function Auxiliary.OnslaughtCanReverse(tp)
-	if ONSLAUGHT_ORDER.players<${PLAYERS} then return Duel.IsPlayerCanDraw(tp,1) end
-	return Duel.GetTurnCount()>=${REVERSAL_FIRST_TURN}
+	if ONSLAUGHT_ORDER.players<${REVERSAL_PLAYERS} then return Duel.IsPlayerCanDraw(tp,1) end
+	return Duel.GetTurnCount()>=ONSLAUGHT_ORDER.seats
 end
 -- What "Reverse" does when it resolves. A second one in the same turn cancels the first.
 function Auxiliary.OnslaughtReverse(e,tp)
-	if ONSLAUGHT_ORDER.players<${PLAYERS} then return Duel.Draw(tp,1,REASON_EFFECT) end
+	if ONSLAUGHT_ORDER.players<${REVERSAL_PLAYERS} then return Duel.Draw(tp,1,REASON_EFFECT) end
 	if not Auxiliary.OnslaughtCanReverse(tp) then return end
 	toggle()
 	if ONSLAUGHT_ORDER.pending then
@@ -43,7 +44,7 @@ function Auxiliary.OnslaughtReversalCount() return #ONSLAUGHT_ORDER.reversals en
 function Auxiliary.OnslaughtIsReversed() return #ONSLAUGHT_ORDER.reversals%2==1 end
 -- The last turn that ended in a reversal, 0 for none.
 function Auxiliary.OnslaughtLastReversal() return ONSLAUGHT_ORDER.reversals[#ONSLAUGHT_ORDER.reversals] or 0 end
-function Auxiliary.OnslaughtHasSitter() return ONSLAUGHT_ORDER.players==${PLAYERS} end
+function Auxiliary.OnslaughtHasSitter() return #ONSLAUGHT_ORDER.sitters>0 end
 -- The seat draws 1 card, now or as soon as it is on the board.
 function Auxiliary.OnslaughtSeatDraws(seat)
 	for p=0,1 do
@@ -51,15 +52,18 @@ function Auxiliary.OnslaughtSeatDraws(seat)
 	end
 	ONSLAUGHT_ORDER.owed[seat]=ONSLAUGHT_ORDER.owed[seat]+1
 end
--- Takes LP from the player sitting out, never below \`least\`. The engine only lets a script touch the two sides, so
--- that player takes tp's place for a moment; the driver hears the new number.
+-- Takes LP from whoever sits out, two of them sharing it, never below \`least\`. The engine only lets a script touch the
+-- two sides, so that player takes tp's place for a moment; the driver hears the new number.
 function Auxiliary.OnslaughtHurtSitter(tp,amount,least)
-	Debug.SwapBench(tp)
-	local lp=Duel.GetLP(tp)
-	local left=math.max(lp-amount,math.min(lp,least))
-	Debug.SetPlayerInfo(tp,left,0,1)
-	Debug.SwapBench(tp)
-	Debug.Message("${REQUEST}sitter-lp "..left)
+	local share=amount//#ONSLAUGHT_ORDER.sitters
+	for _,bench in ipairs(ONSLAUGHT_ORDER.sitters) do
+		Debug.SwapBench(tp,bench)
+		local lp=Duel.GetLP(tp)
+		local left=math.max(lp-share,math.min(lp,least))
+		Debug.SetPlayerInfo(tp,left,0,1)
+		Debug.SwapBench(tp,bench)
+		Debug.Message("${REQUEST}sitter-lp "..left.." "..bench)
+	end
 end`;
 
 // Loaded once the duel has started, as rules of the duel itself (Debug.SetGlobalScope).
@@ -69,7 +73,7 @@ e1:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 e1:SetCode(EVENT_TURN_END)
 e1:SetOperation(function(e)
 	local order=ONSLAUGHT_ORDER
-	if order.players<${PLAYERS} or not order.pending then return end
+	if order.players<${REVERSAL_PLAYERS} or not order.pending then return end
 	order.pending=false
 	table.insert(order.reversals,Duel.GetTurnCount())
 	Duel.RaiseEvent(e:GetHandler(),EVENT_ORDER_REVERSED,e,0,0,0,order.nextSeat)
@@ -90,20 +94,23 @@ e2:SetOperation(function()
 end)
 Duel.RegisterEffect(e2,0)`;
 
-// The Lua that brings the scripts' copy up to date with the turn rules.
-export function reversalState(game) {
+// The Lua that brings the scripts' copy up to date with the turn rules; `sitters` are the engine's numbers of the
+// living players who sit out.
+export function reversalState(game, sitters) {
   const players = game.alive.filter(Boolean).length;
   // Who goes next if nothing is reversed: the player a reversal moves back.
   const [nextSeat] = nextFight({ ...game, reversing: false });
   return `ONSLAUGHT_ORDER.players=${players}
+ONSLAUGHT_ORDER.seats=${game.alive.length}
+ONSLAUGHT_ORDER.sitters={${sitters.join(",")}}
 ONSLAUGHT_ORDER.nextSeat=${nextSeat}
 ONSLAUGHT_ORDER.pending=${game.reversing}`;
 }
 
-// What a Debug.Message line asks the driver for ({ kind, value }), or null when it is not a request.
+// What a Debug.Message line asks the driver for ({ kind, value, side }), or null when it is not a request.
 export function reversalRequest(text) {
   const line = String(text);
   if (!line.startsWith(REQUEST)) return null;
-  const [kind, value] = line.slice(REQUEST.length).split(" ");
-  return { kind, value: Number(value) };
+  const [kind, value, side] = line.slice(REQUEST.length).split(" ");
+  return { kind, value: Number(value), side: Number(side) };
 }

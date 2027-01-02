@@ -208,19 +208,20 @@ def _onslaught_lua(artifacts, clean):
     return scripts
 
 
-def _parasite_rule(owners):
-    """Parasite Infestation in a three-player duel: at the start, each copy goes into both opponents' Decks. A rule of the
-    duel, not of its owner, who may be sitting out. `owners` lists the seat of each copy; seat 2 starts on the bench.
+def _parasite_rule(owners, players):
+    """Parasite Infestation in a duel of three or four: at the start, each copy goes into every opponent's Deck. A rule of the
+    duel, not of its owner, who may be sitting out. `owners` lists the seat of each copy; seats 2 and 3
+    start on the engine's benches, 4 and 6.
     """
     if not owners:
         return ""
-    targets = ",".join(str(t) for o in owners for t in range(3) if t != o)
+    targets = ",".join(str(t) for o in owners for t in range(players) if t != o)
     shuffle = variant_relics.parasite_shuffle("side", "side")
     return f"""Debug.SetGlobalScope(true)
 do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_DRAW)
 local function shuffle(side) {shuffle} end
 e:SetOperation(function(e) e:Reset() for _,seat in ipairs({{{targets}}}) do
- if seat==2 then Debug.SwapBench(1) end shuffle(math.min(seat,1)) if seat==2 then Debug.SwapBench(1) end end end)
+ if seat>1 then Debug.SwapBench(1,seat*2) end shuffle(math.min(seat,1)) if seat>1 then Debug.SwapBench(1,seat*2) end end end)
 Duel.RegisterEffect(e,0) end
 Debug.SetGlobalScope(false)"""
 
@@ -231,13 +232,15 @@ FEWER_CARD_RELICS = ("cursed_premature_triumph", "cursed_set_it_up")
 
 
 def onslaught_setup(value):
-    """value: relics, characters and decks per seat of a three-player duel (in its dice order), and the duel seed.
-    Returns each seat's script for the side it loads on: seats 0 and 1 on their own side, seat 2 on side 1.
+    """value: relics, characters and decks per seat of a duel of three or four (in its dice order), and the duel seed.
+    Returns each seat's script for the side it loads on: seats 0 and 1 on their own side, the others on side 1.
     """
     scripts = []
     parasites = []
     fewer = []
-    for seat in range(3):
+    players = len(value["decks"])
+    no_clean = [[]] * players
+    for seat in range(players):
         artifacts = [key for key in value["relics"][seat] if key in content.ART_INFO]
         others = [
             key
@@ -249,6 +252,7 @@ def onslaught_setup(value):
             if "magic_mirror" in artifacts and others
             else None
         )
+        clean = (value.get("clean") or no_clean)[seat]
         deck = value["decks"][seat]
         cards = list(deck.get("main", [])) + list(deck.get("extra", []))
         run = _base(value["characters"][seat])
@@ -257,13 +261,12 @@ def onslaught_setup(value):
             mirror_copy=mirror,
             pool=cards,
             selected=list(range(len(cards))),
-            relic_lua=_onslaught_lua(artifacts, (value.get("clean") or [[]] * 3)[seat]),
+            relic_lua=_onslaught_lua(artifacts, clean),
         )
         copies = artifacts + ([mirror] if mirror else [])
         parasites += [seat] * copies.count("parasite_infestation")
         artifacts = [key for key in artifacts if key != "parasite_infestation"]
         run.update(artifacts=artifacts)
-        clean = (value.get("clean") or [[]] * 3)[seat]
         fewer += [
             seat for key in artifacts if key in FEWER_CARD_RELICS and key not in clean
         ]
@@ -271,7 +274,7 @@ def onslaught_setup(value):
         scripts.append(passives.seat_script(run, side) if artifacts else "")
     # Seat 0's script loads first, before the duel starts, so it carries the start rule.
     scripts[0] = "\n".join(
-        part for part in (scripts[0], _parasite_rule(parasites)) if part
+        part for part in (scripts[0], _parasite_rule(parasites, players)) if part
     )
     return {"scripts": scripts, "fewer": fewer}
 

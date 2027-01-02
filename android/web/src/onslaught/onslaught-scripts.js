@@ -1,11 +1,11 @@
-// Cards that need a change for three players: their official scripts, rewritten as the engine reads them.
+// Cards that need a change for three or four players: their official scripts, rewritten as the engine reads them.
 
 import { lpCapRules } from "../engine/lp-cap.js";
 
 // Set by the driver before each turn to the turns a counting card needs if it is used now.
 export const COUNTDOWN_GLOBAL = "ONSLAUGHT_COUNTDOWN";
 
-// Which seat is on each engine side, per turn, and which one is the turn player (actor). A side changes hands as the three rotate, so a script that remembers
+// Which seat is on each engine side, per turn, and which one is the turn player (actor). A side changes hands as the players rotate, so a script that remembers
 // something about a player past the turn must file it under the seat.
 export const SEATS_GLOBAL = "ONSLAUGHT_SEATS";
 // The flag a card carries to name the seat it was used on (a number no card code reaches).
@@ -130,7 +130,7 @@ const CARD_CHANGES = {
   ],
   "c86100785.lua": BATTLE_COUNTDOWN,
   "c14318794.lua": [
-    ["s[3]={}", "s[3]={}\n\t\ts[4]={}"],
+    ["s[3]={}", "s[3]={}\n\t\ts[4]={}\n\t\ts[5]={}"],
     [
       "s[p+2]={table.unpack(s[p])}",
       "s[Auxiliary.OnslaughtSeat(p)+2]={table.unpack(s[p])}",

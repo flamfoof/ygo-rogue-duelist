@@ -270,10 +270,16 @@ export function maybeReverse(duel, random) {
   if (duel.canReverse() && random() < REVERSAL_CHANCE) duel.reverse();
 }
 
-// A duel between three of the game's Decks, chosen and shuffled from `seed`, and the random source that plays it.
-export function randomGame(engine, seed, order, options = {}) {
+// A duel between three (or `players`) of the game's Decks, chosen and shuffled from `seed`, and the random source that
+// plays it.
+export function randomGame(
+  engine,
+  seed,
+  order,
+  { players = 3, ...options } = {},
+) {
   const random = randomSource(seed * 7919);
-  const chosen = shuffled(engine.deckPool, random).slice(0, 3);
+  const chosen = shuffled(engine.deckPool, random).slice(0, players);
   const duel = new OnslaughtDuel({
     ...engine,
     seed,

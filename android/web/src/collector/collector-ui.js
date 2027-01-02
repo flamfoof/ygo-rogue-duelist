@@ -38,6 +38,7 @@ import {
   rankFor,
   LIMITS,
   roomSize,
+  isTeamRoom,
   teamOf,
   teamSeats,
   duelMap,
@@ -379,11 +380,11 @@ export class CollectorUI {
   // The opponent's card sleeve from the room (rooms Worker, collector.mjs sleeveOf), checked like a Tag partner's.
   // The opponent's shiny cards (shiny-cards.js, user 2026-12-19), kept by the rooms Worker like the sleeve; cleaned on use.
   opponentShiny() {
-    if (!this.room || this.room.size === 4) return null;
+    if (!this.room || isTeamRoom(this.room)) return null;
     return this.room.players?.[this.duelOpponent(this.room)]?.shiny || null;
   }
   opponentSleeve() {
-    if (!this.room || this.room.size === 4) return null;
+    if (!this.room || isTeamRoom(this.room)) return null;
     const other = this.room.players?.[this.duelOpponent(this.room)]?.sleeve;
     return other
       ? partnerSleeve(this.content, { sleeve: other.key, profile: other.proof })
@@ -850,14 +851,13 @@ export class CollectorUI {
         sound: this.sound || (() => {}),
       });
       if (this.alive) {
-        coin.textContent =
-          room.size === 4
-            ? ours
-              ? "Your team goes first"
-              : "The other team goes first"
-            : ours
-              ? "You go first"
-              : "Opponent goes first";
+        coin.textContent = isTeamRoom(room)
+          ? ours
+            ? "Your team goes first"
+            : "The other team goes first"
+          : ours
+            ? "You go first"
+            : "Opponent goes first";
         await new Promise((resolve) => setTimeout(resolve, COIN_RESULT_MS));
       }
     } finally {
@@ -874,7 +874,7 @@ export class CollectorUI {
   }
   // The room seat whose character the duel screen shows as the opponent.
   duelOpponent(room) {
-    return room.size === 4
+    return isTeamRoom(room)
       ? teamSeats(room, 1 - teamOf(room, this.seat))[0]
       : 1 - this.seat;
   }
@@ -1097,14 +1097,13 @@ export class CollectorUI {
             1000,
         ),
       );
-      const who =
-        room.size === 4
-          ? teamOf(room, away) === teamOf(room, this.seat)
-            ? "Your partner"
-            : room.players[away]?.name || "An opponent"
-          : roomSize(room) === 3
-            ? room.players[away].name || "A player"
-            : "Opponent";
+      const who = isTeamRoom(room)
+        ? teamOf(room, away) === teamOf(room, this.seat)
+          ? "Your partner"
+          : room.players[away]?.name || "An opponent"
+        : roomSize(room) > 2
+          ? room.players[away].name || "A player"
+          : "Opponent";
       el.textContent = `${who} disconnected · Reconnect time remaining ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
     };
     // Every second: the reconnect countdown, the turn timer and the pause.
@@ -1181,7 +1180,7 @@ export class CollectorUI {
   }
   // Whose clock a duel portrait shows: you and your opponent, or in a 2v2 room each side's active duelist.
   portraitSeat(room, index) {
-    if (room?.size !== 4) return index === 0 ? this.seat : 1 - this.seat;
+    if (!isTeamRoom(room)) return index === 0 ? this.seat : 1 - this.seat;
     const map = duelMap(room),
       mine = map.slot(this.seat) >> 1,
       team = index === 0 ? mine : 1 - mine,

@@ -38,26 +38,31 @@ import { createListRows, listedName } from "./onslaught-bans.mjs";
 import hourfae from "../../assets/data/hourfae-cards.json" with { type: "json" };
 
 const LP = [8000, 8000, 8000];
-
 const HOST = { size: 3, noRelics: true };
 
 const lobby = (w, settings = {}) => openRoom(w, { ...HOST, ...settings });
 
-// One duel as the three clients see it: the shared turn state, with `game` seats mapped to room seats by the dice.
+// One duel as the clients see it: the shared turn state, with `game` seats mapped to room seats by the dice.
 function duelOf(room, clients) {
   const order = room.onslaught.order;
   const duel = {
-    game: createGame({ order: room.onslaught.turnOrder }),
+    game: createGame({
+      players: room.size,
+      order: room.onslaught.turnOrder,
+    }),
     n: 0,
     order,
-    seatsOnline: [0, 1, 2],
+    seatsOnline: [...room.players.keys()],
     actor: () => order[duel.game.fight[0]],
     board: () => duel.game.fight.map((slot) => order[slot]),
     frame: (extra) => ({ game: room.game, ...extra }),
     // The turn player passes the turn; every client then tells the hub where the clock and the board are.
     async pass() {
       const seat = duel.actor(),
-        next = endTurn(duel.game, LP);
+        next = endTurn(
+          duel.game,
+          room.players.map(() => 8000),
+        );
       await clients[seat].say(
         duel.frame({
           t: "r",
@@ -303,6 +308,95 @@ test("three clients play a whole match to 9, with a drop and a rejoin mid-duel, 
   await w.call(2, "continue", { value: false });
   assert.equal(room.phase, "complete");
   assert.deepEqual(room.onslaught.match.matchesWon, [1, 1, 0]);
+});
+
+// A room of four.
+const FOUR = { size: 4, onslaught: true, noRelics: true };
+
+test("a room of four needs protocol 12 and is no 2v2 room", async () => {
+  const w = await world();
+  await w.call(0, "register", {
+    duelist: { id: "p0", name: "Player 0", character: 0 },
+  });
+  assert.match(
+    (await w.call(0, "host", { ...FOUR, draft: 11 }, 400)).error,
+    /Update or refresh/,
+  );
+  const { code } = (await w.call(0, "host", { ...FOUR, draft: 12 })).room,
+    room = w.registry.data.rooms[code];
+  assert.equal(room.size, 4);
+  assert.equal(room.teams, undefined);
+  assert.equal(room.onslaught.turnLimit, 96);
+  await w.call(1, "register", {
+    duelist: { id: "p1", name: "Player 1", character: 1 },
+  });
+  assert.match(
+    (await w.call(1, "join", { code, draft: 11 }, 400)).error,
+    /Update or refresh/,
+  );
+});
+
+test("four clients play a match to 12 with the shop, hexes, a surrender and a save", async () => {
+  const w = await world(),
+    room = await openRoom(w, { ...FOUR, between: "shop", hex: true }, 12);
+  const clients = await clientsOf(w, 4),
+    hub = clients[0].hub;
+  await buildDecks(w, room);
+  assert.equal(room.phase, "duel");
+  assert.equal(hub.meta.board.length, 2);
+
+  // Game 1: a whole round of turns, one of them with a surrender.
+  let duel = duelOf(room, clients);
+  for (let turn = 0; turn < 12; turn++) await duel.pass();
+  await clients[3].say(duel.frame({ t: "surrender" }));
+  duel.n++;
+  duel.knockOut(3);
+  await duel.clock();
+  for (let turn = 0; turn < 4; turn++) await duel.pass();
+  assert.deepEqual(hub.meta.board, duel.board());
+  const actions = room.players.map(() =>
+    Object.fromEntries(ACTIONS.map((key) => [key, 0])),
+  );
+  await duel.finish(places(0, 1, 2, 3), "last-standing", actions);
+  assert.equal(room.phase, "shopping");
+  assert.deepEqual(room.onslaught.match.points, [4, 3, 2, 1]);
+  assert.deepEqual(
+    room.games[0].coins.map(({ place }) => place),
+    [160, 280, 400, 160],
+    "giving up pays no more than winning",
+  );
+
+  // Last place may hex any of the three others.
+  const [curse] = room.onslaught.hex.offers[3];
+  await w.call(3, "hex", { target: 4, curse }, 400);
+  await w.call(3, "hex", { target: 2, curse });
+
+  // Everyone agrees to save, and the match goes on once all four are back.
+  for (const client of clients) await client.say({ t: "save", agree: true });
+  assert.equal(room.phase, "saved");
+  for (const client of clients) await client.leave();
+  for (const seat of room.players.keys()) {
+    assert.equal(room.phase, "saved");
+    await w.call(seat, "resume");
+    clients[seat] = await w.connect(seat);
+  }
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal(room.phase, "shopping");
+
+  for (let game = 2; game <= 3; game++) {
+    for (const seat of room.players.keys()) await w.call(seat, "shop-done");
+    await buildDecks(w, room);
+    assert.equal(room.game, game);
+    duel = duelOf(room, clients);
+    await duel.finish(places(0, 1, 2, 3), "last-standing", actions);
+  }
+  assert.equal(room.games[2].coins[3].place, 540);
+  assert.equal(room.phase, "decided");
+  assert.deepEqual(room.onslaught.match.winners, [0]);
+  for (const seat of room.players.keys())
+    await w.call(seat, "continue", { value: true });
+  assert.equal(room.phase, "shopping");
+  assert.deepEqual(room.onslaught.match.points, [0, 0, 0, 0]);
 });
 
 test("running out of time or surrendering takes a player out of the duel, not the match", async (t) => {

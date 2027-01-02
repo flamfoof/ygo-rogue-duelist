@@ -1,18 +1,18 @@
-// Markup for the screens around a three-player duel: the Host window's rows, the lobby seats, the points strip and the
+// Markup for the screens around a Draft Onslaught duel: the Host window's rows, the lobby seats, the points strip and the
 // screen after a match is decided. draft-ui.js calls these for rooms with room.onslaught.
 import { esc } from "../survey/survey-common.js";
-import { MATCH_TARGET } from "./onslaught-scoring.js";
-import { DEFAULT_TURN_LIMIT } from "./onslaught-turns.js";
+import { matchTarget } from "./onslaught-scoring.js";
+import { DEFAULT_TURN_LIMITS, PLAYERS } from "./onslaught-turns.js";
 import { saveControlsMarkup } from "./onslaught-save-controls.js";
 
-const SEATS = [0, 1, 2];
+const seatsOf = (room) => Array.from({ length: room.size }, (_, seat) => seat);
 const MINUTE_MS = 60000;
 const DEFAULT_TURN_TIME = 3 * MINUTE_MS;
 const DEFAULT_PICK_TIME = 2 * MINUTE_MS;
 
 export const ONSLAUGHT_HOST_SETTINGS = Object.freeze({
   onslaughtOrder: "pairs",
-  onslaughtLimit: DEFAULT_TURN_LIMIT,
+  onslaughtLimit: DEFAULT_TURN_LIMITS[PLAYERS],
   onslaughtTime: DEFAULT_TURN_TIME,
   onslaughtPickTime: DEFAULT_PICK_TIME,
   onslaughtBetween: "picks",
@@ -20,7 +20,19 @@ export const ONSLAUGHT_HOST_SETTINGS = Object.freeze({
   onslaughtHex: false,
 });
 
-// [key, label, options], as draft-ui.js HOST_ROWS. The turn limits are multiples of 6.
+// Whole rounds of the turn order, by number of players.
+const TURN_LIMITS = {
+  3: [30, 48, DEFAULT_TURN_LIMITS[3], 90, 120],
+  4: [48, 72, DEFAULT_TURN_LIMITS[4], 120],
+};
+
+// What changes when the host picks another number of players: a turn limit that is not offered for it.
+export const onslaughtPlayersChosen = (players, { onslaughtLimit }) =>
+  TURN_LIMITS[players].includes(onslaughtLimit)
+    ? {}
+    : { onslaughtLimit: DEFAULT_TURN_LIMITS[players] };
+
+// [key, label, options], as draft-ui.js HOST_ROWS.
 export const ONSLAUGHT_HOST_ROWS = [
   [
     "onslaughtOrder",
@@ -33,7 +45,7 @@ export const ONSLAUGHT_HOST_ROWS = [
   [
     "onslaughtLimit",
     "Turn limit",
-    [30, 48, DEFAULT_TURN_LIMIT, 90, 120].map((n) => [n, `${n} turns`]),
+    (players) => TURN_LIMITS[players].map((n) => [n, `${n} turns`]),
   ],
   [
     "onslaughtTime",
@@ -80,19 +92,20 @@ const ORDER_NOTES = {
   pairs:
     "Pairs: you always attack whoever just played. Waits between your turns are uneven.",
   circle:
-    "Circle: always 2 turns of waiting. You always attack the same player and are attacked by the other.",
+    "Circle: everyone waits equally long. You always attack the same player and are attacked by another.",
 };
 
 const HEX_NOTE =
   '<p class="draft-host-note">Hex a rival: once per match, last place curses a rival for one duel (not after duel 2).</p>';
 
 // The notes under the Host window's rows: the chosen turn order and the mode.
-export const onslaughtHostNote = ({ onslaughtOrder, onslaughtHex }) =>
-  `<p class="draft-host-note">${ORDER_NOTES[onslaughtOrder]}</p><p class="draft-host-note">Three players, one duel at a time: two fight while one sits out. First to ${MATCH_TARGET} points wins the match.</p>${onslaughtHex ? HEX_NOTE : ""}`;
+export const onslaughtHostNote = ({ players, onslaughtOrder, onslaughtHex }) =>
+  `<p class="draft-host-note">${ORDER_NOTES[onslaughtOrder]}</p><p class="draft-host-note">One duel for everyone: two fight while the others sit out. First to ${matchTarget(players)} points wins the match.</p>${onslaughtHex ? HEX_NOTE : ""}`;
 
-// The host request's fields for a three-player room.
+// The host request's fields for an Onslaught room.
 export const onslaughtHostBody = (settings) => ({
-  size: SEATS.length,
+  size: settings.players,
+  onslaught: true,
   ...(settings.relics ? {} : { noRelics: true }),
   turnOrder: settings.onslaughtOrder,
   turnLimit: settings.onslaughtLimit,
@@ -107,10 +120,10 @@ const ORDER_NAMES = { pairs: "Pairs", circle: "Circle" };
 
 // The room's rules in one line.
 export function onslaughtRulesLine(
-  { turnOrder, turnLimit, turnTime, between, shadow, hex },
+  { turnOrder, turnLimit, turnTime, between, shadow, hex, match },
   noRelics,
 ) {
-  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${MATCH_TARGET} points · ${between === "shop" ? "Shop between games · " : ""}${hex ? "Hex a rival · " : ""}${noRelics ? "No relics" : shadow ? "Relics and shadow relics" : "Relics"}`;
+  return `${ORDER_NAMES[turnOrder]} turn order · ${turnLimit} turns · ${turnTime / MINUTE_MS} min per turn · First to ${matchTarget(match.points.length)} points · ${between === "shop" ? "Shop between games · " : ""}${hex ? "Hex a rival · " : ""}${noRelics ? "No relics" : shadow ? "Relics and shadow relics" : "Relics"}`;
 }
 
 // Whether two players look alike: the same character, or the same name (some screens show names in capitals).
@@ -161,7 +174,7 @@ export const matchesWonText = (won) =>
 
 export function onslaughtSeats(room, content, state) {
   const { points, matchesWon } = room.onslaught.match;
-  return threeSeats(
+  return lobbySeats(
     room,
     content,
     state,
@@ -169,17 +182,19 @@ export function onslaughtSeats(room, content, state) {
   );
 }
 
-// The three seats of a lobby. `state(seat)` is the Ready / Building deck line, `record(seat)` how they stand once
+// The seats of a lobby. `state(seat)` is the Ready / Building deck line, `record(seat)` how they stand once
 // duels have been played.
-export function threeSeats(room, content, state, record) {
-  const seats = SEATS.map((seat) => {
-    const player = room.players[seat],
-      character = player && content.characters[player.character];
-    if (!player)
-      return `<div class="tag-player-portrait onslaught-seat tag-empty"><strong>Waiting for a player</strong><small></small></div>`;
-    return `<div class="tag-player-portrait onslaught-seat p${seat + 1}"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(seatName(room, seat))}</strong>${state(seat)}${room.game > 0 ? `<small>${record(seat)}</small>` : ""}</div>`;
-  }).join("");
-  return `<div class="tag-room-players onslaught-seats">${seats}</div>`;
+export function lobbySeats(room, content, state, record) {
+  const seats = seatsOf(room)
+    .map((seat) => {
+      const player = room.players[seat],
+        character = player && content.characters[player.character];
+      if (!player)
+        return `<div class="tag-player-portrait onslaught-seat tag-empty"><strong>Waiting for a player</strong><small></small></div>`;
+      return `<div class="tag-player-portrait onslaught-seat p${seat + 1}"><img src="assets/${esc(character.sprite)}" alt="${esc(character.name)}"><strong>${esc(seatName(room, seat))}</strong>${state(seat)}${room.game > 0 ? `<small>${record(seat)}</small>` : ""}</div>`;
+    })
+    .join("");
+  return `<div class="tag-room-players onslaught-seats" data-seats="${room.size}">${seats}</div>`;
 }
 
 // Everyone's points, best first, with the finishing place of the last duel.
@@ -187,11 +202,13 @@ export function onslaughtStanding(room, me) {
   const { points } = room.onslaught.match,
     places = room.onslaught.places || [],
     place = (seat) => places.findIndex((group) => group.includes(seat)) + 1,
-    ordinal = ["", "1st", "2nd", "3rd"];
-  const rows = SEATS.toSorted((a, b) => points[b] - points[a]).map(
-    (seat) =>
-      `<li class="onslaught-player p${seat + 1}${seat === me ? " mine" : ""}"><b>${esc(seatName(room, seat))}</b><span>${points[seat]} / ${MATCH_TARGET}</span>${place(seat) ? `<small>${room.onslaught.forfeit === seat ? "Forfeited" : ordinal[place(seat)]} last duel</small>` : ""}</li>`,
-  );
+    ordinal = ["", "1st", "2nd", "3rd", "4th"];
+  const rows = seatsOf(room)
+    .sort((a, b) => points[b] - points[a])
+    .map(
+      (seat) =>
+        `<li class="onslaught-player p${seat + 1}${seat === me ? " mine" : ""}"><b>${esc(seatName(room, seat))}</b><span>${points[seat]} / ${matchTarget(room.size)}</span>${place(seat) ? `<small>${room.onslaught.forfeit === seat ? "Forfeited" : ordinal[place(seat)]} last duel</small>` : ""}</li>`,
+    );
   return `<ol class="onslaught-standing">${rows.join("")}</ol>`;
 }
 
@@ -203,12 +220,12 @@ export function onslaughtDecidedMarkup(room, me, standing, button, connected) {
     standing,
     button,
     connected,
-    how: `${names} reached ${MATCH_TARGET} points.`,
-    playOn: "If all three agree, points go back to 0 and the drafts go on.",
+    how: `${names} reached ${matchTarget(room.size)} points.`,
+    playOn: "If everyone agrees, points go back to 0 and the drafts go on.",
   });
 }
 
-// The screen after a three-player match is won: `how` it was won and what `playOn` does.
+// The screen after a match of three or four is won: `how` it was won and what `playOn` does.
 export function decidedMarkup(
   room,
   me,
@@ -216,7 +233,7 @@ export function decidedMarkup(
 ) {
   const votes = room.continueVotes || [],
     voted = votes[me] === true,
-    waiting = SEATS.filter(
+    waiting = seatsOf(room).filter(
       (seat) => seat !== me && votes[seat] !== true,
     ).length;
   const status = voted

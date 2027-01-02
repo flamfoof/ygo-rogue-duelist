@@ -2,8 +2,8 @@
 -- turn. In the End Phase of a controller who is not its owner, its owner draws 1 card; the third time it is destroyed.
 local s,id=GetID()
 local LAST_DRAW=3
--- The engine's number for the owner of a card while that player sits out (three players).
-local SITTING_OUT=4
+-- Players sitting out a duel of three or four have numbers above the two sides.
+local LAST_SIDE=1
 function s.initial_effect(c)
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(id,0))
@@ -36,7 +36,7 @@ end
 function s.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local c=e:GetHandler()
-	if c:GetOwner()~=SITTING_OUT then Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,c:GetOwner(),1) end
+	if c:GetOwner()<=LAST_SIDE then Duel.SetOperationInfo(0,CATEGORY_DRAW,nil,0,c:GetOwner(),1) end
 	if s.draws(c)+1>=LAST_DRAW then Duel.SetOperationInfo(0,CATEGORY_DESTROY,c,1,0,0) end
 end
 -- How many times its owner has drawn since it came to the field.
@@ -54,9 +54,9 @@ function s.operation(e,tp,eg,ep,ev,re,r,rp)
 	if draws>=LAST_DRAW then Duel.Destroy(c,REASON_EFFECT) end
 end
 function s.ownerdraws(owner)
-	if owner~=SITTING_OUT then
+	if owner<=LAST_SIDE then
 		Duel.Draw(owner,1,REASON_EFFECT)
 	elseif aux.OnslaughtSeat then
-		aux.OnslaughtSeatDraws(aux.OnslaughtSeat(SITTING_OUT))
+		aux.OnslaughtSeatDraws(aux.OnslaughtSeat(owner))
 	end
 end

@@ -1,4 +1,4 @@
-// The midpoint reward screen of a three-player room: your three shadow relics, and Skip for last place
+// The midpoint reward screen of a Draft Onslaught room: your three shadow relics, and Skip for last place
 // (multiplayer/cloudflare/onslaught-midpoint.mjs decides what each choice does).
 import { esc } from "../survey/survey-common.js";
 import { onslaughtAwayMarkup, seatName } from "./onslaught-lobby.js";
@@ -28,7 +28,7 @@ export function midpointMarkup(ui) {
   const help = free
     ? "You are in last place: take one without its drawback, or skip."
     : "Take one. Its drawback comes with it.";
-  const waiting = [0, 1, 2]
+  const waiting = [...picks.keys()]
     .filter((seat) => seat !== me && picks[seat] === null)
     .map((seat) => esc(seatName(room, seat)));
   const status = waiting.length

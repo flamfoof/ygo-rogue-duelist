@@ -8,6 +8,7 @@ import {
   startGame,
 } from "../../android/web/src/onslaught/onslaught-hex.js";
 
+const PLAYERS = 3;
 const [A, B, C] = [0, 1, 2];
 const OFFER = ["frailty", "tax", "junk"];
 const draw = () => [...OFFER];
@@ -50,7 +51,7 @@ describe("casting a hex", () => {
   const offered = () => afterGame(createHex(), normal, draw);
 
   it("takes one offered curse and one rival", () => {
-    const hex = chooseHex(offered(), C, { target: A, curse: "tax" });
+    const hex = chooseHex(offered(), C, { target: A, curse: "tax" }, PLAYERS);
     expect(hex.chosen).toEqual([{ by: C, target: A, curse: "tax" }]);
     expect(choosers(hex)).toEqual([]);
   });
@@ -62,25 +63,25 @@ describe("casting a hex", () => {
       [C, { target: 5, curse: "tax" }],
       [A, { target: B, curse: "tax" }],
     ])
-      expect(() => chooseHex(offered(), seat, choice)).toThrow();
+      expect(() => chooseHex(offered(), seat, choice, PLAYERS)).toThrow();
   });
 
   it("can be skipped, which keeps it for later", () => {
-    let hex = chooseHex(offered(), C, { curse: null });
+    let hex = chooseHex(offered(), C, { curse: null }, PLAYERS);
     expect([hex.chosen, hex.used]).toEqual([[], []]);
     hex = afterGame(afterGame(hex, normal, draw), normal, draw);
     expect(choosers(hex)).toEqual([C]);
   });
 
   it("works once per match", () => {
-    let hex = chooseHex(offered(), C, { target: A, curse: "tax" });
+    let hex = chooseHex(offered(), C, { target: A, curse: "tax" }, PLAYERS);
     hex = afterGame(startGame(hex), normal, draw);
     hex = afterGame(startGame(hex), normal, draw);
     expect(choosers(hex)).toEqual([]);
   });
 
   it("lasts one game", () => {
-    let hex = chooseHex(offered(), C, { target: A, curse: "tax" });
+    let hex = chooseHex(offered(), C, { target: A, curse: "tax" }, PLAYERS);
     expect(hex.active).toEqual([]);
     hex = startGame(hex);
     expect(hex.active).toEqual([{ by: C, target: A, curse: "tax" }]);

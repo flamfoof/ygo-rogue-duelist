@@ -1,4 +1,4 @@
-// Small pieces the screens between three-player games share: the rewards screen (onslaught-rewards.js) and the shop
+// Small pieces the screens between Draft Onslaught games share: the rewards screen (onslaught-rewards.js) and the shop
 // (onslaught-shop.js).
 import { clockText } from "../collector/collector-clock.js";
 import { relicArtwork, relicImage } from "../cosmetics/ui-art.js";
@@ -8,7 +8,7 @@ import { esc } from "../survey/survey-common.js";
 
 const LOW_TIME = 10000;
 
-// A player's seat label: P1, P2 or P3 in their color.
+// A player's seat label: P1 to P4 in their color.
 export const seatBadge = (seat) =>
   `<span class="seat-badge p${seat + 1}">P${seat + 1}</span>`;
 

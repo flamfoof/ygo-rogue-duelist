@@ -1,5 +1,5 @@
 // Counts what each player does in a three-player duel, for the coins of rooms with the shop (onslaught-coins.js). Fed
-// with the engine's messages, which are the same on all three clients, so their counts agree.
+// with the engine's messages, which are the same on all clients, so their counts agree.
 import { L, M } from "../engine/duel.js";
 import { ACTIONS } from "./onslaught-coins.js";
 

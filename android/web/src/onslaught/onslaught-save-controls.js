@@ -27,7 +27,7 @@ export function seatRequest(room) {
         `<button type="button" data-collector="seat-vote" data-seat="${seat}" ${voted === seat ? "disabled" : ""}>Give them ${nameOf(room, seat)}’s seat</button>`,
     )
     .join(" ");
-  return `<div class="onslaught-absent" role="group"><p>${esc(claim.name)} joined with the room code and asks for an empty seat. Both others have to agree.</p>${give} <button type="button" data-collector="seat-refuse">Refuse</button></div>`;
+  return `<div class="onslaught-absent" role="group"><p>${esc(claim.name)} joined with the room code and asks for an empty seat. All the others have to agree.</p>${give} <button type="button" data-collector="seat-refuse">Refuse</button></div>`;
 }
 
 // Both are nothing for spectators, or before this player's seat is known.

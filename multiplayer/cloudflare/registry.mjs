@@ -4,8 +4,8 @@
 // admin.test.mjs) use it directly. collector.mjs imports the helpers (cleanRoomName, LIST_LIMIT, parsePlace, estimatePing, ROOM_AWAY_HIDE).
 // A room is {tokens:[hostToken, guestToken|null], generation, queues:[[],[]], seq, touched, started, relay, listing?, created?, watch?,
 // hostAway?, joinedAt, joinId}; the saved form (see save()) is what the Durable Object stores as 'room:<CODE>', so keep field names.
-// A three-player room (create {players: 3}) has a third token and keeps the third seat's joinedAt/joinId in `third`; its
-// size is tokens.length. Its players never link directly, so it takes no signals.
+// A three- or four-player room (create {players: 3 or 4}) has a token per seat and keeps the third seat's joinedAt/joinId
+// in `third`, the fourth's in `fourth`; its size is tokens.length. Its players never link directly, so it takes no signals.
 // Request bodies and answers by action (errors are thrown Errors that worker.mjs turns into 400 {error}):
 //   create {listed?, name?, version?, character?, level?, easy?}  -> {code, token, seat:0, protocol:1, generation, started, iceServers}
 //   join   {code, resumeToken?, joinId?, watch?}  -> same shape with seat 1 (or {spectate:true, watch} for a spectator)
@@ -61,10 +61,16 @@ export const EMPTY_ROOM_MS = 3600000,
 export const SEAT_GRACE = 30000;
 export const SEAT_TAKEN = "Room already has two players.";
 export const TRIO_FULL = "Room already has three players.";
-// A client that cannot play three-player rooms sends no `players` with its join.
+export const QUAD_FULL = "Room already has four players.";
+// A client sends with its join the largest room it can play as `players`; one that cannot play this room is refused.
 export const TRIO_UPDATE =
-  "This is a three-player room. Update your game to join it.";
-const TRIO = 3;
+  "This room is for three or four players. Update your game to join it.";
+export const QUAD_UPDATE =
+  "This is a four-player room. Update your game to join it.";
+const TRIO = 3,
+  QUAD = 4;
+// True for a room of three or four, where nobody links directly.
+const isStar = (size) => size === TRIO || size === QUAD;
 // Room list (user, 2026-11-26; built 2026-11-27 for the release after v0.2.47). A host may list a lobby under a name; the
 // list shows listed rooms that have not started and still have a free seat, on the asker's game version only. Private
 // rooms (the default) stay code-only, as before. Listing reads memory only, so it costs one request and no storage.
@@ -174,8 +180,11 @@ export const SEAT_IN_RUN =
   "Player 2's seat in this run belongs to the device that joined it. Rejoin from that device, or ask the host to open a new room.";
 // The empty signal queues of a room, one per seat.
 const emptyQueues = (room) => room.tokens.map(() => []);
-// Where a guest seat keeps its joinedAt and joinId: seat 1 on the room itself (the stored format), seat 2 in `third`.
-const joinRecord = (room, seat) => (seat === 1 ? room : (room.third ??= {}));
+// Where a guest seat keeps its joinedAt and joinId: seat 1 on the room itself (the stored format), seat 2 in `third`,
+// seat 3 in `fourth`.
+const JOIN_FIELDS = { 2: "third", 3: "fourth" };
+const joinRecord = (room, seat) =>
+  seat === 1 ? room : (room[JOIN_FIELDS[seat]] ??= {});
 const isFull = (room) => room.tokens.every(Boolean);
 // Rooms in memory (this.rooms: code -> room); save() persists through the injected callback.
 export class Registry {
@@ -267,6 +276,7 @@ export class Registry {
         ...(room.watch ? { watch: room.watch } : {}),
         ...(room.hostAway ? { hostAway: room.hostAway } : {}),
         ...(room.third ? { third: room.third } : {}),
+        ...(room.fourth ? { fourth: room.fourth } : {}),
         tokens: room.tokens,
         joinedAt: room.joinedAt || 0,
         joinId: room.joinId || null,
@@ -349,7 +359,9 @@ export class Registry {
           level: listing.level,
           ...(listing.easy ? { easy: true } : {}),
           ...(full ? { watch: true } : {}),
-          ...(room.tokens.length === TRIO ? { players: TRIO } : {}),
+          ...(isStar(room.tokens.length)
+            ? { players: room.tokens.length }
+            : {}),
           ping: estimatePing(here, parsePlace(listing.place)),
           at: room.created || 0,
         });
@@ -370,7 +382,8 @@ export class Registry {
       } while (this.rooms.has(code));
       const secret = token();
       const listing = tagListing(body, place),
-        guests = body.players === TRIO ? [null, null] : [null];
+        size = isStar(body.players) ? body.players : 2,
+        guests = Array(size - 1).fill(null);
       this.rooms.set(code, {
         ...(listing ? { listing, created: now } : {}),
         hostAway: now,
@@ -389,7 +402,7 @@ export class Registry {
         protocol: 1,
         generation: 0,
         started: false,
-        ...(guests.length === 2 ? { players: TRIO } : {}),
+        ...(isStar(size) ? { players: size } : {}),
         iceServers,
       };
     }
@@ -402,8 +415,10 @@ export class Registry {
         secret,
         resumed = false,
         again = false;
-      const trio = room.tokens.length === TRIO;
-      if (trio && !(body.players >= TRIO)) throw Error(TRIO_UPDATE);
+      const size = room.tokens.length,
+        star = isStar(size);
+      if (star && !(body.players >= size))
+        throw Error(size === QUAD ? QUAD_UPDATE : TRIO_UPDATE);
       const joinId =
         typeof body.joinId === "string" && body.joinId.length <= JOIN_ID_MAX
           ? body.joinId
@@ -428,7 +443,13 @@ export class Registry {
         if (!seat) {
           if (body.watch === true) return this.watchTicket(code, room);
           throw Error(
-            room.started ? SEAT_IN_RUN : trio ? TRIO_FULL : SEAT_TAKEN,
+            room.started
+              ? SEAT_IN_RUN
+              : !star
+                ? SEAT_TAKEN
+                : size === QUAD
+                  ? QUAD_FULL
+                  : TRIO_FULL,
           );
         }
         secret = token();
@@ -453,7 +474,7 @@ export class Registry {
         started: room.started,
         relay: !!room.relay,
         resumed,
-        ...(trio ? { players: TRIO } : {}),
+        ...(star ? { players: size } : {}),
         iceServers,
       };
     }
@@ -492,7 +513,7 @@ export class Registry {
       };
     }
     if (action === "signal") {
-      if (room.tokens.length === TRIO)
+      if (isStar(room.tokens.length))
         throw Error("Three-player rooms have no direct route.");
       if (body.generation !== room.generation)
         throw Error("Connection was replaced. Reconnect this peer.");

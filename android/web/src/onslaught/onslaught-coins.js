@@ -1,9 +1,9 @@
-// Coins a three-player game pays in rooms with the shop ("Shop setting" in docs/online-ideas/draft-onslaught.md on the
+// Coins a game pays in rooms with the shop ("Shop setting" in docs/online-ideas/draft-onslaught.md on the
 // online-ideas branch). The clients count each player's actions and send them with the result; the Worker turns the
-// counts all three agree on into coins, so both sides import this file.
+// counts all agree on into coins, so both sides import this file.
 
-// Coins for 1st, 2nd and 3rd place. A shared place pays the lowest position it covers, as with points.
-export const PLACE_COINS = [160, 280, 400];
+// Coins for 1st, 2nd, 3rd and 4th place. A shared place pays the lowest position it covers, as with points.
+export const PLACE_COINS = [160, 280, 400, 540];
 export const ACTION_COINS_LIMIT = 40;
 
 // [count needed, coins], each paid once per game: the milestones of Tag Duels that need no win (duel_rewards.py).
@@ -38,9 +38,8 @@ const isCount = (count) => Number.isSafeInteger(count) && count >= 0;
 
 // The players' action counts as they come over the wire, with the keys in a fixed order so that copies compare equal;
 // null if they are not complete.
-export function cleanActions(actions) {
-  if (!Array.isArray(actions) || actions.length !== PLACE_COINS.length)
-    return null;
+export function cleanActions(actions, players) {
+  if (!Array.isArray(actions) || actions.length !== players) return null;
   if (
     !actions.every((counts) => ACTIONS.every((key) => isCount(counts?.[key])))
   )

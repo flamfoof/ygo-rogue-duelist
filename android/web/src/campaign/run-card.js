@@ -1068,6 +1068,8 @@ function figureBox(img) {
         h: (bottom - top + 1) * 4,
       };
 }
+// Horizontal distance between the two back-row figures of a four-player team.
+const BACK_ROW_GAP = 110;
 // Tag: the teammate stands behind the card's owner, each fitted into its own area of the niche.
 function duo(ctx, cardData, theme, x, y, w, h) {
   const add = (c) => niche(c, x, y, w, h),
@@ -1104,10 +1106,18 @@ function duo(ctx, cardData, theme, x, y, w, h) {
   glow.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(x, y, w, h);
-  const [mate, second] = cardData.tag.mates;
-  // A third duelist stands furthest back, between the other two.
-  if (second)
-    drawFigure(second.portrait, x + (w - 200) / 2, y + h - 140, 200, 250);
+  const [mate, ...back] = cardData.tag.mates;
+  // A third and fourth duelist stand furthest back, side by side between the other two.
+  back.forEach((figure, i) => {
+    const shift = (i - (back.length - 1) / 2) * BACK_ROW_GAP;
+    drawFigure(
+      figure.portrait,
+      x + (w - 200) / 2 + shift,
+      y + h - 140,
+      200,
+      250,
+    );
+  });
   drawFigure(mate.portrait, x + w - 238, y + h - 92, 226, 290);
   const shade = ctx.createLinearGradient(0, y + h - 210, 0, y + h);
   shade.addColorStop(0, "rgba(0,0,0,0)");

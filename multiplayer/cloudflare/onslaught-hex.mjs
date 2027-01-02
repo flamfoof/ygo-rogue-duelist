@@ -67,5 +67,5 @@ export function castHex(room, seat, body) {
   const state = room.onslaught;
   if (!state?.hex || !HEX_PHASES.includes(room.phase))
     throw Error("A hex can only be cast between duels.");
-  state.hex = chooseHex(state.hex, seat, body);
+  state.hex = chooseHex(state.hex, seat, body, room.size);
 }

@@ -64,8 +64,10 @@ export function firstDifference(duels, answer, done = () => false) {
 }
 
 // A random duel from `seed` on both engines; returns where the copies differ, or null.
-export function randomDifference(seed, order, reversals = false) {
-  const games = engines.map((engine) => randomGame(engine, seed, order));
+export function randomDifference(seed, order, reversals = false, players = 3) {
+  const games = engines.map((engine) =>
+    randomGame(engine, seed, order, { players }),
+  );
   const difference = firstDifference(
     games.map(({ duel }) => duel),
     (step, copy) => {
@@ -129,11 +131,13 @@ const usedByRemovals = [];
 // A random duel in which players are taken out at random prompts, on both engines. Half the time the answer the
 // asked player had already sent is dropped, as the hub refuses one that arrives after the removal. `moments` counts
 // where the removals landed. Returns what went wrong, or null.
-export function removalDifference(seed, order, moments) {
+export function removalDifference(seed, order, moments, players = 3) {
   // Without this both engines share one history, so their memory lays out alike and a difference that follows
   // memory addresses would not show.
   useMemory(engines[1], usedByRemovals, seed);
-  const games = engines.map((engine) => randomGame(engine, seed, order));
+  const games = engines.map((engine) =>
+    randomGame(engine, seed, order, { players }),
+  );
   const duels = games.map(({ duel }) => duel);
   const luck = randomSource(seed * 31 + 7);
   const read = [0, 0];
@@ -154,7 +158,8 @@ export function removalDifference(seed, order, moments) {
       randomAnswer(step.prompt, games[copy].random, engines[copy].cardData),
     );
     if (luck() < LEAVE_CHANCE) {
-      const alive = [0, 1, 2].filter((seat) => duels[0].game.alive[seat]);
+      const { alive: living } = duels[0].game;
+      const alive = [...living.keys()].filter((seat) => living[seat]);
       const seat = alive[Math.floor(luck() * alive.length)];
       const where = moment(duels[0], steps[0].prompt, seat);
       for (const kind of [where, ...busy(duels[0].messages)])
@@ -170,7 +175,8 @@ export function removalDifference(seed, order, moments) {
   }
   if (!problem && duels[0].game.result) {
     const out = duels[0].game.result.places.flat().sort();
-    if (String(out) !== "0,1,2") problem = `places ${out}`;
+    if (out.length !== players || new Set(out).size !== players)
+      problem = `places ${out}`;
   }
   duels.forEach((duel) => duel.destroy());
   return problem && `${order} ${seed}: ${problem}, turn ${duels[0].game.turn}`;

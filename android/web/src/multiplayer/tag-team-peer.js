@@ -1,10 +1,9 @@
 // TeamPeer: the link of a Tag room of any size, used by tag-session.js. With two players it is TagPeer unchanged. In a
-// three-player room every guest talks to the host through the room hub (hub.mjs TagHub): a guest keeps its one TagPeer
+// three- or four-player room every guest talks to the host through the room hub (hub.mjs TagHub): a guest keeps its one TagPeer
 // link, and the host holds one numbered link per guest over its single hub socket.
 import { parseRemote } from "../core/safe-json.js";
-import { TagPeer, TRIO_PLAYERS } from "./tag-peer.js";
+import { TagPeer } from "./tag-peer.js";
 
-const GUEST_SEATS = [1, 2];
 const LINK_CHECK = 2000; // ms between two resend checks of a guest link
 
 // The host's link to one guest. It has TagPeer's numbering, acknowledgements and resends, but no socket of its own.
@@ -52,14 +51,18 @@ export class TeamPeer extends TagPeer {
     this.callbacks = callbacks;
     this.links = null;
   }
-  get trio() {
-    return this.players === TRIO_PLAYERS;
+  get largeTeam() {
+    return this.players > 2;
+  }
+  // The other seats of a large room, as the host numbers them.
+  get guestSeats() {
+    return Array.from({ length: this.players - 1 }, (_, i) => i + 1);
   }
   connectHub() {
-    if (this.trio) this.relayOnly = true;
-    if (this.trio && this.seat === 0) {
+    if (this.largeTeam) this.relayOnly = true;
+    if (this.largeTeam && this.seat === 0) {
       this.links ??= new Map(
-        GUEST_SEATS.map((seat) => [
+        this.guestSeats.map((seat) => [
           seat,
           new GuestLink(this, seat, this.callbacks),
         ]),

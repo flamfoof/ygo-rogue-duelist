@@ -1,10 +1,11 @@
-// The rewards screen between the games of a three-player room (src/onslaught/onslaught-rewards.js), and the seat colors
+// The rewards screen between the games of a Draft Onslaught room (src/onslaught/onslaught-rewards.js), and the seat colors
 // and dark panels its shop shares (_56-onslaught-shop.scss).
 
 $seat-colors: (
   1: #6fc3ff,
   2: #ffb454,
   3: #8be38b,
+  4: #c79bff,
 );
 
 // A dark panel with a thin light edge, cut at two corners.
@@ -622,7 +623,7 @@ $seat-colors: (
     grid-auto-columns: 34%;
   }
   .packs-only .reward-tiles {
-    grid-auto-columns: 19%;
+    grid-auto-columns: 17.5%;
   }
   .reward-bar,
   .packs-only .reward-bar {

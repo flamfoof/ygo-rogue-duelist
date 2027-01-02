@@ -1,14 +1,14 @@
-"""Host-authoritative campaign for two or three players. Isolated from the offline save/profile.
+"""Host-authoritative campaign for two to four players. Isolated from the offline save/profile.
 
 Transport messages carry commands, never client-supplied prices, card pools or rewards.
 
 One TagCampaign is a whole Tag run: a solo-style run per seat (self.players), plus the state the team shares
 (self.shared: coins, LP, relics, shop, curses). The host's device runs it (android/mobile_backend.py, the 'tag-*'
-actions); the guests send commands through the room and get view(seat) back. Seat 0 is the host, seats 1 and 2 the
+actions); the guests send commands through the room and get view(seat) back. Seat 0 is the host, the other seats are
 guests. Everything is checkpointed with checkpoint() and rebuilt with restore(), so a reload or reconnect continues the
 same run. It reuses the solo rules (campaign.py and its helpers) by running them on one seat's run inside scope().
 
-A three-player run has no card trades and no final duel, and the CPU may play a missing player's seat (self.cpu).
+A three- or four-player run has no card trades and no final duel, and the CPU may play a missing player's seat (self.cpu).
 tag_team.py holds its other numbers.
 
 phase: 'lobby' (waiting for the guest), 'draft' (deck editing and opponent choice), 'shop', 'duel', then 'complete'
@@ -69,10 +69,10 @@ class TagCampaign:
         mode=None,
     ) -> None:
 
-        if len(characters) not in (2, tag_team.TRIO) or len(profiles) != len(
+        if len(characters) not in (2, *tag_team.LARGE_SIZES) or len(profiles) != len(
             characters
         ):
-            raise ValueError("Two or three players are required.")
+            raise ValueError("Two to four players are required.")
 
         self.profiles = deepcopy(profiles)
         self.trade = self.new_trade(len(profiles))
@@ -136,8 +136,8 @@ class TagCampaign:
             if level == -1:
                 run["lp"] = 8000
 
-            if len(characters) == tag_team.TRIO:
-                run["tag_players"] = tag_team.TRIO
+            if len(characters) in tag_team.LARGE_SIZES:
+                run["tag_players"] = len(characters)
                 run["history_partners"] = partners
                 run["lp"] += tag_team.life_points(run, 8000) - 8000
 
@@ -215,8 +215,9 @@ class TagCampaign:
         return [(seat + step) % size for step in range(1, size)]
 
     @property
-    def trio(self) -> bool:
-        return len(self.profiles) == tag_team.TRIO
+    def large_team(self) -> bool:
+        """True with three or four players."""
+        return len(self.profiles) in tag_team.LARGE_SIZES
 
     def present(self):
         """The seats a player answers for; the CPU's seats agree to everything."""
@@ -236,8 +237,8 @@ class TagCampaign:
 
     @staticmethod
     def new_finale(size=2):
-        """The optional final duel. Three players have none, so their run is over (or loops) after the last boss."""
-        if size == tag_team.TRIO:
+        """The optional final duel. Teams of three or four have none: their run is over (or loops) after the last boss."""
+        if size in tag_team.LARGE_SIZES:
             return {"votes": [False] * size, "status": "finished", "winner": None}
         return {"votes": [False, False], "status": "available", "winner": None}
 
@@ -451,14 +452,18 @@ class TagCampaign:
                 raise ValueError("Your deck is fixed, so you can only pick relics.")
 
         if self.cart_total([items, other]) > self.shared["gold"]:
-            raise ValueError(self.CARTS_TOO_DEAR[self.trio])
+            raise ValueError(self.carts_too_dear())
 
         return items
 
-    CARTS_TOO_DEAR = (
-        "Not enough coins for both carts.",
-        "Not enough coins for all three carts.",
-    )
+    CARTS_TOO_DEAR = {
+        2: "Not enough coins for both carts.",
+        3: "Not enough coins for all three carts.",
+        4: "Not enough coins for all four carts.",
+    }
+
+    def carts_too_dear(self) -> str:
+        return self.CARTS_TOO_DEAR[len(self.seats)]
 
     def shop_lock(self, seat, value):
 
@@ -481,7 +486,7 @@ class TagCampaign:
                 raise ValueError("Pick something to buy first.")
 
             if self.cart_total(self.shopping["carts"]) > self.shared["gold"]:
-                raise ValueError(self.CARTS_TOO_DEAR[self.trio])
+                raise ValueError(self.carts_too_dear())
 
         if intent == "reroll" and self.shared["gold"] < game.reroll_price(
             self.players[0]
@@ -672,7 +677,8 @@ class TagCampaign:
         boss = (
             self.shared["round"] + 1
         ) % 3 == 0  # every third duel is a boss duel (duel numbers 3, 6, 9)
-        count = 1 if boss else 5
+        # Four players need more than five ordinary opponents to pick four different ones with some choice.
+        count = 1 if boss else 6 if len(self.seats) > 3 else 5
 
         # Both players share one opponent screen (user, 2026-11-08): five ordinary opponents drawn once, or one boss drawn
         # per seat, both shown to both players. Each player locks in a different one.
@@ -951,7 +957,7 @@ class TagCampaign:
         __import__("mod_deck_rules").attach(run)
 
         # The run strip's boss preview lists both seats' planned bosses (Teq, Discord 2026-11-29; run-progress.js nextBosses).
-        # With three players it is a list.
+        # With three or four players it is a list.
         partner_bosses = [
             deepcopy(self.players[other]["next_boss"])
             for other in self.others(seat)
@@ -959,7 +965,7 @@ class TagCampaign:
         ]
         if partner_bosses:
             run["partner_next_boss"] = (
-                partner_bosses if self.trio else partner_bosses[0]
+                partner_bosses if self.large_team else partner_bosses[0]
             )
 
         if self.duel and self.duel.get("mode") == "pvp":
@@ -991,7 +997,7 @@ class TagCampaign:
             run=run,
             profile=deepcopy(self.profiles[seat]),
             duel=deepcopy(self.duel) if self.phase == "duel" and seat == 0 else None,
-            **({"cpu": self.cpu[:]} if self.trio else {}),
+            **({"cpu": self.cpu[:]} if self.large_team else {}),
         )
 
     def checkpoint(self):
@@ -1017,7 +1023,7 @@ class TagCampaign:
                 duel=self.duel,
                 paused=self.paused,
                 rng_state=self.rng.getstate(),
-                **({"cpu": self.cpu} if self.trio else {}),
+                **({"cpu": self.cpu} if self.large_team else {}),
             )
         )
 
@@ -1053,7 +1059,7 @@ class TagCampaign:
             selected=trade["offers"][seat][:],
             received=trade["received"][seat][:],
             ack=trade["ack"][:],
-            available=not self.trio
+            available=not self.large_team
             and not any(content.fixed_deck(player) for player in self.players),
         )
         # The deck editor and the trade screen also show the teammate's collection, where copies can be requested.
@@ -1117,8 +1123,8 @@ class TagCampaign:
         if not isinstance(value, dict) or value.get("id") != trade["id"]:
             raise ValueError("This trade has changed. Please try again.")
 
-        if self.trio:
-            raise ValueError("A team of three cannot trade cards.")
+        if self.large_team:
+            raise ValueError("A team of three or four cannot trade cards.")
 
         if not self.trade_view(seat)["available"]:
             raise ValueError(
@@ -2163,8 +2169,8 @@ class TagCampaign:
 
     def set_cpu(self, seats) -> None:
         """Host only: the seats the CPU plays from now on. Between duels it buys nothing and agrees with the team."""
-        if not self.trio:
-            raise ValueError("Only a team of three can go on without a player.")
+        if not self.large_team:
+            raise ValueError("Only a team of three or four can go on without a player.")
 
         cpu = sorted({seat for seat in seats if seat in self.seats and seat != 0})
 

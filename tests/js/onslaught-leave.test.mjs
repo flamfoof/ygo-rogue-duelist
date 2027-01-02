@@ -37,7 +37,7 @@ describe.skipIf(!engine)("leaving a three-player duel midway", () => {
     expect(duel.game.alive).toEqual([false, true, true]);
     // The turn's draw and the reward.
     expect(handSize(duel, B)).toBe(hand + 2);
-    expect(duel.bench).toBe(A);
+    expect(duel.benches[0]).toBe(A);
     expect(duel.errors).toEqual([]);
     duel.destroy();
   });
@@ -52,7 +52,7 @@ describe.skipIf(!engine)("leaving a three-player duel midway", () => {
     passUntil(duel, 2);
     expect(duel.game.fight).toEqual([C, A]);
     expect(handSize(duel, A)).toBe(hand + 1);
-    expect(duel.bench).toBe(B);
+    expect(duel.benches[0]).toBe(B);
     duel.destroy();
   });
 
@@ -65,7 +65,7 @@ describe.skipIf(!engine)("leaving a three-player duel midway", () => {
     expect(duel.game.turn).toBe(1);
     passUntil(duel, 2);
     expect(duel.game.fight).toEqual([B, A]);
-    expect(duel.bench).toBe(C);
+    expect(duel.benches[0]).toBe(C);
     expect(handSize(duel, A)).toBe(hand);
     duel.destroy();
   });

@@ -1,7 +1,5 @@
-// Rules of pausing and saving a three-player match, shared by the rooms Worker and the client.
-import { PLAYERS } from "./onslaught-turns.js";
+// Rules of pausing and saving a Draft Onslaught match, shared by the rooms Worker and the client.
 
-const SEATS = Array.from({ length: PLAYERS }, (_, seat) => seat);
 const DAY_MS = 86400000;
 
 // How long a saved match is kept after its last activity.
@@ -20,11 +18,12 @@ const BETWEEN_DUELS = ["picking", "midpoint", "shopping", "drafting"];
 // whose offline time is used up.
 export function emptySeats(room) {
   if (room.phase === "saved")
-    return SEATS.filter((seat) => !room.saved.back[seat]);
+    return [...room.players.keys()].filter((seat) => !room.saved.back[seat]);
   return room.game > 0 && BETWEEN_DUELS.includes(room.phase)
     ? (room.missing ?? [])
     : [];
 }
 
-// Everyone who has to agree before `seat` changes hands: the two others.
-export const seatVoters = (seat) => SEATS.filter((other) => other !== seat);
+// Everyone who has to agree before `seat` changes hands: the others.
+export const seatVoters = (room, seat) =>
+  [...room.players.keys()].filter((other) => other !== seat);

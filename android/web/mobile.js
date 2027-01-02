@@ -4181,7 +4181,7 @@ function relatedDeck() {
 async function showCollectionSources(id, target) {
   if (isOnslaughtCard(id)) {
     target.innerHTML =
-      "<h4>Booster Packs</h4><p>Only in the boosters of Draft Onslaught (3 players).</p>";
+      "<h4>Booster Packs</h4><p>Only in the boosters of Draft Onslaught (3-4 players).</p>";
     return;
   }
   target.textContent = "Loading card sources…";
@@ -22105,7 +22105,7 @@ function relicLedgerMarkup(only = null, allowSell = true, pick = null) {
     counts: relicCopies,
     negated: relicNegated(),
     level: state.run ? (run.challenge_level ?? 0) : null,
-    trio: run.tag_players === 3,
+    teamSize: run.tag_players,
     pick,
   });
 }

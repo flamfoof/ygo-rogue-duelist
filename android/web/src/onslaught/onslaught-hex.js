@@ -51,7 +51,6 @@ export const curseById = (id) => HEX_CURSES.find((curse) => curse.id === id);
 const CURSE_OFFER = 3;
 // With shadow relics, last place gets the midpoint reward after this game, so it brings no hex.
 const REWARD_GAME = 2;
-const SEATS = [0, 1, 2];
 
 // `game`: duels scored in this match. `used`: seats that cast their hex. `offers`: seat -> curse ids to choose from.
 // `chosen`: hexes for the next duel, `active`: those of the duel being played, each { by, target, curse }.
@@ -87,16 +86,17 @@ export function afterGame(
   return { ...hex, game, offers, chosen: [], active: [] };
 }
 
-// `seat` casts `curse` on `target`, or passes with no curse. Throws what the player is told.
-export function chooseHex(hex, seat, { target, curse }) {
+// `seat` casts `curse` on `target`, one of the other `players` seats, or passes with no curse. Throws what the player is
+// told.
+export function chooseHex(hex, seat, { target, curse }, players) {
   const offered = hex.offers[seat];
   if (!offered) throw Error("You have no hex to cast.");
   const offers = { ...hex.offers };
   delete offers[seat];
   if (curse == null) return { ...hex, offers };
   if (!offered.includes(curse)) throw Error("Choose one of your curses.");
-  if (!SEATS.includes(target) || target === seat)
-    throw Error("Choose a rival.");
+  const isRival = Number.isInteger(target) && target >= 0 && target < players;
+  if (!isRival || target === seat) throw Error("Choose a rival.");
   return {
     ...hex,
     offers,

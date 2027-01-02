@@ -1,4 +1,4 @@
-// What a three-player Tag duel adds to the screen, at the top of the card text column: the fight on now and the next one
+// What a three- or four-player Tag duel adds to the screen, at the top of the card text column: the fight on now and the next one
 // (tag-duel.js tagFights), and who is missing, with the choice to let the CPU play for them (tag-crew.js).
 import { t } from "../core/i18n.js";
 import { tagFights } from "../engine/tag-duel.js";
@@ -38,6 +38,12 @@ function turnsMarkup(ui, board) {
 const cpuPlaysFor = (player) =>
   t("The CPU plays for {0}.").replace("{0}", player);
 
+// With four players more than one teammate may still have to agree.
+const waitingForVotes = (players) =>
+  players > 3
+    ? "Waiting for the other players to agree."
+    : "Waiting for the other player to agree.";
+
 function notesMarkup(ui) {
   const { characters, seat: own } = ui.view,
     { asking, votes, cpu } = ui.session.crew.shared,
@@ -45,7 +51,7 @@ function notesMarkup(ui) {
   return [
     ...asking.map((seat) => {
       const agreed = votes[seat]?.includes(own);
-      return `<div class="team-absent" role="group"><p>${name(seat)} has been away for a while.</p>${agreed ? "<p>Waiting for the other player to agree.</p>" : `<button type="button" data-cpu-vote="${seat}">Let the CPU play for them</button>`}</div>`;
+      return `<div class="team-absent" role="group"><p>${name(seat)} has been away for a while.</p>${agreed ? `<p>${waitingForVotes(characters.length)}</p>` : `<button type="button" data-cpu-vote="${seat}">Let the CPU play for them</button>`}</div>`;
     }),
     ...cpu.map((seat) =>
       seat === own

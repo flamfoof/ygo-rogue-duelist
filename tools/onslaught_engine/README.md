@@ -1,6 +1,7 @@
 # Draft Onslaught engine
 
-The duel engine for Draft Onslaught's three players: ygopro-core with a third "bench" slot (`ygopro-core.patch`).
+The duel engine for Draft Onslaught's three or four players: ygopro-core with two "bench" slots for the players
+sitting out (`ygopro-core.patch`).
 The game's published engine is unchanged and is what every other mode loads. The rules are in
 `docs/online-ideas/draft-onslaught.md` on the `online-ideas` branch.
 
@@ -24,7 +25,7 @@ python tools/ocgcore_package.py && python tools/card_scripts.py      # wrapper a
 bash tools/onslaught_engine/build.sh ENGINE_DIR                      # add "debug" for bounds and memory checks
 ```
 
-The patch adds only what three players need, so the unpatched sources built this way are byte for byte the published
+The patch adds only what three or four players need, so the unpatched sources built this way are byte for byte the published
 `ocgcore.sync.wasm` of ocgcore-wasm 0.1.2.
 
 ## Check
@@ -33,14 +34,14 @@ The patch adds only what three players need, so the unpatched sources built this
   skip if the engine is not built.
 - `node tools/onslaught_engine/compare_builds.mjs android/web/vendor/onslaught/ocgcore.sync.wasm` - ordinary
   two-player duels still give the published engine's messages (card and player hints may come in another order).
-- `node tools/onslaught_engine/simulate.mjs 1000` - random three-player duels in both turn orders.
+- `node tools/onslaught_engine/simulate.mjs 100 4` - random duels of four (or 3) in both turn orders.
 
 The debug build is larger and needs its own JavaScript: to use it, copy `ENGINE_DIR/debug/ocgcore.sync.mjs` over the
 `ocgcore.sync-*.js` file of a copy of `android/web/vendor/package/dist` and set `globalThis.window = globalThis`.
 
 ## How it works
 
-- `bench.cpp`: changing who fights swaps one side with the bench and relabels every player number; the player who
+- `bench.cpp`: changing who fights swaps a side with a bench and relabels every player number; a player who
   stays is untouched. A benched card's effects apply only to cards it targets or equips, its turn counters and timers
   pause, and effects resolving from cards still in play cannot affect it.
 - The client drives it through `android/web/src/onslaught/onslaught-duel.js`, which plans each change from the turn

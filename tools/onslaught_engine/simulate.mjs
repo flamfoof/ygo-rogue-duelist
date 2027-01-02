@@ -1,6 +1,6 @@
-// node tools/onslaught_engine/simulate.mjs [duels per turn order]
-// Plays many three-player duels with random choices and reports crashes, stuck duels, script errors, anything that touched the
-// sitting-out player, turns per game and wins per seat. Random play says little about balance.
+// node tools/onslaught_engine/simulate.mjs [duels per turn order] [players: 3 or 4] [first seed]
+// Plays many duels of three or four with random choices and reports crashes, stuck duels, script errors, anything that touched the
+// sitting-out players, turns per game and wins per seat. Random play says little about balance.
 import {
   OcgLocation as L,
   OcgMessageType as M,
@@ -13,8 +13,11 @@ import {
   randomAnswer,
   randomGame,
 } from "../../tests/js/onslaught-engine.mjs";
+import { BENCHES } from "../../android/web/src/onslaught/onslaught-duel.js";
 
 const DUELS = Number(process.argv[2] || 500);
+const PLAYERS = Number(process.argv[3] || 3);
+const FIRST_SEED = Number(process.argv[4] || 1);
 // A duel that asks for this many answers is stuck.
 const MAX_ANSWERS = 20000;
 const ORDERS = ["pairs", "circle"];
@@ -28,33 +31,35 @@ const ZONES = Object.entries({
   extra: L.EXTRA,
 });
 
-// The engine's player number for whoever sits out.
-const BENCH = 4;
+const isBench = (player) => BENCHES.includes(player);
 const engine = await loadEngine();
 
-// Where the sitting-out player's monsters that a card still in play holds as a target are.
+// A card's place, to compare by value.
+const place = ({ controller, sequence }) => `${controller}:${sequence}`;
+
+// Where the sitting-out players' monsters that a card still in play holds as a target are.
 function targetedMonsters(duel) {
   const held = new Set();
   for (const seat of duel.sides)
     for (const location of [L.MZONE, L.SZONE])
       for (const card of duel.cards(seat, location, Q.TARGET_CARD))
         for (const target of card?.targetCards ?? [])
-          if (target.controller === BENCH && target.location === L.MZONE)
-            held.add(target.sequence);
+          if (isBench(target.controller) && target.location === L.MZONE)
+            held.add(place(target));
   return held;
 }
 
-// What a message did to the sitting-out player that rotating should not allow. A face-up card in their Spell & Trap
+// What a message did to a sitting-out player that rotating should not allow. A face-up card in their Spell & Trap
 // Zone may leave it: that is an Equip Card or lock whose monster left the field.
 function touched(message) {
-  if (message.type === M.MOVE && message.from.controller === BENCH) {
+  if (message.type === M.MOVE && isBench(message.from.controller)) {
     const attachment =
       message.from.location === L.SZONE && message.from.position & P.FACEUP;
     return attachment
       ? null
       : `card moved from location ${message.from.location}`;
   }
-  if (message.type === M.POS_CHANGE && message.controller === BENCH)
+  if (message.type === M.POS_CHANGE && isBench(message.controller))
     return "card changed position";
   return null;
 }
@@ -64,17 +69,19 @@ function touched(message) {
 const reachedTarget = (message, held) =>
   message.type === M.MOVE &&
   message.from.location === L.MZONE &&
-  held.has(message.from.sequence);
+  held.has(place(message.from));
 
 const bump = (tally, key) => (tally[key] = (tally[key] || 0) + 1);
 
 function play(order, seed, report) {
-  const { duel, random } = randomGame(engine, seed, order);
+  const { duel, random } = randomGame(engine, seed, order, {
+    players: PLAYERS,
+  });
   let read = 0,
     errors = 0;
-  // The bench's Life Points at the start of the turn.
+  // The benches' Life Points at the start of the turn.
   let turn = 0,
-    lifePoints = 0,
+    lifePoints = "",
     held = new Set();
   try {
     for (let answers = 0; ; answers++) {
@@ -99,7 +106,7 @@ function play(order, seed, report) {
         report.turns.push(duel.game.turn);
         break;
       }
-      const benched = duel.lifePoints[duel.bench];
+      const benched = String(duel.benches.map((seat) => duel.lifePoints[seat]));
       if (duel.game.turn === turn && benched !== lifePoints)
         report.benchTouched.push({ seed, turn, what: "Life Points changed" });
       [turn, lifePoints] = [duel.game.turn, benched];
@@ -127,7 +134,7 @@ for (const order of ORDERS) {
     benchTouched: [],
     targetsReached: 0,
   };
-  for (let seed = 1; seed <= DUELS; seed++) play(order, seed, report);
+  for (let i = 0; i < DUELS; i++) play(order, FIRST_SEED + i, report);
   const { turns, ...rest } = report;
   console.log(`\n== ${order}: ${DUELS} duels, ${turns.length} finished`);
   console.log(

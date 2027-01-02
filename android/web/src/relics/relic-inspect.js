@@ -141,8 +141,8 @@ const levelOpen = () => {
     return false;
   }
 };
-// level is -1 or 0 and up. Returns '' for a number that is not a known level. `trio`: a three-player Tag run.
-export function challengeLevelStrip(level, trio = false) {
+// level is -1 or 0 and up. Returns '' for a number that is not a known level. `teamSize`: a three- or four-player Tag run's players.
+export function challengeLevelStrip(level, teamSize) {
   level = Number(level);
   if (!Number.isInteger(level) || level < -1 || level >= levelText.length)
     return "";
@@ -151,7 +151,7 @@ export function challengeLevelStrip(level, trio = false) {
   const rows = levels
     .map(
       (rowLevel) =>
-        `<li${rowLevel === level ? ' class="current"' : ""}>${levelBadge(rowLevel)}<span>${esc(levelDescription(rowLevel, trio))}</span></li>`,
+        `<li${rowLevel === level ? ' class="current"' : ""}>${levelBadge(rowLevel)}<span>${esc(levelDescription(rowLevel, teamSize))}</span></li>`,
     )
     .join("");
   return `<details class="run-challenge-level"${levelOpen() ? " open" : ""}><summary>${levelBadge(level)}<b>Challenge level</b></summary><ul>${rows}</ul></details>`;
@@ -182,7 +182,7 @@ export function relicLedger(
     negated = false,
     curses = [],
     level = null,
-    trio = false,
+    teamSize,
     pick: want = null,
   },
 ) {
@@ -201,7 +201,7 @@ export function relicLedger(
   // Only the picked relic's card shows; the others are rendered hidden for the click handler below to swap.
   const hide = (markup, id) =>
     markup.replace("<article ", id === pick ? "<article " : "<article hidden ");
-  return `<div class="relic-ledger">${intro ? `<p>${intro}</p>` : ""}${level == null ? "" : challengeLevelStrip(level, trio)}${ids.length >= LEDGER_TOOLS_FROM ? LEDGER_TOOLS : ""}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map((id) => `<button type="button" role="option" aria-selected="${id === pick}" data-relic-pick="${esc(id)}" class="${relicKind(content, id)}${negated ? " negated" : ""}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicIconArt(content.artifactInfo?.[id]?.art, 'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id], counts(id))}</button>`).join("")}${curseButtons}</div><div class="relic-ledger-detail">${ids.map((id) => hide(cards(id), id)).join("")}${curses.map((curse) => hide(curseCard(curse), "curse:" + curse.key)).join("")}</div>${fusions}</div></div>`;
+  return `<div class="relic-ledger">${intro ? `<p>${intro}</p>` : ""}${level == null ? "" : challengeLevelStrip(level, teamSize)}${ids.length >= LEDGER_TOOLS_FROM ? LEDGER_TOOLS : ""}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map((id) => `<button type="button" role="option" aria-selected="${id === pick}" data-relic-pick="${esc(id)}" class="${relicKind(content, id)}${negated ? " negated" : ""}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicIconArt(content.artifactInfo?.[id]?.art, 'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id], counts(id))}</button>`).join("")}${curseButtons}</div><div class="relic-ledger-detail">${ids.map((id) => hide(cards(id), id)).join("")}${curses.map((curse) => hide(curseCard(curse), "curse:" + curse.key)).join("")}</div>${fusions}</div></div>`;
 }
 // 50K survey, Dec 10: with many relics the grid gets long, so it can be searched (name and effect, in the shown language),
 // narrowed to one kind and sorted. Only the icons move or hide; the window opens unfiltered each time.

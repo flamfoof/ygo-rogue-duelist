@@ -30,7 +30,7 @@ const DIRECT_FIRST_RETRY = 15000; // ms, doubled after each failure (15 s, 30 s,
 const DIRECT_SLOW_RETRY = 600000; // 10 minutes
 const RESEND_RTT_FACTOR = 3; // frames are resent after RESEND_AFTER or 3 round trips, whichever is longer
 const MAX_FRAME = 1048000; // characters of one encoded frame
-export const TRIO_PLAYERS = 3; // the largest Tag room, sent with a join so the room knows this game can play it
+export const MAX_TAG_PLAYERS = 4; // the largest Tag room, sent with a join so the room knows this game can play it
 // Wire format between the two players (JSON text, over the hub or the data channel):
 //   {s: sender sid, t: target sid, q: sequence number, a: highest sequence received, d: payload}  a data frame
 //   {l: sid, to: partner sid}  link announcement (resets numbering when the partner's sid changed)
@@ -114,7 +114,7 @@ export class TagPeer {
           await this.request("join", {
             code: room,
             resumeToken: saved,
-            players: TRIO_PLAYERS,
+            players: MAX_TAG_PLAYERS,
           }),
         );
       } catch (error) {
@@ -133,7 +133,7 @@ export class TagPeer {
         code: room,
         joinId,
         watch: true,
-        players: TRIO_PLAYERS,
+        players: MAX_TAG_PLAYERS,
       });
     } catch (error) {
       if (error.status && error.status < 500) localStorage.removeItem(idKey);
@@ -194,7 +194,7 @@ export class TagPeer {
       await this.request("join", {
         code: this.code,
         resumeToken: this.token,
-        players: TRIO_PLAYERS,
+        players: MAX_TAG_PLAYERS,
       });
     } catch (error) {
       if ([400, 426].includes(error.status)) {

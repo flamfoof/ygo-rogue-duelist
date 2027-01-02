@@ -48478,5 +48478,167 @@
   "en": "Game",
   "kind": "exact",
   "ctx": "between three-player online games: rewards screen, shop, ban list"
+ },
+ {
+  "group": "ui",
+  "en": "Draft Onslaught (3-4 players)",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Only in the boosters of Draft Onslaught (3-4 players).",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Rotating 1v1",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Rotating 1v1 (3-4 players)",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "4th",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Circle: everyone waits equally long. You always attack the same player and are attacked by another.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "One duel for everyone: two fight while the others sit out. First to {0} points wins the match.",
+  "kind": "pattern",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "has no offline time left. Someone chose to continue.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "has no offline time left. Waiting for the others to agree.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "{0} joined with the room code and asks for an empty seat. All the others have to agree.",
+  "kind": "pattern",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Removing only forgets the match on this device. The others can then give your seat to someone who joins with the room code.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "The match is saved. Everyone can continue it from Saved matches.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Play on? If everyone agrees, points go back to 0 and the drafts go on.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Play on? If all four agree, everyone drafts and a new match starts.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Four players, 1v1 duels in turn while the other two watch. Win all three of your duels in a cycle to win the match. If nobody does, everyone drafts and a new cycle starts.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Win all three duels of a cycle",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "{0} won all three duels of the cycle.",
+  "kind": "pattern",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Won all three duels",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Rotating 1v1 needs a newer game. Update or refresh.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "This is a Rotating 1v1 room. Update or refresh the game to join it.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "This room is for three or four players. Update your game to join it.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "The first player to join plays Player 2, then Player 3 and Player 4.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Waiting for the other players to agree.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Not enough gold for all four carts",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "Not enough coins for all four carts.",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "All four bosses are on every screen · each player locks in one",
+  "kind": "exact",
+  "ctx": "online modes for three or four players"
+ },
+ {
+  "group": "ui",
+  "en": "All enemies start with {0} LP, and {1} more each duel",
+  "kind": "pattern",
+  "ctx": "online modes for three or four players"
  }
 ]

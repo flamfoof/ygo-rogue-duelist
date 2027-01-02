@@ -1,11 +1,11 @@
-// Pausing and saving a three-player match on this device: the list of saved matches with Continue, the screen that waits
-// until all three are back, and asking for an empty seat. draft-ui.js (DraftUI, `ui` here) calls in; the rooms Worker
+// Pausing and saving a Draft Onslaught match on this device: the list of saved matches with Continue, the screen that waits
+// until everyone is back, and asking for an empty seat. draft-ui.js (DraftUI, `ui` here) calls in; the rooms Worker
 // side is multiplayer/cloudflare/onslaught-save.mjs.
 import { validDraftSeat } from "../draft/draft-rejoin.js";
 import { esc } from "../survey/survey-common.js";
 import { SAVE_KEEP_MS } from "./onslaught-save-rules.js";
 import { saveControlsMarkup } from "./onslaught-save-controls.js";
-import { seatName, threeSeats } from "./onslaught-lobby.js";
+import { seatName, lobbySeats } from "./onslaught-lobby.js";
 
 // This device's saved matches: [{code, duelist (id and token open the room again), others, points, savedAt, marks: what
 // was marked in the shop but not bought yet}].
@@ -100,7 +100,7 @@ function watchClaim(ui) {
   );
 }
 
-// An answer while we ask the two others for a seat: still waiting, or refused.
+// An answer while we ask the others for a seat: still waiting, or refused.
 function acceptClaim(ui, result) {
   if (result.claim) {
     ui.claiming = result.claim.code;
@@ -114,7 +114,7 @@ function acceptClaim(ui, result) {
   showNotice(ui, "The players did not give you a seat.");
 }
 
-// The saved match, waiting for all three.
+// The saved match, waiting for everyone.
 async function showSavedRoom(ui, result) {
   ui.hydrate(result);
   ui.serverOffset = result.now - Date.now();
@@ -151,7 +151,7 @@ export async function acceptSave(ui, result) {
       remember(ui, result);
       showNotice(
         ui,
-        "The match is saved. All three can continue it from Saved matches.",
+        "The match is saved. Everyone can continue it from Saved matches.",
       );
     }
     return true;
@@ -189,7 +189,7 @@ function showSavedList(ui) {
   ui.dialog(
     "Saved matches",
     (rows.join("") || "<p>No saved matches.</p>") +
-      "<p>Removing only forgets the match on this device. The two others can then give your seat to someone who joins with the room code.</p>",
+      "<p>Removing only forgets the match on this device. The others can then give your seat to someone who joins with the room code.</p>",
   );
 }
 
@@ -258,7 +258,7 @@ function savedRoomMarkup(ui) {
     here = (seat) => back[seat] && room.seen?.[seat] === Infinity,
     { points } = room.onslaught.match,
     mixed = new Set(versions.filter(Boolean)).size > 1;
-  const seats = threeSeats(
+  const seats = lobbySeats(
     room,
     ui.content,
     (seat) => `<small>${here(seat) ? "Back" : "Not back yet"}</small>`,

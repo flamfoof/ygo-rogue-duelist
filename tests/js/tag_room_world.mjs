@@ -1,5 +1,5 @@
-// Three simulated clients of a three-player Tag room, for tag_trio_room.test.mjs: the real rooms Worker and TagHub
-// behind a fake network, three real TagSessions with their own engines, and the host's campaign in a Python process
+// Simulated clients of a three- or four-player Tag room, for tag_trio_room.test.mjs: the real rooms Worker and TagHub
+// behind a fake network, one real TagSession each with their own engines, and the host's campaign in a Python process
 // (tests/python/tag_room_backend.py). Each test file must mock the screen-only modules (sounds, emotes, replays).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -29,8 +29,7 @@ const loadResources = () =>
     json("android/web/public/scripts.json"),
   ]);
 
-export const SEATS = [0, 1, 2];
-const CHARACTERS = [0, 1, 2]; // Yugi, Kaiba, Joey
+const CHARACTERS = [0, 1, 2, 3]; // Yugi, Kaiba, Joey, Mai
 const WAIT_MS = 30_000; // the longest one step of the room may take
 const MAX_ANSWERS = 6000;
 const PROLONGED_LP = 1_000_000;
@@ -53,6 +52,8 @@ function campaignProcess(folder) {
       { stdio: ["pipe", "pipe", "inherit"] },
     ),
     waiting = [];
+  // A closed session's last timer may still call the stopped process.
+  child.stdin.on("error", () => {});
   createInterface({ input: child.stdout }).on("line", (line) => {
     const { resolve, reject } = waiting.shift(),
       reply = JSON.parse(line);
@@ -114,19 +115,28 @@ function rooms() {
 
 // A whole room: `clients[seat]` is that player's {session, chat, errors}; a device keeps its address when it joins a
 // resumed run in another seat.
-export async function trioRoom() {
+export async function teamRoom(size) {
+  const SEATS = Array.from({ length: size }, (_, seat) => seat),
+    guests = SEATS.slice(1),
+    characters = CHARACTERS.slice(0, size);
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "tag-room-")),
     { net } = rooms(),
     clients = [];
-  const world = { net, clients, code: null, campaign: campaignProcess(folder) };
-  const profile = await world.campaign.call("test-profile", CHARACTERS);
+  const world = {
+    net,
+    clients,
+    seats: SEATS,
+    code: null,
+    campaign: campaignProcess(folder),
+  };
+  const profile = await world.campaign.call("test-profile", characters);
 
   // A new game on a player's device. The same seat keeps its address, and so its saved seat token.
   world.open = (seat, options = {}) => {
     const client = { seat, chat: [], errors: [], name: "p" + seat };
     client.session = new TagSession({
       endpoint: `https://${client.name}.test`,
-      character: CHARACTERS[seat],
+      character: characters[seat],
       profile,
       content,
       backend: (action, value) =>
@@ -147,8 +157,8 @@ export async function trioRoom() {
     client.session.onChat = (line) => client.chat.push(line);
     return (clients[seat] = client);
   };
-  // The host opens a room and the other two join, in the given order of devices.
-  world.room = async (options, devices = [1, 2]) => {
+  // The host opens a room and the others join, in the given order of devices.
+  world.room = async (options, devices = guests) => {
     world.open(0, options);
     ({ code: world.code } = await clients[0].session.host({
       players: SEATS.length,
@@ -163,7 +173,7 @@ export async function trioRoom() {
       clients[client.seat] = client;
     }
   };
-  // Three players in a new room, and the run started: everyone is at the first opponent choice.
+  // A full team in a new room, and the run started: everyone is at the first opponent choice.
   world.start = async () => {
     await world.room({ slot: 1 });
     await world.viewing("lobby", (view) => view.phase === "lobby");
@@ -192,7 +202,7 @@ export async function trioRoom() {
     );
   // The host's device is closed: the run is paused and saved, then the app starts over.
   world.closeRoom = async () => {
-    for (const seat of [1, 2]) world.drop(seat);
+    for (const seat of guests) world.drop(seat);
     await clients[0].session.exit();
     world.campaign.stop();
     world.campaign = campaignProcess(folder);

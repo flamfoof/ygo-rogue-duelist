@@ -1,5 +1,5 @@
-// Final Countdown in a three-player Tag duel (long-countdown.js): 30 turns, also through the Time Limit curse, while a
-// two-player duel keeps the printed 20.
+// Final Countdown in a three- or four-player Tag duel (long-countdown.js): 30 or 40 turns, also through the Time Limit
+// curse, while a two-player duel keeps the printed 20.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,6 +68,10 @@ describe("Final Countdown in Tag", () => {
     expect(await lastTurn(3)).toBe(31);
   });
 
+  it("ends a four-player duel after 40 turns", async () => {
+    expect(await lastTurn(4)).toBe(41);
+  });
+
   it("keeps the printed 20 turns for two players", async () => {
     expect(await lastTurn(2)).toBe(21);
   });
@@ -77,6 +81,9 @@ describe("Final Countdown in Tag", () => {
     expect(finalCountdownChips(running, 2, 30)).toContain("enemy long");
     expect(finalCountdownChips(running, 2, 30)).toContain(
       "30 turns left · 30 turns with three players",
+    );
+    expect(finalCountdownChips(running, 2, 40)).toContain(
+      "40 turns left · 40 turns with four players",
     );
     expect(finalCountdownChips(running, 2)).not.toContain("long");
     expect(finalCountdownChips([], 2, 30)).toBe("");

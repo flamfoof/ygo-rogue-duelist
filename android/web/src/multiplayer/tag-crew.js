@@ -1,11 +1,9 @@
-// TagCrew: what a three-player Tag room adds to TagSession (tag-session.js), which creates one for such rooms only. The
-// host's crew knows which guests are here, starts the run once everyone is, passes one guest's messages on to the other
+// TagCrew: what a three- or four-player Tag room adds to TagSession (tag-session.js), which creates one for such rooms only. The
+// host's crew knows which guests are here, starts the run once everyone is, passes one guest's messages on to the others
 // and lets the CPU play for a missing player. A guest's crew only keeps the state the host sends ("crew" messages).
 import { playUISound } from "../audio/ui-sounds.js";
 import { partnerSleeve } from "../cosmetics/sleeves.js";
 
-export const CREW_SEATS = [0, 1, 2];
-const GUESTS = [1, 2];
 // ms. absent: how long a player may be gone between duels before the CPU takes their seat. vote: how long a duel waits
 // for a player before the others may let the CPU play.
 export const CREW_WAITS = { absent: 20000, vote: 300000 };
@@ -26,6 +24,9 @@ export class TagCrew {
       votes: {}, // missing seat -> seats that agreed
     };
   }
+  get guests() {
+    return this.session.peer.guestSeats;
+  }
   get hosting() {
     return this.session.seat === 0;
   }
@@ -42,13 +43,15 @@ export class TagCrew {
     return this.shared.sleeves[seat] ?? null;
   }
   everyoneHere() {
-    return GUESTS.every((seat) => this.online.has(seat));
+    return this.guests.every((seat) => this.online.has(seat));
   }
   // The run goes on while every guest is here or replaced by the CPU, and at least one of them is here.
   ready() {
     return (
       this.online.size > 0 &&
-      GUESTS.every((seat) => this.online.has(seat) || this.playsForCpu(seat))
+      this.guests.every(
+        (seat) => this.online.has(seat) || this.playsForCpu(seat),
+      )
     );
   }
 
@@ -156,9 +159,10 @@ export class TagCrew {
   }
   // One hello field of each player, by seat; undefined for a guest who has not come yet.
   everyones(field) {
-    return [this.session, ...GUESTS.map((seat) => this.hellos.get(seat))].map(
-      (player) => player?.[field],
-    );
+    return [
+      this.session,
+      ...this.guests.map((seat) => this.hellos.get(seat)),
+    ].map((player) => player?.[field]);
   }
   // Host: the room is closed to new players once the run leaves the lobby.
   async markStarted() {
@@ -189,7 +193,9 @@ export class TagCrew {
         this.everyones("character").map((id) => id ?? null),
       sleeves: [
         sleeve,
-        ...GUESTS.map((seat) => partnerSleeve(content, this.hellos.get(seat))),
+        ...this.guests.map((seat) =>
+          partnerSleeve(content, this.hellos.get(seat)),
+        ),
       ],
     };
     session.tell({ kind: "crew", shared: this.shared });
@@ -210,7 +216,7 @@ export class TagCrew {
     if (this.session.engine) this.session.present();
   }
 
-  // Host: passes one guest's message on to the other one.
+  // Host: passes one guest's message on to the other guests.
   relay(message, from) {
     if (!this.hosting) return;
     for (const seat of this.online)

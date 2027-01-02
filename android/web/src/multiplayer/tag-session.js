@@ -230,7 +230,7 @@ export class TagSession {
     // Chat frames (online-chat.js) leave here, before the game queue and decode(), so they can never act as game or
     // campaign messages.
     this.onChat = receiveChatFrame;
-    // `from` = the guest's seat, given only to the host of a three-player room.
+    // `from` = the guest's seat, given only to the host of a large room.
     this.peer = new TeamPeer(endpoint, {
       onState: (state, detail, from) =>
         from === undefined
@@ -268,9 +268,9 @@ export class TagSession {
     this.queue = next.catch((error) => this.onStatus("error", error.message));
     return next;
   }
-  // The other players of a three-player room (tag-crew.js); null with two players.
+  // The other players of a three- or four-player room (tag-crew.js); null with two players.
   get crew() {
-    return this.peer.trio ? (this.ownCrew ??= new TagCrew(this)) : null;
+    return this.peer.largeTeam ? (this.ownCrew ??= new TagCrew(this)) : null;
   }
   // The card sleeve of a teammate, or null for the normal back.
   sleeveOf(seat) {
@@ -327,7 +327,7 @@ export class TagSession {
   async join(code) {
     return this.open(await this.peer.join(code));
   }
-  // seat: one guest of a three-player room; everyone linked without it.
+  // seat: one guest of a large room; everyone linked without it.
   send(payload, seat) {
     this.peer.send(encode(payload), seat);
   }
@@ -393,10 +393,10 @@ export class TagSession {
   }
   // Online chat from the partner (user, 2026-11-30). The sender is always the partner's seat; a frame's own fields never
   // name a sender. Oversized frames and lists are dropped; online-chat.js checks every field again.
-  // With three players the host passes a guest's line on and names its seat (`by`).
+  // With three or four players the host passes a guest's line on and names its seat (`by`).
   chat(message, from) {
     const seat = this.crew
-        ? (from ?? (message.by === 1 || message.by === 2 ? message.by : 0))
+        ? (from ?? (this.peer.guestSeats.includes(message.by) ? message.by : 0))
         : 1 - (this.seat ?? this.peer.seat ?? 0),
       room = this.code;
     if (this.crew && message.kind === "chat" && !frameTooLarge(message))
@@ -951,7 +951,7 @@ export class TagSession {
   }
   // The engine has already moved, so nothing here may stop the duel. Decoded messages hold BigInts, which only the
   // engine accepts: the log and the JSON journal keep the encoded form.
-  // remote: the step came from another player, `from` in a three-player room, whose host passes it on.
+  // remote: the step came from another player, `from` in a large room, whose host passes it on.
   async commit(step, before, { remote = false, from } = {}) {
     const engine = this.engine,
       entry = encode(step);

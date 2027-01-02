@@ -88,14 +88,14 @@ function slotChoice({ slot, run }, chosen, content) {
   return `<button type="button" class="tag-host-slot" data-tag="host-slot" data-slot="${slot}" data-choice="slot:${slot}" aria-pressed="${chosen}"><b>Slot ${slot}</b><span class="tag-host-slot-portraits">${portraits}</span>${detail}</button>`;
 }
 
-// Two or three players; a run that goes on keeps its size.
+// Two to four players; a run that goes on keeps its size.
 const playersRow = ({ players = 2 }) =>
   row(
     "Players",
-    [2, 3]
+    [2, 3, 4]
       .map((count) =>
         choice(
-          count,
+          `${count} players`,
           "players:" + count,
           count === players,
           `data-tag="host-players" data-players="${count}"`,
@@ -104,12 +104,20 @@ const playersRow = ({ players = 2 }) =>
       .join(""),
   );
 
+// Which seats the joiners of a resumed run get.
+const resumeNote = (players) =>
+  players > 3
+    ? "The first player to join plays Player 2, then Player 3 and Player 4."
+    : players > 2
+      ? "The first player to join plays Player 2, the next one Player 3."
+      : "Whoever joins plays Player 2 and continues their deck.";
+
 // What happens with the run in a full slot: continue it, or start over it.
 function savedRunRow(run, resume, content) {
   const names = duelistsOf(run, content)
     .map((duelist) => esc(duelist.name))
     .join(" &amp; ");
-  return `<div class="tag-host-saved"><p>${names} · <span>Last played: ${esc(lastPlayed(run.last_played_at))}</span></p><div class="draft-host-choices">${choice("Continue", "resume", resume, 'data-tag="host-resume" data-resume="1"')}${choice("Overwrite", "overwrite", !resume, 'data-tag="host-resume"')}</div><p class="draft-host-note">${resume ? (run.characters.length > 2 ? "The first player to join plays Player 2, the next one Player 3." : "Whoever joins plays Player 2 and continues their deck.") : "The new run replaces the run in this slot."}</p></div>`;
+  return `<div class="tag-host-saved"><p>${names} · <span>Last played: ${esc(lastPlayed(run.last_played_at))}</span></p><div class="draft-host-choices">${choice("Continue", "resume", resume, 'data-tag="host-resume" data-resume="1"')}${choice("Overwrite", "overwrite", !resume, 'data-tag="host-resume"')}</div><p class="draft-host-note">${resume ? resumeNote(run.characters.length) : "The new run replaces the run in this slot."}</p></div>`;
 }
 
 // The whole window. `host` is {slots, slot, resume, players}: the save slots, the chosen one, whether its run goes on,

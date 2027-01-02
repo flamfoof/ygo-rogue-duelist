@@ -1,5 +1,5 @@
-// Draft Onslaught on the duel engine (prototype): one duel for three players. The engine needs the three-player patch
-// (tools/onslaught_engine). Its two sides are the current fight and the third player waits on its bench; this module
+// Draft Onslaught on the duel engine (prototype): one duel for three or four players. The engine needs the patch in
+// tools/onslaught_engine. Its two sides are the current fight and the others wait on its benches; this module
 // keeps the turn rules (onslaught-turns.js) and the engine in step. It only reads messages and passes answers on: the
 // caller decides every choice.
 import {
@@ -43,8 +43,9 @@ import {
 } from "./onslaught-turns.js";
 import { leaverAnswer } from "./onslaught-leaver.js";
 
-// The engine's player value for the bench, and for "no player" (and a drawn duel).
-export const BENCH = 4;
+// The engine's player values for its benches (the second only with four players), and for "no player" (and a drawn
+// duel).
+export const BENCHES = [4, 6];
 const NO_SIDE = 2;
 const OPENING_HAND = 5;
 const DEFAULT_LP = 8000;
@@ -84,18 +85,18 @@ e:SetReset(RESET_PHASE+PHASE_END)
 Duel.RegisterEffect(e,${side})`;
 
 export class OnslaughtDuel {
-  // `decks` = [{ main, extra }] for seats 0, 1 and 2, already shuffled; `scripts` and `cardData` as engine.js has
+  // `decks` = [{ main, extra }] for each of the three or four seats, already shuffled; `scripts` and `cardData` as engine.js has
   // them; `setup(duel)` runs before the duel starts, to place cards.
   constructor({ core, cardData, scripts, decks, seed, setup, ...options }) {
     this.core = core;
     this.scripts = scripts;
     this.cardData = cardData;
-    this.game = createGame(options);
+    this.game = createGame({ ...options, players: decks.length });
     const startingLP = options.startingLP ?? DEFAULT_LP;
-    // The seat on each engine side, and the seat on the bench.
+    // The seat on each engine side, and the seat on each bench.
     this.sides = [0, 1];
-    this.bench = 2;
-    this.lifePoints = [startingLP, startingLP, startingLP];
+    this.benches = [...decks.keys()].slice(this.sides.length);
+    this.lifePoints = decks.map(() => startingLP);
     // Every player's LP as each turn began, for the duel log: [0] is turn 1.
     this.lifePointHistory = [];
     this.errors = [];
@@ -104,8 +105,8 @@ export class OnslaughtDuel {
     this.messages = [];
     this.planned = null;
     this.pendingReward = null;
-    // A player left while sitting out: their cards go when the next turn starts.
-    this.benchLeft = false;
+    // Seats out of the game whose cards the engine has taken away.
+    this.cleared = [];
     // Refusals of the answer being made up for a player who left.
     this.refusals = 0;
     this.started = false;
@@ -156,9 +157,9 @@ export class OnslaughtDuel {
     this.lua(GLOBAL_WATCHERS);
     this.lua(seatRules);
     this.lua(reversalRules);
-    this.seatTurn(1, this.sides, this.sides[0], this.bench);
+    this.seatTurn(1, this.sides, this.sides[0], this.benches);
     decks.forEach(({ main, extra = [] }, seat) => {
-      const side = seat === this.bench ? BENCH : seat;
+      const side = this.sideOf(seat);
       for (const code of main) this.addCard(side, code, OcgLocation.DECK);
       for (const code of extra) this.addCard(side, code, OcgLocation.EXTRA);
     });
@@ -181,19 +182,23 @@ export class OnslaughtDuel {
   }
 
   // Each seat's relics (draft_relics.onslaught_setup). The engine moves a seat's effects with it and switches them
-  // off on the bench, so a script loads once, while its seat is on a side.
-  loadRelics([first, second, benched]) {
-    for (const script of [first, second]) if (script) this.lua(script);
-    if (!benched) return;
-    this.lua("Debug.SwapBench(1)");
-    this.lua(benched);
-    this.lua("Debug.SwapBench(1)");
+  // off on a bench, so a script loads once, while its seat is on a side.
+  loadRelics(scripts) {
+    scripts.forEach((script, seat) => {
+      if (!script) return;
+      const bench = BENCHES[this.benches.indexOf(seat)];
+      const swap = bench ? `Debug.SwapBench(1,${bench})` : "";
+      if (swap) this.lua(swap);
+      this.lua(script);
+      if (swap) this.lua(swap);
+    });
   }
 
   // Records for the scripts which seat is on each side in turn `turn`, and which one takes it.
-  seatTurn(turn, sides, actor, bench) {
+  seatTurn(turn, sides, actor, benches) {
+    const sitting = benches.map((seat, i) => `[${BENCHES[i] + 1}]=${seat}`);
     this.lua(
-      `${SEATS_GLOBAL}[${turn}]={${sides.join(",")},actor=${actor},[${BENCH + 1}]=${bench}}`,
+      `${SEATS_GLOBAL}[${turn}]={${sides.join(",")},actor=${actor},${sitting.join(",")}}`,
     );
   }
 
@@ -213,14 +218,14 @@ export class OnslaughtDuel {
     });
   }
 
-  // The engine side `seat` is on, BENCH while sitting out.
+  // The engine side `seat` is on, one of BENCHES while sitting out.
   sideOf(seat) {
     const side = this.sides.indexOf(seat);
-    return side < 0 ? BENCH : side;
+    return side < 0 ? BENCHES[this.benches.indexOf(seat)] : side;
   }
 
   seatOn(side) {
-    return side === BENCH ? this.bench : this.sides[side];
+    return this.sides[side] ?? this.benches[BENCHES.indexOf(side)];
   }
 
   // The cards of `seat` in one location, as the engine reports them.
@@ -243,31 +248,54 @@ export class OnslaughtDuel {
 
   // Does what card scripts asked for while the engine ran.
   applyRequests() {
-    for (const { kind, value } of this.requests.splice(0)) {
-      if (kind === "sitter-lp") this.changeLifePoints(BENCH, value);
+    for (const { kind, value, side } of this.requests.splice(0)) {
+      if (kind === "sitter-lp") this.changeLifePoints(side, value);
       else if (this.canReverse()) this.reverse();
     }
   }
 
-  // Tells the engine what to do when the next turn starts: who goes to the bench, who takes the turn.
+  // The engine's numbers of the living players who sit out.
+  sitters() {
+    return this.benches
+      .filter((seat) => this.game.alive[seat])
+      .map((seat) => this.sideOf(seat));
+  }
+
+  // Who is on the sides and benches next turn, and the bench each side changes places with.
+  nextPlaces(next) {
+    const sides = [...this.sides];
+    const benches = [...this.benches];
+    const entering = next.filter((seat) => !sides.includes(seat));
+    const swaps = this.sides.map((seat, side) => {
+      if (next.includes(seat)) return NO_SIDE;
+      const bench = benches.indexOf(entering.shift());
+      sides[side] = benches[bench];
+      benches[bench] = seat;
+      return BENCHES[bench];
+    });
+    return { sides, benches, swaps };
+  }
+
+  // Tells the engine what to do when the next turn starts: who changes places, who takes the turn.
   plan() {
     if (this.game.result) return;
     this.lua(`${COUNTDOWN_GLOBAL}=${countdownTarget(this.game)}`);
-    this.lua(reversalState(this.game));
+    this.lua(reversalState(this.game, this.sitters()));
     const next = nextFight(this.game);
-    const leaving = this.sides.find((seat) => !next.includes(seat));
-    const sides = this.sides.map((seat) =>
-      seat === leaving ? this.bench : seat,
+    const { sides, benches, swaps } = this.nextPlaces(next);
+    // Benches whose players just went out, as the engine adds them up: 1 for the first, 2 for the second.
+    const eliminated = benches.reduce(
+      (sum, seat, i) =>
+        this.game.alive[seat] || this.cleared.includes(seat)
+          ? sum
+          : sum + 2 ** i,
+      0,
     );
-    const leavingSide = leaving === undefined ? NO_SIDE : this.sideOf(leaving);
-    const eliminated =
-      this.benchLeft || (leaving !== undefined && !this.game.alive[leaving]);
-    const rewardSide =
-      this.pendingReward === null ? NO_SIDE : sides.indexOf(this.pendingReward);
-    this.planned = { sides, bench: leaving ?? this.bench };
-    this.seatTurn(this.game.turn + 1, sides, next[0], this.planned.bench);
+    const rewarded = sides.indexOf(this.pendingReward);
+    this.planned = { sides, benches };
+    this.seatTurn(this.game.turn + 1, sides, next[0], benches);
     this.lua(
-      `Debug.Rotate(${leavingSide},${sides.indexOf(next[0])},${rewardSide},${eliminated})`,
+      `Debug.Rotate(${swaps.join(",")},${sides.indexOf(next[0])},${rewarded < 0 ? NO_SIDE : rewarded},${eliminated})`,
     );
   }
 
@@ -275,9 +303,9 @@ export class OnslaughtDuel {
   startTurn() {
     if (this.started) {
       this.sides = this.planned.sides;
-      this.bench = this.planned.bench;
+      this.benches = this.planned.benches;
       this.game = endTurn(this.game, this.lifePoints);
-      this.benchLeft = false;
+      this.cleared = this.benches.filter((seat) => !this.game.alive[seat]);
     }
     this.started = true;
     // What the screen needs as this turn begins, before anything in it changes.
@@ -324,7 +352,7 @@ export class OnslaughtDuel {
     if (onBoard) {
       this.pendingReward = reward;
       this.silence([seat]);
-    } else this.benchLeft = true;
+    }
     this.plan();
   }
 

@@ -28,7 +28,7 @@ describeEngine("an Equip Card whose owner sits out", () => {
     const duel = duelWith(equipBoard(CARDS.axeOfDespair));
     activate(duel, passUntil(duel, 1), CARDS.axeOfDespair, CARDS.geminiElf);
     passUntil(duel, 3);
-    expect(duel.bench).toBe(A);
+    expect(duel.benches[0]).toBe(A);
     expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf).attack).toBe(2900);
     expect(duel.errors).toEqual([]);
     duel.destroy();
@@ -44,12 +44,12 @@ describeEngine("an Equip Card whose owner sits out", () => {
     activate(duel, passUntil(duel, 1), CARDS.megamorph, CARDS.geminiElf);
     expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf).attack).toBe(950);
     passUntil(duel, 3);
-    expect(duel.bench).toBe(A);
+    expect(duel.benches[0]).toBe(A);
     expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf).attack).toBe(1900);
     expect(duel.errors).toEqual([]);
     passUntil(duel, 4);
-    expect(duel.bench).toBe(B_SEAT);
-    expect(C).not.toBe(duel.bench);
+    expect(duel.benches[0]).toBe(B_SEAT);
+    expect(C).not.toBe(duel.benches[0]);
     duel.destroy();
   });
 });

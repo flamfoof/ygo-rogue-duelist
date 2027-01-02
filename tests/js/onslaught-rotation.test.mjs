@@ -57,7 +57,7 @@ const allElves = [monster(A), monster(B_SEAT), monster(C)];
 
 // Who takes turn `turn`, who they face and who sits out.
 function expectTurn(duel, turn, actor, facing, bench) {
-  expect([duel.game.turn, ...duel.game.fight, duel.bench]).toEqual([
+  expect([duel.game.turn, ...duel.game.fight, duel.benches[0]]).toEqual([
     turn,
     actor,
     facing,
@@ -125,7 +125,7 @@ describeEngine("rotating three players", () => {
     activate(duel, passUntil(duel, 1), CARDS.snatchSteal, CARDS.geminiElf);
     expect(find(duel, A, L.MZONE, CARDS.geminiElf)).toBeDefined();
     passUntil(duel, 3);
-    expect(duel.bench).toBe(A);
+    expect(duel.benches[0]).toBe(A);
     expect(find(duel, A, L.MZONE, CARDS.geminiElf)).toBeDefined();
     expect(count(duel, B_SEAT, L.MZONE)).toBe(0);
     passUntil(duel, 4);
@@ -188,7 +188,7 @@ describeEngine("rotating three players", () => {
       board(spell(A, CARDS.gravityBind, 2), monster(A, 3, P.FACEDOWN_DEFENSE)),
     );
     passUntil(duel, 3);
-    expect(duel.bench).toBe(A);
+    expect(duel.benches[0]).toBe(A);
     passUntil(duel, 4);
     const [set] = duel
       .cards(A, L.MZONE, 3)
@@ -225,7 +225,7 @@ describeEngine("rotating three players", () => {
     const duel = duelWith(viserDes(CARDS.geminiElf));
     summon(duel, passUntil(duel, 1), CARDS.viserDes, CARDS.geminiElf);
     passUntil(duel, 10);
-    expect(duel.bench).toBe(B_SEAT);
+    expect(duel.benches[0]).toBe(B_SEAT);
     expect(find(duel, B_SEAT, L.MZONE, CARDS.geminiElf)).toBeUndefined();
     expect(find(duel, B_SEAT, L.GRAVE, CARDS.geminiElf)).toBeDefined();
     finish(duel);
@@ -446,7 +446,7 @@ e:SetOperation(function() Duel.Recover(0,${LP_CAP},REASON_RULE) end) Duel.Regist
       );
     expect(ended).toHaveLength(1);
     expect(duel.game.turn).toBe(3);
-    expect(duel.bench).toBe(B_SEAT);
+    expect(duel.benches[0]).toBe(B_SEAT);
     finish(duel);
   });
 

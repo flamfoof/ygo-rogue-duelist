@@ -351,21 +351,26 @@ PHOENIX_LP = 1000
 
 
 def shop_pack_count(run: Run):
-    """How many booster packs a shop offers: 3 (4 with Booster Shelf), plus TAG_EXTRA_PACKS in Tag (more with three players)."""
-    extra = tag_team.TRIO_EXTRA_PACKS if tag_team.trio(run) else TAG_EXTRA_PACKS
+    """How many booster packs a shop offers: 3 (4 with Booster Shelf), plus TAG_EXTRA_PACKS in Tag (more with three or four players)."""
+    extra = (
+        tag_team.extra_shop_packs(run["tag_players"])
+        if tag_team.large_team(run)
+        else TAG_EXTRA_PACKS
+    )
     return (4 if ar.has(run, "booster_shelf") else 3) + (
         extra if run.get("history_mode") == "tag" else 0
     )
 
 
-# With three players the guaranteed packs of the three opponents come first, then each player's character pack.
-TRIO_CHARACTER_SLOTS = (3, 4, 5)
+def team_character_slots(run: Run):
+    """A large team's shop: the guaranteed packs of the opponents come first, then each player's character pack."""
+    return range(run["tag_players"], 2 * run["tag_players"])
 
 
-def place_trio_packs(run: Run, pack_ids):
-    """Puts the three players' character packs in their slots of a three-player shop. Returns the slots it filled."""
+def place_team_packs(run: Run, pack_ids):
+    """Puts every player's character pack in its slot of a large team's shop. Returns the slots it filled."""
     filled = set()
-    for slot, character in zip(TRIO_CHARACTER_SLOTS, run["shop_pack_characters"]):
+    for slot, character in zip(team_character_slots(run), run["shop_pack_characters"]):
         pack = CHARACTERS[character]["pack"]
         if pack in PACK_BY_ID and slot < len(pack_ids):
             pack_ids[slot] = pack
@@ -387,7 +392,7 @@ def random_pack_loadout(run: Run):
 
 def character_booster_slots(run: Run, count: int):
     """The booster slots (0-based) of a new stock that hold a random character booster for random_pack_loadout."""
-    if tag_team.trio(run):
+    if tag_team.large_team(run):
         random_loadouts = {
             player["character"]
             for player in relic_affinity.team(run)
@@ -396,7 +401,7 @@ def character_booster_slots(run: Run, count: int):
         return [
             slot
             for slot, character in zip(
-                TRIO_CHARACTER_SLOTS, run.get("shop_pack_characters") or []
+                team_character_slots(run), run.get("shop_pack_characters") or []
             )
             if character in random_loadouts and slot < count
         ]
@@ -1622,6 +1627,7 @@ def install(g) -> None:
                 count = run_timeline.curses(run) + mod_modes.loop_curses(run) * (
                     run_timeline.curses(run) > 0
                 )
+            count = tag_team.duel_boss_curse_count(run, count)
             selected = run.get("route_curses", {}).get(str(run["opponent"]))
             if (
                 not selected
@@ -2178,7 +2184,9 @@ def install(g) -> None:
         # asked for a percentage, 2026-11-27). Only the host's payout becomes the team's coins (tag_campaign.finish), so it counts once.
         if run.get("history_mode") == "tag" and total > 0:
             percent = (
-                tag_team.TRIO_VICTORY_BONUS if tag_team.trio(run) else TAG_VICTORY_BONUS
+                tag_team.victory_bonus(run["tag_players"])
+                if tag_team.large_team(run)
+                else TAG_VICTORY_BONUS
             )
             bonus = total * percent // 100
             tally["Tag team bonus"] = bonus
@@ -3254,7 +3262,7 @@ def install(g) -> None:
         personal = CHARACTERS[run.get("shop_pack_character", run["character"])]["pack"]
         # A Tag personal pack that is already a guaranteed pack keeps its random slot.
         if (
-            not tag_team.trio(run)
+            not tag_team.large_team(run)
             and (not general_stock or ar.has(run, "morphing_jar_2"))
             and len(pack_ids) > 2
             and personal in PACK_BY_ID
@@ -3300,11 +3308,11 @@ def install(g) -> None:
                     twin = 3
         kept_slots = {twin}
         if (
-            tag_team.trio(run)
+            tag_team.large_team(run)
             and run.get("shop_pack_characters")
             and (not general_stock or ar.has(run, "morphing_jar_2"))
         ):
-            kept_slots = place_trio_packs(run, pack_ids)
+            kept_slots = place_team_packs(run, pack_ids)
         # The slots after the character pack (Booster Shelf, Tag's extra packs) never repeat a pack already on the shelf, except
         # the same-character twin above.
         for n in range(3, len(pack_ids)):
@@ -3417,7 +3425,9 @@ def install(g) -> None:
             3
             + amount(run, "extra_artifact")
             + 2 * ar.copies(run, "cursed_rusted_compass")
-            + 3 * ar.copies(run, "grand_bazaar"),
+            + 3 * ar.copies(run, "grand_bazaar")
+            # Four opponents' guaranteed relics need a fourth slot.
+            + max(0, tag_team.players_above_two(run) - 1),
             len(available),
         )
         # Two weighted relic slots, then random ones (archetype_relics.shop_sample).

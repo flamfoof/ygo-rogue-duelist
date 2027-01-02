@@ -1,12 +1,12 @@
-// What a three-player duel's screen is drawn from: a PvP duel view (tag-duel.js) on top of OnslaughtDuel, which runs
+// What a Draft Onslaught duel's screen is drawn from: a PvP duel view (tag-duel.js) on top of OnslaughtDuel, which runs
 // the engine and the turn rules. The two engine sides are the current fight, and the players on them change, so
-// screens ask by game seat (0-2, dice order): a player on the board sees the PvP view of their side; one sitting out
+// screens ask by game seat (dice order): a player on the board sees the PvP view of their side; one sitting out
 // or knocked out watches from the side they last had, with both hands and every face-down card hidden.
 import { TagDuel, flipPerspective, seatLogs } from "../engine/tag-duel.js";
 import { FieldKnowledge } from "../ai/field-knowledge.js";
 import { M, L } from "../engine/duel.js";
 import { countAction, createActions } from "./onslaught-actions.js";
-import { BENCH, OnslaughtDuel } from "./onslaught-duel.js";
+import { BENCHES, OnslaughtDuel } from "./onslaught-duel.js";
 import {
   canAttack,
   comingTurns,
@@ -15,7 +15,6 @@ import {
   turnsUntil,
 } from "./onslaught-turns.js";
 
-const SEATS = [0, 1, 2];
 // The core's process status for "run me again".
 const CONTINUE = 2;
 // Fights listed when the turn display is opened.
@@ -25,7 +24,7 @@ const OPENING_HAND = 5;
 const DECK_LOOK = /^(.+?) · Looked at /;
 
 export class OnslaughtView extends TagDuel {
-  // `core` = an engine built with the three-player patch; `resources` = [engine data, card scripts] as loaded, not
+  // `core` = an engine built with the patch of tools/onslaught_engine; `resources` = [engine data, card scripts] as loaded, not
   // patched (OnslaughtDuel patches what it needs).
   initOnslaught(core, [data, scripts]) {
     for (const card of Object.values(data))
@@ -36,13 +35,13 @@ export class OnslaughtView extends TagDuel {
     return this;
   }
 
-  // `decks`, `names`, `faces` (character ids) and `numbers` (P1, P2 or P3 in the room) are by game seat; `order` is the
+  // `decks`, `names`, `faces` (character ids) and `numbers` (P1 to P4 in the room) are by game seat; `order` is the
   // turn order setting ("pairs" or "circle"), `reader` the seat whose screen this is (takeScenes).
   startOnslaught({
     decks,
     names,
     faces = [],
-    numbers = [1, 2, 3],
+    numbers = names.map((_, seat) => seat + 1),
     seed,
     order,
     turnLimit,
@@ -80,9 +79,9 @@ export class OnslaughtView extends TagDuel {
     this.activeSeats = [0, 0];
     this.responseNumber = 0;
     // The engine side each seat is on now or was last on: where they watch from.
-    this.watchSide = [0, 1, 0];
+    this.watchSide = names.map((_, seat) => +(seat === 1));
     this.shownSides = [0, 1];
-    this.actions = createActions(SEATS);
+    this.actions = createActions([...names.keys()]);
     this.tagNames = [];
     this.tagFaces = [];
     for (const side of this.shownSides) this.showSeat(side, side);
@@ -110,7 +109,7 @@ export class OnslaughtView extends TagDuel {
     this.endsAtZeroLP = false;
   }
 
-  // One engine batch, with the three-player rules applied: losses are the turn rules' business, and a player who
+  // One engine batch, with the turn rules applied: losses are the turn rules' business, and a player who
   // left is answered for.
   step() {
     const { duel } = this;
@@ -281,7 +280,7 @@ export class OnslaughtView extends TagDuel {
   // The engine side `seat` is playing from, or null while sitting out or knocked out.
   boardSide(seat) {
     const side = this.duel.sideOf(seat);
-    return side === BENCH || !this.duel.game.alive[seat] ? null : side;
+    return BENCHES.includes(side) || !this.duel.game.alive[seat] ? null : side;
   }
 
   snapshotFor(seat) {
@@ -300,7 +299,7 @@ export class OnslaughtView extends TagDuel {
     return state;
   }
 
-  // Everything about the three players that the screen shows beside the board.
+  // Everything about the players that the screen shows beside the board.
   table(seat) {
     const { game, lifePoints, lifePointHistory, sides } = this.duel;
     const ahead = game.result ? [] : comingTurns(game, TURNS_AHEAD);
@@ -319,9 +318,10 @@ export class OnslaughtView extends TagDuel {
       next: game.result ? null : nextFight(game),
       ahead,
       upIn: turnsUntil(game, seat),
-      // Nobody sits out once a player is gone.
-      sittingOut:
-        SEATS.find((s) => game.alive[s] && !game.fight.includes(s)) ?? null,
+      // Nobody once only two players are left.
+      sittingOut: [...game.alive.keys()].filter(
+        (s) => game.alive[s] && !game.fight.includes(s),
+      ),
       canAttack: canAttack(game),
       suddenDeath: game.suddenDeath,
       reversing: game.reversing,
@@ -338,7 +338,7 @@ export class OnslaughtView extends TagDuel {
     return this.spectatorCues(super.cuesFor(this.watchSide[seat], cues));
   }
 
-  // The shared state every client must agree on, the bench and all three players included.
+  // The shared state every client must agree on, the benches and all players included.
   checksum() {
     let hash = super.checksum();
     const mix = (value) => {
@@ -347,7 +347,8 @@ export class OnslaughtView extends TagDuel {
     for (const value of [...this.duel.lifePoints, ...this.duel.sides])
       mix(value);
     for (const location of [L.DECK, L.HAND, L.GRAVE, L.REMOVED])
-      mix(this.core.duelQueryCount(this.h, BENCH, location));
+      for (const bench of BENCHES)
+        mix(this.core.duelQueryCount(this.h, bench, location));
     return hash;
   }
 }

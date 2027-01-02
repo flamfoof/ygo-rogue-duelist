@@ -1,15 +1,15 @@
 diff --git a/bench.cpp b/bench.cpp
 new file mode 100644
-index 0000000..4499b12
+index 0000000..96e3daa
 --- /dev/null
 +++ b/bench.cpp
-@@ -0,0 +1,229 @@
+@@ -0,0 +1,233 @@
 +/*
 + * SPDX-License-Identifier: AGPL-3.0-or-later
 + *
-+ * Three-player duels, added to ygopro-core for Shadow Run's Draft Onslaught (2026). The duel keeps two sides; the
-+ * third player waits in a bench slot (PLAYER_BENCH) that no other part of the engine iterates. Changing who fights
-+ * exchanges one side with the bench by relabelling every player number; the player who stays is not touched.
++ * Duels of three or four, added to ygopro-core for Shadow Run's Draft Onslaught (2026). The duel keeps two sides; the
++ * others wait in bench slots (PLAYER_BENCH, PLAYER_BENCH2) that no other part of the engine iterates. Changing who
++ * fights exchanges a side with a bench by relabelling every player number; the players who stay are not touched.
 + * Effects of benched cards are switched off in effect.cpp (effect::is_dormant).
 + */
 +#include <algorithm> //std::sort
@@ -25,9 +25,9 @@ index 0000000..4499b12
 +	if(is_global)
 +		return false;
 +	if(is_flag(EFFECT_FLAG_FIELD_ONLY))
-+		return effect_owner == PLAYER_BENCH;
++		return IS_BENCH(effect_owner);
 +	card* phandler = get_handler();
-+	return phandler && phandler->current.controler == PLAYER_BENCH;
++	return phandler && IS_BENCH(phandler->current.controler);
 +}
 +
 +// An ATK or DEF change an Equip Card works out from who controls it: a benched controller has no opponent to
@@ -85,17 +85,17 @@ index 0000000..4499b12
 +		peffect->reset_flag ^= RESET_SELF_TURN | RESET_OPPO_TURN;
 +}
 +
-+void field::swap_bench(uint8_t side) {
++void field::swap_bench(uint8_t side, uint8_t bench) {
 +	for(auto* peffect : pduel->effects) {
 +		if(!peffect->is_global && effects.indexer.count(peffect))
 +			give_to_target(peffect, side);
 +	}
-+	std::swap(player[side], player[PLAYER_BENCH]);
-+	std::swap(infos.turn_id_by_player[side], infos.turn_id_by_player_bench);
-+	auto relabel = [side](uint8_t& value) {
++	std::swap(player[side], player[bench]);
++	std::swap(infos.turn_id_by_player[side], infos.turn_id_by_player[bench]);
++	auto relabel = [side, bench](uint8_t& value) {
 +		if(value == side)
-+			value = PLAYER_BENCH;
-+		else if(value == PLAYER_BENCH)
++			value = bench;
++		else if(value == bench)
 +			value = side;
 +	};
 +	for(auto* pcard : pduel->cards) {
@@ -157,28 +157,28 @@ index 0000000..4499b12
 +		source->cancel_card_target(pcard);
 +}
 +
-+// The benched player is out of the game: their cards leave every field, and cards they took go to their owners.
-+void field::clear_eliminated() {
++// The player on `bench` is out of the game: their cards leave every field, and cards they took go to their owners.
++void field::clear_eliminated(uint8_t bench) {
 +	// pduel->cards is ordered by memory address, which differs between the players' copies of a duel. Cards must
 +	// leave in the same order in every copy, so take them by card id.
 +	std::vector<card*> all(pduel->cards.begin(), pduel->cards.end());
 +	std::sort(all.begin(), all.end(), card_sort());
 +	std::vector<card*> orphaned;
 +	for(auto* pcard : all) {
-+		const bool theirs = pcard->owner == PLAYER_BENCH;
-+		const bool held = pcard->current.controler == PLAYER_BENCH;
++		const bool theirs = pcard->owner == bench;
++		const bool held = pcard->current.controler == bench;
 +		if(!pcard->current.location || !(theirs || held))
 +			continue;
 +		orphaned.insert(orphaned.end(), pcard->equiping_cards.begin(), pcard->equiping_cards.end());
 +		detach(pcard);
 +		if(theirs && !held)
-+			move_card(PLAYER_BENCH, pcard, LOCATION_REMOVED, 0);
++			move_card(bench, pcard, LOCATION_REMOVED, 0);
 +		else if(held && !theirs)
 +			move_card(pcard->owner, pcard, LOCATION_GRAVE, 0);
 +	}
 +	// As when any equipped monster leaves the field, the Equip Cards on it go to the Graveyard.
 +	for(auto* equip : orphaned) {
-+		if(equip->owner != PLAYER_BENCH && equip->current.controler != PLAYER_BENCH && equip->current.location == LOCATION_SZONE)
++		if(equip->owner != bench && equip->current.controler != bench && equip->current.location == LOCATION_SZONE)
 +			move_card(equip->owner, equip, LOCATION_GRAVE, 0);
 +	}
 +}
@@ -186,11 +186,15 @@ index 0000000..4499b12
 +void field::apply_rotation() {
 +	rotation.pending = false;
 +	rotation.reported_winner = 5;
-+	if(rotation.bench_side != PLAYER_NONE)
-+		swap_bench(rotation.bench_side);
++	for(uint8_t side = 0; side < 2; ++side) {
++		if(rotation.benches[side] != PLAYER_NONE)
++			swap_bench(side, rotation.benches[side]);
++	}
 +	// With nobody changing places this clears a player who left while already sitting out.
-+	if(rotation.eliminate)
-+		clear_eliminated();
++	if(rotation.eliminated & 1)
++		clear_eliminated(PLAYER_BENCH);
++	if(rotation.eliminated & 2)
++		clear_eliminated(PLAYER_BENCH2);
 +	if(rotation.draw_side != PLAYER_NONE)
 +		draw(nullptr, REASON_RULE, PLAYER_NONE, rotation.draw_side, 1);
 +}
@@ -224,7 +228,7 @@ index 0000000..4499b12
 +	}
 +}
 +
-+// A player at 0 LP or out of cards does not end a three-player duel: say so once. The turn goes on.
++// A player at 0 LP or out of cards does not end a duel of three or four: say so once. The turn goes on.
 +bool field::should_report_win(uint32_t winner) {
 +	if(!rotation.enabled)
 +		return true;
@@ -234,7 +238,7 @@ index 0000000..4499b12
 +	return true;
 +}
 diff --git a/card.cpp b/card.cpp
-index f5362e1..6ee7ca4 100644
+index f5362e1..f658912 100644
 --- a/card.cpp
 +++ b/card.cpp
 @@ -3310,6 +3310,9 @@ int32_t card::is_special_summonable(uint8_t playerid, uint32_t summon_type) {
@@ -242,7 +246,7 @@ index f5362e1..6ee7ca4 100644
  	if(reason_effect->get_handler() == this)
  		reason_effect->status |= EFFECT_STATUS_SUMMON_SELF;
 +	// Nor can a card still in play bring back a card from a sitting-out player's Graveyard, hand or Deck.
-+	if(current.controler == PLAYER_BENCH && !reason_effect->is_global && !reason_effect->is_benched())
++	if(IS_BENCH(current.controler) && !reason_effect->is_global && !reason_effect->is_benched())
 +		return FALSE;
  	if(current.location == LOCATION_MZONE)
  		return FALSE;
@@ -253,7 +257,7 @@ index f5362e1..6ee7ca4 100644
  		return FALSE;
 +	// A sitting-out card cannot be touched: nothing that resolves from a card still in play reaches it.
 +	// The exception is a delayed effect finishing on a card it targeted before that card's controller left the fight.
-+	if(peffect && current.controler == PLAYER_BENCH && (peffect->type & EFFECT_TYPE_ACTIONS) && !peffect->is_global && !peffect->is_benched()
++	if(peffect && IS_BENCH(current.controler) && (peffect->type & EFFECT_TYPE_ACTIONS) && !peffect->is_global && !peffect->is_benched()
 +		&& !((peffect->type & EFFECT_TYPE_CONTINUOUS) && peffect->get_handler() && peffect->get_handler()->effect_target_cards.count(this)))
 +		return FALSE;
  	if(!peffect || peffect->is_flag(EFFECT_FLAG_IGNORE_IMMUNE))
@@ -275,18 +279,20 @@ index 6a728d3..d674268 100644
  	card* equiping_target{};
  	card* pre_equip_target{};
 diff --git a/common.h b/common.h
-index 9fe99a4..2fee02d 100644
+index 9fe99a4..2b41f62 100644
 --- a/common.h
 +++ b/common.h
-@@ -54,6 +54,11 @@
+@@ -54,6 +54,13 @@
  
  //Players
  #define PLAYER_SELFDES  5
-+// Three-player duels: the player value of everything that belongs to the player sitting out. Not 2 or 3, which are
-+// PLAYER_NONE and PLAYER_ALL.
++// Duels of three or four: the player values of everything that belongs to the players sitting out. Not 2, 3 or 5,
++// which are PLAYER_NONE, PLAYER_ALL and PLAYER_SELFDES. The second is used with four players only.
 +#define PLAYER_BENCH    4
++#define PLAYER_BENCH2   6
++#define IS_BENCH(p)     ((p) == PLAYER_BENCH || (p) == PLAYER_BENCH2)
 +// Size of per-player arrays, so that a benched card's player number is a valid index.
-+#define PLAYER_SLOTS    (PLAYER_BENCH + 1)
++#define PLAYER_SLOTS    (PLAYER_BENCH2 + 1)
  
  enum ActivityType : uint8_t {
  	ACTIVITY_SUMMON = 1,
@@ -378,7 +384,7 @@ index e2ef45e..507877a 100644
  	int32_t has_count_limit() const {
  		return is_flag(EFFECT_FLAG_COUNT_LIMIT);
 diff --git a/field.cpp b/field.cpp
-index fdef22a..eb8f1fe 100644
+index fdef22a..73ac0ea 100644
 --- a/field.cpp
 +++ b/field.cpp
 @@ -61,7 +61,7 @@ bool tevent::operator< (const tevent& rhs) const {
@@ -386,7 +392,7 @@ index fdef22a..eb8f1fe 100644
  				 rhs.event_player, rhs.reason_player, rhs.global_id);
  }
 -field::field(duel* _pduel, const OCG_DuelOptions& options) :pduel(_pduel), player({ {options.team1, options.team2} }) {
-+field::field(duel* _pduel, const OCG_DuelOptions& options) :pduel(_pduel), player{ { {options.team1, options.team2, options.team1} } } {
++field::field(duel* _pduel, const OCG_DuelOptions& options) :pduel(_pduel), player{ { {options.team1, options.team2, options.team1, options.team1} } } {
  	core.duel_options = options.flags;
  	nil_event.event_code = 0;
  	nil_event.event_cards = nullptr;
@@ -404,7 +410,7 @@ index fdef22a..eb8f1fe 100644
  	if(self == PLAYER_NONE)
  		return;
 +	// A benched card reaches only what it is attached to: search both sides for it (is_target narrows it down).
-+	if(self == PLAYER_BENCH)
++	if(IS_BENCH(self))
 +		self = 0;
  	std::vector<card_vector*> cvec;
  	uint16_t range = peffect->s_range;
@@ -413,7 +419,7 @@ index fdef22a..eb8f1fe 100644
  	uint8_t self = peffect->get_handler_player();
  	if(self == PLAYER_NONE)
  		return;
-+	if(self == PLAYER_BENCH)
++	if(IS_BENCH(self))
 +		self = 0;
  	uint16_t range = peffect->s_range;
  	std::vector<card_vector*> cvec;
@@ -422,7 +428,7 @@ index fdef22a..eb8f1fe 100644
  }
  void field::add_unique_card(card* pcard) {
  	uint8_t con = pcard->current.controler;
-+	if(con == PLAYER_BENCH)
++	if(IS_BENCH(con))
 +		return;
  	if(pcard->unique_pos[0])
  		core.unique_cards[con].insert(pcard);
@@ -431,7 +437,7 @@ index fdef22a..eb8f1fe 100644
  }
  void field::remove_unique_card(card* pcard) {
  	uint8_t con = pcard->current.controler;
-+	if(con == PLAYER_BENCH)
++	if(IS_BENCH(con))
 +		return;
  	if(con == PLAYER_NONE)
  		return;
@@ -440,22 +446,21 @@ index fdef22a..eb8f1fe 100644
  }
  // return: pcard->unique_effect or 0
  effect* field::check_unique_onfield(card* pcard, uint8_t controler, uint8_t location, card* icard) {
-+	if(controler == PLAYER_BENCH)
++	if(IS_BENCH(controler))
 +		return nullptr;
  	for(auto& ucard : core.unique_cards[controler]) {
  		if((ucard != pcard) && (ucard != icard) && ucard->is_position(POS_FACEUP) && ucard->get_status(STATUS_EFFECT_ENABLED)
  			&& !ucard->get_status(STATUS_DISABLED | STATUS_FORBIDDEN)
 diff --git a/field.h b/field.h
-index cd2493f..bff333e 100644
+index cd2493f..31d70f0 100644
 --- a/field.h
 +++ b/field.h
-@@ -164,11 +164,12 @@ struct field_info {
+@@ -164,11 +164,11 @@ struct field_info {
  	uint32_t field_id{ 1 };
  	uint16_t copy_id{ 1 };
  	int16_t turn_id{ 0 };
 -	int16_t turn_id_by_player[2]{ 0,0 };
 +	int16_t turn_id_by_player[PLAYER_SLOTS]{ 0,0 };
-+	int16_t turn_id_by_player_bench{ 0 };
  	uint32_t card_id{ 1 };
  	uint16_t phase{ 0 };
  	uint8_t turn_player{ 0 };
@@ -464,7 +469,7 @@ index cd2493f..bff333e 100644
  	bool can_shuffle{ true };
  };
  struct lpcost {
-@@ -207,7 +208,7 @@ struct processor {
+@@ -207,7 +207,7 @@ struct processor {
  	using chain_limit_list = std::vector<chain_limit_t>;
  	struct action_value_t {
  		int32_t check_function;
@@ -473,7 +478,7 @@ index cd2493f..bff333e 100644
  	};
  	using action_counter_t = std::unordered_map<uint32_t, action_value_t>;
  
-@@ -263,11 +264,11 @@ struct processor {
+@@ -263,11 +263,11 @@ struct processor {
  	card_set special_summoning;
  	card_set ss_tograve_set;
  	card_set equiping_cards;
@@ -487,7 +492,7 @@ index cd2493f..bff333e 100644
  	card_set release_cards;
  	card_set release_cards_ex;
  	card_set release_cards_ex_oneof;
-@@ -284,15 +285,15 @@ struct processor {
+@@ -284,15 +284,15 @@ struct processor {
  	effect_set_v extra_szone_effects;
  	std::set<effect*> reseted_effects;
  	std::unordered_map<card*, uint32_t> readjust_map;
@@ -507,7 +512,7 @@ index cd2493f..bff333e 100644
  	std::set<uint32_t> opp_mzone;
  	chain_limit_list chain_limit;
  	chain_limit_list chain_limit_p;
-@@ -320,10 +321,10 @@ struct processor {
+@@ -320,10 +320,10 @@ struct processor {
  	uint8_t attack_cost_paid;
  	bool attack_rollback;
  	uint8_t effect_damage_step;
@@ -522,7 +527,7 @@ index cd2493f..bff333e 100644
  	uint64_t duel_options;
  	uint32_t copy_reset;
  	uint8_t copy_reset_count;
-@@ -341,28 +342,28 @@ struct processor {
+@@ -341,28 +341,28 @@ struct processor {
  	card* chain_attack_target;
  	uint8_t attack_player;
  	bool selfdes_disabled;
@@ -564,27 +569,30 @@ index cd2493f..bff333e 100644
  	uint8_t current_player;
  	uint8_t conti_player{ PLAYER_NONE };
  	bool force_turn_end;
-@@ -394,10 +395,40 @@ struct processor {
+@@ -394,10 +394,43 @@ struct processor {
  	}
  };
  
-+// The two sides of the duel and the bench, indexed by 0, 1 and PLAYER_BENCH.
++// The two sides of the duel and the benches, indexed by 0, 1, PLAYER_BENCH and PLAYER_BENCH2.
 +struct player_slots {
-+	std::array<player_info,3> slots;
-+	player_info& operator[](size_t player) { return slots[player == PLAYER_BENCH ? 2 : player]; }
-+	const player_info& operator[](size_t player) const { return slots[player == PLAYER_BENCH ? 2 : player]; }
++	std::array<player_info,4> slots;
++	static size_t place(size_t player) { return player == PLAYER_BENCH ? 2 : player == PLAYER_BENCH2 ? 3 : player; }
++	player_info& operator[](size_t player) { return slots[place(player)]; }
++	const player_info& operator[](size_t player) const { return slots[place(player)]; }
 +};
 +
-+// Three-player state (bench.cpp).
++// State of a duel of three or four (bench.cpp).
 +struct rotation_info {
 +	bool enabled{ false };
 +	bool pending{ false };
 +	// Inside a rules script: player effects registered now belong to no player and never move to the bench.
 +	bool global_scope{ false };
-+	uint8_t bench_side{ PLAYER_NONE };
++	// The bench each side changes places with, PLAYER_NONE to stay.
++	uint8_t benches[2]{ PLAYER_NONE, PLAYER_NONE };
 +	uint8_t turn_side{ 0 };
 +	uint8_t draw_side{ PLAYER_NONE };
-+	bool eliminate{ false };
++	// The benches whose players are out for good once the places are changed: 1 and 2, added up.
++	uint8_t eliminated{ 0 };
 +	// The last lost-by-LP-or-deck result sent, so it is sent once.
 +	uint8_t reported_winner{ 5 };
 +	// Effects of destroyed monsters that wait for their owner's own turn, with the event that triggered them.
@@ -598,43 +606,46 @@ index cd2493f..bff333e 100644
 +	player_slots player;
 +	rotation_info rotation;
 +	void apply_rotation();
-+	void swap_bench(uint8_t side);
++	void swap_bench(uint8_t side, uint8_t bench);
 +	bool delay_trigger(effect* peffect, const tevent& e);
 +	void release_triggers(uint8_t turn_player);
-+	void clear_eliminated();
++	void clear_eliminated(uint8_t bench);
 +	bool should_report_win(uint32_t winner);
  	card* temp_card;
  	field_info infos;
  	//lpcost cost[2];
 diff --git a/libdebug.cpp b/libdebug.cpp
-index b38629f..21d9268 100644
+index b38629f..d7e318a 100644
 --- a/libdebug.cpp
 +++ b/libdebug.cpp
-@@ -194,6 +194,35 @@ LUA_STATIC_FUNCTION(ReloadFieldEnd) {
+@@ -194,6 +194,38 @@ LUA_STATIC_FUNCTION(ReloadFieldEnd) {
  		return yield();
  	return 0;
  }
-+// Three-player duels (bench.cpp). Turns the mode on: call before the duel starts.
++// Duels of three or four (bench.cpp). Turns the mode on: call before the duel starts.
 +LUA_STATIC_FUNCTION(EnableRotation) {
 +	pduel->game_field->rotation.enabled = true;
 +	return 0;
 +}
-+// What happens when the next turn starts: the side whose player goes to the bench (PLAYER_NONE: nobody), the side
-+// taking that turn, the side that draws a card (PLAYER_NONE: none), and whether the leaving player is out for good.
++// What happens when the next turn starts: the bench that side 0 and side 1 change places with (PLAYER_NONE: they
++// stay), the side taking that turn, the side that draws a card (PLAYER_NONE: none), and the benches whose players are
++// out for good after the change (1 for the first, 2 for the second, added up).
 +LUA_STATIC_FUNCTION(Rotate) {
-+	check_param_count(L, 4);
++	check_param_count(L, 5);
 +	auto& rotation = pduel->game_field->rotation;
-+	rotation.bench_side = lua_get<uint8_t>(L, 1);
-+	rotation.turn_side = lua_get<uint8_t>(L, 2);
-+	rotation.draw_side = lua_get<uint8_t>(L, 3);
-+	rotation.eliminate = lua_get<bool>(L, 4);
++	rotation.benches[0] = lua_get<uint8_t>(L, 1);
++	rotation.benches[1] = lua_get<uint8_t>(L, 2);
++	rotation.turn_side = lua_get<uint8_t>(L, 3);
++	rotation.draw_side = lua_get<uint8_t>(L, 4);
++	rotation.eliminated = lua_get<uint8_t>(L, 5);
 +	rotation.pending = true;
 +	return 0;
 +}
-+// Exchanges a side with the bench at once; done twice it changes nothing (the engine tests rely on this).
++// Exchanges a side with a bench (the first one unless given) at once; done twice it changes nothing (the engine tests
++// rely on this).
 +LUA_STATIC_FUNCTION(SwapBench) {
 +	check_param_count(L, 1);
-+	pduel->game_field->swap_bench(lua_get<uint8_t>(L, 1));
++	pduel->game_field->swap_bench(lua_get<uint8_t>(L, 1), lua_get<uint8_t, PLAYER_BENCH>(L, 2));
 +	return 0;
 +}
 +// Player effects registered while this is on belong to the duel, not to a player.
@@ -647,7 +658,7 @@ index b38629f..21d9268 100644
  int32_t write_string_message(lua_State* L) {
  	check_param_count(L, 1);
 diff --git a/ocgapi.cpp b/ocgapi.cpp
-index 26dc09c..2181fb0 100644
+index 26dc09c..813ab9a 100644
 --- a/ocgapi.cpp
 +++ b/ocgapi.cpp
 @@ -139,7 +139,7 @@ int OCG_LoadScript(OCG_Duel ocg_duel, const char* buffer, uint32_t length, const
@@ -655,7 +666,7 @@ index 26dc09c..2181fb0 100644
  uint32_t OCG_DuelQueryCount(OCG_Duel ocg_duel, uint8_t team, uint32_t loc) {
  	auto* pduel = static_cast<duel*>(ocg_duel);
 -	if(team > 1)
-+	if(team > 1 && team != PLAYER_BENCH)
++	if(team > 1 && !IS_BENCH(team))
  		return 0;
  	if(bit::popcnt(loc) != 1)
  		return 0;
@@ -664,12 +675,12 @@ index 26dc09c..2181fb0 100644
  	};
  	buffer.clear();
 -	if(info.con <= 1u && bit::popcnt(info.loc & ~LOCATION_OVERLAY) == 1) {
-+	if((info.con <= 1u || info.con == PLAYER_BENCH) && bit::popcnt(info.loc & ~LOCATION_OVERLAY) == 1) {
++	if((info.con <= 1u || IS_BENCH(info.con)) && bit::popcnt(info.loc & ~LOCATION_OVERLAY) == 1) {
  		if(info.loc & LOCATION_OVERLAY) {
  			insert_value<int16_t>(buffer, 0);
  		} else {
 diff --git a/processor.cpp b/processor.cpp
-index d2c6c09..e398f49 100644
+index d2c6c09..d469fd9 100644
 --- a/processor.cpp
 +++ b/processor.cpp
 @@ -1398,6 +1398,8 @@ int32_t field::process_single_event(effect* peffect, const tevent& e, chain_list
@@ -721,18 +732,20 @@ index d2c6c09..e398f49 100644
  				auto message = pduel->new_message(MSG_WIN);
  				message->write<uint8_t>(winp);
  				message->write<uint8_t>(rea);
-@@ -5039,6 +5048,15 @@ bool field::process(Processors::Startup& arg) {
+@@ -5039,6 +5048,17 @@ bool field::process(Processors::Startup& arg) {
  
  			}
  		}
-+		auto& bench = player[PLAYER_BENCH];
-+		for(int i = 0; i < bench.start_count && !bench.list_main.empty() && rotation.enabled; ++i) {
-+			card* pcard = bench.list_main.back();
-+			bench.list_main.pop_back();
-+			bench.list_hand.push_back(pcard);
-+			pcard->current.location = LOCATION_HAND;
-+			pcard->current.sequence = static_cast<uint32_t>(bench.list_hand.size() - 1);
-+			pcard->current.position = POS_FACEDOWN;
++		for(const uint8_t slot : { PLAYER_BENCH, PLAYER_BENCH2 }) {
++			auto& bench = player[slot];
++			for(int i = 0; i < bench.start_count && !bench.list_main.empty() && rotation.enabled; ++i) {
++				card* pcard = bench.list_main.back();
++				bench.list_main.pop_back();
++				bench.list_hand.push_back(pcard);
++				pcard->current.location = LOCATION_HAND;
++				pcard->current.sequence = static_cast<uint32_t>(bench.list_hand.size() - 1);
++				pcard->current.position = POS_FACEDOWN;
++			}
 +		}
  		emplace_process<Processors::Turn>(0);
  		return TRUE;

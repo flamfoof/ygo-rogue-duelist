@@ -1,4 +1,4 @@
-// Duel engine for rooms with other humans: Tag (2 or 3 partners vs the CPU's team), PvP (Draft, Ultimate Collector, the Tag
+// Duel engine for rooms with other humans: Tag (2 to 4 partners vs the CPU's team), PvP (Draft, Ultimate Collector, the Tag
 // final 1v1) and 2v2 Draft ("team"). It is MobileDuel (duel.js) plus per-seat views: each remote player gets a snapshot
 // with the other side's hidden cards removed. Imported by tag-session.js (which sends those views), collector-ui.js,
 // spectate-ui.js, hotseat-duel.js and free-tag-duel.js.
@@ -14,7 +14,7 @@ const FNV_PRIME = 16777619;
 // The prompt type checksum() mixes in while no prompt is open.
 const NO_PROMPT_TYPE = 255;
 // Duelists on each side of a Tag duel; both sides have the same number.
-const TAG_TEAM_SIZES = [2, 3];
+const TAG_TEAM_SIZES = [2, 3, 4];
 // The fight on now and the one after it, each as [attacker, defender] with {side, seat}. A side changes its duelist at
 // the start of its own turn (the core's tag_swap; nobody changes on turn 1), so the defender is whoever acted last.
 export function tagFights({ activeSeats, teamSize, turnPlayer }) {
@@ -301,8 +301,8 @@ export class TagDuel extends MobileDuel {
       forcedSource: this.forcedSource || 0,
       revealedHands: [{ ...(this.revealedHands?.[0] || {}) }, {}],
       aiModifiers: this.statModifiers(),
-      // Three a side count Final Countdown to 30 (long-countdown.js), so their screens show the turns left.
-      ...(this.teamSize === 3
+      // Three or four a side count Final Countdown longer (long-countdown.js), so their screens show the turns left.
+      ...(this.teamSize > 2
         ? {
             finalCountdowns: this.finalCountdowns,
             countdownTurns: this.countdownTurns,

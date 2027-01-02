@@ -140,6 +140,9 @@ export function signalBars(ping) {
     label = SIGNAL_LABEL[level];
   return `<span class="room-signal room-signal-${level}" role="img" aria-label="${label}" title="${label}">${[1, 2, 3].map((bar) => `<i class="${bar <= level ? "on" : ""}"></i>`).join("")}</span>`;
 }
+// A Rotating 1v1 or Draft Onslaught room: everyone for themselves, and no spectators.
+const freeForAll = (room) =>
+  room.size === 3 || !!room.rotating || !!room.onslaught;
 // One line of details per room: duelist, players, options. `content` gives character names and sprites.
 function roomDetails(room, content) {
   const character = content?.characters?.[room.character],
@@ -148,10 +151,10 @@ function roomDetails(room, content) {
   if (character) parts.push(esc(character.name));
   if (room.size)
     parts.push(
-      room.size === 4
-        ? `<span>2v2</span> · ${room.players}/4`
-        : room.size === 3
-          ? `<span>${room.rotating ? "Rotating 1v1v1" : "Draft Onslaught"}</span> · ${room.players}/3`
+      freeForAll(room)
+        ? `<span>${room.rotating ? "Rotating 1v1" : "Draft Onslaught"}</span> · ${room.players}/${room.size}`
+        : room.size === 4
+          ? `<span>2v2</span> · ${room.players}/4`
           : `${room.players}/${room.size}`,
     );
   else if (room.players > 2) parts.push(`<span>${room.players} players</span>`);
@@ -235,7 +238,7 @@ export class RoomBrowser {
             // Spectate an open room (user, 2026-12-23: "so that you don't take up the player spot if you just want to watch"):
             // a small Spectate chip beside the room button, a sibling so tapping it never joins.
             // Three-player rooms cannot be watched from outside.
-            return `<li${watch ? ' class="room-watch"' : ""}><button ${attr}="${watch ? "watch-listed" : "join-listed"}" data-code="${esc(room.code)}">${signalBars(this.pings.get(room.code))}${watch ? '<span class="room-watch-tag">Watch</span>' : ""}${character ? `<img src="assets/${esc(character.sprite)}" alt="">` : ""}<strong>${esc(room.name)}</strong><small>${roomDetails(room, content)}</small></button>${watch || room.size === 3 ? "" : `<button class="room-spectate" ${attr}="watch-listed" data-code="${esc(room.code)}" aria-label="Spectate ${esc(room.name)}">Spectate</button>`}</li>`;
+            return `<li${watch ? ' class="room-watch"' : ""}><button ${attr}="${watch ? "watch-listed" : "join-listed"}" data-code="${esc(room.code)}">${signalBars(this.pings.get(room.code))}${watch ? '<span class="room-watch-tag">Watch</span>' : ""}${character ? `<img src="assets/${esc(character.sprite)}" alt="">` : ""}<strong>${esc(room.name)}</strong><small>${roomDetails(room, content)}</small></button>${watch || freeForAll(room) ? "" : `<button class="room-spectate" ${attr}="watch-listed" data-code="${esc(room.code)}" aria-label="Spectate ${esc(room.name)}">Spectate</button>`}</li>`;
           })
           .join("")}</ul>` +
         (pages > 1

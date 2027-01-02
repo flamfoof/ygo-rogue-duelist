@@ -1,10 +1,11 @@
-// Three-player Tag: the players' colors (the same in every Duel Look, your own too), number badges, shop outlines and the
+// Three- and four-player Tag: the players' colors (the same in every Duel Look, your own too), number badges, shop outlines and the
 // turn display. Markup in src/multiplayer/tag-team-ui.js and tag-team-hud.js.
 
 $players: (
   1: #4da3ff,
   2: #ffb02e,
   3: #ff6fcf,
+  4: #c79bff,
 );
 
 @each $number, $color in $players {
@@ -92,7 +93,25 @@ button.team-badge {
 }
 
 .tag-room-players.team-seats {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+// Four players choose from six opponents (four bosses), one more than the five-place route grids hold.
+@media (orientation: landscape) {
+  .tag-page.tag-four .tag-routes {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+@media (orientation: portrait) {
+  .tag-page.tag-four .tag-routes {
+    grid-template-rows: none;
+    grid-auto-rows: minmax(96px, 1fr);
+    overflow: auto;
+  }
 }
 
 #team-turns,

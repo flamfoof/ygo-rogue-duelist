@@ -177,6 +177,7 @@ test("Premature Triumph takes the first seat; two owners roll for it", () => {
   const TRIUMPH = "cursed_premature_triumph";
   const seated = (...owners) => {
     const room = {
+      size: 3,
       relics: [0, 1, 2].map((seat) => (owners.includes(seat) ? [TRIUMPH] : [])),
       onslaught: {},
     };

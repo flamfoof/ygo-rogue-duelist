@@ -1,10 +1,11 @@
-// Draft Onslaught rooms (three seats), the parts of the room rules that do not touch storage or sockets: host settings,
+// Draft Onslaught rooms (three or four seats), the parts of the room rules that do not touch storage or sockets: host settings,
 // the server's dice, the first fight, finishing places, scoring and the pick order. collector.mjs DraftRegistry keeps
 // the room; hub.mjs runs the duel. Every seat number here is a room seat (join order). The duel's own seats are in
 // dice order: room.onslaught.order[game seat] = room seat.
 import {
   createGame,
-  DEFAULT_TURN_LIMIT,
+  DEFAULT_TURN_LIMITS,
+  PLAYER_COUNTS,
   PLAYERS,
 } from "../../android/web/src/onslaught/onslaught-turns.js";
 import {
@@ -30,10 +31,13 @@ import { startingLists } from "./onslaught-bans.mjs";
 import { restartHexes, scoreHexes, startHexes } from "./onslaught-hex.mjs";
 import { createHex } from "../../android/web/src/onslaught/onslaught-hex.js";
 
-// Draft protocol a client needs to host or join.
+// Draft protocol a client needs to host or join: another for rooms of four.
 export const ONSLAUGHT_PROTOCOL = 10;
-// Packs on each Draft Screen, as in 2v2.
-const PACK_OFFER = 5;
+export const ONSLAUGHT_FOUR_PROTOCOL = 12;
+export const onslaughtProtocol = ({ size }) =>
+  size > PLAYERS ? ONSLAUGHT_FOUR_PROTOCOL : ONSLAUGHT_PROTOCOL;
+// Packs and relics on each Draft Screen: two more than players.
+const EXTRA_OFFERS = 2;
 // How often a booster holds one of the mode's own cards, how many the Midnight boosters always hold, and the cards.
 const HOURFAE_CHANCE = 1 / 3;
 const SURE_HOURFAE = {
@@ -58,7 +62,7 @@ const UNUSED_SETTINGS = [
 ];
 
 const die = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);
-const seats = () => Array.from({ length: PLAYERS }, (_, seat) => seat);
+const seatsOf = ({ size }) => Array.from({ length: size }, (_, seat) => seat);
 
 // Seats from the highest roll to the lowest; tied seats roll again among themselves. `log` collects every roll.
 export function rollOrder(rolling, roll = die, log = []) {
@@ -86,21 +90,22 @@ const RELIC_TEXTS = Object.fromEntries(
     .map(([key, { text, clean }]) => [key, { text, clean }]),
 );
 
-// Relics a three-player duel cannot play yet: they set an opening hand.
+// Relics an Onslaught duel cannot play yet: they set an opening hand.
 export const EXCLUDED_RELICS = ["eye", "rulebook"];
 
-// Room fields for a new three-seat room from the host request. Throws what the host is told.
+// Room fields for a new room from the host request. Throws what the host is told.
 export function onslaughtHost(v, protocol, loop) {
-  if (v.net !== 3 || protocol < ONSLAUGHT_PROTOCOL || !loop)
+  const size = PLAYER_COUNTS.includes(v.size) ? v.size : PLAYERS;
+  if (v.net !== 3 || protocol < onslaughtProtocol({ size }) || !loop)
     throw Error("Draft Onslaught needs a newer game. Update or refresh.");
   if (v.starterRelics === true)
     throw Error("Draft Onslaught is played without starter relics.");
   return {
-    size: PLAYERS,
+    size,
     ...(v.noRelics === true ? { noRelics: true } : {}),
-    relicOffer: PACK_OFFER,
-    packOffer: PACK_OFFER,
-    score: createMatch().points,
+    relicOffer: size + EXTRA_OFFERS,
+    packOffer: size + EXTRA_OFFERS,
+    score: createMatch(size).points,
     onslaught: {
       shadow: v.shadow === true && v.noRelics !== true,
       // What the changed relics say (onslaught-relic-words.js).
@@ -111,12 +116,12 @@ export function onslaughtHost(v, protocol, loop) {
         v.turnLimit >= MIN_TURN_LIMIT &&
         v.turnLimit <= MAX_TURN_LIMIT
           ? v.turnLimit
-          : DEFAULT_TURN_LIMIT,
+          : DEFAULT_TURN_LIMITS[size],
       turnTime: TURN_TIMES.includes(v.turnTime) ? v.turnTime : TURN_TIME,
       between: BETWEEN_GAMES.includes(v.between) ? v.between : BETWEEN_GAMES[0],
       // Banned and limited cards (onslaught-lists.js). The shop adds more.
       lists: startingLists(),
-      match: createMatch(),
+      match: createMatch(size),
       ...(v.hex === true ? { hex: createHex() } : {}),
     },
   };
@@ -127,11 +132,11 @@ export function dropUnusedSettings(room) {
 }
 
 // Rolls the dice for a new duel. A missing player forfeits it: they take the last seat, which sits out the first
-// turns, so turn 1 is between the two present players.
+// turns, so turn 1 is between present players.
 export function seatDuel(room) {
   const dice = [],
     forfeit = room.missing?.length === 1 ? room.missing[0] : null,
-    present = seats().filter((seat) => seat !== forfeit),
+    present = seatsOf(room).filter((seat) => seat !== forfeit),
     first = present.filter((seat) =>
       room.relics?.[seat]?.includes(FIRST_SEAT_RELIC),
     ),
@@ -168,7 +173,7 @@ export function markBack(room, seat) {
   return marked;
 }
 
-// Draft picks nobody is there to take are skipped, not made. With two players missing nothing is skipped: no duel can
+// Draft picks nobody is there to take are skipped, not made. With more players missing nothing is skipped: no duel can
 // start, so the picks wait with it.
 export function skipMissingPicks(room) {
   if (room.missing?.length !== 1) return;
@@ -179,21 +184,25 @@ export function skipMissingPicks(room) {
   }
 }
 
-// Whether the next duel can start: every player is ready or missing, nobody is offline with time left, and at least two
-// are there to play it.
+// Whether the next duel can start: every player is ready or missing, nobody is offline with time left, and at most
+// one is missing.
 export function readyToDuel(room) {
   const missing = room.missing ?? [];
   return (
-    room.players.length === PLAYERS &&
+    room.players.length === room.size &&
     missing.length < 2 &&
-    seats().every((seat) => room.ready?.[seat] || missing.includes(seat)) &&
+    seatsOf(room).every(
+      (seat) => room.ready?.[seat] || missing.includes(seat),
+    ) &&
     (room.offline ?? []).every((seat) => missing.includes(seat))
   );
 }
 
 // The room seats of the duel's first turn: [turn player, opponent].
 export function firstFight({ order, turnOrder }) {
-  return createGame({ order: turnOrder }).fight.map((slot) => order[slot]);
+  return createGame({ players: order.length, order: turnOrder }).fight.map(
+    (slot) => order[slot],
+  );
 }
 
 // Adds a finished duel to the room's match. True when the match is decided.
@@ -208,7 +217,7 @@ export function scoreDuel(room, result) {
   return state.match.winners.length > 0;
 }
 
-// Last place picks first, then second, then first; players sharing a place roll for it.
+// Last place picks first and first place last; players sharing a place roll for it.
 export function nextPickOrder(state) {
   const dice = [];
   const order = [...state.places]

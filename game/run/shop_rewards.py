@@ -2628,7 +2628,7 @@ def category_relics(key: str):
 
 
 # Tag's featured shelf (five cards): how many each chosen category gets, by the number of players.
-TAG_SHELF_SPLIT = {2: (3, 2), 3: (2, 2, 1)}
+TAG_SHELF_SPLIT = {2: (3, 2), 3: (2, 2, 1), 4: (2, 1, 1, 1)}
 
 
 def tag_shelf_slots(rewards):

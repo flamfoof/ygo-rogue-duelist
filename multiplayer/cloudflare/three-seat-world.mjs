@@ -1,4 +1,4 @@
-// Three simulated clients for the tests of three-seat Draft rooms (draft-onslaught.test.mjs, draft-rotating.test.mjs): a
+// Simulated clients for the tests of three and four seat Draft rooms (draft-onslaught.test.mjs, draft-rotating.test.mjs): a
 // real DraftRegistry and its real MatchHubs calling each other as the Workers do.
 import assert from "node:assert/strict";
 import { FakeContext } from "../../android/net_test_harness.mjs";
@@ -136,20 +136,25 @@ export async function world() {
   return { registry, hubs, call, connect };
 }
 
-// Three players in a room of the first one's, with the draft started.
-export async function openRoom(w, settings) {
-  for (let i = 0; i < 3; i++)
+const CHARACTERS = [0, 2, 3, 1];
+
+// Three players in a room of the first one's (four when settings.size says so), with the draft started. `protocol`: the
+// draft protocol the clients announce when they host and join.
+export async function openRoom(w, settings, protocol = 11) {
+  const players = settings.size || 3;
+  for (let i = 0; i < players; i++)
     await w.call(i, "register", {
-      duelist: { id: "p" + i, name: "Player " + i, character: [0, 2, 3][i] },
+      duelist: { id: "p" + i, name: "Player " + i, character: CHARACTERS[i] },
     });
-  const host = await w.call(0, "host", settings);
-  for (let i = 1; i < 3; i++) await w.call(i, "join", { code: host.room.code });
+  const host = await w.call(0, "host", { draft: protocol, ...settings });
+  for (let i = 1; i < players; i++)
+    await w.call(i, "join", { code: host.room.code, draft: protocol });
   const room = w.registry.data.rooms[host.room.code];
-  for (let i = 0; i < 3; i++) await w.call(i, "open-ready");
+  for (let i = 0; i < players; i++) await w.call(i, "open-ready");
   return room;
 }
 
-export async function buildDecks(w, room, seats = [0, 1, 2]) {
+export async function buildDecks(w, room, seats = [...room.players.keys()]) {
   for (const i of seats) {
     await w.call(i, "deck", {
       deck: deckOf(w.registry.data.players["p" + i].pool, room.minDeck),
@@ -164,8 +169,8 @@ export async function pickAll(w, room) {
     await w.call(seat, "pick", { pack, relic: pack });
 }
 
-export const clientsOf = async (w) => {
+export const clientsOf = async (w, players = 3) => {
   const clients = [];
-  for (let i = 0; i < 3; i++) clients.push(await w.connect(i));
+  for (let i = 0; i < players; i++) clients.push(await w.connect(i));
   return clients;
 };
